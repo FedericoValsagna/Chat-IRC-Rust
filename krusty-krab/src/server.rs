@@ -13,9 +13,9 @@ static SERVER_ARGS: usize = 2;
 fn main() -> Result<(), ()> {
     let argv = args().collect::<Vec<String>>();
     if argv.len() != SERVER_ARGS {
-        println!("Cantidad de argumentos inválido");
+        println!("Invalid amount of arguments!");
         let app_name = &argv[0];
-        println!("{:?} <host> <puerto>", app_name);
+        println!("{:?} <host> <port>", app_name);
         return Err(());
     }
 
@@ -36,6 +36,6 @@ fn server_run(address: &str) -> std::io::Result<()> {
 
 fn handle_client(stream: &mut dyn Read) -> std::io::Result<()> {
     let user = User::read_from(stream);
-    println!("Recibió {:?}", user);
+    println!("Received {:?}", user);
     Ok(())
 }

@@ -11,14 +11,14 @@ static CLIENT_ARGS: usize = 3;
 fn main() -> Result<(), ()> {
     let argv = args().collect::<Vec<String>>();
     if argv.len() != CLIENT_ARGS {
-        println!("Cantidad de argumentos inválido");
+        println!("Invalid amount of arguments!");
         let app_name = &argv[0];
-        println!("{:?} <host> <puerto>", app_name);
+        println!("{:?} <host> <port>", app_name);
         return Err(());
     }
 
     let address = argv[1].clone() + ":" + &argv[2];
-    println!("Conectándome a {:?}", address);
+    println!("Connecting to {:?}", address);
 
     client_run(&address).unwrap();
     Ok(())
@@ -31,11 +31,11 @@ fn client_run(address: &str) -> std::io::Result<()> {
     let mut socket = TcpStream::connect(address)?;
     let user = User {
         nickname: "naza".to_owned(),
-        hostname: "hostname".to_owned(),
+        hostname: "my_hostname".to_owned(),
         username: "naza@gmail.com".to_owned(),
         server: "my_server".to_owned()
     };
-    println!("Enviando: {:?}", user);
+    println!("Sending: {:?}", user);
     user.write_to(&mut socket).unwrap();
     Ok(())
 }
