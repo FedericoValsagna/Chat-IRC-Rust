@@ -26,11 +26,11 @@ fn main() -> Result<(), ()> {
 
 fn server_run(address: &str) -> std::io::Result<()> {
     let listener = TcpListener::bind(address)?;
-    // accept devuelve una tupla (TcpStream, std::net::SocketAddr)
-    let connection = listener.accept()?;
-    let mut client_stream : TcpStream = connection.0;
-    // TcpStream implementa el trait Read, así que podemos trabajar como si fuera un archivo
-    handle_client(&mut client_stream)?;
+    for stream in listener.incoming() {
+        let connection: TcpStream = stream?;
+        let mut client_stream: TcpStream = connection;
+        handle_client(&mut client_stream)?;
+    }
     Ok(())
 }
 
