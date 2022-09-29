@@ -46,8 +46,3 @@ fn handle_client(stream: &mut dyn Read) -> std::io::Result<()> {
 }
 
 
-#[derive(Debug, PartialEq, Eq)]
-pub enum ServerError {
-    InvalidArguments,
-    InvalidPort,
-}
