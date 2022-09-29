@@ -10,18 +10,23 @@ use crate::user::User;
 
 static SERVER_ARGS: usize = 2;
 
-fn main() -> Result<(), ()> {
+fn main() -> Result<(), ServerError> {
     let argv = args().collect::<Vec<String>>();
     if argv.len() != SERVER_ARGS {
         println!("Invalid amount of arguments!");
         let app_name = &argv[0];
         println!("{:?} <host> <port>", app_name);
-        return Err(());
+        return Err(ServerError::InvalidArguments);
     }
 
     let address = "0.0.0.0:".to_owned() + &argv[1];
-    server_run(&address).unwrap();
-    Ok(())
+    match server_run(&address) {
+        Ok(()) => return Ok(()),
+        _ => {
+            println!("Address couldn't bind. Try a different port!");
+            return Err(ServerError::InvalidPort);
+        }
+    };
 }
 
 fn server_run(address: &str) -> std::io::Result<()> {
@@ -38,4 +43,11 @@ fn handle_client(stream: &mut dyn Read) -> std::io::Result<()> {
     let user = User::read_from(stream);
     println!("Received {:?}", user);
     Ok(())
+}
+
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum ServerError {
+    InvalidArguments,
+    InvalidPort,
 }
