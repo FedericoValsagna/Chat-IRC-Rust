@@ -10,38 +10,17 @@ pub struct User {
 
 impl User {
     pub fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
-        self.write_nickname(stream)?;
-        self.write_hostname(stream)?;
-        self.write_username(stream)?;
-        self.write_server(stream)?;
+        self.write_data(stream, &self.nickname)?;
+        self.write_data(stream, &self.hostname)?;
+        self.write_data(stream, &self.username)?;
+        self.write_data(stream, &self.server)?;
         Ok(())
     }
 
-    fn write_server(&self, stream: &mut dyn Write) -> Result<(), std::io::Error> {
-        let size_server_be = (self.server.len() as u32).to_be_bytes();
+    fn write_data(&self, stream: &mut dyn Write, data: &String) -> Result<(), std::io::Error> {
+        let size_server_be = (data.len() as u32).to_be_bytes();
         stream.write(&size_server_be)?;
-        stream.write(&self.server.as_bytes())?;
-        Ok(())
-    }
-
-    fn write_username(&self, stream: &mut dyn Write) -> Result<(), std::io::Error> {
-        let size_username_be = (self.username.len() as u32).to_be_bytes();
-        stream.write(&size_username_be)?;
-        stream.write(&self.username.as_bytes())?;
-        Ok(())
-    }
-
-    fn write_hostname(&self, stream: &mut dyn Write) -> Result<(), std::io::Error> {
-        let size_hostname_be = (self.hostname.len() as u32).to_be_bytes();
-        stream.write(&size_hostname_be)?;
-        stream.write(&self.hostname.as_bytes())?;
-        Ok(())
-    }
-
-    fn write_nickname(&self, stream: &mut dyn Write) -> Result<(), std::io::Error> {
-        let size_nickname_be = (self.nickname.len() as u32).to_be_bytes();
-        stream.write(&size_nickname_be)?;
-        stream.write(&self.nickname.as_bytes())?;
+        stream.write(&data.as_bytes())?;
         Ok(())
     }
 
