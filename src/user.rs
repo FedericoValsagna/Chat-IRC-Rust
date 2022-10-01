@@ -17,6 +17,11 @@ impl User {
         Ok(())
     }
 
+    ///
+    /// Function recieves streamas mutable pointer to Write and a pointer to the String corresponding to the data we want to write.
+    /// It then takes the data's length as u8 (big endian) and writes it to stream alongside the data itself as pointer to u8.
+    /// 
+    /// If it fails it sends the appropiate Error message,if OK nothing is returned.
     fn write_data(&self, stream: &mut dyn Write, data: &String) -> Result<(), std::io::Error> {
         let size_server_be = (data.len() as u32).to_be_bytes();
         stream.write(&size_server_be)?;
