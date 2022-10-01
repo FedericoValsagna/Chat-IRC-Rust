@@ -2,7 +2,8 @@
 //! Escribe las lineas recibidas a stdout y las manda mediante el socket.
 mod user;
 
-use std::io::Read;
+use std::io::{Read, Write};
+use std::fs::File;
 use std::env::args;
 use std::net::{TcpListener, TcpStream};
 
@@ -34,8 +35,23 @@ fn server_run(address: &str) -> std::io::Result<()> {
     Ok(())
 }
 
+fn parse_data(data: User) -> std::io::Result<File> {
+    let mut file = File::create("users")?;
+    let User { nickname, hostname, username, server } = data;
+    let line_to_write = format!("{},{},{},{}", nickname, hostname, username, server);
+    file.write_all(line_to_write.as_bytes())?;
+    Ok(file)
+}
+
 fn handle_client(stream: &mut dyn Read) -> std::io::Result<()> {
     let user = User::read_from(stream);
-    println!("Received {:?}", user);
+    match user {
+        Ok(data) => {
+            parse_data(data)?;
+        }
+        Err(err) => {
+            println!("An error occured: {}", err);
+        }
+    }
     Ok(())
 }
