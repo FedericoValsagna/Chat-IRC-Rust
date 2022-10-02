@@ -1,10 +1,11 @@
 //! Se conecta mediante TCP a la dirección asignada por argv.
 //! Lee lineas desde stdin y las manda mediante el socket.
 pub mod user;
-
 use crate::user::User;
 use std::env::args;
 use std::net::TcpStream;
+use std::io::{self, BufRead};
+
 
 static CLIENT_ARGS: usize = 3;
 
@@ -20,16 +21,42 @@ fn main() -> Result<(), ()> {
     let address = argv[1].clone() + ":" + &argv[2];
     println!("Connecting to {:?}", address);
 
-    client_run(&address).unwrap();
+    let stdin = io::stdin();
+    for line in stdin.lock().lines() {
+        let l = line.unwrap();
+        let index = get_space_index(&l);
+        let command = command_from_line(&l, index);
+        let value = value_from_line(&l, index);
+        client_run(&address, &command, &value).unwrap();
+    }
     Ok(())
+}
+
+fn get_space_index(line: &String) -> usize {
+    let bytes = line.as_bytes();
+    for (i, &item) in bytes.iter().enumerate() {
+        if item == b' ' {
+            return i;
+        }
+    }
+    0
+}
+
+fn command_from_line(line: &String, index: usize) -> String {
+    line[0..index].to_string()
+}
+
+fn value_from_line(line: &String, index: usize) -> String {
+    line[index+1..].to_string()
 }
 
 /// Client run recibe una dirección y cualquier cosa "legible"
 /// Esto nos da la libertad de pasarle stdin, un archivo, incluso otro socket
-fn client_run(address: &str) -> std::io::Result<()> {
+fn client_run(address: &str, command: &str, value: &str) -> std::io::Result<()> {
     // Vamos a mandar datos crudos
     let mut socket = TcpStream::connect(address)?;
-    let user = User {
+    println!("The command is: {:?} and the value is: {:?}", command, value);
+    let user: User = User {
         nickname: "naza".to_owned(),
         hostname: "my_hostname".to_owned(),
         username: "naza@gmail.com".to_owned(),
