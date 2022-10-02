@@ -1,6 +1,6 @@
 //! Abre un puerto TCP en el puerto asignado por argv.
 //! Escribe las lineas recibidas a stdout y las manda mediante el socket.
-mod user;
+pub mod user;
 
 use std::io::Read;
 use std::env::args;

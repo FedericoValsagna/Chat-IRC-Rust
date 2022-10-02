@@ -1,6 +1,6 @@
 //! Se conecta mediante TCP a la dirección asignada por argv.
 //! Lee lineas desde stdin y las manda mediante el socket.
-mod user;
+pub mod user;
 
 use crate::user::User;
 use std::env::args;
