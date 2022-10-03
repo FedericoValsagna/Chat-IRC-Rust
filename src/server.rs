@@ -1,6 +1,6 @@
-//! Abre un puerto TCP en el puerto asignado por argv.
-//! Escribe las lineas recibidas a stdout y las manda mediante el socket.
-mod user;
+//! The server opens up a TCP port in the assigned port by argv
+//! It reads lines received through stdout and sends them through the socket
+pub mod user;
 mod user_database;
 
 use std::io::Read;
