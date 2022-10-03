@@ -1,13 +1,13 @@
 //! Abre un puerto TCP en el puerto asignado por argv.
 //! Escribe las lineas recibidas a stdout y las manda mediante el socket.
 mod user;
+mod user_database;
 
-use std::io::{Read, Write};
-use std::fs::File;
+use std::io::Read;
 use std::env::args;
 use std::net::{TcpListener, TcpStream};
-
 use crate::user::User;
+use crate::user_database::UserDatabase;
 
 static SERVER_ARGS: usize = 2;
 
@@ -35,19 +35,12 @@ fn server_run(address: &str) -> std::io::Result<()> {
     Ok(())
 }
 
-fn parse_data(data: User) -> std::io::Result<File> {
-    let mut file = File::create("users")?;
-    let User { nickname, hostname, username, server } = data;
-    let line_to_write = format!("{},{},{},{}", nickname, hostname, username, server);
-    file.write_all(line_to_write.as_bytes())?;
-    Ok(file)
-}
-
 fn handle_client(stream: &mut dyn Read) -> std::io::Result<()> {
     let user = User::read_from(stream);
     match user {
         Ok(data) => {
-            parse_data(data)?;
+            let db = UserDatabase::new("users", data);
+            db.parse_data()?;
         }
         Err(err) => {
             println!("An error occured: {}", err);
