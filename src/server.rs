@@ -6,22 +6,37 @@ use std::io::Read;
 use std::env::args;
 use std::net::{TcpListener, TcpStream};
 
+mod error;
+use crate::error::Error;
 use crate::user::User;
 
 static SERVER_ARGS: usize = 2;
 
-fn main() -> Result<(), ()> {
+fn main() -> Result<(), Error> {
     let argv = args().collect::<Vec<String>>();
     if argv.len() != SERVER_ARGS {
-        println!("Invalid amount of arguments!");
+        let message_first_line = String::from("Invalid amount of arguments!");
+
         let app_name = &argv[0];
-        println!("{:?} <host> <port>", app_name);
-        return Err(());
+        let message_second_line = format!("{:?} <host> <port>", app_name);
+        let message = [message_first_line, message_second_line].join("\n");
+        
+        return Err(Error{
+            name: String::from("InvalidArguments"),
+            message,
+        });
     }
 
     let address = "0.0.0.0:".to_owned() + &argv[1];
-    server_run(&address).unwrap();
-    Ok(())
+    match server_run(&address) {
+        Ok(()) => return Ok(()),
+        _ => {
+            return Err(Error{
+                name: String::from("InvalidPort"),
+                message: String::from("Address couldn't bind. Try a different port!"),
+            });
+        }
+    };
 }
 
 fn server_run(address: &str) -> std::io::Result<()> {
