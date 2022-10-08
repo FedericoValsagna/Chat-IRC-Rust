@@ -1,15 +1,19 @@
 use std::io::Write;
-use std::mem::swap;
 use std::thread;
-use std::net::TcpStream;
 use std::fs::File;
+use std::sync::{
+    Arc,
+    atomic::{
+        AtomicBool, Ordering::Relaxed
+    }
+};
 
 use crate::user::User;
 
 pub struct DatabaseManager {
     write_thread: Option<thread::JoinHandle<()>>,
     file_name: String,
-    alive: bool
+    alive: Arc<AtomicBool>
 }
 
 impl DatabaseManager {
@@ -17,29 +21,33 @@ impl DatabaseManager {
         Self {
             write_thread: None,
             file_name: file_name.to_string(),
-            alive: true
+            alive: Arc::new(AtomicBool::new(false))
         }
     }
 
-    pub fn write(&mut self, data: User) -> Result<Option<thread::JoinHandle<()>>, _> {
-        self.write_thread = Some(thread::spawn(|| {
-            loop {
-                let file = File::options().append(true).open("users")?;
-                //let User { nickname, hostname, username, server } = data;
-                //let line_to_write = format!("{},{},{},{}", nickname, hostname, username, server);
-                //let line_to_write = format!("erne,pepe,erne,2");
-                file.write_all("erne,pepe,erne,2".to_string().as_bytes());
+    pub fn write(&mut self, data: User) {
+        let alive = Arc::clone(&self.alive);
+        let User { nickname, hostname, username, server } = data;
+        let line_to_write = format!("{},{},{},{}", nickname, hostname, username, server);
+        self.write_thread = Some(thread::spawn(move || {
+            println!("entre al thread");
+            while alive.load(Relaxed) {
+                println!("Write thread is running...");
+                let mut file = File::options().append(true).open("users").unwrap();
+                file.write_all(line_to_write.as_bytes()).unwrap();
             }
+            println!("Write thread stopped...");
         }));
-        Ok(self.write_thread)
     }
 
-    pub fn close(&mut self) {
-        self.alive = false;
-        let mut handle = None;
-        swap(&mut handle, &mut self.write_thread);
-        handle
-            .expect("error")
-            .join();
+    pub fn start(&mut self) {
+        self.alive.store(true, Relaxed);
+    }
+
+    pub fn stop(&mut self) {
+        self.write_thread
+            .take().expect("error")
+            .join().expect("error");
+        self.alive.store(false, Relaxed);
     }
 }

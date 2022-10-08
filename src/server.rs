@@ -2,13 +2,16 @@
 //! It reads lines received through stdout and sends them through the socket
 pub mod user;
 mod user_database;
+mod dbmanager;
 mod error;
+
 use std::io::Read;
 use std::env::args;
 use std::net::{TcpListener, TcpStream};
 use crate::error::Error;
 use crate::user::User;
 use crate::user_database::UserDatabase;
+use crate::dbmanager::DatabaseManager;
 
 static SERVER_ARGS: usize = 2;
 
@@ -41,6 +44,7 @@ fn main() -> Result<(), Error> {
 
 fn server_run(address: &str) -> std::io::Result<()> {
     let listener = TcpListener::bind(address)?;
+    let db_manager = DatabaseManager::new("users");
     for stream in listener.incoming() {
         let connection: TcpStream = stream?;
         let mut client_stream: TcpStream = connection;
@@ -51,10 +55,14 @@ fn server_run(address: &str) -> std::io::Result<()> {
 
 fn handle_client(stream: &mut dyn Read) -> std::io::Result<()> {
     let user = User::read_from(stream);
+    let mut db_manager = DatabaseManager::new("users");
     match user {
         Ok(data) => {
-            let db = UserDatabase::new("users", data);
-            db.parse_data()?;
+            // let db = UserDatabase::new("users", data);
+            // db.parse_data()?;
+            db_manager.start();
+            db_manager.write(data);
+            db_manager.stop();
         }
         Err(err) => {
             println!("An error occured: {}", err);
