@@ -4,12 +4,13 @@ use std::fs::File;
 use std::sync::{
     Arc,
     atomic::{
-        AtomicBool, Ordering::Relaxed
+        AtomicBool, Ordering::SeqCst
     }
 };
 
 use crate::user::User;
 
+// Should I have a sender and a reciever?
 pub struct DatabaseManager {
     write_thread: Option<thread::JoinHandle<()>>,
     file_name: String,
@@ -28,26 +29,24 @@ impl DatabaseManager {
     pub fn write(&mut self, data: User) {
         let alive = Arc::clone(&self.alive);
         let User { nickname, hostname, username, server } = data;
-        let line_to_write = format!("{},{},{},{}", nickname, hostname, username, server);
+        let line_to_write = format!("{},{},{},{}\n", nickname, hostname, username, server);
         self.write_thread = Some(thread::spawn(move || {
-            println!("entre al thread");
-            while alive.load(Relaxed) {
-                println!("Write thread is running...");
+            while alive.load(SeqCst) {
                 let mut file = File::options().append(true).open("users").unwrap();
                 file.write_all(line_to_write.as_bytes()).unwrap();
+                alive.store(false, SeqCst);
             }
-            println!("Write thread stopped...");
         }));
     }
 
     pub fn start(&mut self) {
-        self.alive.store(true, Relaxed);
+        self.alive.store(true, SeqCst);
     }
 
     pub fn stop(&mut self) {
         self.write_thread
-            .take().expect("error")
-            .join().expect("error");
-        self.alive.store(false, Relaxed);
+           .take().expect("error")
+           .join().expect("error");
+        self.alive.store(false, SeqCst);
     }
 }

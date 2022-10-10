@@ -43,30 +43,27 @@ fn main() -> Result<(), Error> {
 }
 
 fn server_run(address: &str) -> std::io::Result<()> {
+    let mut db_manager = DatabaseManager::new("users");
     let listener = TcpListener::bind(address)?;
-    let db_manager = DatabaseManager::new("users");
     for stream in listener.incoming() {
         let connection: TcpStream = stream?;
         let mut client_stream: TcpStream = connection;
-        handle_client(&mut client_stream)?;
+        handle_client(&mut client_stream, &mut db_manager)?;
     }
     Ok(())
 }
 
-fn handle_client(stream: &mut dyn Read) -> std::io::Result<()> {
+fn handle_client(stream: &mut dyn Read, db_manager: &mut DatabaseManager) -> std::io::Result<()> {
     let user = User::read_from(stream);
-    let mut db_manager = DatabaseManager::new("users");
+    db_manager.start();
     match user {
         Ok(data) => {
-            // let db = UserDatabase::new("users", data);
-            // db.parse_data()?;
-            db_manager.start();
             db_manager.write(data);
-            db_manager.stop();
         }
         Err(err) => {
             println!("An error occured: {}", err);
         }
     }
+    db_manager.stop();
     Ok(())
 }
