@@ -1,7 +1,6 @@
 //! The server opens up a TCP port in the assigned port by argv
 //! It reads lines received through stdout and sends them through the socket
 pub mod user;
-mod user_database;
 mod dbmanager;
 mod error;
 
