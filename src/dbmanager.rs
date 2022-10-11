@@ -7,10 +7,12 @@ use std::sync::{
         AtomicBool, Ordering::SeqCst
     }
 };
-
 use crate::user::User;
 
-// Should I have a sender and a reciever?
+/// Entity in charge of managing requests to the database
+/// `write_thread`: thread dedicated to writing to the database
+/// `file_name`: name of the file to write to (WIP, maybe we need more than one file)
+/// `alive`: signal used to stop or start the `write_thread`
 pub struct DatabaseManager {
     write_thread: Option<thread::JoinHandle<()>>,
     file_name: String,
@@ -18,6 +20,8 @@ pub struct DatabaseManager {
 }
 
 impl DatabaseManager {
+
+    /// Create new instance of a Databasemanager
     pub fn new(file_name: &str) -> Self {
         Self {
             write_thread: None,
@@ -26,12 +30,16 @@ impl DatabaseManager {
         }
     }
 
+    /// Spawns a new thread and writes the data to a file
+    /// while the thread is still running
     pub fn write(&mut self, data: User) {
+        // TODO: we should support writing more data rather than just User
         let alive = Arc::clone(&self.alive);
         let User { nickname, hostname, username, server } = data;
         let line_to_write = format!("{},{},{},{}\n", nickname, hostname, username, server);
         self.write_thread = Some(thread::spawn(move || {
             while alive.load(SeqCst) {
+                // TODO: remove this unwrap in file
                 let mut file = File::options().append(true).open("users").unwrap();
                 file.write_all(line_to_write.as_bytes()).unwrap();
                 alive.store(false, SeqCst);
@@ -39,11 +47,15 @@ impl DatabaseManager {
         }));
     }
 
+    /// Sets the `alive` flag to true and lets the
+    /// thread write in the file.
     pub fn start(&mut self) {
         self.alive.store(true, SeqCst);
     }
 
+    /// Stops the thread and sets the `alive` flag to false
     pub fn stop(&mut self) {
+        // TODO: implement better error handling
         self.write_thread
            .take().expect("error")
            .join().expect("error");
