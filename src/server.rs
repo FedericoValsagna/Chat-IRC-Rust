@@ -44,7 +44,7 @@ fn server_run(address: &str) -> std::io::Result<()> {
     // TODO: dbmanager is declared here, we should add a database config
     // and when the server starts all of the config it needs, including
     // this dbmanager, should be instantiated there
-    let mut db_manager = DatabaseManager::new("users");
+    let mut db_manager = DatabaseManager::new();
     let listener = TcpListener::bind(address)?;
     for stream in listener.incoming() {
         let connection: TcpStream = stream?;

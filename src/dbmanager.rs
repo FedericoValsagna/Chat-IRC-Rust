@@ -8,24 +8,23 @@ use std::sync::{
     }
 };
 use crate::user::User;
+use crate::error::Error;
 
 /// Entity in charge of managing requests to the database
 /// `write_thread`: thread dedicated to writing to the database
-/// `file_name`: name of the file to write to (WIP, maybe we need more than one file)
+/// `file_name`: name of the file to write to (WIP, maybe we need more than one file?)
 /// `alive`: signal used to stop or start the `write_thread`
 pub struct DatabaseManager {
     write_thread: Option<thread::JoinHandle<()>>,
-    file_name: String,
     alive: Arc<AtomicBool>
 }
 
 impl DatabaseManager {
 
     /// Create new instance of a Databasemanager
-    pub fn new(file_name: &str) -> Self {
+    pub fn new() -> Self {
         Self {
             write_thread: None,
-            file_name: file_name.to_string(),
             alive: Arc::new(AtomicBool::new(false))
         }
     }
@@ -56,9 +55,13 @@ impl DatabaseManager {
     /// Stops the thread and sets the `alive` flag to false
     pub fn stop(&mut self) {
         // TODO: implement better error handling
+        let error = Error{
+            name: "StoppingThreadError".to_string(),
+            message: "Error while trying to stop thread".to_string()
+        };
         self.write_thread
-           .take().expect("error")
-           .join().expect("error");
+           .take().expect(&error.message)
+           .join().expect(&error.message);
         self.alive.store(false, SeqCst);
     }
 }
