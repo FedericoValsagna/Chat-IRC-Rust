@@ -1,4 +1,4 @@
-use std::io::Write;
+use std::io::{Write, ErrorKind};
 use std::thread;
 use std::fs::File;
 use std::sync::{
@@ -38,9 +38,23 @@ impl DatabaseManager {
         let line_to_write = format!("{},{},{},{}\n", nickname, hostname, username, server);
         self.write_thread = Some(thread::spawn(move || {
             while alive.load(SeqCst) {
-                // TODO: remove this unwrap in file
-                let mut file = File::options().append(true).open("users").unwrap();
-                file.write_all(line_to_write.as_bytes()).unwrap();
+                let f = File::options().create_new(true).append(true).open("users");
+                match f {
+                    Ok(file) => {
+                        let mut file = file;
+                        file.write_all(line_to_write.as_bytes()).unwrap();
+                    }
+                    Err(e) => {
+                        if e.kind() == ErrorKind::AlreadyExists {
+                            // TODO: remove these unwraps
+                            let mut file = File::options()
+                                .append(true)
+                                .open("users")
+                                .unwrap();
+                            file.write_all(line_to_write.as_bytes()).unwrap();
+                        }
+                    }
+                }
                 alive.store(false, SeqCst);
             }
         }));
