@@ -7,8 +7,9 @@ mod error;
 use std::io::Read;
 use std::env::args;
 use std::net::{TcpListener, TcpStream};
+use krusty_krab::utils::Message;
+
 use crate::error::Error;
-use crate::user::User;
 use crate::dbmanager::DatabaseManager;
 
 static SERVER_ARGS: usize = 2;
@@ -47,17 +48,16 @@ fn server_run(address: &str) -> std::io::Result<()> {
     let mut db_manager = DatabaseManager::new();
     let listener = TcpListener::bind(address)?;
     for stream in listener.incoming() {
-        let connection: TcpStream = stream?;
-        let mut client_stream: TcpStream = connection;
-        handle_client(&mut client_stream, &mut db_manager)?;
+        let mut connection: TcpStream = stream?;
+        handle_client(&mut connection, &mut db_manager)?;
     }
     Ok(())
 }
 
 fn handle_client(stream: &mut dyn Read, db_manager: &mut DatabaseManager) -> std::io::Result<()> {
-    let user = User::read_from(stream);
+    let message = Message::read_from(stream);
     db_manager.start();
-    match user {
+    match message {
         Ok(data) => {
             db_manager.write(data);
         }

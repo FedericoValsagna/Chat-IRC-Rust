@@ -1,6 +1,8 @@
 //! The client gets connected through TCP to the address assigned by argv
 //! It reads lines from stdin and then it sends them via socket
 pub mod user;
+use krusty_krab::utils::Message;
+
 use crate::user::User;
 use std::env::args;
 use std::net::TcpStream;
@@ -60,13 +62,7 @@ fn value_from_line(line: &String, index: usize) -> String {
 fn client_run(address: &str, command: &str, value: &str) -> std::io::Result<()> {
     let mut socket = TcpStream::connect(address)?;
     println!("The command is: {:?} and the value is: {:?}", command, value);
-    let user: User = User {
-        nickname: "naza".to_owned(),
-        hostname: "my_hostname".to_owned(),
-        username: "naza@gmail.com".to_owned(),
-        server: "my_server".to_owned()
-    };
-    println!("Sending: {:?}", user);
-    user.write_to(&mut socket).unwrap();
+    let message = Message::new(command, value).unwrap();
+    message.write_to(&mut socket).unwrap();
     Ok(())
 }

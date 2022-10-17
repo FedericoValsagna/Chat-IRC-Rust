@@ -7,8 +7,8 @@ use super::{command, Command};
 
 #[derive(Debug)]
 pub struct Message {
-    command_type: Command,
-    value: String,
+    pub command_type: Command,
+    pub value: String,
 }
 
 #[derive(Debug)]
