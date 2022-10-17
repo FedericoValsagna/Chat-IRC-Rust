@@ -13,6 +13,18 @@ use crate::dbmanager::DatabaseManager;
 
 static SERVER_ARGS: usize = 2;
 
+// In addition to the nickname, all servers must have the
+// following information about all clients: the real name of the host
+// that the client is running on, the username of the client on that
+// host, and the server to which the client is connected.
+
+pub struct Server {
+    nickname: String,
+    host_name: String,
+    username: String,
+    server: String
+}
+
 fn main() -> Result<(), Error> {
     let argv = args().collect::<Vec<String>>();
     if argv.len() != SERVER_ARGS {
