@@ -3,7 +3,6 @@
 pub mod user;
 use krusty_krab::utils::Message;
 
-use crate::user::User;
 use std::env::args;
 use std::net::TcpStream;
 use std::io::{self, BufRead};
