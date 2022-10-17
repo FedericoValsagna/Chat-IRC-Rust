@@ -1,14 +1,15 @@
 //! The server opens up a TCP port in the assigned port by argv
 //! It reads lines received through stdout and sends them through the socket
 pub mod user;
+mod dbmanager;
+mod error;
 
 use std::io::Read;
 use std::env::args;
 use std::net::{TcpListener, TcpStream};
-
-mod error;
 use crate::error::Error;
 use crate::user::User;
+use crate::dbmanager::DatabaseManager;
 
 static SERVER_ARGS: usize = 2;
 
@@ -40,17 +41,30 @@ fn main() -> Result<(), Error> {
 }
 
 fn server_run(address: &str) -> std::io::Result<()> {
+    // TODO: dbmanager is declared here, we should add a database config
+    // and when the server starts all of the config it needs, including
+    // this dbmanager, should be instantiated there
+    let mut db_manager = DatabaseManager::new();
     let listener = TcpListener::bind(address)?;
     for stream in listener.incoming() {
         let connection: TcpStream = stream?;
         let mut client_stream: TcpStream = connection;
-        handle_client(&mut client_stream)?;
+        handle_client(&mut client_stream, &mut db_manager)?;
     }
     Ok(())
 }
 
-fn handle_client(stream: &mut dyn Read) -> std::io::Result<()> {
+fn handle_client(stream: &mut dyn Read, db_manager: &mut DatabaseManager) -> std::io::Result<()> {
     let user = User::read_from(stream);
-    println!("Received {:?}", user);
+    db_manager.start();
+    match user {
+        Ok(data) => {
+            db_manager.write(data);
+        }
+        Err(err) => {
+            println!("An error occured: {}", err);
+        }
+    }
+    db_manager.stop();
     Ok(())
 }
