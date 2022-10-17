@@ -31,7 +31,7 @@ impl Message {
         Ok(())
     }
 
-    pub fn write_data(&self, stream: &mut dyn Write, command: &Command, data: &String) -> Result<(), std::io::Error> {
+    fn write_data(&self, stream: &mut dyn Write, command: &Command, data: &String) -> Result<(), std::io::Error> {
         let size_command_be = (self.command_type.to_string().len() as u32).to_be_bytes();
         stream.write_all(&size_command_be)?;
         stream.write_all(command.to_string().as_bytes())?;
@@ -60,7 +60,8 @@ impl Message {
         };
         Ok(message)
     }
-    pub fn deserialize_input(stream: &mut dyn Read, n_buffer: usize) -> Result<String, std::io::Error> {
+    
+    fn deserialize_input(stream: &mut dyn Read, n_buffer: usize) -> Result<String, std::io::Error> {
         let mut n_buff = Vec::with_capacity(n_buffer);
         for _ in 0..n_buffer  {
             n_buff.push(0)
