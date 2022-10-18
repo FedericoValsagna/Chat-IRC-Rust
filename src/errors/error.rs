@@ -1,5 +1,3 @@
-use std::fmt;
-
 pub struct Error {
     pub name: String,
     pub message: String,

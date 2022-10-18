@@ -1,10 +1,13 @@
 //! The server opens up a TCP port in the assigned port by argv
 //! It reads lines received through stdout and sends them through the socket
 
-use std::error::Error;
+// use std::error::Error;
 use std::io::Read;
 use std::env::args;
 use std::net::{TcpListener, TcpStream};
+use crate::error::Error;
+use crate::utils::Message;
+use crate::databaseManager::DatabaseManager;
 
 static SERVER_ARGS: usize = 2;
 
@@ -21,11 +24,11 @@ pub struct Server {
 }
 
 impl Server {
-    pub fn main() -> Result<(), Error> {
+    pub fn new() -> Result<Self, Error> {
         let argv = args().collect::<Vec<String>>();
         if argv.len() != SERVER_ARGS {
             let message_first_line = String::from("Invalid amount of arguments!");
-
+    
             let app_name = &argv[0];
             let message_second_line = format!("{:?} <host> <port>", app_name);
             let message = [message_first_line, message_second_line].join("\n");
@@ -35,9 +38,15 @@ impl Server {
                 message,
             });
         }
+    
         let address = "0.0.0.0:".to_owned() + &argv[1];
         match Self::server_run(&address) {
-            Ok(()) => return Ok(()),
+            Ok(()) => return Ok({ Server {
+                nickname: "nickname".to_string() ,
+                host_name: "hostname".to_string(),
+                username: "username".to_string(),
+                server: "server".to_string()
+            } }),
             _ => {
                 return Err(Error{
                     name: String::from("InvalidPort"),
@@ -62,9 +71,9 @@ impl Server {
     }
 
     fn handle_client(stream: &mut dyn Read, db_manager: &mut DatabaseManager) -> std::io::Result<()> {
-        let user = User::read_from(stream);
+        let message = Message::read_from(stream);
         db_manager.start();
-        match user {
+        match message {
             Ok(data) => {
                 db_manager.write(data);
             }
