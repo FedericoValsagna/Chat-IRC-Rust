@@ -5,9 +5,9 @@
 use std::io::Read;
 use std::env::args;
 use std::net::{TcpListener, TcpStream};
-use crate::error::Error;
+use crate::errors::error::Error;
 use crate::utils::Message;
-use crate::databaseManager::DatabaseManager;
+use crate::db::dbmanager::DatabaseManager;
 
 static SERVER_ARGS: usize = 2;
 

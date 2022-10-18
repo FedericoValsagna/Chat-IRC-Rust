@@ -3,8 +3,7 @@
 use std::env::args;
 use std::net::TcpStream;
 use std::io::{self, BufRead, Stdin};
-use crate::utils::{utils, Message};
-
+use crate::utils::{utils, message::Message};
 
 static CLIENT_ARGS: usize = 3;
 
@@ -14,6 +13,9 @@ static CLIENT_ARGS: usize = 3;
 // nickname having a maximum length of nine (9) characters.
 pub struct Client {
     nickname: String
+    hostname: String,
+    username: String,
+    server: String
 }
 
 impl Client {

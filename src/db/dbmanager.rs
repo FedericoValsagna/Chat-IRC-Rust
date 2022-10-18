@@ -7,8 +7,8 @@ use std::sync::{
         AtomicBool, Ordering::SeqCst
     }
 };
-use crate::user::User;
-use crate::error::Error;
+use crate::errors::error::Error;
+use crate::utils::Message;
 
 /// Entity in charge of managing requests to the database
 /// `write_thread`: thread dedicated to writing to the database
@@ -31,10 +31,10 @@ impl DatabaseManager {
 
     /// Spawns a new thread and writes the data to a file
     /// while the thread is still running
-    pub fn write(&mut self, data: User) {
+    pub fn write(&mut self, data: Message) {
         // TODO: we should support writing more data rather than just User
         let alive = Arc::clone(&self.alive);
-        let User { nickname, hostname, username, server } = data;
+        let Message { nickname, hostname, username, server } = data;
         let line_to_write = format!("{},{},{},{}\n", nickname, hostname, username, server);
         self.write_thread = Some(thread::spawn(move || {
             while alive.load(SeqCst) {
