@@ -1,13 +1,12 @@
 //! The server opens up a TCP port in the assigned port by argv
 //! It reads lines received through stdout and sends them through the socket
 
-// use std::error::Error;
 use std::io::Read;
 use std::env::args;
 use std::net::{TcpListener, TcpStream};
-use crate::errors::error::Error;
-use crate::utils::Message;
-use crate::db::dbmanager::DatabaseManager;
+use krusty_krab::errors::error::Error;
+use krusty_krab::utils::Message;
+use krusty_krab::db::dbmanager::DatabaseManager;
 
 static SERVER_ARGS: usize = 2;
 
@@ -84,4 +83,13 @@ impl Server {
         db_manager.stop();
         Ok(())
     }   
+}
+
+fn main() {
+    match Server::new() {
+        Ok(_) => {}
+        Err(e) => {
+            println!("Failed starting server: {:?}", e);
+        }
+    }
 }

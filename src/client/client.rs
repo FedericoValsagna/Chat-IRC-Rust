@@ -3,7 +3,7 @@
 use std::env::args;
 use std::net::TcpStream;
 use std::io::{self, BufRead, Stdin};
-use crate::utils::{utils, message::Message};
+use krusty_krab::utils::{utils, message::Message};
 
 static CLIENT_ARGS: usize = 3;
 
@@ -52,4 +52,8 @@ impl Client {
         message.write_to(&mut socket).unwrap();
         Ok(())
     }
+}
+
+fn main() {
+    let _client = Client::new();
 }
