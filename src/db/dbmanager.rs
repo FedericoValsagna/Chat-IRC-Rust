@@ -7,6 +7,7 @@ use std::sync::{
         AtomicBool, Ordering::SeqCst
     }
 };
+
 use crate::errors::error::Error;
 use crate::utils::Message;
 
