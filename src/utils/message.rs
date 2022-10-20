@@ -60,7 +60,7 @@ impl Message {
         };
         Ok(message)
     }
-    
+
     fn deserialize_input(stream: &mut dyn Read, n_buffer: usize) -> Result<String, std::io::Error> {
         let mut n_buff = Vec::with_capacity(n_buffer);
         for _ in 0..n_buffer  {
