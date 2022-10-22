@@ -40,7 +40,7 @@ impl Message {
         command: &Command,
         data: &String,
     ) -> Result<(), std::io::Error> {
-        Ok(parser::parser::parse_write_data(command, data, stream).unwrap())
+        Ok(parser::parser::parse_write_data(command, data, stream)?)
     }
 
     pub fn read_from(stream: &mut dyn Read) -> std::io::Result<Message> {
