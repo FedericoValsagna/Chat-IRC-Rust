@@ -39,7 +39,7 @@ impl Message {
         data: &String,
     ) -> Result<(), std::io::Error> {
         let line_to_write = format!("{} {}", command.to_string(), data);
-        stream.write(line_to_write.as_bytes())?;
+        stream.write_all(line_to_write.as_bytes())?;
         Ok(())
     }
 
