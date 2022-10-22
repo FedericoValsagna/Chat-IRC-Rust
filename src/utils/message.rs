@@ -1,6 +1,7 @@
 use std::{
-    io::{self, BufRead, Read, Write},
+    io::{BufRead, Read, Write, BufReader},
     str::FromStr,
+    str
 };
 
 use super::{command, Command};
@@ -37,35 +38,24 @@ impl Message {
         command: &Command,
         data: &String,
     ) -> Result<(), std::io::Error> {
-        let size_command_be = (self.command_type.to_string().len() as u32).to_be_bytes();
-        stream.write_all(&size_command_be)?;
-        stream.write_all(command.to_string().as_bytes())?;
-        let size_value_be = (self.value.len() as u32).to_be_bytes();
-        stream.write_all(&size_value_be)?;
-        stream.write_all(data.as_bytes())?;
+        let line_to_write = format!("{} {}", command.to_string(), data);
+        stream.write(line_to_write.as_bytes())?;
         Ok(())
     }
 
     pub fn read_from(stream: &mut dyn Read) -> std::io::Result<Message> {
-        // what we need to figure out is how to read from the stream
-        // this is hardcoding the message so far
-        let mut cursor = io::Cursor::new("NICK nazarena_rueda");
-        let mut buf = vec![];
-        let command_bytes = cursor
-            .read_until(b' ', &mut buf)
-            .expect("reading from cursor won't fail");
-        let mut command = Self::deserialize_input(stream, command_bytes - 1)?;
+        let mut reader = BufReader::new(stream);
+        let mut buf = Vec::<u8>::new();
+        let _command_bytes = reader.read_until(b' ', &mut buf)?;
+        let mut command = str::from_utf8(&buf).unwrap().to_owned();
         buf.clear();
-        let bytes_to_substract = command_bytes - 1;
-        let _value_bytes = cursor
-            .read_until(b' ', &mut buf)
-            .expect("reading from cursor won't fail");
-        let value = Self::deserialize_input(stream, bytes_to_substract)?;
+        let _value_bytes = reader.read_until(b' ', &mut buf)?;
+        let value = str::from_utf8(&buf).unwrap().to_owned();
+        command.pop();
         buf.clear();
-        command.pop(); // had a "/n" at the end
         let message = Message {
             command_type: Command::from_str(&command).unwrap(),
-            value,
+            value: value,
         };
         Ok(message)
     }
