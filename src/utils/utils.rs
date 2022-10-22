@@ -13,5 +13,5 @@ pub fn command_from_line(line: &String, index: usize) -> String {
 }
 
 pub fn value_from_line(line: &String, index: usize) -> String {
-    line[index+1..].to_string()
+    line[index + 1..].to_string()
 }

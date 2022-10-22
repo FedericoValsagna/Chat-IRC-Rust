@@ -1,4 +1,7 @@
-use std::{str::FromStr, fmt::{Display, self}};
+use std::{
+    fmt::{self, Display},
+    str::FromStr,
+};
 
 use super::message::MethodError;
 
@@ -80,9 +83,7 @@ impl FromStr for Command {
     }
 }
 
-
 impl Display for Command {
-
     fn fmt(&self, f: &mut fmt::Formatter) -> Result<(), std::fmt::Error> {
         let symbol: String = match self {
             Self::Pass => "PASS".to_string(),
@@ -116,7 +117,7 @@ impl Display for Command {
             Self::Kill => "KILL".to_string(),
             Self::Ping => "PING".to_string(),
             Self::Pong => "PONG".to_string(),
-            Self::Error => "ERROR".to_string()
+            Self::Error => "ERROR".to_string(),
         };
         writeln!(f, "{}", symbol)?;
         Ok(())

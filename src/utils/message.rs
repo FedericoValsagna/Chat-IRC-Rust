@@ -1,5 +1,5 @@
 use std::{
-    io::{Read, Write, self, BufRead},
+    io::{self, BufRead, Read, Write},
     str::FromStr,
 };
 
@@ -31,7 +31,12 @@ impl Message {
         Ok(())
     }
 
-    fn write_data(&self, stream: &mut dyn Write, command: &Command, data: &String) -> Result<(), std::io::Error> {
+    fn write_data(
+        &self,
+        stream: &mut dyn Write,
+        command: &Command,
+        data: &String,
+    ) -> Result<(), std::io::Error> {
         let size_command_be = (self.command_type.to_string().len() as u32).to_be_bytes();
         stream.write_all(&size_command_be)?;
         stream.write_all(command.to_string().as_bytes())?;
@@ -46,11 +51,15 @@ impl Message {
         // this is hardcoding the message so far
         let mut cursor = io::Cursor::new("NICK nazarena_rueda");
         let mut buf = vec![];
-        let command_bytes = cursor.read_until(b' ', &mut buf).expect("reading from cursor won't fail");
+        let command_bytes = cursor
+            .read_until(b' ', &mut buf)
+            .expect("reading from cursor won't fail");
         let mut command = Self::deserialize_input(stream, command_bytes - 1)?;
         buf.clear();
         let bytes_to_substract = command_bytes - 1;
-        let _value_bytes = cursor.read_until(b' ', &mut buf).expect("reading from cursor won't fail");
+        let _value_bytes = cursor
+            .read_until(b' ', &mut buf)
+            .expect("reading from cursor won't fail");
         let value = Self::deserialize_input(stream, bytes_to_substract)?;
         buf.clear();
         command.pop(); // had a "/n" at the end
@@ -63,7 +72,7 @@ impl Message {
 
     fn deserialize_input(stream: &mut dyn Read, n_buffer: usize) -> Result<String, std::io::Error> {
         let mut n_buff = Vec::with_capacity(n_buffer);
-        for _ in 0..n_buffer  {
+        for _ in 0..n_buffer {
             n_buff.push(0)
         }
         stream.read(&mut n_buff)?; // read x amount of bytes from the stream
