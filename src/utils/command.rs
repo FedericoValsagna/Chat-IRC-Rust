@@ -119,7 +119,7 @@ impl Display for Command {
             Self::Pong => "PONG".to_string(),
             Self::Error => "ERROR".to_string(),
         };
-        writeln!(f, "{}", symbol)?;
+        write!(f, "{}", symbol)?;
         Ok(())
     }
 }
