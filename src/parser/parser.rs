@@ -1,8 +1,16 @@
-use std::{io::{BufReader, Read, Write, BufRead}, str::FromStr, str};
+use std::{
+    io::{BufRead, BufReader, Read, Write},
+    str,
+    str::FromStr,
+};
 
-use crate::utils::{Message, Command};
+use crate::utils::{Command, Message};
 
-pub fn parse_write_data(command: &Command, data: &String, stream: &mut dyn Write) -> Result<(), std::io::Error> {
+pub fn parse_write_data(
+    command: &Command,
+    data: &String,
+    stream: &mut dyn Write,
+) -> Result<(), std::io::Error> {
     let line_to_write = format!("{} {}", command.to_string(), data);
     stream.write_all(line_to_write.as_bytes())?;
     Ok(())

@@ -1,7 +1,7 @@
 use std::{
     io::{Read, Write},
+    str,
     str::FromStr,
-    str
 };
 
 use crate::parser;
