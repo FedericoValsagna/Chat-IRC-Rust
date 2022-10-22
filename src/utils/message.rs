@@ -1,8 +1,10 @@
 use std::{
-    io::{BufRead, Read, Write, BufReader},
+    io::{Read, Write},
     str::FromStr,
     str
 };
+
+use crate::parser;
 
 use super::{command, Command};
 
@@ -38,25 +40,10 @@ impl Message {
         command: &Command,
         data: &String,
     ) -> Result<(), std::io::Error> {
-        let line_to_write = format!("{} {}", command.to_string(), data);
-        stream.write_all(line_to_write.as_bytes())?;
-        Ok(())
+        Ok(parser::parser::parse_write_data(command, data, stream).unwrap())
     }
 
     pub fn read_from(stream: &mut dyn Read) -> std::io::Result<Message> {
-        let mut reader = BufReader::new(stream);
-        let mut buf = Vec::<u8>::new();
-        let _command_bytes = reader.read_until(b' ', &mut buf)?;
-        let mut command = str::from_utf8(&buf).unwrap().to_owned();
-        buf.clear();
-        let _value_bytes = reader.read_until(b' ', &mut buf)?;
-        let value = str::from_utf8(&buf).unwrap().to_owned();
-        command.pop();
-        buf.clear();
-        let message = Message {
-            command_type: Command::from_str(&command).unwrap(),
-            value: value,
-        };
-        Ok(message)
+        Ok(parser::parser::parse_read_data(stream)?)
     }
 }
