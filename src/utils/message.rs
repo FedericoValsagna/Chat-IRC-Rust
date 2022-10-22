@@ -59,24 +59,4 @@ impl Message {
         };
         Ok(message)
     }
-
-    fn deserialize_input(stream: &mut dyn Read, n_buffer: usize) -> Result<String, std::io::Error> {
-        let mut n_buff = Vec::with_capacity(n_buffer);
-        for _ in 0..n_buffer {
-            n_buff.push(0)
-        }
-        stream.read(&mut n_buff)?; // read x amount of bytes from the stream
-        let size = Self::read_be_u32(&mut n_buff.as_slice());
-        let mut input_buf = vec![0; size as usize];
-        stream.read(&mut input_buf)?;
-        let input_str = std::str::from_utf8(&input_buf).expect("Error when reading value");
-        let input = input_str.to_owned();
-        Ok(input)
-    }
-
-    fn read_be_u32(input: &mut &[u8]) -> u32 {
-        let (int_bytes, rest) = input.split_at(std::mem::size_of::<u32>());
-        *input = rest;
-        u32::from_be_bytes(int_bytes.try_into().unwrap())
-    }
 }
