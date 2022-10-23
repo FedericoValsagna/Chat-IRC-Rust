@@ -4,7 +4,7 @@ use std::{
     str::FromStr,
 };
 
-use crate::parser;
+use crate::parser::parser;
 
 use super::{command, Command};
 
@@ -40,10 +40,10 @@ impl Message {
         command: &Command,
         data: &String,
     ) -> Result<(), std::io::Error> {
-        Ok(parser::parser::parse_write_data(command, data, stream)?)
+        Ok(parser::parse_write_data(command, data, stream)?)
     }
 
     pub fn read_from(stream: &mut dyn Read) -> std::io::Result<Message> {
-        Ok(parser::parser::parse_read_data(stream)?)
+        Ok(parser::parse_read_data(stream)?)
     }
 }
