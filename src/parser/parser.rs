@@ -1,22 +1,20 @@
 use std::{
-    io::{BufRead, BufReader, Read, Write},
+    io::{BufRead, BufReader, Read},
     str,
     str::FromStr,
 };
 
 use crate::utils::{Command, Message};
 
-pub fn parse_write_data(
+pub fn message_to_write(
     command: &Command,
     data: &String,
-    stream: &mut dyn Write,
-) -> Result<(), std::io::Error> {
+) -> String {
     let line_to_write = format!("{} {}", command.to_string(), data);
-    stream.write_all(line_to_write.as_bytes())?;
-    Ok(())
+    line_to_write
 }
 
-pub fn parse_read_data(stream: &mut dyn Read) -> Result<Message, std::io::Error> {
+pub fn message_from(stream: &mut dyn Read) -> Result<Message, std::io::Error> {
     let mut reader = BufReader::new(stream);
     let mut buf = Vec::<u8>::new();
     let _command_bytes = reader.read_until(b' ', &mut buf)?;

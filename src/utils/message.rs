@@ -40,10 +40,12 @@ impl Message {
         command: &Command,
         data: &String,
     ) -> Result<(), std::io::Error> {
-        Ok(parser::parse_write_data(command, data, stream)?)
+        let message = parser::message_to_write(command, data);
+        stream.write_all(message.as_bytes())?;
+        Ok(())
     }
 
     pub fn read_from(stream: &mut dyn Read) -> std::io::Result<Message> {
-        Ok(parser::parse_read_data(stream)?)
+        Ok(parser::message_from(stream)?)
     }
 }
