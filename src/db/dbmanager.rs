@@ -1,12 +1,10 @@
-use std::io::{Write, ErrorKind};
-use std::thread;
 use std::fs::File;
+use std::io::{ErrorKind, Write};
 use std::sync::{
+    atomic::{AtomicBool, Ordering::SeqCst},
     Arc,
-    atomic::{
-        AtomicBool, Ordering::SeqCst
-    }
 };
+use std::thread;
 
 use crate::errors::error::Error;
 use crate::utils::Message;
@@ -17,16 +15,15 @@ use crate::utils::Message;
 /// `alive`: signal used to stop or start the `write_thread`
 pub struct DatabaseManager {
     write_thread: Option<thread::JoinHandle<()>>,
-    alive: Arc<AtomicBool>
+    alive: Arc<AtomicBool>,
 }
 
 impl DatabaseManager {
-
     /// Create new instance of a Databasemanager
     pub fn new() -> Self {
         Self {
             write_thread: None,
-            alive: Arc::new(AtomicBool::new(false))
+            alive: Arc::new(AtomicBool::new(false)),
         }
     }
 
@@ -35,7 +32,10 @@ impl DatabaseManager {
     pub fn write(&mut self, data: Message) {
         // TODO: we should support writing more data rather than just User
         let alive = Arc::clone(&self.alive);
-        let Message { command_type, value } = data;
+        let Message {
+            command_type,
+            value,
+        } = data;
         let line_to_write = format!("{},{}\n", command_type, value);
         self.write_thread = Some(thread::spawn(move || {
             while alive.load(SeqCst) {
@@ -48,10 +48,7 @@ impl DatabaseManager {
                     Err(e) => {
                         if e.kind() == ErrorKind::AlreadyExists {
                             // TODO: remove these unwraps
-                            let mut file = File::options()
-                                .append(true)
-                                .open("users")
-                                .unwrap();
+                            let mut file = File::options().append(true).open("users").unwrap();
                             file.write_all(line_to_write.as_bytes()).unwrap();
                         }
                     }
@@ -70,13 +67,15 @@ impl DatabaseManager {
     /// Stops the thread and sets the `alive` flag to false
     pub fn stop(&mut self) {
         // TODO: implement better error handling
-        let error = Error{
+        let error = Error {
             name: "StoppingThreadError".to_string(),
-            message: "Error while trying to stop thread".to_string()
+            message: "Error while trying to stop thread".to_string(),
         };
         self.write_thread
-           .take().expect(&error.message)
-           .join().expect(&error.message);
+            .take()
+            .expect(&error.message)
+            .join()
+            .expect(&error.message);
         self.alive.store(false, SeqCst);
     }
 }
