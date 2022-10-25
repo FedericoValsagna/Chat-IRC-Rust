@@ -4,7 +4,6 @@
 use krusty_krab::db::dbmanager::DatabaseManager;
 use krusty_krab::errors::error::Error;
 use krusty_krab::parser::parser;
-use krusty_krab::utils::Message;
 use std::env::args;
 use std::io::Read;
 use std::net::{TcpListener, TcpStream};

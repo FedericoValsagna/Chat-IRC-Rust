@@ -68,6 +68,9 @@ impl Client {
                 ServerMessage::Quit(msg) => {
                     msg.write_to(&mut socket).unwrap();
                 }
+                ServerMessage::PrivMsg(msg) => {
+                    msg.write_to(&mut socket).unwrap();
+                }
                 _ => {
                     println!("error")
                 }
