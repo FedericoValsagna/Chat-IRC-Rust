@@ -95,6 +95,31 @@ fn build_ui(application: &gtk::Application) {
         }
 
         //
+        // Send Pass message
+        //
+        let message_parameters = format!("{}", password);
+        match parser::new_message("PASS", &message_parameters){
+            Ok(_) => {
+
+            }
+            Err(error) => {
+                match error {
+                    _err_need_more_params => {
+                        error_explaination_label.set_label("Please enter a password");
+                    }
+                    _err_already_registred => {
+                        error_explaination_label.set_label("Error loading data!!"); // Tampoco sé que va acá
+                    }
+                }
+                main_error_window.show();
+                return;
+            }
+        }
+        println!("Registrado!");
+        main_chatroom_window.show();
+        main_register_window.hide();
+
+        //
         // Send User message
         //
         let message_parameters = format!("{} {} {} {}", username, hostname, server, username);  //TODO: Aparentemente hay que poner un realname tmb (Ahora mismo estoy poniendo el username 2 veces)
@@ -143,31 +168,6 @@ fn build_ui(application: &gtk::Application) {
                 return;
             }
         }
-
-        //
-        // Send Pass message
-        //
-        let message_parameters = format!("{}", password);
-        match parser::new_message("PASS", &message_parameters){
-            Ok(_) => {
-
-            }
-            Err(error) => {
-                match error {
-                    _err_need_more_params => {
-                        error_explaination_label.set_label("Please enter a password");
-                    }
-                    _err_already_registred => {
-                        error_explaination_label.set_label("Error loading data!!"); // Tampoco sé que va acá
-                    }
-                }
-                main_error_window.show();
-                return;
-            }
-        }
-        println!("Registrado!");
-        main_chatroom_window.show();
-        main_register_window.hide();
     }));
 
     //
