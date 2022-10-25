@@ -6,6 +6,7 @@ edition = "2021"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
+gtk = { git = "https://github.com/gtk-rs/gtk3-rs.git" }
 
 [[bin]]
 name = "client"
@@ -14,3 +15,7 @@ path = "src/client/client.rs"
 [[bin]]
 name = "server"
 path = "src/server/server.rs"
+
+[[bin]]
+name = "login"
+path = "src/interface/login_interface.rs"
