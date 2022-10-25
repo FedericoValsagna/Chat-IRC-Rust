@@ -3,7 +3,8 @@
 
 use krusty_krab::db::dbmanager::DatabaseManager;
 use krusty_krab::errors::error::Error;
-use krusty_krab::utils::{Message};
+use krusty_krab::parser::parser;
+use krusty_krab::utils::Message;
 use std::env::args;
 use std::io::Read;
 use std::net::{TcpListener, TcpStream};
@@ -76,8 +77,8 @@ impl Server {
     fn handle_client(
         stream: &mut dyn Read,
         db_manager: &mut DatabaseManager,
-    ) -> Result<(), Error> {
-        let message = Message::read_from(stream);
+    ) -> std::io::Result<()> {
+        let message = parser::message_from(stream);
         db_manager.start();
         match message {
             Ok(data) => {

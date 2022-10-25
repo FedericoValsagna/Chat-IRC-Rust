@@ -1,5 +1,7 @@
 //! The client gets connected through TCP to the address assigned by argv
 //! It reads lines from stdin and then it sends them via socket
+use krusty_krab::parser::parser;
+use krusty_krab::utils::ServerMessage;
 use krusty_krab::utils::{message::Message, utils};
 use std::env::args;
 use std::io::{self, BufRead, Stdin};
@@ -51,8 +53,29 @@ impl Client {
             "The command is: {:?} and the value is: {:?}",
             command, value
         );
-        let message = Message::new(command, value).unwrap();
-        message.write_to(&mut socket).unwrap();
+        let message = parser::new_message(command, value);
+        match message {
+            Ok(msg) => match msg {
+                ServerMessage::Operator(msg) => {
+                    msg.write_to(&mut socket).unwrap();
+                }
+                ServerMessage::Nick(msg) => {
+                    msg.write_to(&mut socket).unwrap();
+                }
+                ServerMessage::Pass(msg) => {
+                    msg.write_to(&mut socket).unwrap();
+                }
+                ServerMessage::Quit(msg) => {
+                    msg.write_to(&mut socket).unwrap();
+                }
+                _ => {
+                    println!("error")
+                }
+            },
+            _ => {
+                println!("error");
+            }
+        }
         Ok(())
     }
 }
