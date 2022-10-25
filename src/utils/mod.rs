@@ -1,5 +1,6 @@
 pub use command::Command;
 pub use message::Message;
+pub use message::ServerMessage;
 
 pub mod command;
 pub mod message;
