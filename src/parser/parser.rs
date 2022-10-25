@@ -1,27 +1,24 @@
 use std::{
+    fmt::Error,
     io::{BufRead, BufReader, Read},
     str,
     str::FromStr,
-    fmt::Error
 };
 
-
-use crate::utils::{Command, message::{PasswordMessage, UserMessage, QuitMessage, NickMessage, OperatorMessage}, ServerMessage};
 use crate::parser::parser;
+use crate::utils::{
+    message::{NickMessage, OperatorMessage, PasswordMessage, QuitMessage, UserMessage},
+    Command, ServerMessage,
+};
 
-pub fn message_to_write(
-    command: &Command,
-    data: &Vec<String>,
-) -> String {
+pub fn message_to_write(command: &Command, data: &Vec<String>) -> String {
     let line_to_write = format!("{} {}", command.to_string(), data.join(" "));
     line_to_write
 }
 
 pub fn cmd_params_from(params: &str) -> Vec<String> {
     let params: Vec<&str> = params.split(' ').collect();
-    params.iter().map(|param| {
-        param.to_string()
-    }).collect()
+    params.iter().map(|param| param.to_string()).collect()
 }
 
 pub fn message_from(stream: &mut dyn Read) -> Result<ServerMessage, Error> {
@@ -36,13 +33,10 @@ pub fn message_from(stream: &mut dyn Read) -> Result<ServerMessage, Error> {
     buf.clear();
     let message = self::new_message(&command, &value);
     match message {
-        Ok(msg) => {
-            Ok(msg)
-        }
+        Ok(msg) => Ok(msg),
         _ => {
             return Err(Error {});
         }
-        
     }
 }
 
@@ -54,22 +48,45 @@ pub fn new_message(cmd: &str, params: &str) -> Result<ServerMessage, Error> {
     let params = parser::cmd_params_from(params);
     match parsed_command {
         Command::Pass => {
-            return Ok(ServerMessage::Pass(PasswordMessage {command: parsed_command, password: params[0].to_owned(), params}));
+            return Ok(ServerMessage::Pass(PasswordMessage {
+                command: parsed_command,
+                password: params[0].to_owned(),
+                params,
+            }));
         }
         Command::Nick => {
-            return Ok(ServerMessage::Nick(NickMessage { command: parsed_command, nickname: params[0].to_owned(), hopcount: params[1].parse::<i32>().unwrap(), params }));
+            return Ok(ServerMessage::Nick(NickMessage {
+                command: parsed_command,
+                nickname: params[0].to_owned(),
+                hopcount: params[1].parse::<i32>().unwrap(),
+                params,
+            }));
         }
         Command::User => {
-            return Ok(ServerMessage::User(UserMessage { command: parsed_command, username: params[0].to_string(), hostname: params[1].to_string(), servername: params[2].to_string(), realname: params[3].to_string(), params }))
+            return Ok(ServerMessage::User(UserMessage {
+                command: parsed_command,
+                username: params[0].to_string(),
+                hostname: params[1].to_string(),
+                servername: params[2].to_string(),
+                realname: params[3].to_string(),
+                params,
+            }))
         }
         Command::Oper => {
-            return Ok(ServerMessage::Operator(OperatorMessage { command: parsed_command, user: params[0].to_string(), password: params[1].to_string(), params }))
+            return Ok(ServerMessage::Operator(OperatorMessage {
+                command: parsed_command,
+                user: params[0].to_string(),
+                password: params[1].to_string(),
+                params,
+            }))
         }
         Command::Quit => {
-            return Ok(ServerMessage::Quit( QuitMessage {command: parsed_command, quit: params[0].to_string(), params}));
+            return Ok(ServerMessage::Quit(QuitMessage {
+                command: parsed_command,
+                quit: params[0].to_string(),
+                params,
+            }));
         }
-        _ => {
-            Err(Error {})
-        }
+        _ => Err(Error {}),
     }
 }

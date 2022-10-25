@@ -55,25 +55,23 @@ impl Client {
         );
         let message = parser::new_message(command, value);
         match message {
-            Ok(msg) => {
-                match msg {
-                    ServerMessage::Operator(msg) => {
-                        msg.write_to(&mut socket).unwrap();
-                    }
-                    ServerMessage::Nick(msg) => {
-                        msg.write_to(&mut socket).unwrap();
-                    }
-                    ServerMessage::Pass(msg) => {
-                        msg.write_to(&mut socket).unwrap();
-                    }
-                    ServerMessage::Quit(msg) => {
-                        msg.write_to(&mut socket).unwrap();
-                    }
-                    _ => {
-                        println!("error")
-                    }
+            Ok(msg) => match msg {
+                ServerMessage::Operator(msg) => {
+                    msg.write_to(&mut socket).unwrap();
                 }
-            }
+                ServerMessage::Nick(msg) => {
+                    msg.write_to(&mut socket).unwrap();
+                }
+                ServerMessage::Pass(msg) => {
+                    msg.write_to(&mut socket).unwrap();
+                }
+                ServerMessage::Quit(msg) => {
+                    msg.write_to(&mut socket).unwrap();
+                }
+                _ => {
+                    println!("error")
+                }
+            },
             _ => {
                 println!("error");
             }

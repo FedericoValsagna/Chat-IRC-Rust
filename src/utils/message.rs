@@ -1,6 +1,6 @@
-use std::io::{Read, Write};
-use crate::parser::parser;
 use super::Command;
+use crate::parser::parser;
+use std::io::{Read, Write};
 
 pub struct PasswordMessage {
     pub command: Command,
@@ -42,14 +42,19 @@ pub enum ServerMessage {
     Nick(NickMessage),
     User(UserMessage),
     Operator(OperatorMessage),
-    Quit(QuitMessage)
+    Quit(QuitMessage),
 }
 
 #[derive(Debug)]
 pub struct MethodError;
 
 pub trait Message {
-    fn write_data(&self, stream: &mut dyn Write, command: &Command, data: &Vec<String>,) -> Result<(), std::io::Error>;
+    fn write_data(
+        &self,
+        stream: &mut dyn Write,
+        command: &Command,
+        data: &Vec<String>,
+    ) -> Result<(), std::io::Error>;
 
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()>;
 
@@ -111,7 +116,6 @@ impl Message for NickMessage {
         &self.command
     }
 }
-
 
 impl Message for UserMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {

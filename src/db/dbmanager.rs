@@ -7,7 +7,7 @@ use std::sync::{
 use std::thread;
 
 use crate::errors::error::Error;
-use crate::utils::{ServerMessage, Message};
+use crate::utils::{Message, ServerMessage};
 
 /// Entity in charge of managing requests to the database
 /// `write_thread`: thread dedicated to writing to the database
@@ -36,19 +36,34 @@ impl DatabaseManager {
         // want to write something different
         match message {
             ServerMessage::Operator(msg) => {
-                line_to_write = format!("{},{}\n", msg.get_command_type(), msg.get_params().join(" "));
+                line_to_write = format!(
+                    "{},{}\n",
+                    msg.get_command_type(),
+                    msg.get_params().join(" ")
+                );
             }
             ServerMessage::Nick(msg) => {
-                line_to_write = format!("{},{}\n", msg.get_command_type(), msg.get_params().join(" "));
+                line_to_write = format!(
+                    "{},{}\n",
+                    msg.get_command_type(),
+                    msg.get_params().join(" ")
+                );
             }
             ServerMessage::Pass(msg) => {
-                line_to_write = format!("{},{}\n", msg.get_command_type(), msg.get_params().join(" "));
+                line_to_write = format!(
+                    "{},{}\n",
+                    msg.get_command_type(),
+                    msg.get_params().join(" ")
+                );
             }
             ServerMessage::Quit(msg) => {
-                line_to_write = format!("{},{}\n", msg.get_command_type(), msg.get_params().join(" "));
+                line_to_write = format!(
+                    "{},{}\n",
+                    msg.get_command_type(),
+                    msg.get_params().join(" ")
+                );
             }
-            _ => {
-            }
+            _ => {}
         }
         self.write_thread = Some(thread::spawn(move || {
             while alive.load(SeqCst) {
