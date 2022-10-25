@@ -3,7 +3,7 @@
 
 use krusty_krab::db::dbmanager::DatabaseManager;
 use krusty_krab::errors::error::Error;
-use krusty_krab::utils::Message;
+use krusty_krab::utils::{Message};
 use std::env::args;
 use std::io::Read;
 use std::net::{TcpListener, TcpStream};
@@ -68,7 +68,7 @@ impl Server {
         for stream in listener.incoming() {
             let connection: TcpStream = stream?;
             let mut client_stream: TcpStream = connection;
-            Self::handle_client(&mut client_stream, &mut db_manager)?;
+            Self::handle_client(&mut client_stream, &mut db_manager).unwrap();
         }
         Ok(())
     }
@@ -76,12 +76,39 @@ impl Server {
     fn handle_client(
         stream: &mut dyn Read,
         db_manager: &mut DatabaseManager,
-    ) -> std::io::Result<()> {
+    ) -> Result<(), Error> {
         let message = Message::read_from(stream);
         db_manager.start();
         match message {
             Ok(data) => {
-                db_manager.write(data);
+                let cmd = data.get_cmd();
+                let v = data.get_value();
+                println!("el valor es: {}", v.to_owned());
+                match cmd {
+                    krusty_krab::utils::Command::Pass => {
+                        let val_exists = db_manager.value_exists(v.to_owned());
+                        if val_exists {
+                            return Err(Error {
+                                name: String::from("ERR_ALREADYREGISTRED"),
+                                message: "ERR_ALREADYREGISTRED".to_string(),
+                            });
+                        }
+                        if v.trim().is_empty() {
+                            println!("el valor es vacio? {}", v.trim().is_empty());
+                            return Err(Error {
+                                name: String::from("ERR_NEEDMOREPARAMS"),
+                                message: "ERR_NEEDMOREPARAMS".to_string(),
+                            });
+                        }
+                        db_manager.write(data);
+                    },
+                    krusty_krab::utils::Command::Nick => todo!(),
+                    krusty_krab::utils::Command::User => todo!(),
+                    krusty_krab::utils::Command::Server => todo!(),
+                    krusty_krab::utils::Command::Oper => todo!(),
+                    krusty_krab::utils::Command::Quit => todo!(),             
+                }
+                // db_manager.write(data);
             }
             Err(err) => {
                 println!("An error occured: {}", err);
