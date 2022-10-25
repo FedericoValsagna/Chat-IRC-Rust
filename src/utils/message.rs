@@ -48,4 +48,12 @@ impl Message {
     pub fn read_from(stream: &mut dyn Read) -> std::io::Result<Message> {
         Ok(parser::message_from(stream)?)
     }
+
+    pub fn get_cmd(&self) -> &Command {
+        &self.command_type
+    }
+
+    pub fn get_value(&self) -> &str {
+        &self.value
+    }
 }
