@@ -18,7 +18,9 @@ pub struct Client {
     hostname: String,
     username: String,
     server: String,
+    password: String
 }
+
 
 impl Client {
     pub fn new() -> Result<Self, ()> {
@@ -40,10 +42,11 @@ impl Client {
             Self::client_run(&address, &command, &value).unwrap();
         }
         Ok(Self {
-            nickname: "some_nickname".to_string(),
+            nickname: "".to_string(),
             hostname: "".to_string(),
             username: "".to_string(),
             server: "".to_string(),
+            password: "".to_string()
         })
     }
 
@@ -80,6 +83,6 @@ impl Client {
     }
 }
 
-fn main() {
+pub fn main() {
     let _client = Client::new();
 }
