@@ -193,12 +193,4 @@ impl Message for PasswordMessage {
     fn get_command_type(&self) -> &Command {
         &self.command
     }
-
-    pub fn get_cmd(&self) -> &Command {
-        &self.command_type
-    }
-
-    pub fn get_value(&self) -> &str {
-        &self.value
-    }
 }
