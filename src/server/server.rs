@@ -4,7 +4,6 @@
 use krusty_krab::db::dbmanager::DatabaseManager;
 use krusty_krab::errors::error::Error;
 use krusty_krab::parser::parser;
-use krusty_krab::utils::Message;
 use std::env::args;
 use std::io::Read;
 use std::net::{TcpListener, TcpStream};
@@ -30,7 +29,9 @@ impl Server {
             let message_first_line = String::from("Invalid amount of arguments!");
 
             let app_name = &argv[0];
+            println!("app name: {}", app_name);
             let message_second_line = format!("{:?} <host> <port>", app_name);
+            println!("message second line: {}", message_second_line);
             let message = [message_first_line, message_second_line].join("\n");
 
             return Err(Error {
@@ -69,6 +70,10 @@ impl Server {
         for stream in listener.incoming() {
             let connection: TcpStream = stream?;
             let mut client_stream: TcpStream = connection;
+            // let client = Client::main();
+            // client.hostname = 
+            // client. = 
+
             Self::handle_client(&mut client_stream, &mut db_manager).unwrap();
         }
         Ok(())
@@ -82,32 +87,14 @@ impl Server {
         db_manager.start();
         match message {
             Ok(data) => {
-                let cmd = data.get_cmd();
-                let v = data.get_value();
-                println!("el valor es: {}", v.to_owned());
-                match cmd {
-                    krusty_krab::utils::Command::Pass => {
-                        let val_exists = db_manager.value_exists(v.to_owned());
-                        if val_exists {
-                            return Err(Error {
-                                name: String::from("ERR_ALREADYREGISTRED"),
-                                message: "ERR_ALREADYREGISTRED".to_string(),
-                            });
-                        }
-                        if v.trim().is_empty() {
-                            println!("el valor es vacio? {}", v.trim().is_empty());
-                            return Err(Error {
-                                name: String::from("ERR_NEEDMOREPARAMS"),
-                                message: "ERR_NEEDMOREPARAMS".to_string(),
-                            });
-                        }
-                        db_manager.write(data);
+                match data {
+                    krusty_krab::utils::ServerMessage::Pass(m) => {
+
                     },
-                    krusty_krab::utils::Command::Nick => todo!(),
-                    krusty_krab::utils::Command::User => todo!(),
-                    krusty_krab::utils::Command::Server => todo!(),
-                    krusty_krab::utils::Command::Oper => todo!(),
-                    krusty_krab::utils::Command::Quit => todo!(),             
+                    krusty_krab::utils::ServerMessage::Nick(_) => todo!(),
+                    krusty_krab::utils::ServerMessage::User(_) => todo!(),
+                    krusty_krab::utils::ServerMessage::Operator(_) => todo!(),
+                    krusty_krab::utils::ServerMessage::Quit(_) => todo!(),
                 }
                 // db_manager.write(data);
             }
