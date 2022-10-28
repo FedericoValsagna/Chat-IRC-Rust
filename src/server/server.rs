@@ -74,7 +74,9 @@ impl Server {
             println!("New connection received!");
             let mut connection: TcpStream = stream?;
             // Timeout is used to avoid blocking when writing to client
-            connection.set_read_timeout(Some(Duration::from_millis(100))).expect("error setting timeout");
+            connection
+                .set_read_timeout(Some(Duration::from_millis(100)))
+                .expect("error setting timeout");
             let client = Client::new(connection.try_clone().unwrap());
             client_pool.add_client(client);
             // TODO: add multithreading and pass this function to the thread pool

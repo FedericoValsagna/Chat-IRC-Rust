@@ -1,7 +1,7 @@
 use std::net::TcpStream;
 
 /// Entity that holds everything we need from a client
-/// the socket is used to send messages from the server 
+/// the socket is used to send messages from the server
 /// to the client
 #[derive(Debug)]
 pub struct Client {
@@ -12,14 +12,13 @@ pub struct Client {
     pub socket: TcpStream,
 }
 
-/// The ClientPool serves as a way to save all of the connections 
-/// to ower server. This way, if we want to send a message to a 
+/// The ClientPool serves as a way to save all of the connections
+/// to ower server. This way, if we want to send a message to a
 /// certain client, we can look for that client in the pool.
 #[derive(Debug)]
 pub struct ClientPool {
     clients: Vec<Client>,
 }
-
 
 impl ClientPool {
     pub fn new() -> Self {

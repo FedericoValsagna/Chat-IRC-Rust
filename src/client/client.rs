@@ -4,7 +4,7 @@ use krusty_krab::parser::parser;
 use krusty_krab::utils::ServerMessage;
 use krusty_krab::utils::{message::Message, utils};
 use std::env::args;
-use std::io::{self, BufRead, Stdin, BufReader};
+use std::io::{self, BufRead, BufReader, Stdin};
 use std::net::TcpStream;
 use std::str;
 
@@ -74,7 +74,7 @@ fn client_run(address: &str, command: &str, value: &str) -> std::io::Result<()> 
                 println!("Error while reading from socket!: {}", e);
                 break;
             }
-            Ok(m)=> {
+            Ok(m) => {
                 // if m > 0 i have something to read from the socket
                 if m > 0 {
                     let mut msg = str::from_utf8(&buf).unwrap().to_owned();
