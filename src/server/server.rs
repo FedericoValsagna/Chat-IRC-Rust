@@ -11,7 +11,6 @@ use std::env::args;
 use std::io::Read;
 use std::net::{TcpListener, TcpStream};
 use std::time::Duration;
-use std::sync::mpsc::{channel, Sender, Receiver};
 
 static SERVER_ARGS: usize = 2;
 
@@ -72,10 +71,13 @@ impl Server {
         let mut client_pool = ClientPool::new();
         let listener = TcpListener::bind(address)?;
         for stream in listener.incoming() {
+            println!("New connection received!");
             let mut connection: TcpStream = stream?;
+            // Timeout is used to avoid blocking when writing to client
             connection.set_read_timeout(Some(Duration::from_millis(100))).expect("error setting timeout");
             let client = Client::new(connection.try_clone().unwrap());
             client_pool.add_client(client);
+            // TODO: add multithreading and pass this function to the thread pool
             Self::handle_client(&mut connection, &mut db_manager, &mut client_pool).unwrap();
         }
         Ok(())
@@ -87,6 +89,7 @@ impl Server {
         clients: &mut ClientPool,
     ) -> std::io::Result<()> {
         db_manager.start();
+        // TODO: add loop that reads constantly from stream. See client.rs for reference
         let message = parser::message_from(stream);
         match message {
             Ok(data) => match data {
@@ -94,6 +97,7 @@ impl Server {
                     PrivateMessage::send_message(data.recievers, data.text, clients);
                 }
                 _ => {
+                    // TODO: add different msg implementations, use PrivMsg as guide
                     db_manager.write(data);
                 }
             },
@@ -101,7 +105,8 @@ impl Server {
                 println!("An error occured: {}", err);
             }
         }
-        db_manager.stop();
+        // commented because it breaks with privmsg
+        //db_manager.stop();
         Ok(())
     }
 }
