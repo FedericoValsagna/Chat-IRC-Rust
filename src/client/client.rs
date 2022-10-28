@@ -64,36 +64,31 @@ fn client_run(address: &str, command: &str, value: &str) -> std::io::Result<()> 
         }
     }
 
-
+    // Reads constantly from buffer until connection to server is lost
+    // TODO: move this to its own function
     let mut reader = BufReader::new(socket.try_clone().unwrap());
     std::thread::spawn(move || loop {
         let mut buf = Vec::new();
         match reader.read_until(b'\0', &mut buf) {
             Err(e) => {
-                match e.kind() {
-                    io::ErrorKind::WouldBlock => {
-                        println!("Would block!");
-                        break;
-                    }
-                    _ => {
-                        panic!("got an errror {}", e);
-                    }
-                }
+                println!("Error while reading from socket!: {}", e);
+                break;
             }
             Ok(m)=> {
+                // if m > 0 i have something to read from the socket
                 if m > 0 {
-                    // TODO: deserialize message from server and handle the message received
                     let mut msg = str::from_utf8(&buf).unwrap().to_owned();
                     msg.pop();
                     println!("recibi {:?}", msg);
                 } else {
+                    // the server was closed, therefor to socket is broken
                     println!("Connection to the server lost");
                     break;
                 }
             }
-        }
+        };
     });
-    println!("finish thread");
+
     Ok(())
 }
 
