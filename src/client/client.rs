@@ -83,7 +83,8 @@ fn client_run(address: &str, command: &str, value: &str) -> std::io::Result<()> 
             Ok(m)=> {
                 if m > 0 {
                     // TODO: deserialize message from server and handle the message received
-                    let msg = str::from_utf8(&buf).unwrap().to_owned();
+                    let mut msg = str::from_utf8(&buf).unwrap().to_owned();
+                    msg.pop();
                     println!("recibi {:?}", msg);
                 } else {
                     println!("Connection to the server lost");
