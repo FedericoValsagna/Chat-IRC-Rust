@@ -1,4 +1,7 @@
-use std::{thread, sync::{mpsc, Arc, Mutex}};
+use std::{
+    sync::{mpsc, Arc, Mutex},
+    thread,
+};
 
 pub struct ThreadPool {
     workers: Vec<Worker>,
@@ -31,10 +34,7 @@ impl ThreadPool {
         for _ in 0..size {
             workers.push(Worker::new(Arc::clone(&receiver)));
         }
-        ThreadPool {
-            workers,
-            sender,
-        }
+        ThreadPool { workers, sender }
     }
 
     pub fn execute<F>(&self, f: F)
