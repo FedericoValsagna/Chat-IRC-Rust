@@ -4,9 +4,14 @@
 use krusty_krab::db::dbmanager::DatabaseManager;
 use krusty_krab::errors::error::Error;
 use krusty_krab::parser::parser;
+use krusty_krab::utils::message::PrivateMessage;
+use krusty_krab::utils::user::{Client, ClientPool};
+use krusty_krab::utils::ServerMessage;
 use std::env::args;
 use std::io::Read;
 use std::net::{TcpListener, TcpStream};
+use std::time::Duration;
+use std::sync::mpsc::{channel, Sender, Receiver};
 
 static SERVER_ARGS: usize = 2;
 
@@ -60,15 +65,18 @@ impl Server {
     }
 
     fn server_run(address: &str) -> std::io::Result<()> {
-        // TODO: dbmanager is declared here, we should add a database config
+        // TODO: dbmanager is declared here, we should add a server config
         // and when the server starts all of the config it needs, including
         // this dbmanager, should be instantiated there
         let mut db_manager = DatabaseManager::new();
+        let mut client_pool = ClientPool::new();
         let listener = TcpListener::bind(address)?;
         for stream in listener.incoming() {
-            let connection: TcpStream = stream?;
-            let mut client_stream: TcpStream = connection;
-            Self::handle_client(&mut client_stream, &mut db_manager)?;
+            let mut connection: TcpStream = stream?;
+            connection.set_read_timeout(Some(Duration::from_millis(100))).expect("error setting timeout");
+            let client = Client::new(connection.try_clone().unwrap());
+            client_pool.add_client(client);
+            Self::handle_client(&mut connection, &mut db_manager, &mut client_pool).unwrap();
         }
         Ok(())
     }
@@ -76,13 +84,19 @@ impl Server {
     fn handle_client(
         stream: &mut dyn Read,
         db_manager: &mut DatabaseManager,
+        clients: &mut ClientPool,
     ) -> std::io::Result<()> {
-        let message = parser::message_from(stream);
         db_manager.start();
+        let message = parser::message_from(stream);
         match message {
-            Ok(data) => {
-                db_manager.write(data);
-            }
+            Ok(data) => match data {
+                ServerMessage::PrivMsg(data) => {
+                    PrivateMessage::send_message(data.recievers, data.text, clients);
+                }
+                _ => {
+                    db_manager.write(data);
+                }
+            },
             Err(err) => {
                 println!("An error occured: {}", err);
             }
