@@ -8,9 +8,6 @@ edition = "2021"
 [dependencies]
 gtk = { git = "https://github.com/gtk-rs/gtk3-rs.git" }
 
-[[bin]]
-name = "client"
-path = "src/client/client.rs"
 
 [[bin]]
 name = "server"

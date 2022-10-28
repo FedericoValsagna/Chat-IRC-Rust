@@ -1,8 +1,8 @@
 //! The client gets connected through TCP to the address assigned by argv
 //! It reads lines from stdin and then it sends them via socket
-use krusty_krab::parser::parser;
-use krusty_krab::utils::ServerMessage;
-use krusty_krab::utils::{message::Message, utils};
+use crate::parser::parser;
+use crate::utils::ServerMessage;
+use crate::utils::{message::Message, utils};
 use std::env::args;
 use std::io::{self, BufRead, Stdin};
 use std::net::TcpStream;
@@ -47,7 +47,7 @@ impl Client {
         })
     }
 
-    fn client_run(address: &str, command: &str, value: &str) -> std::io::Result<()> {
+    pub fn client_run(address: &str, command: &str, value: &str) -> std::io::Result<()> {
         let mut socket = TcpStream::connect(address)?;
         println!(
             "The command is: {:?} and the value is: {:?}",
@@ -83,6 +83,38 @@ impl Client {
     }
 }
 
-fn main() {
-    let _client = Client::new();
+
+pub fn client_run(address: &str, command: &str, value: &str) -> std::io::Result<()> {
+    let mut socket = TcpStream::connect(address)?;
+    println!(
+        "The command is: {:?} and the value is: {:?}",
+        command, value
+    );
+    let message = parser::new_message(command, value);
+    match message {
+        Ok(msg) => match msg {
+            ServerMessage::Operator(msg) => {
+                msg.write_to(&mut socket).unwrap();
+            }
+            ServerMessage::Nick(msg) => {
+                msg.write_to(&mut socket).unwrap();
+            }
+            ServerMessage::Pass(msg) => {
+                msg.write_to(&mut socket).unwrap();
+            }
+            ServerMessage::Quit(msg) => {
+                msg.write_to(&mut socket).unwrap();
+            }
+            ServerMessage::PrivMsg(msg) => {
+                msg.write_to(&mut socket).unwrap();
+            }
+            _ => {
+                println!("error")
+            }
+        },
+        _ => {
+            println!("error");
+        }
+    }
+    Ok(())
 }

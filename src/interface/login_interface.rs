@@ -1,6 +1,8 @@
 use gtk::glib;
 use gtk::prelude::*;
 use gtk::{self as gtk, ApplicationWindow, Button, Entry, Label, MenuBar, Viewport};
+use krusty_krab::client::client;
+use krusty_krab::utils::utils;
 
 fn main() {
     let application = gtk::Application::new(Some("com.github.taller"), Default::default());
@@ -15,13 +17,13 @@ fn build_ui(application: &gtk::Application) {
     let (
         login_register_window,
         main_register_window,
-        main_login_window,
+        //main_login_window,
         main_error_window,
         main_chatroom_window,
     ) = create_windows(&builder);
 
     //login_register_window widgets
-    let (register_button, login_button) = login_register_window_widgets(&builder);
+    let (register_button) = login_register_window_widgets(&builder);
 
     //main_register_window widgets
     let (
@@ -34,21 +36,21 @@ fn build_ui(application: &gtk::Application) {
     ) = main_register_window_widgets(&builder);
 
     // main_login_window widgets
-    let (login_nickname_input, login_username_input, login_password_input, submit_login_button) =
-        main_login_window_widgets(&builder);
+    //let (login_nickname_input, login_username_input, login_password_input, submit_login_button) =
+    //    main_login_window_widgets(&builder);
 
     // main_error_window widgets
     let (error_explaination_label, close_error_button) = main_error_window_widgets(&builder);
 
     // main_chatroom_box widgets
-    let (_chat_menu_bar, _chatlog_viewport, _chat_input) = main_chatroom_window_widgets(&builder);
+    let (_chat_menu_bar, _chatlog_viewport, chat_input, chat_input_button) = main_chatroom_window_widgets(&builder);
 
     // Setting up the windows and running the login/register window
     windows_application_setup(
         application,
         &login_register_window,
         &main_register_window,
-        &main_login_window,
+        //&main_login_window,
         &main_error_window,
         &main_chatroom_window,
     );
@@ -58,12 +60,12 @@ fn build_ui(application: &gtk::Application) {
     //
     // login_register_window buttons
     //
-    login_button.connect_clicked(
-        glib::clone!(@weak login_register_window, @weak main_login_window => move |_|{
-            login_register_window.close();
-            main_login_window.show();
-        }),
-    );
+    //login_button.connect_clicked(
+    //    glib::clone!(@weak login_register_window, @weak main_login_window => move |_|{
+    //        login_register_window.close();
+    //        main_login_window.show();
+    //    }),
+    //);
 
     register_button.connect_clicked(
         glib::clone!(@weak login_register_window, @weak main_register_window=> move |_|{
@@ -78,11 +80,10 @@ fn build_ui(application: &gtk::Application) {
     submit_register_button.connect_clicked(glib::clone!(@weak main_chatroom_window, @weak main_error_window, @weak error_explaination_label => move |_|{
         let nickname = register_nickname_input.text().to_string();
         let username = register_username_input.text().to_string();
-        let hostname = register_hostname_input.text().to_string();
         let server = register_server_input.text().to_string();
         let password = register_password_input.text().to_string();
 
-        if nickname.is_empty() || username.is_empty() || hostname.is_empty() || server.is_empty() || password.is_empty() || !is_a_valid_nickname(nickname) || !is_valid_ip_v4(hostname) || !is_valid_ip_v4(server) {
+        if nickname.is_empty() || username.is_empty() || server.is_empty() || password.is_empty() || !is_a_valid_nickname(nickname) || !is_valid_ip_v4(server) {
             error_explaination_label.set_label("Error loading data!!");
             main_error_window.show();
         }
@@ -95,28 +96,22 @@ fn build_ui(application: &gtk::Application) {
     }));
 
     //
-    // main_login_window buttons
-    //
-    submit_login_button.connect_clicked(glib::clone!(@weak main_chatroom_window, @weak main_login_window, @weak main_error_window, @weak error_explaination_label => move |_|{
-        let nickname = login_nickname_input.text().to_string();
-        let username = login_username_input.text().to_string();
-        let password = login_password_input.text().to_string();
-        if nickname.is_empty() || username.is_empty() || password.is_empty() || !is_a_valid_nickname(nickname){
-            error_explaination_label.set_label("Error loading data!");
-            main_error_window.show();
-        }
-        else{
-            //Client.login(nickname,username,password)
-            println!("Logeado");
-            main_chatroom_window.show();
-            main_login_window.close();
-        }
-
-    }));
-
-    //
     // main_chatroom buttons
     //
+    chat_input_button.connect_clicked(glib::clone!(@weak main_chatroom_window => move |_|{
+        let chat_to_send = chat_input.text().to_string();
+        let hostname = register_hostname_input.text().to_string();
+        let address = hostname + ":8080";
+        if chat_to_send.is_empty() {
+        } else {
+            //println!("{}", chat_to_send);
+            let index = utils::get_space_index(&chat_to_send);
+            let command = utils::command_from_line(&chat_to_send, index);
+            let value = utils::value_from_line(&chat_to_send, index);
+            client::client_run(&address, &command, &value).unwrap();
+        }
+    }));
+
 
     //
     // main_error_window buttons
@@ -158,28 +153,27 @@ fn create_windows(
     ApplicationWindow,
     ApplicationWindow,
     ApplicationWindow,
-    ApplicationWindow,
 ) {
     let login_register_window: ApplicationWindow = builder.object("login_register_window").unwrap();
     let main_register_window: ApplicationWindow = builder.object("main_register_window").unwrap();
-    let main_login_window: ApplicationWindow = builder.object("main_login_window").unwrap();
+    //let main_login_window: ApplicationWindow = builder.object("main_login_window").unwrap();
     let main_error_window: ApplicationWindow = builder.object("main_error_window").unwrap();
     let main_chatroom_window: ApplicationWindow = builder.object("main_chatroom_window").unwrap();
 
     (
         login_register_window,
         main_register_window,
-        main_login_window,
+        //main_login_window,
         main_error_window,
         main_chatroom_window,
     )
 }
 
-fn login_register_window_widgets(builder: &gtk::Builder) -> (Button, Button) {
+fn login_register_window_widgets(builder: &gtk::Builder) -> (Button) {
     let register_button: Button = builder.object("register_button").unwrap();
-    let login_button: Button = builder.object("login_button").unwrap();
+    //let login_button: Button = builder.object("login_button").unwrap();
 
-    (register_button, login_button)
+    register_button
 }
 
 fn main_register_window_widgets(
@@ -202,19 +196,19 @@ fn main_register_window_widgets(
     )
 }
 
-fn main_login_window_widgets(builder: &gtk::Builder) -> (Entry, Entry, Entry, Button) {
-    let login_nickname_input: Entry = builder.object("login_nickname_input").unwrap();
-    let login_username_input: Entry = builder.object("login_username_input").unwrap();
-    let login_password_input: Entry = builder.object("login_password_input").unwrap();
-    let submit_login_button: Button = builder.object("submit_login_button").unwrap();
-
-    (
-        login_nickname_input,
-        login_username_input,
-        login_password_input,
-        submit_login_button,
-    )
-}
+//fn main_login_window_widgets(builder: &gtk::Builder) -> (Entry, Entry, Entry, Button) {
+//    let login_nickname_input: Entry = builder.object("login_nickname_input").unwrap();
+//    let login_username_input: Entry = builder.object("login_username_input").unwrap();
+//    let login_password_input: Entry = builder.object("login_password_input").unwrap();
+//    let submit_login_button: Button = builder.object("submit_login_button").unwrap();
+//
+//    (
+//        login_nickname_input,
+//        login_username_input,
+//        login_password_input,
+//        submit_login_button,
+//    )
+//}
 
 fn main_error_window_widgets(builder: &gtk::Builder) -> (Label, Button) {
     let error_explaination_label: Label = builder.object("error_explanation_label").unwrap();
@@ -223,25 +217,26 @@ fn main_error_window_widgets(builder: &gtk::Builder) -> (Label, Button) {
     (error_explaination_label, close_error_button)
 }
 
-fn main_chatroom_window_widgets(builder: &gtk::Builder) -> (MenuBar, Viewport, Entry) {
+fn main_chatroom_window_widgets(builder: &gtk::Builder) -> (MenuBar, Viewport, Entry, Button) {
     let _chat_menu_bar: MenuBar = builder.object("chat_menu_bar").unwrap();
     let _chatlog_viewport: Viewport = builder.object("chatlog_viewport").unwrap();
-    let _chat_input: Entry = builder.object("chat_input").unwrap();
+    let chat_input: Entry = builder.object("chat_input").unwrap();
+    let chat_input_button: Button = builder.object("chat_input_button").unwrap();
 
-    (_chat_menu_bar, _chatlog_viewport, _chat_input)
+    (_chat_menu_bar, _chatlog_viewport, chat_input, chat_input_button)
 }
 
 fn windows_application_setup(
     application: &gtk::Application,
     login_register_window: &gtk::ApplicationWindow,
     main_register_window: &gtk::ApplicationWindow,
-    main_login_window: &gtk::ApplicationWindow,
+    //main_login_window: &gtk::ApplicationWindow,
     main_error_window: &gtk::ApplicationWindow,
     main_chatroom_window: &gtk::ApplicationWindow,
 ) {
     login_register_window.set_application(Some(application));
     main_register_window.set_application(Some(application));
-    main_login_window.set_application(Some(application));
+    //main_login_window.set_application(Some(application));
     main_error_window.set_application(Some(application));
     main_chatroom_window.set_application(Some(application));
     login_register_window.show();
