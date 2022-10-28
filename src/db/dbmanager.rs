@@ -63,6 +63,13 @@ impl DatabaseManager {
                     msg.get_params().join(" ")
                 );
             }
+            ServerMessage::User(msg) => {
+                line_to_write = format!(
+                    "{},{}\n",
+                    msg.get_command_type(),
+                    msg.get_params().join(" ")
+                );
+            }
             _ => {}
         }
         self.write_thread = Some(thread::spawn(move || {

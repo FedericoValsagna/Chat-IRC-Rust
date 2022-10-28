@@ -1,7 +1,8 @@
 use gtk::glib;
 use gtk::prelude::*;
 use gtk::{self as gtk, ApplicationWindow, Button, Entry, Label, MenuBar, Viewport};
-use krusty_krab::parser::parser;
+use krusty_krab::client::client;
+
 
 fn main() {
     let application = gtk::Application::new(Some("com.github.taller"), Default::default());
@@ -35,7 +36,7 @@ fn build_ui(application: &gtk::Application) {
     ) = main_register_window_widgets(&builder);
 
     // main_login_window widgets
-    let (login_nickname_input, login_username_input, login_password_input, submit_login_button) =
+    let (_login_nickname_input, _login_username_input, _login_password_input, _submit_login_button) =
         main_login_window_widgets(&builder);
 
     // main_error_window widgets
@@ -55,8 +56,11 @@ fn build_ui(application: &gtk::Application) {
     );
 
     //
+    //
     // Button events
     //
+    //
+
 
     //
     // login_register_window buttons
@@ -94,100 +98,15 @@ fn build_ui(application: &gtk::Application) {
             return;
         }
 
-        //
-        // Send Pass message
-        //
-        let message_parameters = format!("{}", password);
-        match parser::new_message("PASS", &message_parameters){
+        match client::login(username.to_string(), nickname.to_string(),password.to_string(), hostname.to_string(),server.to_string()){
             Ok(_) => {
-
+                main_chatroom_window.show();
+                main_register_window.close();
             }
-            Err(error) => {
-                match error {
-                    _err_need_more_params => {
-                        error_explaination_label.set_label("Please enter a password");
-                    }
-                    _err_already_registred => {
-                        error_explaination_label.set_label("Error loading data!!"); // Tampoco sé que va acá
-                    }
-                }
-                main_error_window.show();
-                return;
+            Err(_error) => {
+                
             }
         }
-        println!("Registrado!");
-        main_chatroom_window.show();
-        main_register_window.hide();
-
-        //
-        // Send User message
-        //
-        let message_parameters = format!("{} {} {} {}", username, hostname, server, username);  //TODO: Aparentemente hay que poner un realname tmb (Ahora mismo estoy poniendo el username 2 veces)
-        match parser::new_message("USER", &message_parameters){
-            Ok(_) => {
-
-            }
-            Err(error) =>{
-                match error {
-                    _err_need_more_params => {
-                        error_explaination_label.set_label("Error loading data!!");
-                    }
-                    _err_already_registred => {
-                        error_explaination_label.set_label("Couldn't create account. This account already exists");
-                    }
-                }
-                main_error_window.show();
-                return;
-            }
-        };
-
-        //
-        // Send Nick message
-        //
-        let message_parameters = format!("{} {}", nickname, 0);     //Verificar que esté correcto que hardcodee un 0 en el hopcount
-        match parser::new_message("NICK", &message_parameters){
-            Ok(_) => {
-
-            }
-            Err(error) => {
-                match error {
-                    _err_no_nickname_given =>{
-                        error_explaination_label.set_label("Please enter a nickname");
-                    }
-                    _err_erroneus_nickname =>{
-                        error_explaination_label.set_label("Nickname length can't be greather than 9 characters");
-                    }
-                    _err_nickname_in_use => {
-                        error_explaination_label.set_label("Please enter another nickname, thiserror_explanataion_label one is already in use");
-                    }
-                    _err_nick_collision => {
-                        error_explaination_label.set_label("Please enter another nickname, this one is already in use"); // No se si es esto lo que tengo que hacer acá
-                    }
-                }
-                main_error_window.show();
-                return;
-            }
-        }
-    }));
-
-    //
-    // main_login_window buttons
-    //
-    submit_login_button.connect_clicked(glib::clone!(@weak main_chatroom_window, @weak main_login_window, @weak main_error_window, @weak error_explaination_label => move |_|{
-        let nickname = login_nickname_input.text().to_string();
-        let username = login_username_input.text().to_string();
-        let password = login_password_input.text().to_string();
-        if nickname.is_empty() || username.is_empty() || password.is_empty() || !is_a_valid_nickname(&nickname){
-            error_explaination_label.set_label("Error loading data!!");
-            main_error_window.show();
-        }
-        else{
-            //Client.login(nickname,username,password)
-            println!("Logeado");
-            main_chatroom_window.show();
-            main_login_window.close();
-        }
-
     }));
 
     //
