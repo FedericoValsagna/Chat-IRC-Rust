@@ -1,16 +1,17 @@
 //! The server opens up a TCP port in the assigned port by argv
 //! It reads lines received through stdout and sends them through the socket
-
-use krusty_krab::client::client::{self, Client};
+use krusty_krab::client_handler::handler_client::ClientHandler;
 use krusty_krab::db::dbmanager::DatabaseManager;
 use krusty_krab::errors::error::Error;
 use krusty_krab::parser::parser;
-use krusty_krab::utils::message::PrivateMessage;
-use krusty_krab::utils::user::{Client, ClientPool};
-use krusty_krab::utils::ServerMessage;
+use krusty_krab::threads::thread_pool::ThreadPool;
+use krusty_krab::utils::message::{PrivateMessage, PasswordMessage};
+use krusty_krab::utils::user::{ClientPool};
+use krusty_krab::utils::{ServerMessage, Message};
 use std::env::args;
-use std::io::{BufRead, BufReader, Read};
+use std::io::{Read};
 use std::net::{TcpListener, TcpStream};
+use std::str;
 use std::time::Duration;
 
 static SERVER_ARGS: usize = 2;
@@ -78,10 +79,52 @@ impl Server {
             connection
                 .set_read_timeout(Some(Duration::from_millis(100)))
                 .expect("error setting timeout");
-            let client = Client::new(connection.try_clone().unwrap());
-            client_pool.add_client(client);
+            // let client = Client::new(connection.try_clone().unwrap());
+            // client_pool.add_client(client);
             // TODO: add multithreading and pass this function to the thread pool
-            Self::handle_client(&mut connection, &mut db_manager, &mut client_pool).unwrap();
+            // Self::handle_client(&mut connection, &mut db_manager, &mut client_pool).unwrap();
+
+            db_manager.start();
+            let pool = ThreadPool::create(10);
+            let handler = match ClientHandler::new(db_manager, connection) {
+                Ok(handler) => handler,
+                Err(error) => {
+                    eprintln!("Could not create handler for client, with error: {error:?}");
+                    continue;
+                }
+            };
+
+            pool.execute(move || {
+                loop {
+                    let message = parser::message_from(&mut handler.get_stream());
+                    match message {
+                        Ok(data) => match data {
+                            ServerMessage::PrivMsg(data) => {
+                                PrivateMessage::send_message(
+                                    data.recievers,
+                                    data.text,
+                                    &client_pool,
+                                );
+                            }
+                            ServerMessage::Pass(data) => {
+                                PasswordMessage::process_password(
+                                    &mut data.get_params(),
+                                    &mut handler.get_stream(),
+                                    &mut handler.get_client(),
+                                    &data
+                                );
+                            }
+                            _ => {
+                                // TODO: add different msg implementations, use PrivMsg as guide
+                                db_manager.write(data);
+                            }
+                        },
+                        Err(err) => {
+                            println!("An error occured: {}", err);
+                        }
+                    }
+                }
+            })
         }
         Ok(())
     }
@@ -93,6 +136,10 @@ impl Server {
     ) -> std::io::Result<()> {
         db_manager.start();
         // TODO: add loop that reads constantly from stream. See client.rs for reference
+        // let client_pool = clients.get_clients();
+        // let c = client_pool.clone().into_iter().nth(0).unwrap();
+        loop {}
+
         let message = parser::message_from(stream);
         match message {
             Ok(data) => match data {
