@@ -1,27 +1,9 @@
-use std::{
-    sync::{mpsc, Arc, Mutex},
-    thread,
-};
+use std::sync::{mpsc, Arc, Mutex};
+use crate::threads::worker::{Job, Worker};
 
 pub struct ThreadPool {
     workers: Vec<Worker>,
     sender: mpsc::Sender<Job>,
-}
-
-pub struct Worker {
-    thread: thread::JoinHandle<()>,
-}
-
-type Job = Box<dyn FnOnce() + Send + 'static>;
-
-impl Worker {
-    pub fn new(receiver: Arc<Mutex<mpsc::Receiver<Job>>>) -> Worker {
-        let thread = thread::spawn(move || loop {
-            let job = receiver.lock().unwrap().recv().unwrap();
-            job();
-        });
-        Worker { thread }
-    }
 }
 
 impl ThreadPool {
