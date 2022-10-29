@@ -1,5 +1,5 @@
 use super::Command;
-use crate::parser::parser;
+use crate::{parser::parser, utils::user::Client, utils::user::ClientPool};
 use std::io::Write;
 
 pub struct PasswordMessage {
@@ -224,5 +224,36 @@ impl Message for PrivateMessage {
 
     fn get_command_type(&self) -> &Command {
         &self.command
+    }
+}
+
+impl PrivateMessage {
+    pub fn send_message(recievers: Vec<String>, text: String, clients: &ClientPool) {
+        let recievers: Vec<Option<&Client>> = recievers
+            .iter()
+            .map(|nick| match clients.get_client_by_nick(nick.to_string()) {
+                Some(client) => {
+                    if client.nickname() != nick {
+                        return None;
+                    }
+                    Some(client)
+                }
+                None => {
+                    return None;
+                }
+            })
+            .collect();
+        recievers.iter().for_each(move |client| match client {
+            Some(receiver) => {
+                let mut send_to = receiver.socket();
+                let mut text = text.to_string();
+                text.push('\0');
+                send_to.write_all(text.as_bytes()).unwrap();
+                println!("sending response...");
+            }
+            _ => {
+                println!("error sending priv message");
+            }
+        })
     }
 }
