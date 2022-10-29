@@ -114,4 +114,11 @@ impl Client {
         }
         Ok(())
     }
+    pub fn set_parameters(&mut self,nickname:&String, hostname:&String, username:&String, server:&String, address:&String){  
+        self.nickname = Some(nickname.to_string());
+        self.hostname = Some(hostname.to_string());
+        self.username = Some(username.to_string());
+        self.server = Some(server.to_string());
+        self.address = Some(address.to_string());
+    }
 }

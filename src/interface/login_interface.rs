@@ -79,22 +79,20 @@ fn build_ui(application: &gtk::Application,client:Arc<Mutex<Client>>) {
         let server = register_server_input.text().to_string();
         let password = register_password_input.text().to_string();
         let hostname = register_hostname_input.text().to_string();
+        let address = hostname.to_string() + ":8080";
 
-        {
-            let mut client = client.lock().unwrap();
-            client.client_run();
-        }
 
-        if nickname.is_empty() || username.is_empty() || server.is_empty() || password.is_empty() || !is_a_valid_nickname(nickname) || !is_valid_ip_v4(server) {
+        if nickname.is_empty() || username.is_empty() || server.is_empty() || password.is_empty() || !is_a_valid_nickname(&nickname) || !is_valid_ip_v4(&server) {
             error_explaination_label.set_label("Error loading data!!");
             main_error_window.show();
         }
         else{
             println!("Registrado!");
-
-            //client.set_user(nickname, username, server, password, hostname); 
-            //socket = client.client_run(&address).unwrap();
-
+            {
+                let mut client = client.lock().unwrap();
+                client.set_parameters(&nickname, &hostname, &username, &server, &address);
+                client.client_run().unwrap();
+            }
             main_chatroom_window.show();
             main_register_window.hide();
         }
@@ -133,13 +131,13 @@ fn build_ui(application: &gtk::Application,client:Arc<Mutex<Client>>) {
 // Complementary functions
 //
 
-fn is_a_valid_nickname(nickname: String) -> bool {
+fn is_a_valid_nickname(nickname: &String) -> bool {
     let nickname_length = nickname.chars().count();
 
     nickname_length < 9 && nickname_length > 0
 }
 
-fn is_valid_ip_v4(ip_string: String) -> bool {
+fn is_valid_ip_v4(ip_string: &String) -> bool {
     let ip_numbers_strings = ip_string.split('.').collect::<Vec<&str>>();
 
     if ip_numbers_strings.len() != 4 {
