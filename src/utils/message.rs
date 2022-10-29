@@ -201,6 +201,30 @@ impl Message for PasswordMessage {
     }
 }
 
+impl PasswordMessage {
+    pub fn process_password(data:  &mut Vec<String>, stream: &mut dyn Write, client: &mut Client, message: &PasswordMessage) -> ()  {
+        if data.len() != 1 {
+            let error = format!("ERR_NEEDMOREPARAMS");
+            let res = 400;
+            println!("{}", error);
+            return;
+        };
+
+        let pass = data.pop().unwrap();
+        client.password = Some(pass.to_string());
+
+        message.write_to(stream);
+    
+        // if self.connection.registration_state != RegistrationState::NotInitialized {
+        //     let error = format!("ERR_ALREADYREGISTRED");
+        //     let res = 409;
+        //     let message = Message::new(res).unwrap();
+        //     message.write_to(&mut self.stream);
+        // };
+        println!("Todo OK!");
+    }
+}
+
 impl Message for PrivateMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
         self.write_data(stream, &self.command, &self.params)?;
@@ -233,7 +257,7 @@ impl PrivateMessage {
             .iter()
             .map(|nick| match clients.get_client_by_nick(nick.to_string()) {
                 Some(client) => {
-                    if client.nickname() != nick {
+                    if *client.nickname() != Some(nick.to_string()) {
                         return None;
                     }
                     Some(client)
@@ -245,7 +269,7 @@ impl PrivateMessage {
             .collect();
         recievers.iter().for_each(move |client| match client {
             Some(receiver) => {
-                let mut send_to = receiver.socket();
+                let mut send_to = receiver.socket().unwrap();
                 let mut text = text.to_string();
                 text.push('\0');
                 send_to.write_all(text.as_bytes()).unwrap();
