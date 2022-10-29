@@ -5,10 +5,13 @@ use krusty_krab::client::client::{self, Client};
 use krusty_krab::db::dbmanager::DatabaseManager;
 use krusty_krab::errors::error::Error;
 use krusty_krab::parser::parser;
+use krusty_krab::utils::message::PrivateMessage;
+use krusty_krab::utils::user::{Client, ClientPool};
+use krusty_krab::utils::ServerMessage;
 use std::env::args;
 use std::io::{BufRead, BufReader, Read};
 use std::net::{TcpListener, TcpStream};
-use std::thread;
+use std::time::Duration;
 
 static SERVER_ARGS: usize = 2;
 
@@ -62,17 +65,23 @@ impl Server {
     }
 
     fn server_run(address: &str) -> std::io::Result<()> {
-        // TODO: dbmanager is declared here, we should add a database config
+        // TODO: dbmanager is declared here, we should add a server config
         // and when the server starts all of the config it needs, including
         // this dbmanager, should be instantiated there
         let mut db_manager = DatabaseManager::new();
+        let mut client_pool = ClientPool::new();
         let listener = TcpListener::bind(address)?;
         for stream in listener.incoming() {
-            let mut client_stream: TcpStream = stream?;
-            let mut client = client::Client::new().unwrap();
-            client.set_hostname(&"127.0.0.1".to_owned());
-
-            Self::handle_client(&mut client_stream, &mut db_manager, &client).unwrap();
+            println!("New connection received!");
+            let mut connection: TcpStream = stream?;
+            // Timeout is used to avoid blocking when writing to client
+            connection
+                .set_read_timeout(Some(Duration::from_millis(100)))
+                .expect("error setting timeout");
+            let client = Client::new(connection.try_clone().unwrap());
+            client_pool.add_client(client);
+            // TODO: add multithreading and pass this function to the thread pool
+            Self::handle_client(&mut connection, &mut db_manager, &mut client_pool).unwrap();
         }
         Ok(())
     }
@@ -80,53 +89,27 @@ impl Server {
     fn handle_client(
         stream: &mut dyn Read,
         db_manager: &mut DatabaseManager,
-        client: &Client,
-    ) -> Result<(), std::io::Error> {
-        // Reads constantly from buffer ensuring all messages are from the same client
-        let mut reader = BufReader::new(stream);
-        thread::spawn(move || loop {
-            let mut buf = Vec::new();
-            match reader.read_until(b'\0', &mut buf) {
-                Err(e) => {
-                    println!("Error while reading from socket!: {}", e);
-                    break;
+        clients: &mut ClientPool,
+    ) -> std::io::Result<()> {
+        db_manager.start();
+        // TODO: add loop that reads constantly from stream. See client.rs for reference
+        let message = parser::message_from(stream);
+        match message {
+            Ok(data) => match data {
+                ServerMessage::PrivMsg(data) => {
+                    PrivateMessage::send_message(data.recievers, data.text, clients);
                 }
-                Ok(m) => {
-                    // if m > 0 i have something to read from the socket
-                    if m > 0 {
-                        let message = parser::message_from(stream);
-                        db_manager.start();
-                        match message {
-                            Ok(data) => {
-                                match data {
-                                    krusty_krab::utils::ServerMessage::Pass(m) => {
-                                        // create the instance of client once the password has been provieded
-                                        let mut client = client::Client::new().unwrap();
-                                        client.set_password(&m.password);
-                                        db_manager.write(data);
-                                        
-                                    }
-                                    krusty_krab::utils::ServerMessage::Nick(_) => todo!(),
-                                    krusty_krab::utils::ServerMessage::User(_) => todo!(),
-                                    krusty_krab::utils::ServerMessage::Operator(_) => todo!(),
-                                    krusty_krab::utils::ServerMessage::Quit(_) => todo!(),
-                                    krusty_krab::utils::ServerMessage::PrivMsg(_) => todo!(),
-                                }
-                                // db_manager.write(data);
-                            }
-                            Err(err) => {
-                                println!("An error occured: {}", err);
-                            }
-                        }
-                    } else {
-                        // the server was closed, therefore the socket is broken
-                        println!("Different client?");
-                        break;
-                    }
-                    db_manager.stop();
+                _ => {
+                    // TODO: add different msg implementations, use PrivMsg as guide
+                    db_manager.write(data);
                 }
-            };
-        });
+            },
+            Err(err) => {
+                println!("An error occured: {}", err);
+            }
+        }
+        // commented because it breaks with privmsg
+        //db_manager.stop();
         Ok(())
     }
 }
