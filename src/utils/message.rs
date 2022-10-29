@@ -1,6 +1,6 @@
 use super::Command;
-use crate::parser::parser;
-use std::io::{Read, Write};
+use crate::{parser::parser, utils::user::Client, utils::user::ClientPool};
+use std::io::Write;
 
 pub struct PasswordMessage {
     pub command: Command,
@@ -37,12 +37,20 @@ pub struct QuitMessage {
     pub params: Vec<String>,
 }
 
+pub struct PrivateMessage {
+    pub command: Command,
+    pub recievers: Vec<String>,
+    pub text: String,
+    pub params: Vec<String>,
+}
+
 pub enum ServerMessage {
     Pass(PasswordMessage),
     Nick(NickMessage),
     User(UserMessage),
     Operator(OperatorMessage),
     Quit(QuitMessage),
+    PrivMsg(PrivateMessage),
 }
 
 #[derive(Debug)]
@@ -57,8 +65,6 @@ pub trait Message {
     ) -> Result<(), std::io::Error>;
 
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()>;
-
-    //fn read_from(stream: &mut dyn Read) -> std::io::Result<Either<PasswordMessage, NickMessage, UserMessage, OperatorMessage, QuitMessage>>;
 
     fn get_params(&self) -> &Vec<String>;
 
@@ -192,5 +198,62 @@ impl Message for PasswordMessage {
 
     fn get_command_type(&self) -> &Command {
         &self.command
+    }
+}
+
+impl Message for PrivateMessage {
+    fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
+        self.write_data(stream, &self.command, &self.params)?;
+        Ok(())
+    }
+
+    fn write_data(
+        &self,
+        stream: &mut dyn Write,
+        command: &Command,
+        data: &Vec<String>,
+    ) -> Result<(), std::io::Error> {
+        let message = parser::message_to_write(command, data);
+        stream.write_all(message.as_bytes())?;
+        Ok(())
+    }
+
+    fn get_params(&self) -> &Vec<String> {
+        &self.params
+    }
+
+    fn get_command_type(&self) -> &Command {
+        &self.command
+    }
+}
+
+impl PrivateMessage {
+    pub fn send_message(recievers: Vec<String>, text: String, clients: &ClientPool) {
+        let recievers: Vec<Option<&Client>> = recievers
+            .iter()
+            .map(|nick| match clients.get_client_by_nick(nick.to_string()) {
+                Some(client) => {
+                    if client.nickname() != nick {
+                        return None;
+                    }
+                    Some(client)
+                }
+                None => {
+                    return None;
+                }
+            })
+            .collect();
+        recievers.iter().for_each(move |client| match client {
+            Some(receiver) => {
+                let mut send_to = receiver.socket();
+                let mut text = text.to_string();
+                text.push('\0');
+                send_to.write_all(text.as_bytes()).unwrap();
+                println!("sending response...");
+            }
+            _ => {
+                println!("error sending priv message");
+            }
+        })
     }
 }

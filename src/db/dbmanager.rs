@@ -63,7 +63,7 @@ impl DatabaseManager {
                     msg.get_params().join(" ")
                 );
             }
-            ServerMessage::User(msg) => {
+            ServerMessage::PrivMsg(msg) => {
                 line_to_write = format!(
                     "{},{}\n",
                     msg.get_command_type(),
