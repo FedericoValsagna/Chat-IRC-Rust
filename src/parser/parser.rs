@@ -7,7 +7,9 @@ use std::{
 
 use crate::parser::parser;
 use crate::utils::{
-    message::{NickMessage, OperatorMessage, PasswordMessage, QuitMessage, UserMessage, PrivateMessage},
+    message::{
+        NickMessage, OperatorMessage, PasswordMessage, PrivateMessage, QuitMessage, UserMessage,
+    },
     Command, ServerMessage,
 };
 

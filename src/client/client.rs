@@ -83,7 +83,6 @@ impl Client {
     }
 }
 
-
 pub fn client_run(address: &str, command: &str, value: &str) -> std::io::Result<()> {
     let mut socket = TcpStream::connect(address)?;
     println!(
