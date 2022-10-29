@@ -5,11 +5,12 @@ use std::net::TcpStream;
 /// to the client
 #[derive(Debug)]
 pub struct Client {
-    pub nickname: String,
-    pub hostname: String,
-    pub username: String,
-    pub server: String,
-    pub socket: TcpStream,
+    pub nickname: Option<String>,
+    pub hostname: Option<String>,
+    pub username: Option<String>,
+    pub server: Option<String>,
+    pub password: Option<String>,
+    pub socket: Option<TcpStream>,
 }
 
 /// The ClientPool serves as a way to save all of the connections
@@ -30,7 +31,7 @@ impl ClientPool {
     pub fn get_client_by_nick(&self, nickname: String) -> Option<&Client> {
         self.clients
             .iter()
-            .find(|client| client.nickname() == nickname.to_string())
+            .find(|client| *client.nickname() == Some(nickname.to_string()))
     }
 
     /// Adds a client to the pool
@@ -47,19 +48,20 @@ impl ClientPool {
 impl Client {
     pub fn new(socket: TcpStream) -> Self {
         Self {
-            nickname: "erne".to_string(),
-            hostname: "".to_string(),
-            username: "".to_string(),
-            server: "".to_string(),
-            socket,
+            nickname: None,
+            hostname: None,
+            username: None,
+            server: None,
+            password: None,
+            socket: Some(socket),
         }
     }
 
-    pub fn nickname(&self) -> &str {
+    pub fn nickname(&self) -> &Option<String> {
         &self.nickname
     }
 
-    pub fn socket(&self) -> &TcpStream {
+    pub fn socket(&self) -> &Option<TcpStream> {
         &self.socket
     }
 }
