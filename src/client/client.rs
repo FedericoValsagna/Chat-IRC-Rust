@@ -4,101 +4,114 @@ use crate::parser::parser;
 use crate::utils::ServerMessage;
 use crate::utils::{message::Message, utils};
 use std::env::args;
-use std::io::{self, BufRead, BufReader, Stdin};
-use std::net::TcpStream;
 use std::str;
+use std::fmt::Error;
+use std::sync::Mutex;
+use std::sync::mpsc::{channel, Receiver};
+use std::io::{self, BufRead, Stdin, BufReader};
+use std::net::TcpStream;
 
 static CLIENT_ARGS: usize = 3;
 
-pub fn connect() -> Result<(), ()> {
-    let argv = args().collect::<Vec<String>>();
-    if argv.len() != CLIENT_ARGS {
-        println!("Invalid amount of arguments!");
-        let app_name = &argv[0];
-        println!("{:?} <host> <port>", app_name);
-        return Err(());
-    }
-    let address = argv[1].clone() + ":" + &argv[2];
-    println!("Connecting to {:?}", address);
-    let stdin: Stdin = io::stdin();
-    for line in stdin.lock().lines() {
-        let l = line.unwrap();
-        let index = utils::get_space_index(&l);
-        let command = utils::command_from_line(&l, index);
-        let value = utils::value_from_line(&l, index);
-        client_run(&address, &command, &value).unwrap();
-    }
-    Ok(())
+// A client is anything connecting to a server that is not another server.
+// Client != Server --> isKindOf: Class Name
+// Each client is distinguished from other clients by a unique
+// nickname having a maximum length of nine (9) characters.
+pub struct Client {
+    nickname: Option<String>,
+    hostname: Option<String>,
+    username: Option<String>,
+    server: Option<String>,
+    address: Option<String>,
+    receiver: Option<Receiver<String>>,
 }
 
-fn client_run(address: &str, command: &str, value: &str) -> std::io::Result<()> {
-    let mut socket = TcpStream::connect(address)?;
-    println!(
-        "The command is: {:?} and the value is: {:?}",
-        command, value
-    );
-    let message = parser::new_message(command, value);
-    match message {
-        Ok(msg) => match msg {
-            ServerMessage::Operator(msg) => {
-                msg.write_to(&mut socket).unwrap();
-            }
-            ServerMessage::Nick(msg) => {
-                msg.write_to(&mut socket).unwrap();
-            }
-            ServerMessage::Pass(msg) => {
-                msg.write_to(&mut socket).unwrap();
-            }
-            ServerMessage::Quit(msg) => {
-                msg.write_to(&mut socket).unwrap();
-            }
-            ServerMessage::PrivMsg(msg) => {
-                msg.write_to(&mut socket).unwrap();
-            }
-            _ => {
-                println!("error")
-            }
-        },
-        _ => {
-            println!("error");
-        }
+impl Client {
+    pub fn new() -> Result<Self, ()> {
+        Ok(Self {
+            nickname: Some("".to_string()),
+            hostname: Some("".to_string()),
+            username: Some("".to_string()),
+            server: Some("".to_string()),
+            address: Some("".to_string()),
+            receiver: None,
+        })
+    }
+    pub fn set_sender(){
+
     }
 
-    // Reads constantly from buffer until connection to server is lost
-    // TODO: move this to its own function
-    let mut reader = BufReader::new(socket.try_clone().unwrap());
-    std::thread::spawn(move || loop {
-        let mut buf = Vec::new();
-        match reader.read_until(b'\0', &mut buf) {
-            Err(e) => {
-                println!("Error while reading from socket!: {}", e);
-                break;
+    pub fn client_run(&mut self) -> Result<(), std::io::Error>{
+        
+        match &self.address {
+            Some(add) =>{
+                let mut socket = TcpStream::connect(add)?;
+
+                // Reads constantly from buffer until connection to server is lost
+                // TODO: move this to its own function
+                let mut reader = BufReader::new(socket.try_clone().unwrap());
+
+                let (sender, receiver) = channel();
+                self.receiver = Some(receiver);
+                std::thread::spawn(move || loop {
+                    let mut buf = Vec::new();
+                    match reader.read_until(b'\0', &mut buf) {
+                        Err(e) => {
+                            println!("Error while reading from socket!: {}", e);
+                            break;
+                        }
+                        Ok(m) => {
+                            // if m > 0 i have something to read from the socket
+                            if m > 0 {
+                                let mut msg = str::from_utf8(&buf).unwrap().to_owned();
+                                msg.pop();
+
+                                println!("recibi {:?}", msg);
+                                sender.send(msg);
+                            } else {
+                                // the server was closed, therefor to socket is broken
+                                println!("Connection to the server lost");
+                                break;
+                            }
+                        }
+                    };
+                });
+                Ok(())
             }
-            Ok(m) => {
-                // if m > 0 i have something to read from the socket
-                if m > 0 {
-                    let mut msg = str::from_utf8(&buf).unwrap().to_owned();
-                    msg.pop();
-                    println!("recibi {:?}", msg);
-                } else {
-                    // the server was closed, therefor to socket is broken
-                    println!("Connection to the server lost");
-                    break;
+            None => {
+                Ok(())
+            }
+        }
+    }
+    pub fn send_message(&self, socket:TcpStream, command: &str, value: &str) -> std::io::Result<()> {
+        let mut socket = socket;
+        println!(
+            "The command is: {:?} and the value is: {:?}",
+            command, value
+        );
+        let message = parser::new_message(command, value);
+        match message {
+            Ok(msg) => match msg {
+                ServerMessage::Operator(msg) => {
+                    msg.write_to(&mut socket).unwrap();
                 }
+                ServerMessage::Nick(msg) => {
+                    msg.write_to(&mut socket).unwrap();
+                }
+                ServerMessage::Pass(msg) => {
+                    msg.write_to(&mut socket).unwrap();
+                }
+                ServerMessage::Quit(msg) => {
+                    msg.write_to(&mut socket).unwrap();
+                }
+                _ => {
+                    println!("error")
+                }
+            },
+            _ => {
+                println!("error");
             }
-        };
-    });
-
-    Ok(())
-}
-
-fn main() {
-    match connect() {
-        Ok(_) => {
-            println!("Connected to server!");
         }
-        _ => {
-            println!("Error connecting!");
-        }
+        Ok(())
     }
 }

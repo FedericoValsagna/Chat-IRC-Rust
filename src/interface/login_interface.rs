@@ -1,18 +1,29 @@
+use std::net::TcpStream;
+use std::sync::Arc;
+use std::sync::Mutex;
+use std::sync::mpsc::Receiver;
+
 use gtk::glib;
 use gtk::prelude::*;
 use gtk::{self as gtk, ApplicationWindow, Button, Entry, Label, MenuBar, Viewport};
-use krusty_krab::client::client;
+use krusty_krab::client::client::Client;
 use krusty_krab::utils::utils;
 
+
+
+
 fn main() {
+    let mut client  = Arc::new(Mutex::new(Client::new().unwrap()));
     let application = gtk::Application::new(Some("com.github.taller"), Default::default());
-    application.connect_activate(build_ui);
+    let copy_client = client.clone();
+    application.connect_activate(move |app|{
+        build_ui(app, copy_client.clone());
+    });
     application.run();
 }
 
-fn build_ui(application: &gtk::Application) {
+fn build_ui(application: &gtk::Application,client:Arc<Mutex<Client>>) {
     let builder = gtk::Builder::from_string(include_str!("../../interface/Krusty_krab_tp.glade"));
-
     //Windows
     let (login_register_window, main_register_window, main_error_window, main_chatroom_window) =
         create_windows(&builder);
@@ -45,10 +56,13 @@ fn build_ui(application: &gtk::Application) {
         &main_error_window,
         &main_chatroom_window,
     );
-    //
-    // Button evets
-    //
+/* value */
 
+    //
+    //
+    // Button events
+    //
+    //
     register_button.connect_clicked(
         glib::clone!(@weak login_register_window, @weak main_register_window=> move |_|{
             login_register_window.close();
@@ -59,11 +73,17 @@ fn build_ui(application: &gtk::Application) {
     //
     // main_register_window buttons
     //
-    submit_register_button.connect_clicked(glib::clone!(@weak main_chatroom_window, @weak main_error_window, @weak error_explaination_label => move |_|{
+    submit_register_button.connect_clicked(glib::clone!(@weak main_chatroom_window, @weak main_error_window, @weak error_explaination_label, @weak register_hostname_input => move |_|{
         let nickname = register_nickname_input.text().to_string();
         let username = register_username_input.text().to_string();
         let server = register_server_input.text().to_string();
         let password = register_password_input.text().to_string();
+        let hostname = register_hostname_input.text().to_string();
+
+        {
+            let mut client = client.lock().unwrap();
+            client.client_run();
+        }
 
         if nickname.is_empty() || username.is_empty() || server.is_empty() || password.is_empty() || !is_a_valid_nickname(nickname) || !is_valid_ip_v4(server) {
             error_explaination_label.set_label("Error loading data!!");
@@ -71,6 +91,10 @@ fn build_ui(application: &gtk::Application) {
         }
         else{
             println!("Registrado!");
+
+            //client.set_user(nickname, username, server, password, hostname); 
+            //socket = client.client_run(&address).unwrap();
+
             main_chatroom_window.show();
             main_register_window.hide();
         }
@@ -79,22 +103,21 @@ fn build_ui(application: &gtk::Application) {
     //
     // main_chatroom buttons
     //
-    chat_input_button.connect_clicked(glib::clone!(@weak main_chatroom_window, @weak chat_history_label => move |_|{
+    chat_input_button.connect_clicked(glib::clone!(@weak main_chatroom_window, @weak chat_history_label,  => move |_|{
         let chat_to_send = &chat_input.text().to_string();
-        let hostname = register_hostname_input.text().to_string();
-        let address = hostname + ":8080";
+        let _hostname = register_hostname_input.text().to_string();
         let chat_until_now = &chat_history_label.text().to_string();
         if chat_to_send.is_empty() {
         } else {
             let index = utils::get_space_index(&chat_to_send);
-            let command = utils::command_from_line(&chat_to_send, index);
+            let _command = utils::command_from_line(&chat_to_send, index);
             let value = utils::value_from_line(&chat_to_send, index);
             chat_input.delete_text(0, 99999);
-            client::client_run(&address, &command, &value).unwrap();
             let new_chat = chat_until_now.to_owned() + "\n" + &value.to_owned();
             chat_history_label.set_label(&new_chat);
         }
     }));
+
 
     //
     // main_error_window buttons
@@ -103,6 +126,12 @@ fn build_ui(application: &gtk::Application) {
         main_error_window.hide();
     }));
 }
+
+
+
+//
+// Complementary functions
+//
 
 fn is_a_valid_nickname(nickname: String) -> bool {
     let nickname_length = nickname.chars().count();
