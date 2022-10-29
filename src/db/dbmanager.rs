@@ -1,5 +1,5 @@
 use std::fs::File;
-use std::io::{ErrorKind, Write, BufReader, BufRead};
+use std::io::{BufRead, BufReader, ErrorKind, Write};
 use std::sync::{
     atomic::{AtomicBool, Ordering::SeqCst},
     Arc,
@@ -131,7 +131,6 @@ impl DatabaseManager {
             }
         }
 
-        return false
+        return false;
     }
-
 }
