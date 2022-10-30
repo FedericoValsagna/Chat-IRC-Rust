@@ -114,11 +114,6 @@ impl Server {
                                     handler.send_response(error);
                                     break;
                                 };
-                        
-                                let pass = d.pop().unwrap();
-                                handler.set_new_pass(pass);
-                                println!("Nueva seteada: {:?}", handler.get_password());
-                                
 
                                 if let Some(true) = handler.is_registered() {
                                     let mut error = String::from("ERR_ALREADYREGISTRED");
@@ -128,6 +123,11 @@ impl Server {
                                     break;
                                     
                                 };
+                        
+                                let pass = d.pop().unwrap();
+                                handler.set_new_pass(pass);
+                                println!("Nueva pass seteada: {:?}", handler.get_password());
+
                             },
                             ServerMessage::Nick(data) => {
                                 let d = data.get_params().to_owned();
@@ -142,13 +142,13 @@ impl Server {
                                 if let Some(_pass) = handler.get_password() {
                                     let nick = data.get_nickname().to_string();
                                     handler.set_new_nickname(nick);
-                                    println!("Nick seteado: {:?}", handler.get_nickname());
+                                    println!("Nuevo nick seteado: {:?}", handler.get_nickname());
                                     let handle_nick = handler.get_nickname().to_owned();
                                     if let Some(nick) = handle_nick {
-                                        println!("hice el insert");
                                         let socket = handler.get_stream().try_clone().unwrap();
                                         handler.get_clients().insert(nick.to_owned(), socket);
                                     }
+                                    handler.register_client();
                                 } else {
                                     let mut error = String::from("ERR_PASSNEEDEDFIRST");
                                     error.push('\0');
