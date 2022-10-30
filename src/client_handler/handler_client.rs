@@ -1,4 +1,4 @@
-use std::{net::TcpStream};
+use std::{net::TcpStream, io::Write};
 
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, utils::user::Client};
 
@@ -45,6 +45,10 @@ impl ClientHandler {
 
     pub fn is_registered(&self) -> &Option<bool> {
         &self.client_connection.is_registered
+    }
+
+    pub fn send_response(&mut self, error: String) {
+        self.stream.write_all(error.as_bytes()).unwrap()
     }
 
     fn new_connection_from(stream: TcpStream) -> Client {
