@@ -1,8 +1,8 @@
 use super::Command;
 use crate::client_handler::handler_client::Client;
-use crate::{parser::parser};
+use crate::parser::parser;
 use std::io::Write;
-use std::{net::TcpStream, collections::HashMap};
+use std::{collections::HashMap, net::TcpStream};
 
 pub struct PasswordMessage {
     pub command: Command,
@@ -210,7 +210,12 @@ impl NickMessage {
 }
 
 impl PasswordMessage {
-    pub fn process_password(data:  &mut Vec<String>, stream: &mut dyn Write, client: &mut Client, message: &PasswordMessage) -> ()  {
+    pub fn process_password(
+        data: &mut Vec<String>,
+        stream: &mut dyn Write,
+        client: &mut Client,
+        message: &PasswordMessage,
+    ) -> () {
         if data.len() != 1 {
             let error = format!("ERR_NEEDMOREPARAMS");
             let res = 400;
@@ -222,7 +227,7 @@ impl PasswordMessage {
         client.password = Some(pass.to_string());
 
         message.write_to(stream);
-    
+
         // if self.client.registration_state != RegistrationState::NotInitialized {
         //     let error = format!("ERR_ALREADYREGISTRED");
         //     let res = 409;
@@ -260,14 +265,16 @@ impl Message for PrivateMessage {
 }
 
 impl PrivateMessage {
-    pub fn send_message(recievers: Vec<String>, text: String, clients: &HashMap<String, TcpStream>) {
+    pub fn send_message(
+        recievers: Vec<String>,
+        text: String,
+        clients: &HashMap<String, TcpStream>,
+    ) {
         println!("HashMap {:?}", clients);
         let recievers: Vec<Option<&TcpStream>> = recievers
             .iter()
             .map(|nick| match clients.get(nick) {
-                Some(client) => {
-                    Some(client)
-                }
+                Some(client) => Some(client),
                 None => {
                     println!("entre al none en el primer match");
                     return None;

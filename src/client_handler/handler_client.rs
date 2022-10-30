@@ -1,8 +1,8 @@
-use std::{net::TcpStream, io::Write, collections::HashMap};
 use crate::utils::message::PrivateMessage;
 use crate::utils::{Message, ServerMessage};
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser::parser};
 use std::sync::{Arc, Mutex};
+use std::{collections::HashMap, io::Write, net::TcpStream};
 
 pub struct Client {
     pub nickname: Option<String>,
@@ -11,7 +11,7 @@ pub struct Client {
     pub server: Option<String>,
     pub password: Option<String>,
     pub socket: Option<TcpStream>,
-    pub is_registered: Option<bool>
+    pub is_registered: Option<bool>,
 }
 
 pub struct ClientHandler {
@@ -43,11 +43,7 @@ impl ClientHandler {
                 Ok(data) => match data {
                     ServerMessage::PrivMsg(data) => {
                         let clients = clients.lock().unwrap();
-                        PrivateMessage::send_message(
-                            data.recievers,
-                            data.text,
-                            &clients,
-                        );
+                        PrivateMessage::send_message(data.recievers, data.text, &clients);
                     }
                     ServerMessage::Pass(data) => {
                         let mut d = data.get_params().to_owned();
@@ -166,8 +162,7 @@ impl ClientHandler {
             server: None,
             password: None,
             socket: Some(stream),
-            is_registered: Some(false)
-            
+            is_registered: Some(false),
         }
     }
 }
