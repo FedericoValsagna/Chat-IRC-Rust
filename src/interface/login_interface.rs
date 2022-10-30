@@ -1,6 +1,7 @@
 use std::net::TcpStream;
 use std::sync::Arc;
 use std::sync::Mutex;
+use gtk::gio;
 use gtk::glib::{MainContext, self, Receiver};
 
 use gtk::prelude::*;
@@ -12,7 +13,7 @@ use krusty_krab::utils::{utils, user::Client};
 
 fn main() {
     let mut client  = Arc::new(Mutex::new(Client::new_socketless().unwrap()));
-    let application = gtk::Application::new(Some("com.github.taller"), Default::default());
+    let application = gtk::Application::new(Some("com.github.taller"), gio::ApplicationFlags::NON_UNIQUE,);
     let copy_client = client.clone();
     application.connect_activate(move |app|{
         build_ui(app, copy_client.clone());

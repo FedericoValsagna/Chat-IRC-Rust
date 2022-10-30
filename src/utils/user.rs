@@ -43,12 +43,16 @@ impl ClientPool {
 
     /// Adds a client to the pool
     pub fn add_client(&mut self, client: Client) {
+        println!("Se está agregando un cliente");
         self.clients.push(client)
     }
 
     /// Returns the client pool
     pub fn get_clients(&self) -> &Vec<Client> {
         &self.clients
+    }
+    pub fn get_amount_of_clients(&self) -> usize{
+        self.clients.len()
     }
 }
 

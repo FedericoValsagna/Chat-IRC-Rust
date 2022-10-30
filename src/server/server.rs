@@ -93,7 +93,6 @@ impl Server {
         db_manager.start();
         // TODO: add loop that reads constantly from stream. See client.rs for reference
         let message = parser::message_from(stream);
-        println!("ESTA LLEGANDO UN MENSAJE");
         match message {
             Ok(data) => match data {
                 ServerMessage::PrivMsg(data) => {
