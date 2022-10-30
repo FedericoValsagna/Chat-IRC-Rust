@@ -6,7 +6,7 @@ use krusty_krab::errors::error::Error;
 use krusty_krab::parser::parser;
 use krusty_krab::threads::thread_pool::ThreadPool;
 use krusty_krab::utils::message::PrivateMessage;
-use krusty_krab::utils::{ServerMessage, Message};
+use krusty_krab::utils::{Message, ServerMessage};
 use std::env::args;
 use std::net::{TcpListener, TcpStream};
 use std::str;
@@ -106,7 +106,7 @@ impl Server {
                             }
                             ServerMessage::Pass(data) => {
                                 let mut d = data.get_params().to_owned();
-  
+
                                 if d.len() != 1 {
                                     let mut error = String::from("ERR_NEEDMOREPARAMS");
                                     error.push('\0');
@@ -122,12 +122,11 @@ impl Server {
                                     handler.send_response(error);
                                     break;
                                 };
-                        
+
                                 let pass = d.pop().unwrap();
                                 handler.set_new_pass(pass);
                                 println!("Nueva pass seteada: {:?}", handler.get_password());
-
-                            },
+                            }
                             ServerMessage::Nick(data) => {
                                 let d = data.get_params().to_owned();
                                 if d.len() == 0 {
