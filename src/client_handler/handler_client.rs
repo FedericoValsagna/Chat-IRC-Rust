@@ -15,7 +15,7 @@ pub struct Client {
 }
 
 pub struct ClientHandler {
-    // db: DatabaseManager,
+    db: DatabaseManager,
     clients: HashMap<String, TcpStream>,
     stream: TcpStream,
     client_connection: Client,
@@ -25,9 +25,10 @@ impl ClientHandler {
     pub fn new(stream: TcpStream) -> Result<Self, Error> {
         let client_connection = Self::new_connection_from(stream.try_clone().unwrap());
         let clients = HashMap::new();
+        let db = DatabaseManager::new();
 
         Ok(Self {
-            // db,
+            db,
             clients,
             stream,
             client_connection,
@@ -39,6 +40,7 @@ impl ClientHandler {
         println!("Nickname actual: {:?}", self.get_nickname());
         loop {
             let message = parser::message_from(&mut self.get_stream());
+            self.db.start();
             match message {
                 Ok(data) => match data {
                     ServerMessage::PrivMsg(data) => {
@@ -99,7 +101,8 @@ impl ClientHandler {
                     }
                     _ => {
                         // TODO: add different msg implementations, use PrivMsg as guide
-                        // db_manager.write(data);
+                        self.db.write(data);
+                        self.db.stop();
                         break;
                     }
                 },
