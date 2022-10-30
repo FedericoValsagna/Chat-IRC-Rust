@@ -41,10 +41,10 @@ pub fn message_from(stream: &mut dyn Read) -> Result<ServerMessage, Error> {
                     _ => return Err(Error {}),
                 }
             }
-        },
+        }
         Err(_) => return Err(Error {}),
     }
-    return Err(Error {})
+    return Err(Error {});
 }
 
 pub fn new_message(cmd: &str, params: &str) -> Result<ServerMessage, Error> {
