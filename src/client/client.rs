@@ -21,18 +21,18 @@ pub fn connect() -> Result<(), ()> {
     let address = argv[1].clone() + ":" + &argv[2];
     println!("Connecting to {:?}", address);
     let stdin: Stdin = io::stdin();
+    let mut socket = TcpStream::connect(address).unwrap();
     for line in stdin.lock().lines() {
         let l = line.unwrap();
         let index = utils::get_space_index(&l);
         let command = utils::command_from_line(&l, index);
         let value = utils::value_from_line(&l, index);
-        client_run(&address, &command, &value).unwrap();
+        client_run(&command, &value, &mut socket).unwrap();
     }
     Ok(())
 }
 
-fn client_run(address: &str, command: &str, value: &str) -> std::io::Result<()> {
-    let mut socket = TcpStream::connect(address)?;
+fn client_run(command: &str, value: &str, socket: &mut TcpStream) -> std::io::Result<()> {
     println!(
         "The command is: {:?} and the value is: {:?}",
         command, value
@@ -41,19 +41,19 @@ fn client_run(address: &str, command: &str, value: &str) -> std::io::Result<()> 
     match message {
         Ok(msg) => match msg {
             ServerMessage::Operator(msg) => {
-                msg.write_to(&mut socket).unwrap();
+                msg.write_to(socket).unwrap();
             }
             ServerMessage::Nick(msg) => {
-                msg.write_to(&mut socket).unwrap();
+                msg.write_to(socket).unwrap();
             }
             ServerMessage::Pass(msg) => {
-                msg.write_to(&mut socket).unwrap();
+                msg.write_to(socket).unwrap();
             }
             ServerMessage::Quit(msg) => {
-                msg.write_to(&mut socket).unwrap();
+                msg.write_to(socket).unwrap();
             }
             ServerMessage::PrivMsg(msg) => {
-                msg.write_to(&mut socket).unwrap();
+                msg.write_to(socket).unwrap();
             }
             _ => {
                 println!("error")
@@ -66,6 +66,12 @@ fn client_run(address: &str, command: &str, value: &str) -> std::io::Result<()> 
 
     // Reads constantly from buffer until connection to server is lost
     // TODO: move this to its own function
+    listen_from(socket);
+
+    Ok(())
+}
+
+pub fn listen_from(socket: &mut TcpStream) {
     let mut reader = BufReader::new(socket.try_clone().unwrap());
     std::thread::spawn(move || loop {
         let mut buf = Vec::new();
@@ -82,14 +88,12 @@ fn client_run(address: &str, command: &str, value: &str) -> std::io::Result<()> 
                     println!("recibi {:?}", msg);
                 } else {
                     // the server was closed, therefor to socket is broken
-                    println!("Connection to the server lost");
-                    break;
+                    // println!("Connection to the server lost");
+                    continue;
                 }
             }
         };
     });
-
-    Ok(())
 }
 
 fn main() {
