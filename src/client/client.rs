@@ -7,7 +7,7 @@ use std::env::args;
 use std::str;
 use std::fmt::Error;
 use std::sync::Mutex;
-use std::sync::mpsc::{channel, Receiver};
+use gtk::glib::{MainContext, self, Receiver};
 use std::io::{self, BufRead, Stdin, BufReader};
 use std::net::TcpStream;
 
@@ -23,7 +23,8 @@ pub struct Client {
     username: Option<String>,
     server: Option<String>,
     address: Option<String>,
-    receiver: Option<Receiver<String>>,
+    pub receiver: Option<Receiver<String>>,
+    socket: Option<TcpStream>,
 }
 
 impl Client {
@@ -35,13 +36,13 @@ impl Client {
             server: Some("".to_string()),
             address: Some("".to_string()),
             receiver: None,
+            socket: None,
         })
     }
-    pub fn set_sender(){
 
-    }
 
-    pub fn client_run(&mut self) -> Result<(), std::io::Error>{
+
+    pub fn client_run(&mut self) -> Result<Option<Receiver<String>>, std::io::Error>{
         
         match &self.address {
             Some(add) =>{
@@ -51,8 +52,7 @@ impl Client {
                 // TODO: move this to its own function
                 let mut reader = BufReader::new(socket.try_clone().unwrap());
 
-                let (sender, receiver) = channel();
-                self.receiver = Some(receiver);
+                let (sender, receiver) = glib::MainContext::channel(glib::PRIORITY_DEFAULT);
                 std::thread::spawn(move || loop {
                     let mut buf = Vec::new();
                     match reader.read_until(b'\0', &mut buf) {
@@ -67,7 +67,7 @@ impl Client {
                                 msg.pop();
 
                                 println!("recibi {:?}", msg);
-                                sender.send(msg);
+                                sender.send(msg).unwrap();
                             } else {
                                 // the server was closed, therefor to socket is broken
                                 println!("Connection to the server lost");
@@ -76,43 +76,53 @@ impl Client {
                         }
                     };
                 });
-                Ok(())
+                Ok(Some(receiver))
             }
             None => {
-                Ok(())
+                Ok(None)
             }
         }
     }
-    pub fn send_message(&self, socket:TcpStream, command: &str, value: &str) -> std::io::Result<()> {
-        let mut socket = socket;
-        println!(
-            "The command is: {:?} and the value is: {:?}",
-            command, value
-        );
-        let message = parser::new_message(command, value);
-        match message {
-            Ok(msg) => match msg {
-                ServerMessage::Operator(msg) => {
-                    msg.write_to(&mut socket).unwrap();
+    pub fn send_message(&self, command: &str, value: &str) -> Result<(), std::io::Error> {
+        match &self.address {
+            Some(addr) =>{
+                let mut socket = TcpStream::connect(addr)?;
+                println!(
+                    "The command is: {:?} and the value is: {:?}",
+                    command, value
+                );
+                let message = parser::new_message(command, value);
+                match message {
+                    Ok(msg) => match msg {
+                        ServerMessage::Operator(msg) => {
+                            msg.write_to(&mut socket).unwrap();
+                        }
+                        ServerMessage::Nick(msg) => {
+                            msg.write_to(&mut socket).unwrap();
+                        }
+                        ServerMessage::Pass(msg) => {
+                            msg.write_to(&mut socket).unwrap();
+                        }
+                        ServerMessage::Quit(msg) => {
+                            msg.write_to(&mut socket).unwrap();
+                        }
+                        ServerMessage::PrivMsg(msg) => {
+                            msg.write_to(&mut socket).unwrap();
+                        }
+                        _ => {
+                            println!("error")
+                        }
+                    },
+                    _ => {
+                        println!("error");
+                    }
                 }
-                ServerMessage::Nick(msg) => {
-                    msg.write_to(&mut socket).unwrap();
-                }
-                ServerMessage::Pass(msg) => {
-                    msg.write_to(&mut socket).unwrap();
-                }
-                ServerMessage::Quit(msg) => {
-                    msg.write_to(&mut socket).unwrap();
-                }
-                _ => {
-                    println!("error")
-                }
-            },
-            _ => {
-                println!("error");
+                return Ok(());
+            }
+            None => {
+                return Ok(());
             }
         }
-        Ok(())
     }
     pub fn set_parameters(&mut self,nickname:&String, hostname:&String, username:&String, server:&String, address:&String){  
         self.nickname = Some(nickname.to_string());

@@ -71,7 +71,9 @@ impl DatabaseManager {
                 );
             }
             _ => {}
+
         }
+        println!("COMANDO RECIVIDO: {:?}", line_to_write);
         self.write_thread = Some(thread::spawn(move || {
             while alive.load(SeqCst) {
                 let f = File::options().create_new(true).append(true).open("users");

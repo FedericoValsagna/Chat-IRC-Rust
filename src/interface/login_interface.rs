@@ -1,9 +1,8 @@
 use std::net::TcpStream;
 use std::sync::Arc;
 use std::sync::Mutex;
-use std::sync::mpsc::Receiver;
+use gtk::glib::{MainContext, self, Receiver};
 
-use gtk::glib;
 use gtk::prelude::*;
 use gtk::{self as gtk, ApplicationWindow, Button, Entry, Label, MenuBar, Viewport};
 use krusty_krab::client::client::Client;
@@ -73,7 +72,7 @@ fn build_ui(application: &gtk::Application,client:Arc<Mutex<Client>>) {
     //
     // main_register_window buttons
     //
-    submit_register_button.connect_clicked(glib::clone!(@weak main_chatroom_window, @weak main_error_window, @weak error_explaination_label, @weak register_hostname_input => move |_|{
+    submit_register_button.connect_clicked(glib::clone!(@weak client ,@weak main_chatroom_window, @weak main_error_window, @weak error_explaination_label, @weak register_hostname_input => move |_|{
         let nickname = register_nickname_input.text().to_string();
         let username = register_username_input.text().to_string();
         let server = register_server_input.text().to_string();
@@ -89,9 +88,14 @@ fn build_ui(application: &gtk::Application,client:Arc<Mutex<Client>>) {
         else{
             println!("Registrado!");
             {
-                let mut client = client.lock().unwrap();
-                client.set_parameters(&nickname, &hostname, &username, &server, &address);
-                client.client_run().unwrap();
+                let mut client_clone = client.lock().unwrap();
+                client_clone.set_parameters(&nickname, &hostname, &username, &server, &address);
+                let receiver = client_clone.client_run().unwrap().unwrap();
+                receiver.attach(None, move |text| {
+                    println!("Text: {:?}",text);
+            
+                    glib::Continue(true)
+                });
             }
             main_chatroom_window.show();
             main_register_window.hide();
@@ -101,18 +105,23 @@ fn build_ui(application: &gtk::Application,client:Arc<Mutex<Client>>) {
     //
     // main_chatroom buttons
     //
-    chat_input_button.connect_clicked(glib::clone!(@weak main_chatroom_window, @weak chat_history_label,  => move |_|{
+    chat_input_button.connect_clicked(glib::clone!(@weak client, @weak main_chatroom_window, @weak chat_history_label,  => move |_|{
         let chat_to_send = &chat_input.text().to_string();
         let _hostname = register_hostname_input.text().to_string();
         let chat_until_now = &chat_history_label.text().to_string();
         if chat_to_send.is_empty() {
         } else {
             let index = utils::get_space_index(&chat_to_send);
-            let _command = utils::command_from_line(&chat_to_send, index);
+            let command = utils::command_from_line(&chat_to_send, index);
             let value = utils::value_from_line(&chat_to_send, index);
             chat_input.delete_text(0, 99999);
             let new_chat = chat_until_now.to_owned() + "\n" + &value.to_owned();
             chat_history_label.set_label(&new_chat);
+
+            {
+                let client_clone = client.lock().unwrap();
+                client_clone.send_message(&command, &value).unwrap();
+            }
         }
     }));
 

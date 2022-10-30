@@ -233,7 +233,7 @@ impl PrivateMessage {
             .iter()
             .map(|nick| match clients.get_client_by_nick(nick.to_string()) {
                 Some(client) => {
-                    if client.nickname() != nick {
+                    if client.nickname().unwrap() != nick {
                         return None;
                     }
                     Some(client)
@@ -245,7 +245,7 @@ impl PrivateMessage {
             .collect();
         recievers.iter().for_each(move |client| match client {
             Some(receiver) => {
-                let mut send_to = receiver.socket();
+                let mut send_to = receiver.socket().unwrap();
                 let mut text = text.to_string();
                 text.push('\0');
                 send_to.write_all(text.as_bytes()).unwrap();
