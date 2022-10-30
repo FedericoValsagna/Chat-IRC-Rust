@@ -59,6 +59,10 @@ impl ClientHandler {
         &self.client_connection.is_registered
     }
 
+    pub fn register_client(&mut self) {
+        self.client_connection.is_registered = Some(true);
+    }
+
     pub fn send_response(&mut self, error: String) {
         self.stream.write_all(error.as_bytes()).unwrap()
     }
