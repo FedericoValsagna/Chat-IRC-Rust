@@ -7,7 +7,9 @@ use std::{
 
 use crate::parser::parser;
 use crate::utils::{
-    message::{NickMessage, OperatorMessage, PasswordMessage, QuitMessage, UserMessage},
+    message::{
+        NickMessage, OperatorMessage, PasswordMessage, PrivateMessage, QuitMessage, UserMessage,
+    },
     Command, ServerMessage,
 };
 
@@ -22,6 +24,10 @@ pub fn cmd_params_from(params: &str) -> Vec<String> {
 }
 
 pub fn message_from(stream: &mut dyn Read) -> Result<ServerMessage, Error> {
+    // TOOD: redear should be outside the parser. Parser should only reciev
+    // a String and parse it to the message.
+    // Reading should occur inside a loop (we might need multithreads to get
+    // it working correctly)
     let mut reader = BufReader::new(stream);
     let mut buf = Vec::<u8>::new();
     let _command_bytes = reader.read_until(b' ', &mut buf);
@@ -84,6 +90,17 @@ pub fn new_message(cmd: &str, params: &str) -> Result<ServerMessage, Error> {
             return Ok(ServerMessage::Quit(QuitMessage {
                 command: parsed_command,
                 quit: params[0].to_string(),
+                params,
+            }));
+        }
+        Command::Privmsg => {
+            let recievers: Vec<&str> = params[0].split(',').collect();
+            let recievers: Vec<String> = recievers.iter().map(|param| param.to_string()).collect();
+            let text = &params[1..].join(" ");
+            return Ok(ServerMessage::PrivMsg(PrivateMessage {
+                command: parsed_command,
+                recievers,
+                text: text.to_string(),
                 params,
             }));
         }
