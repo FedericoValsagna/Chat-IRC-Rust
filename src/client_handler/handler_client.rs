@@ -1,9 +1,10 @@
-use std::{net::TcpStream, io::Write};
+use std::{net::TcpStream, io::Write, collections::HashMap};
 
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, utils::user::Client};
 
 pub struct ClientHandler {
     // db: DatabaseManager,
+    clients: HashMap<String, TcpStream>,
     stream: TcpStream,
     client_connection: Client,
 }
@@ -11,9 +12,12 @@ pub struct ClientHandler {
 impl ClientHandler {
     pub fn new(stream: TcpStream) -> Result<Self, Error> {
         let client_connection = Self::new_connection_from(stream.try_clone().unwrap());
+        let clients = HashMap::new();
+        println!("client_connection: {:?}", client_connection.nickname());
 
         Ok(Self {
             // db,
+            clients,
             stream,
             client_connection,
         })
@@ -21,6 +25,14 @@ impl ClientHandler {
 
     pub fn get_stream(&self) -> TcpStream {
         self.stream.try_clone().unwrap()
+    }
+
+    pub fn get_clients(&mut self) -> &mut HashMap<String, TcpStream> {
+        &mut self.clients
+    }
+
+    pub fn get_client_socket_by_nick(&self, nick: &str) -> Option<&TcpStream> {
+        self.clients.get(nick)
     }
 
     pub fn get_client(&self) -> &Client {
@@ -31,7 +43,7 @@ impl ClientHandler {
         &self.client_connection.password
     }
 
-    pub fn get_nickname(&self) -> &Option<String> {
+    pub fn get_nickname(&mut self) -> &Option<String> {
         &self.client_connection.nickname
     }
 

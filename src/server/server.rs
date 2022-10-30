@@ -5,11 +5,9 @@ use krusty_krab::db::dbmanager::DatabaseManager;
 use krusty_krab::errors::error::Error;
 use krusty_krab::parser::parser;
 use krusty_krab::threads::thread_pool::ThreadPool;
-use krusty_krab::utils::message::{PrivateMessage, PasswordMessage};
-use krusty_krab::utils::user::{ClientPool};
+use krusty_krab::utils::message::PrivateMessage;
 use krusty_krab::utils::{ServerMessage, Message};
 use std::env::args;
-use std::io::{Read};
 use std::net::{TcpListener, TcpStream};
 use std::str;
 use std::time::Duration;
@@ -69,12 +67,11 @@ impl Server {
         // TODO: dbmanager is declared here, we should add a server config
         // and when the server starts all of the config it needs, including
         // this dbmanager, should be instantiated there
-        let mut client_pool = ClientPool::new();
         let listener = TcpListener::bind(address)?;
         let pool = ThreadPool::new(10);
         for stream in listener.incoming() {
             println!("New connection received!");
-            let mut connection: TcpStream = stream?;
+            let connection: TcpStream = stream?;
             // Timeout is used to avoid blocking when writing to client
             connection
                 .set_read_timeout(Some(Duration::from_millis(100)))
@@ -100,13 +97,13 @@ impl Server {
                     let message = parser::message_from(&mut handler.get_stream());
                     match message {
                         Ok(data) => match data {
-                            // ServerMessage::PrivMsg(data) => {
-                            //     PrivateMessage::send_message(
-                            //         data.recievers,
-                            //         data.text,
-                            //         &client_pool,
-                            //     );
-                            // }
+                            ServerMessage::PrivMsg(data) => {
+                                PrivateMessage::send_message(
+                                    data.recievers,
+                                    data.text,
+                                    handler.get_clients(),
+                                );
+                            }
                             ServerMessage::Pass(data) => {
                                 let mut d = data.get_params().to_owned();
   
@@ -133,7 +130,7 @@ impl Server {
                                 };
                             },
                             ServerMessage::Nick(data) => {
-                                let mut d = data.get_params().to_owned();
+                                let d = data.get_params().to_owned();
                                 if d.len() == 0 {
                                     let mut error = String::from("ERR_NONICKNAMEGIVEN");
                                     error.push('\0');
@@ -142,10 +139,16 @@ impl Server {
                                     break;
                                 };
 
-                                if let Some(pass) = handler.get_password() {
+                                if let Some(_pass) = handler.get_password() {
                                     let nick = data.get_nickname().to_string();
                                     handler.set_new_nickname(nick);
                                     println!("Nick seteado: {:?}", handler.get_nickname());
+                                    let handle_nick = handler.get_nickname().to_owned();
+                                    if let Some(nick) = handle_nick {
+                                        println!("hice el insert");
+                                        let socket = handler.get_stream().try_clone().unwrap();
+                                        handler.get_clients().insert(nick.to_owned(), socket);
+                                    }
                                 } else {
                                     let mut error = String::from("ERR_PASSNEEDEDFIRST");
                                     error.push('\0');
@@ -160,9 +163,8 @@ impl Server {
                                 break;
                             }
                         },
-                        Err(err) => {
+                        Err(_) => {
                             continue;
-                            // println!("An error occured: {}", err);
                         }
                     }
                 }

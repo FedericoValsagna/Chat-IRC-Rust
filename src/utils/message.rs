@@ -1,6 +1,7 @@
 use super::Command;
-use crate::{parser::parser, utils::user::Client, utils::user::ClientPool};
+use crate::{parser::parser, utils::user::Client};
 use std::io::Write;
+use std::{net::TcpStream, collections::HashMap};
 
 pub struct PasswordMessage {
     pub command: Command,
@@ -258,27 +259,27 @@ impl Message for PrivateMessage {
 }
 
 impl PrivateMessage {
-    pub fn send_message(recievers: Vec<String>, text: String, clients: &ClientPool) {
-        let recievers: Vec<Option<&Client>> = recievers
+    pub fn send_message(recievers: Vec<String>, text: String, clients: &HashMap<String, TcpStream>) {
+        println!("HashMap {:?}", clients);
+        let recievers: Vec<Option<&TcpStream>> = recievers
             .iter()
-            .map(|nick| match clients.get_client_by_nick(nick.to_string()) {
+            .map(|nick| match clients.get(nick) {
                 Some(client) => {
-                    if *client.nickname() != Some(nick.to_string()) {
-                        return None;
-                    }
                     Some(client)
                 }
                 None => {
+                    println!("entre al none en el primer match");
                     return None;
                 }
             })
             .collect();
+        println!("recievers {:?}", recievers);
         recievers.iter().for_each(move |client| match client {
             Some(receiver) => {
-                let mut send_to = receiver.socket().as_ref().unwrap();
+                let mut receiver = receiver.try_clone().unwrap();
                 let mut text = text.to_string();
                 text.push('\0');
-                send_to.write_all(text.as_bytes()).unwrap();
+                receiver.write_all(text.as_bytes()).unwrap();
                 println!("sending response...");
             }
             _ => {
