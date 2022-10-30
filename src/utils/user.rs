@@ -17,7 +17,6 @@ pub struct Client {
     pub server: Option<String>,
     pub socket: Option<TcpStream>,
     pub address: Option<String>,
-    receiver: Option<Receiver<String>>,
 }
 
 /// The ClientPool serves as a way to save all of the connections
@@ -112,7 +111,6 @@ impl Client {
         match &self.address {
             Some(add) =>{
                 let mut socket = TcpStream::connect(add)?;
-
                 // Reads constantly from buffer until connection to server is lost
                 // TODO: move this to its own function
                 let mut reader = BufReader::new(socket.try_clone().unwrap());
@@ -178,7 +176,7 @@ impl Client {
                             msg.write_to(&mut socket).unwrap();
                         }
                         _ => {
-                            println!("error")
+                            println!("HERE: error")
                         }
                     },
                     _ => {
@@ -214,7 +212,8 @@ impl Client {
                 return Err(error);
             }
         }
-    
+
+        
         //
         // Send Nick message
         //
@@ -242,4 +241,9 @@ impl Client {
         };
         Ok(())
     }
+}
+
+
+pub fn connect(){
+
 }

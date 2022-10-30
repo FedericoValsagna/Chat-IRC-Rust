@@ -10,6 +10,7 @@ use std::str;
 
 static CLIENT_ARGS: usize = 3;
 
+/*
 pub fn connect() -> Result<(), ()> {
     let argv = args().collect::<Vec<String>>();
     if argv.len() != CLIENT_ARGS {
@@ -30,9 +31,12 @@ pub fn connect() -> Result<(), ()> {
     }
     Ok(())
 }
+*/
 
-fn client_run(address: &str, command: &str, value: &str) -> std::io::Result<()> {
-    let mut socket = TcpStream::connect(address)?;
+
+
+// 
+fn send_message(socket:TcpStream, command:&str, value: &str) -> Result<()>{
     println!(
         "The command is: {:?} and the value is: {:?}",
         command, value
@@ -63,42 +67,46 @@ fn client_run(address: &str, command: &str, value: &str) -> std::io::Result<()> 
             println!("error");
         }
     }
-
-    // Reads constantly from buffer until connection to server is lost
-    // TODO: move this to its own function
-    let mut reader = BufReader::new(socket.try_clone().unwrap());
-    std::thread::spawn(move || loop {
-        let mut buf = Vec::new();
-        match reader.read_until(b'\0', &mut buf) {
-            Err(e) => {
-                println!("Error while reading from socket!: {}", e);
-                break;
-            }
-            Ok(m) => {
-                // if m > 0 i have something to read from the socket
-                if m > 0 {
-                    let mut msg = str::from_utf8(&buf).unwrap().to_owned();
-                    msg.pop();
-                    println!("recibi {:?}", msg);
-                } else {
-                    // the server was closed, therefor to socket is broken
-                    println!("Connection to the server lost");
-                    break;
-                }
-            }
-        };
-    });
-
-    Ok(())
 }
+fn client_run(address: &str, command: &str, value: &str) -> Result<(TcpStream, Receiver)> {
+    let mut socket = TcpStream::connect(address)?;
 
-fn main() {
-    match connect() {
-        Ok(_) => {
-            println!("Connected to server!");
+
+    match &self.address {
+        Some(add) =>{
+            let mut socket = TcpStream::connect(add)?;
+            // Reads constantly from buffer until connection to server is lost
+            // TODO: move this to its own function
+            let mut reader = BufReader::new(socket.try_clone().unwrap());
+
+            let (sender, receiver) = glib::MainContext::channel(glib::PRIORITY_DEFAULT);
+            std::thread::spawn(move || loop {
+                let mut buf = Vec::new();
+                match reader.read_until(b'\0', &mut buf) {
+                    Err(e) => {
+                        println!("Error while reading from socket!: {}", e);
+                        break;
+                    }
+                    Ok(m) => {
+                        // if m > 0 i have something to read from the socket
+                        if m > 0 {
+                            let mut msg = str::from_utf8(&buf).unwrap().to_owned();
+                            msg.pop();
+
+                            println!("recibi {:?}", msg);
+                            sender.send(msg).unwrap();
+                        } else {
+                            // the server was closed, therefor to socket is broken
+                            println!("Connection to the server lost");
+                            break;
+                        }
+                    }
+                };
+            });
+            return Ok(Some(receiver));
         }
-        _ => {
-            println!("Error connecting!");
+        None => {
+            return Ok(None);
         }
-    }
+}
 }

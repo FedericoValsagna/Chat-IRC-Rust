@@ -77,17 +77,9 @@ impl DatabaseManager {
                     msg.get_params().join(" ")
                 );
             }
-            ServerMessage::User(msg) => {
-                line_to_write = format!(
-                    "{},{}\n",
-                    msg.get_command_type(),
-                    msg.get_params().join(" ")
-                );
-            }
             _ => {}
-
         }
-
+        println!("SE RECIVIO EL COMANDO: {:?}", line_to_write);
         self.write_thread = Some(thread::spawn(move || {
             while alive.load(SeqCst) {
                 let f = File::options().create_new(true).append(true).open("users");

@@ -46,12 +46,16 @@ pub fn message_from(stream: &mut dyn Read) -> Result<ServerMessage, Error> {
     }
 }
 
-pub fn new_message(cmd: &str, params: &str) -> Result<ServerMessage, Error> {
+pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
+    println!("CMD IS: {:?}", cmd);
     let parsed_command = match Command::from_str(cmd) {
         Ok(command) => command,
-        Err(_error) => return Err(Error {}),
+        Err(_error) => {
+            return Err(Error {})
+        }
     };
-    let params = parser::cmd_params_from(params);
+    let params = parser::cmd_params_from(strparams);
+    println!("Comando: {:?}, Cadena: {:?}, Lista de parámetros: {:?}", cmd, strparams, params);
     match parsed_command {
         Command::Pass => {
             return Ok(ServerMessage::Pass(PasswordMessage {

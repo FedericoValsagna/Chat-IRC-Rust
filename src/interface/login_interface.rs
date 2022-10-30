@@ -78,7 +78,7 @@ fn build_ui(application: &gtk::Application,client:Arc<Mutex<Client>>) {
         let server = register_server_input.text().to_string();
         let password = register_password_input.text().to_string();
         let hostname = register_hostname_input.text().to_string();
-        let address = hostname.to_string() + ":8080";
+        let address = server.to_string() + ":8080";
 
 
         if nickname.is_empty() || username.is_empty() || server.is_empty() || password.is_empty() || !is_a_valid_nickname(&nickname) || !is_valid_ip_v4(&server) {
@@ -100,7 +100,7 @@ fn build_ui(application: &gtk::Application,client:Arc<Mutex<Client>>) {
                     chat_history_label.set_label(&new_chat);
                     glib::Continue(true)
                 });
-
+                
                 match client_clone.login(username, nickname, password, hostname, server){
                     Ok(()) =>{
 
@@ -121,18 +121,19 @@ fn build_ui(application: &gtk::Application,client:Arc<Mutex<Client>>) {
     chat_input_button.connect_clicked(glib::clone!(@weak client, @weak main_chatroom_window, @weak chat_history_label,  => move |_|{
         let chat_to_send = &chat_input.text().to_string();
         let _hostname = register_hostname_input.text().to_string();
-        let chat_until_now = &chat_history_label.text().to_string();
+
         if chat_to_send.is_empty() {
         } else {
             let index = utils::get_space_index(&chat_to_send);
             let command = utils::command_from_line(&chat_to_send, index);
+            //println!("{:?}",command);
             let value = utils::value_from_line(&chat_to_send, index);
+            //println!("{:?}",value);
             chat_input.delete_text(0, 99999);
-            let new_chat = chat_until_now.to_owned() + "\n" + &value.to_owned();
-            chat_history_label.set_label(&new_chat);
 
             {
-                let client_clone = client.lock().unwrap();
+                let mut client_clone = client.lock().unwrap();
+                crate::utils::user::connect(&command, &value);
                 client_clone.send_message(&command, &value).unwrap();
             }
         }
