@@ -15,3 +15,13 @@ PASS,erne1
 NICK,Erne 0
 PASS,erne2
 NICK,Erne 0
+PASS,erne1
+NICK,Erne 0
+PASS,erne2
+NICK,Erne 0
+PASS,erne1
+PASS,erne1
+NICK,Erne 0
+PASS,erne2
+NICK,Erne 0
+USER,Erne 127.0.0.1 127.0.0.1 Erne

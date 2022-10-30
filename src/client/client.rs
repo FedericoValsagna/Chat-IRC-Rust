@@ -37,20 +37,6 @@ impl Client {
             socket: None,
         })
     }
-}
-
-impl Client {
-    pub fn new() -> Result<Self, ()> {
-        Ok(Self {
-            nickname: Some("".to_string()),
-            hostname: Some("".to_string()),
-            username: Some("".to_string()),
-            server: Some("".to_string()),
-            address: Some("".to_string()),
-            receiver: None,
-            socket: None,
-        })
-    }
 
 
 
