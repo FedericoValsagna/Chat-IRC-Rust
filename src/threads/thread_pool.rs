@@ -22,25 +22,6 @@ impl ThreadPool {
         }
     }
 
-    pub fn create(pool_size: usize) -> Self {
-        assert!(pool_size != 0);
-
-        let (sender, receiver) = mpsc::channel();
-
-        let receiver = Arc::new(Mutex::new(receiver));
-
-        let mut workers = Vec::with_capacity(pool_size);
-
-        for _ in 0..pool_size {
-            workers.push(Worker::new(Arc::clone(&receiver)));
-        }
-
-        Self {
-            workers,
-            sender: Some(sender),
-        }
-    }
-
     pub fn execute<F>(&self, f: F)
     where
         F: FnOnce() + Send + 'static,
