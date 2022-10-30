@@ -11,6 +11,7 @@ pub struct Client {
     pub server: Option<String>,
     pub password: Option<String>,
     pub socket: Option<TcpStream>,
+    pub is_registered: Option<bool>
 }
 
 /// The ClientPool serves as a way to save all of the connections
@@ -54,6 +55,7 @@ impl Client {
             server: None,
             password: None,
             socket: Some(socket),
+            is_registered: Some(false)
         }
     }
 
