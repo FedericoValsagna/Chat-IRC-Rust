@@ -109,14 +109,13 @@ impl Server {
                             // }
                             ServerMessage::Pass(data) => {
                                 let mut d = data.get_params().to_owned();
-                                let mut s = handler.get_stream();
-                                let mut c = handler.get_client().to_owned();
   
                                 if d.len() != 1 {
-                                    let error = format!("ERR_NEEDMOREPARAMS");
-                                    let _res = 400;
+                                    let mut error = String::from("ERR_NEEDMOREPARAMS");
+                                    error.push('\0');
                                     println!("{}", error);
-                                    return;
+                                    handler.send_response(error);
+                                    break;
                                 };
                         
                                 let pass = d.pop().unwrap();
@@ -125,26 +124,35 @@ impl Server {
                                 
 
                                 if let Some(true) = handler.is_registered() {
-                                    let error = format!("ERR_ALREADYREGISTRED");
-                                    let _res = 409;
+                                    let mut error = String::from("ERR_ALREADYREGISTRED");
+                                    error.push('\0');
                                     println!("{}", error);
-                                    return;
+                                    handler.send_response(error);
+                                    break;
+                                    
                                 };
                             },
                             ServerMessage::Nick(data) => {
                                 let mut d = data.get_params().to_owned();
                                 if d.len() == 0 {
-                                    let error = format!("ERR_NONICKNAMEGIVEN");
-                                    let _res = 400;
+                                    let mut error = String::from("ERR_NONICKNAMEGIVEN");
+                                    error.push('\0');
                                     println!("{}", error);
-                                    return;
+                                    handler.send_response(error);
+                                    break;
                                 };
-                                let nick = data.get_nickname().to_string();
-                                handler.set_new_nickname(nick);
-                                println!("Nick seteado: {:?}", handler.get_nickname());
 
-                                // Funciona pero, tendriamos que validar que solo pueda escribir NICK si
-                                // ya tenia previamente una PASS
+                                if let Some(pass) = handler.get_password() {
+                                    let nick = data.get_nickname().to_string();
+                                    handler.set_new_nickname(nick);
+                                    println!("Nick seteado: {:?}", handler.get_nickname());
+                                } else {
+                                    let mut error = String::from("ERR_PASSNEEDEDFIRST");
+                                    error.push('\0');
+                                    println!("{}", error);
+                                    handler.send_response(error);
+                                    break;
+                                }
                             }
                             _ => {
                                 // TODO: add different msg implementations, use PrivMsg as guide
