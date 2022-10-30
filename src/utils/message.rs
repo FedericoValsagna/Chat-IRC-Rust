@@ -201,6 +201,12 @@ impl Message for PasswordMessage {
     }
 }
 
+impl NickMessage {
+    pub fn get_nickname(&self) -> &str {
+        &self.nickname
+    }
+}
+
 impl PasswordMessage {
     pub fn process_password(data:  &mut Vec<String>, stream: &mut dyn Write, client: &mut Client, message: &PasswordMessage) -> ()  {
         if data.len() != 1 {
@@ -215,7 +221,7 @@ impl PasswordMessage {
 
         message.write_to(stream);
     
-        // if self.connection.registration_state != RegistrationState::NotInitialized {
+        // if self.client.registration_state != RegistrationState::NotInitialized {
         //     let error = format!("ERR_ALREADYREGISTRED");
         //     let res = 409;
         //     let message = Message::new(res).unwrap();
@@ -269,7 +275,7 @@ impl PrivateMessage {
             .collect();
         recievers.iter().for_each(move |client| match client {
             Some(receiver) => {
-                let mut send_to = receiver.socket().unwrap();
+                let mut send_to = receiver.socket().as_ref().unwrap();
                 let mut text = text.to_string();
                 text.push('\0');
                 send_to.write_all(text.as_bytes()).unwrap();
