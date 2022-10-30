@@ -1,5 +1,5 @@
 use std::fs::File;
-use std::io::{ErrorKind, Write};
+use std::io::{BufRead, BufReader, ErrorKind, Write};
 use std::sync::{
     atomic::{AtomicBool, Ordering::SeqCst},
     Arc,
@@ -112,5 +112,25 @@ impl DatabaseManager {
             .join()
             .expect(&error.message);
         self.alive.store(false, SeqCst);
+    }
+
+    pub fn value_exists(&mut self, value: String) -> bool {
+        let file = match File::open("users") {
+            Ok(file) => file,
+            Err(_) => {
+                return false;
+            }
+        };
+
+        let reader: BufReader<File> = BufReader::new(file);
+
+        for line in reader.lines() {
+            let l = line.unwrap();
+            if l.contains(&value) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

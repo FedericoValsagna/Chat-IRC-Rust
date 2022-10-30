@@ -1,6 +1,8 @@
 use super::Command;
-use crate::{parser::parser, utils::user::Client, utils::user::ClientPool};
+use crate::client_handler::handler_client::Client;
+use crate::{parser::parser};
 use std::io::Write;
+use std::{net::TcpStream, collections::HashMap};
 
 pub struct PasswordMessage {
     pub command: Command,
@@ -201,6 +203,36 @@ impl Message for PasswordMessage {
     }
 }
 
+impl NickMessage {
+    pub fn get_nickname(&self) -> &str {
+        &self.nickname
+    }
+}
+
+impl PasswordMessage {
+    pub fn process_password(data:  &mut Vec<String>, stream: &mut dyn Write, client: &mut Client, message: &PasswordMessage) -> ()  {
+        if data.len() != 1 {
+            let error = format!("ERR_NEEDMOREPARAMS");
+            let res = 400;
+            println!("{}", error);
+            return;
+        };
+
+        let pass = data.pop().unwrap();
+        client.password = Some(pass.to_string());
+
+        message.write_to(stream);
+    
+        // if self.client.registration_state != RegistrationState::NotInitialized {
+        //     let error = format!("ERR_ALREADYREGISTRED");
+        //     let res = 409;
+        //     let message = Message::new(res).unwrap();
+        //     message.write_to(&mut self.stream);
+        // };
+        println!("Todo OK!");
+    }
+}
+
 impl Message for PrivateMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
         self.write_data(stream, &self.command, &self.params)?;
@@ -228,27 +260,27 @@ impl Message for PrivateMessage {
 }
 
 impl PrivateMessage {
-    pub fn send_message(recievers: Vec<String>, text: String, clients: &ClientPool) {
-        let recievers: Vec<Option<&Client>> = recievers
+    pub fn send_message(recievers: Vec<String>, text: String, clients: &HashMap<String, TcpStream>) {
+        println!("HashMap {:?}", clients);
+        let recievers: Vec<Option<&TcpStream>> = recievers
             .iter()
-            .map(|nick| match clients.get_client_by_nick(nick.to_string()) {
+            .map(|nick| match clients.get(nick) {
                 Some(client) => {
-                    if client.nickname() != nick {
-                        return None;
-                    }
                     Some(client)
                 }
                 None => {
+                    println!("entre al none en el primer match");
                     return None;
                 }
             })
             .collect();
+        println!("recievers {:?}", recievers);
         recievers.iter().for_each(move |client| match client {
             Some(receiver) => {
-                let mut send_to = receiver.socket();
+                let mut receiver = receiver.try_clone().unwrap();
                 let mut text = text.to_string();
                 text.push('\0');
-                send_to.write_all(text.as_bytes()).unwrap();
+                receiver.write_all(text.as_bytes()).unwrap();
                 println!("sending response...");
             }
             _ => {

@@ -1,15 +1,15 @@
 //! The server opens up a TCP port in the assigned port by argv
 //! It reads lines received through stdout and sends them through the socket
-
+use krusty_krab::client_handler::handler_client::ClientHandler;
 use krusty_krab::db::dbmanager::DatabaseManager;
 use krusty_krab::errors::error::Error;
 use krusty_krab::parser::parser;
+use krusty_krab::threads::thread_pool::ThreadPool;
 use krusty_krab::utils::message::PrivateMessage;
-use krusty_krab::utils::user::{Client, ClientPool};
-use krusty_krab::utils::ServerMessage;
+use krusty_krab::utils::{Message, ServerMessage};
 use std::env::args;
-use std::io::Read;
 use std::net::{TcpListener, TcpStream};
+use std::str;
 use std::time::Duration;
 
 static SERVER_ARGS: usize = 2;
@@ -47,10 +47,10 @@ impl Server {
             Ok(()) => {
                 return Ok({
                     Server {
-                        nickname: "nickname".to_string(),
-                        host_name: "hostname".to_string(),
-                        username: "username".to_string(),
-                        server: "server".to_string(),
+                        nickname: "".to_string(),
+                        host_name: argv[1].to_owned(),
+                        username: "".to_string(),
+                        server: "".to_string(),
                     }
                 })
             }
@@ -67,48 +67,107 @@ impl Server {
         // TODO: dbmanager is declared here, we should add a server config
         // and when the server starts all of the config it needs, including
         // this dbmanager, should be instantiated there
-        let mut db_manager = DatabaseManager::new();
-        let mut client_pool = ClientPool::new();
         let listener = TcpListener::bind(address)?;
+        let pool = ThreadPool::new(10);
         for stream in listener.incoming() {
             println!("New connection received!");
-            let mut connection: TcpStream = stream?;
+            let connection: TcpStream = stream?;
             // Timeout is used to avoid blocking when writing to client
             connection
                 .set_read_timeout(Some(Duration::from_millis(100)))
                 .expect("error setting timeout");
-            let client = Client::new(connection.try_clone().unwrap());
-            client_pool.add_client(client);
+            // let client = Client::new(connection.try_clone().unwrap());
+            // client_pool.add_client(client);
             // TODO: add multithreading and pass this function to the thread pool
-            Self::handle_client(&mut connection, &mut db_manager, &mut client_pool).unwrap();
-        }
-        Ok(())
-    }
+            // Self::handle_client(&mut connection, &mut db_manager, &mut client_pool).unwrap();
+            // let mut db_manager = DatabaseManager::new();
+            // db_manager.start();
+            let mut handler = match ClientHandler::new(connection) {
+                Ok(handler) => handler,
+                Err(error) => {
+                    eprintln!("Could not create handler for client, with error: {error:?}");
+                    continue;
+                }
+            };
 
-    fn handle_client(
-        stream: &mut dyn Read,
-        db_manager: &mut DatabaseManager,
-        clients: &mut ClientPool,
-    ) -> std::io::Result<()> {
-        db_manager.start();
-        // TODO: add loop that reads constantly from stream. See client.rs for reference
-        let message = parser::message_from(stream);
-        match message {
-            Ok(data) => match data {
-                ServerMessage::PrivMsg(data) => {
-                    PrivateMessage::send_message(data.recievers, data.text, clients);
+            pool.execute(move || {
+                println!("Contraseña actual: {:?}", handler.get_password());
+                println!("Nickname actual: {:?}", handler.get_nickname());
+                loop {
+                    let message = parser::message_from(&mut handler.get_stream());
+                    match message {
+                        Ok(data) => match data {
+                            ServerMessage::PrivMsg(data) => {
+                                PrivateMessage::send_message(
+                                    data.recievers,
+                                    data.text,
+                                    handler.get_clients(),
+                                );
+                            }
+                            ServerMessage::Pass(data) => {
+                                let mut d = data.get_params().to_owned();
+
+                                if d.len() != 1 {
+                                    let mut error = String::from("ERR_NEEDMOREPARAMS");
+                                    error.push('\0');
+                                    println!("{}", error);
+                                    handler.send_response(error);
+                                    break;
+                                };
+
+                                if let Some(true) = handler.is_registered() {
+                                    let mut error = String::from("ERR_ALREADYREGISTRED");
+                                    error.push('\0');
+                                    println!("{}", error);
+                                    handler.send_response(error);
+                                    break;
+                                };
+
+                                let pass = d.pop().unwrap();
+                                handler.set_new_pass(pass);
+                                println!("Nueva pass seteada: {:?}", handler.get_password());
+                            }
+                            ServerMessage::Nick(data) => {
+                                let d = data.get_params().to_owned();
+                                if d.len() == 0 {
+                                    let mut error = String::from("ERR_NONICKNAMEGIVEN");
+                                    error.push('\0');
+                                    println!("{}", error);
+                                    handler.send_response(error);
+                                    break;
+                                };
+
+                                if let Some(_pass) = handler.get_password() {
+                                    let nick = data.get_nickname().to_string();
+                                    handler.set_new_nickname(nick);
+                                    println!("Nuevo nick seteado: {:?}", handler.get_nickname());
+                                    let handle_nick = handler.get_nickname().to_owned();
+                                    if let Some(nick) = handle_nick {
+                                        let socket = handler.get_stream().try_clone().unwrap();
+                                        handler.get_clients().insert(nick.to_owned(), socket);
+                                    }
+                                    handler.register_client();
+                                } else {
+                                    let mut error = String::from("ERR_PASSNEEDEDFIRST");
+                                    error.push('\0');
+                                    println!("{}", error);
+                                    handler.send_response(error);
+                                    break;
+                                }
+                            }
+                            _ => {
+                                // TODO: add different msg implementations, use PrivMsg as guide
+                                // db_manager.write(data);
+                                break;
+                            }
+                        },
+                        Err(_) => {
+                            continue;
+                        }
+                    }
                 }
-                _ => {
-                    // TODO: add different msg implementations, use PrivMsg as guide
-                    db_manager.write(data);
-                }
-            },
-            Err(err) => {
-                println!("An error occured: {}", err);
-            }
+            })
         }
-        // commented because it breaks with privmsg
-        //db_manager.stop();
         Ok(())
     }
 }
