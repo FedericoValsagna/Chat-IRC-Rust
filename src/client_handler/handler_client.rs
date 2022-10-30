@@ -1,6 +1,16 @@
 use std::{net::TcpStream, io::Write, collections::HashMap};
 
-use crate::{db::dbmanager::DatabaseManager, errors::error::Error, utils::user::Client};
+use crate::{db::dbmanager::DatabaseManager, errors::error::Error};
+
+pub struct Client {
+    pub nickname: Option<String>,
+    pub hostname: Option<String>,
+    pub username: Option<String>,
+    pub server: Option<String>,
+    pub password: Option<String>,
+    pub socket: Option<TcpStream>,
+    pub is_registered: Option<bool>
+}
 
 pub struct ClientHandler {
     // db: DatabaseManager,
@@ -13,7 +23,6 @@ impl ClientHandler {
     pub fn new(stream: TcpStream) -> Result<Self, Error> {
         let client_connection = Self::new_connection_from(stream.try_clone().unwrap());
         let clients = HashMap::new();
-        println!("client_connection: {:?}", client_connection.nickname());
 
         Ok(Self {
             // db,

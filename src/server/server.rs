@@ -121,7 +121,6 @@ impl Server {
                                     println!("{}", error);
                                     handler.send_response(error);
                                     break;
-                                    
                                 };
                         
                                 let pass = d.pop().unwrap();

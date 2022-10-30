@@ -1,5 +1,6 @@
 use super::Command;
-use crate::{parser::parser, utils::user::Client};
+use crate::client_handler::handler_client::Client;
+use crate::{parser::parser};
 use std::io::Write;
 use std::{net::TcpStream, collections::HashMap};
 
