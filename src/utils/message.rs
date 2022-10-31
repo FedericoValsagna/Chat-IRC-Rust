@@ -259,6 +259,7 @@ impl Message for PrivateMessage {
 
 impl PrivateMessage {
     pub fn send_message(
+        sender: &Option<String>,
         recievers: Vec<String>,
         text: String,
         clients: &HashMap<String, TcpStream>,
@@ -278,14 +279,23 @@ impl PrivateMessage {
         recievers.iter().for_each(move |client| match client {
             Some(receiver) => {
                 let mut receiver = receiver.try_clone().unwrap();
-                let mut text = text.to_string();
-                text.push('\0');
-                receiver.write_all(text.as_bytes()).unwrap();
-                println!("sending response...");
+                if let Some(sender) = sender {
+                    let res = Self::create_response(sender, &text);
+                    receiver.write_all(res.as_bytes()).unwrap();
+                    println!("sending private message...");
+                } else {
+                    println!("error sending priv message");
+                }
             }
             _ => {
                 println!("error sending priv message");
             }
         })
+    }
+
+    fn create_response(sender: &str, text: &str) -> String {
+        let mut res = format!("PRIVMSG {} {}", sender, text);
+        res.push('\0');
+        res
     }
 }
