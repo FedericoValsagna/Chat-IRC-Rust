@@ -89,7 +89,7 @@ fn build_ui(application: &gtk::Application,client:Arc<Mutex<InterfaceHandler>>) 
         let address = server.to_string() + ":8080";
 
 
-        if nickname.is_empty() || username.is_empty() || server.is_empty()|| password.is_empty() || !is_a_valid_nickname(&nickname) || !is_valid_ip_v4(&server) {
+        if nickname.is_empty() || username.is_empty() || server.is_empty()|| password.is_empty() || !is_a_valid_nickname(&nickname) || !is_valid_ip_v4(&server) ||  !is_valid_ip_v4(&hostname) {
             error_explaination_label.set_label("Check out there aren't any empty fields, the IP is valid and Nick has less than 9 characters");
             main_error_window.show();
             return;
@@ -126,12 +126,16 @@ fn build_ui(application: &gtk::Application,client:Arc<Mutex<InterfaceHandler>>) 
                                     }
                                     "ERR_ALREADYREGISTRED" => {
                                         println!("You may not reregister");
+                                        error_explaination_label.set_label("You may not reregister");
+                                        main_error_window.show();
                                     }
                                     "ERR_NEEDMOREPARAMS" => {
                                         println!("<command> :Not enough parameters"); // Can't know the sender command with current implementation
                                     }
                                     "ERR_NONICKNAMEGIVEN" => {
                                         println!("No nickname given");
+                                        error_explaination_label.set_label("No nickname given");
+                                        main_error_window.show();
                                     }
                                     "ERR_PASSNEEDEDFIRST" =>{
                                         //Custom error
