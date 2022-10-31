@@ -1,5 +1,5 @@
 use super::Command;
-use crate::client_handler::handler_client::Client;
+use crate::client_handler::handler_client::{Client, ClientHandler};
 use crate::parser::parser;
 use std::io::Write;
 use std::{collections::HashMap, net::TcpStream};
@@ -71,6 +71,8 @@ pub trait Message {
     fn get_params(&self) -> &Vec<String>;
 
     fn get_command_type(&self) -> &Command;
+
+    fn validate_params_amount(params: Vec<String>) -> bool;
 }
 
 impl Message for QuitMessage {
@@ -96,6 +98,11 @@ impl Message for QuitMessage {
 
     fn get_command_type(&self) -> &Command {
         &self.command
+    }
+
+    fn validate_params_amount(_params: Vec<String>) -> bool {
+        println!("Not implemented!");
+        false
     }
 }
 
@@ -123,6 +130,11 @@ impl Message for NickMessage {
     fn get_command_type(&self) -> &Command {
         &self.command
     }
+
+    fn validate_params_amount(params: Vec<String>) -> bool {
+        let params_needed = 2;
+        params.len() != params_needed
+    }
 }
 
 impl Message for UserMessage {
@@ -148,6 +160,11 @@ impl Message for UserMessage {
 
     fn get_command_type(&self) -> &Command {
         &self.command
+    }
+
+    fn validate_params_amount(params: Vec<String>) -> bool {
+        let params_needed = 4;
+        params.len() != params_needed
     }
 }
 
@@ -175,6 +192,11 @@ impl Message for OperatorMessage {
     fn get_command_type(&self) -> &Command {
         &self.command
     }
+
+    fn validate_params_amount(_params: Vec<String>) -> bool {
+        println!("Not implemented!");
+        false
+    }
 }
 
 impl Message for PasswordMessage {
@@ -200,6 +222,11 @@ impl Message for PasswordMessage {
 
     fn get_command_type(&self) -> &Command {
         &self.command
+    }
+
+    fn validate_params_amount(params: Vec<String>) -> bool {
+        let params_needed = 1;
+        params.len() != params_needed
     }
 }
 
@@ -255,6 +282,11 @@ impl Message for PrivateMessage {
     fn get_command_type(&self) -> &Command {
         &self.command
     }
+
+    fn validate_params_amount(params: Vec<String>) -> bool {
+        let params_needed = 2;
+        params.len() != params_needed
+    }
 }
 
 impl PrivateMessage {
@@ -297,5 +329,39 @@ impl PrivateMessage {
         let mut res = format!("PRIVMSG {} {}", sender, text);
         res.push('\0');
         res
+    }
+}
+
+impl UserMessage {
+    pub fn save_user(handler: &mut ClientHandler) {
+        if let Some(true) = handler.is_registered() {
+            let mut nick_to_write = "";
+            let mut pass_to_write = "";
+            let mut name_to_write = "";
+            match handler.get_nickname() {
+                Some(nick) => {
+                    nick_to_write = nick;
+                }
+                _ => {}
+            };
+            match handler.get_password() {
+                Some(pass) => {
+                    pass_to_write = pass;
+                }
+                _ => {}
+            };
+            match handler.get_realname() {
+                Some(name) => {
+                    name_to_write = name;
+                }
+                _ => {}
+            };
+            //"Client registered: \npassword: {:?}\nnickname: {}\nrealname: {}"
+            let data_to_write = format!(
+                "{:?},{:?},{:?}\n",
+                nick_to_write, pass_to_write, name_to_write
+            );
+            handler.get_db().write(data_to_write);
+        }
     }
 }
