@@ -204,7 +204,6 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                         {
                                             let parameters = msg.get_params();
                                             let client_clone_lock = client_clone.lock().unwrap();
-                                            println!("Cantidad de parámetros: {}", parameters.len());
                                             let line_to_write = format!("{} => {}: {}", parameters[0], client_clone_lock.get_nickname().unwrap(), parameters[1..parameters.len()].join(" "));
                                             let chat_until_now = &chat_history_label.text().to_string();
                                             let new_chat = chat_until_now.to_owned() + "\n" + &line_to_write;
@@ -341,7 +340,7 @@ fn is_valid_ip_v4(ip_string: &String) -> bool {
     true
 }
 
-fn parse_message(message: &str) -> Result<ServerMessage, Error> {
+pub fn parse_message(message: &str) -> Result<ServerMessage, Error> {
     let split_message: Vec<&str> = message.split(" ").collect();
     let cmd = split_message[0];
     let params = split_message[1..].join(" ");

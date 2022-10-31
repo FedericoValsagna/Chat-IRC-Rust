@@ -153,15 +153,13 @@ impl InterfaceHandler {
         // Send User message
         //
 
-        // let message_parameters = format!("{} {} {} {}", username, hostname, server, username);  //TODO: Aparentemente hay que poner un realname tmb (Ahora mismo estoy poniendo el username 2 veces)
-        // match self.send_message("USER", &message_parameters){
-        //     Ok(_) => {
-
-        //     }
-        //     Err(error) =>{
-        //         return Err(error);
-        //     }
-        // };
+        let message_parameters = format!("{} {} {} {}", username, hostname, server, username); //TODO: Aparentemente hay que poner un realname tmb (Ahora mismo estoy poniendo el username 2 veces)
+        match self.send_message("USER", &message_parameters) {
+            Ok(_) => {}
+            Err(error) => {
+                return Err(error);
+            }
+        };
         Ok(())
     }
 }

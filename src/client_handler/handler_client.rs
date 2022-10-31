@@ -1,4 +1,4 @@
-use crate::utils::message::PrivateMessage;
+use crate::utils::message::{NickMessage, PasswordMessage, PrivateMessage, UserMessage};
 use crate::utils::{Message, ServerMessage};
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser::parser};
 use std::io::BufReader;
@@ -9,6 +9,7 @@ pub struct Client {
     pub nickname: Option<String>,
     pub hostname: Option<String>,
     pub username: Option<String>,
+    pub realname: Option<String>,
     pub server: Option<String>,
     pub password: Option<String>,
     pub socket: Option<TcpStream>,
@@ -39,6 +40,13 @@ impl ClientHandler {
     pub fn handle(&mut self, clients: Arc<Mutex<HashMap<String, TcpStream>>>) {
         println!("Contraseña actual: {:?}", self.get_password());
         println!("Nickname actual: {:?}", self.get_nickname());
+        println!(
+            "User actual: {:?}, {:?}, {:?}, {:?}",
+            self.get_realname(),
+            self.client_connection.hostname,
+            self.client_connection.server,
+            self.client_connection.username
+        );
         let mut reader = BufReader::new(self.get_stream());
         loop {
             self.db.start();
@@ -57,9 +65,8 @@ impl ClientHandler {
                             );
                         }
                         ServerMessage::Pass(data) => {
-                            let mut d = data.get_params().to_owned();
-
-                            if d.len() != 1 {
+                            if PasswordMessage::validate_params_amount(data.get_params().to_owned())
+                            {
                                 let mut error = String::from("ERR_NEEDMOREPARAMS");
                                 error.push('\0');
                                 println!("{}", error);
@@ -75,13 +82,12 @@ impl ClientHandler {
                                 break;
                             };
 
-                            let pass = d.pop().unwrap();
+                            let pass = data.get_params().to_owned().pop().unwrap();
                             self.set_new_pass(pass);
                             println!("Nueva pass seteada: {:?}", self.get_password());
                         }
                         ServerMessage::Nick(data) => {
-                            let d = data.get_params().to_owned();
-                            if d.len() == 0 {
+                            if NickMessage::validate_params_amount(data.get_params().to_owned()) {
                                 let mut error = String::from("ERR_NONICKNAMEGIVEN");
                                 error.push('\0');
                                 println!("{}", error);
@@ -99,7 +105,6 @@ impl ClientHandler {
                                     let mut clients = clients.lock().unwrap();
                                     clients.insert(nick, socket);
                                 }
-                                self.register_client();
                             } else {
                                 let mut error = String::from("ERR_PASSNEEDEDFIRST");
                                 error.push('\0');
@@ -107,24 +112,28 @@ impl ClientHandler {
                                 self.send_response(error);
                                 break;
                             }
+                        }
+                        ServerMessage::User(data) => {
                             if let Some(true) = self.is_registered() {
-                                let mut n = "";
-                                let mut p = "";
-                                match self.get_nickname() {
-                                    Some(nick) => {
-                                        n = nick;
-                                    }
-                                    _ => {}
-                                };
-                                match self.get_password() {
-                                    Some(pass) => {
-                                        p = pass;
-                                    }
-                                    _ => {}
-                                };
-                                let data_to_write = format!("{:?},{:?}\n", n, p);
-                                self.db.write(data_to_write);
+                                let mut error = String::from("ERR_ALREADYREGISTRED");
+                                error.push('\0');
+                                println!("{}", error);
+                                self.send_response(error);
+                                break;
                             }
+                            if UserMessage::validate_params_amount(data.get_params().to_owned()) {
+                                let mut error = String::from("ERR_NEEDMOREPARAMS");
+                                error.push('\0');
+                                println!("{}", error);
+                                self.send_response(error);
+                                break;
+                            }
+                            self.set_new_username(data.username);
+                            self.set_new_hostname(data.hostname);
+                            self.set_new_realname(data.realname);
+                            self.set_new_servername(data.servername);
+                            UserMessage::save_user(self);
+                            self.register_client();
                         }
                         _ => {
                             // TODO: add different msg implementations, use PrivMsg as guide
@@ -148,6 +157,10 @@ impl ClientHandler {
         &mut self.clients
     }
 
+    pub fn get_db(&mut self) -> &mut DatabaseManager {
+        &mut self.db
+    }
+
     pub fn get_client_socket_by_nick(&self, nick: &str) -> Option<&TcpStream> {
         self.clients.get(nick)
     }
@@ -164,8 +177,28 @@ impl ClientHandler {
         &self.client_connection.nickname
     }
 
+    pub fn get_realname(&self) -> &Option<String> {
+        &self.client_connection.realname
+    }
+
     pub fn set_new_pass(&mut self, new_pass: String) {
         self.client_connection.password = Some(new_pass);
+    }
+
+    pub fn set_new_username(&mut self, username: String) {
+        self.client_connection.username = Some(username);
+    }
+
+    pub fn set_new_realname(&mut self, realname: String) {
+        self.client_connection.realname = Some(realname);
+    }
+
+    pub fn set_new_hostname(&mut self, hostname: String) {
+        self.client_connection.hostname = Some(hostname);
+    }
+
+    pub fn set_new_servername(&mut self, servername: String) {
+        self.client_connection.server = Some(servername);
     }
 
     pub fn set_new_nickname(&mut self, new_nick: String) {
@@ -189,6 +222,7 @@ impl ClientHandler {
             nickname: None,
             hostname: None,
             username: None,
+            realname: None,
             server: None,
             password: None,
             socket: Some(stream),

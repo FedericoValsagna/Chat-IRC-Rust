@@ -36,7 +36,6 @@ impl DatabaseManager {
                 match f {
                     Ok(file) => {
                         let mut file = file;
-                        println!("hice match con quit");
                         file.write_all(message.as_bytes()).unwrap();
                     }
                     Err(e) => {
