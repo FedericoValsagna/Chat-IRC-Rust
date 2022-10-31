@@ -74,7 +74,7 @@ fn build_ui(application: &gtk::Application,client:Arc<Mutex<InterfaceHandler>>) 
     //
     // main_register_window buttons
     //
-    submit_register_button.connect_clicked(glib::clone!(@weak client ,@weak main_chatroom_window, @weak main_error_window, @weak error_explaination_label, @weak register_hostname_input, @weak chat_history_label => move |_|{
+    submit_register_button.connect_clicked(glib::clone!(@weak client ,@weak main_chatroom_window, @weak main_error_window, @weak error_explaination_label, @weak register_hostname_input, @weak chat_history_label => move |_| {
         let nickname = register_nickname_input.text().to_string();
         let username = register_username_input.text().to_string();
         let server = register_server_input.text().to_string();
@@ -90,24 +90,99 @@ fn build_ui(application: &gtk::Application,client:Arc<Mutex<InterfaceHandler>>) 
         }
         else {
             {
-                let mut client_lock = client.lock().unwrap();
-                let receiver = client_lock.client_run(&address).unwrap();
-                if let Ok(()) = client_lock.login(&username, &nickname, &password, &hostname, &server){
-                    main_chatroom_window.show();
-                    main_register_window.hide();
+                let mut client_lock = client.lock().unwrap(); 
+                match client_lock.client_run(&address){
+                    Ok(receiver) => {
+                        client_lock.login(&username, &nickname, &password, &hostname, &server).unwrap();
+                        main_chatroom_window.show();
+                        main_register_window.hide();
+
+                        // let client_clone = client.clone();
+                        receiver.attach(None, move |text| {
+                            // let mut client_clone_lock = client_clone.lock().unwrap();
+                            // client_clone_lock.send_message("PASS", "fede123");
+                            println!("Está llegando el siguiente texto del server al client: {:?}", text);
+                            if text_is_an_error(&text){
+                                let error = text.as_str();
+                                    println!("SERVER ERROR REPLY: {:?}", error);
+                                match error {
+                                    "ERR_SERVERCLOSED" => {
+                                        //Custom error
+                                        error_explaination_label.set_label("Server closed");
+                                        main_error_window.show();
+                                    }
+                                    "ERR_ALREADYREGISTRED" => {
+                                        println!("You may not reregister");
+                                    }
+                                    "ERR_NEEDMOREPARAMS" => {
+                                        println!("<command> :Not enough parameters"); // Can't know the sender command with current implementation
+                                    }
+                                    "ERR_NONICKNAMEGIVEN" => {
+                                        println!("No nickname given");
+                                    }
+                                    "ERR_PASSNEEDEDFIRST" =>{
+                                        //Custom error
+                                        println!("");
+                                        
+                                    }
+                                    "ERR_NICKNAMEINUSE" => {
+                                        println!("{:?} :Nickname is already in use", nickname);
+                                    }
+                                    "ERR_ERRONEUSNICKNAME" => {
+                                        //Implement "Invalid characters "
+                                        println!("<nick> :Erroneus nickname");
+                                    }
+                                    "ERR_NICKCOLLISION" => {
+                                        // Implement nick collision mechanicserror_explaination_label.set_label("No such nick/channel");
+                                        println!("<nick> :Nickname collision KILL");
+                                    }
+                                    "ERR_NORECIPIENT" => {
+                                        println!("No recipient given (<command>)");
+                                    }
+                                    "ERR_CANNOTSENDTOCHAN" => {
+                                        println!("<channel name> :Cannot send to channel");
+                                    }
+                                    "ERR_WILDTOPLEVEL" => {
+                                        println!("<mask> :Wildcard in toplevel domain");
+                                    }
+                                    "ERR_NOSUCHNICK" => {
+                                        //<nickname> :No such nick/channel
+                                        println!("No such nick/channel"); //Can't know the nickname with current implementation
+                                        error_explaination_label.set_label("No such nick/channel");
+                                        main_error_window.show();
+                                    }
+                                    "ERR_NOTEXTTOSEND" => {
+                                        println!("No text to send");
+                                        error_explaination_label.set_label("No text to send");
+                                        main_error_window.show();
+                                    }
+                                    "ERR_NOTOPLEVEL" => {
+                                        println!("<mask> :No toplevel domain specified");
+                                    }
+                                    "ERR_TOOMANYTARGETS" => {
+                                        println!("<mask> :Wildcard in toplevel domain");
+                                    }
+
+                                    _ => {
+
+                                    }
+                                }
+                                println!("Lo siguiente es un error, y es: {:?}", text);
+                            }
+                            
+                            let chat_until_now = &chat_history_label.text().to_string();
+                            let new_chat = chat_until_now.to_owned() + "\n" + &text;
+                            chat_history_label.set_label(&new_chat);
+
+                            glib::Continue(true)
+                        });
+                    }
+                    Err(e) => {
+                        println!("Error: {:?}", e);
+                        error_explaination_label.set_label("Couldn't connect to server. Either is closed or the IP written is wrong");
+                        main_error_window.show();
+                    }
                 }
-
-                // let client_clone = client.clone();
-                receiver.attach(None, move |text| {
-                    // let mut client_clone_lock = client_clone.lock().unwrap();
-                    // client_clone_lock.send_message("PASS", "fede123");
-                    println!("Está llegando el siguiente texto del server al client: {:?}", text);
-                    let chat_until_now = &chat_history_label.text().to_string();
-                    let new_chat = chat_until_now.to_owned() + "\n" + &text;
-                    chat_history_label.set_label(&new_chat);
-
-                    glib::Continue(true)
-                });
             }
         }
     }));
@@ -142,13 +217,17 @@ fn build_ui(application: &gtk::Application,client:Arc<Mutex<InterfaceHandler>>) 
     close_error_button.connect_clicked(glib::clone!(@weak main_error_window => move |_|{
         main_error_window.hide();
     }));
+
+
+
 }
-
-
-
 //
 // Complementary functions
 //
+fn text_is_an_error(text: &String) -> bool{
+    text[..3] == *"ERR"
+}
+
 
 fn is_a_valid_nickname(nickname: &String) -> bool {
     let nickname_length = nickname.chars().count();
