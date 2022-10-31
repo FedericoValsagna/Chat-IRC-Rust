@@ -1,6 +1,7 @@
 use std::sync::Arc;
 use std::sync::Mutex;
 use gtk::gio;
+use gtk::glib::MainContext;
 use gtk::glib::{self};
 
 use gtk::prelude::*;
@@ -90,9 +91,9 @@ fn build_ui(application: &gtk::Application,client:Arc<Mutex<InterfaceHandler>>) 
         else{
             println!("Registrado!");
             {
-                let mut client_clone = client.lock().unwrap();
-                let receiver = client_clone.client_run(&address).unwrap();
-                match client_clone.login(&username, &nickname, &password, &hostname, &server){
+                let mut client_lock = client.lock().unwrap();
+                let receiver = client_lock.client_run(&address).unwrap();
+                match client_lock.login(&username, &nickname, &password, &hostname, &server){
                     Ok(()) => {
                         main_chatroom_window.show();
                         main_register_window.hide();
@@ -102,16 +103,19 @@ fn build_ui(application: &gtk::Application,client:Arc<Mutex<InterfaceHandler>>) 
                     }
                 }
 
-
+                // let client_clone = client.clone();
                 receiver.attach(None, move |text| {
-                    println!("Text: {:?}",&text);
+                    // let mut client_clone_lock = client_clone.lock().unwrap();
+                    // client_clone_lock.send_message("PASS", "fede123");
+                    println!("Está llegando el siguiente texto del server al client: {:?}", text);
                     let chat_until_now = &chat_history_label.text().to_string();
                     let new_chat = chat_until_now.to_owned() + "\n" + &text;
                     chat_history_label.set_label(&new_chat);
 
                     glib::Continue(true)
                 });
-            };
+            }
+            
         }
     }));
 

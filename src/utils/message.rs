@@ -112,7 +112,6 @@ impl Message for NickMessage {
         command: &Command,
         data: &Vec<String>,
     ) -> Result<(), std::io::Error> {
-        println!("ESTOY EN WRITEDATA DE NICKMESSAGE");
         let message = parser::message_to_write(command, data);
         println!("El mensaje que escribe writedata al socket es: {:?}", message);
         stream.write_all(message.as_bytes())?;

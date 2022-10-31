@@ -2,7 +2,7 @@ use std::{
     fmt::Error,
     io::{BufRead, BufReader, Read},
     str,
-    str::FromStr,
+    str::FromStr, net::TcpStream,
 };
 
 use crate::parser::parser;
@@ -24,13 +24,13 @@ pub fn cmd_params_from(params: &str) -> Vec<String> {
     params.iter().map(|param| param.to_string()).collect()
 }
 
-pub fn message_from(stream: &mut dyn Read) -> Result<ServerMessage, Error> {
-    let mut reader = BufReader::new(stream);
+pub fn message_from(reader: &mut BufReader<TcpStream>) -> Result<ServerMessage, Error> {
     let mut buf = Vec::<u8>::new();
     match reader.read_until(b'\0', &mut buf) {
         Ok(data) => {
             if data > 0 {
                 let mut m = str::from_utf8(&buf).unwrap().to_owned();
+                println!("BUFFER: {:?}", &m);
                 m.pop();
                 let split_message: Vec<&str> = m.split(" ").collect();
                 let cmd = split_message[0];
@@ -55,7 +55,6 @@ pub fn message_from(stream: &mut dyn Read) -> Result<ServerMessage, Error> {
 }
 
 pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
-    println!("CMD IS: {:?}", cmd);
     let parsed_command = match Command::from_str(cmd) {
         Ok(command) => command,
         Err(_error) => {
@@ -63,7 +62,6 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
         }
     };
     let params = parser::cmd_params_from(strparams);
-    println!("Comando: {:?}, Cadena: {:?}, Lista de parámetros: {:?}", cmd, strparams, params);
     match parsed_command {
         Command::Pass => {
             return Ok(ServerMessage::Pass(PasswordMessage {

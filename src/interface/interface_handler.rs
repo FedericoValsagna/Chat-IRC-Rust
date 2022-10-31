@@ -1,4 +1,4 @@
-use std::{net::TcpStream, io::{BufReader, BufRead}, str};
+use std::{net::TcpStream, io::{BufReader, BufRead}, str, time::Duration, thread};
 
 use gtk::glib::{Receiver, self};
 
@@ -51,9 +51,8 @@ impl InterfaceHandler{
     }
 
     pub fn send_message(&mut self, command: &str, value: &str) -> Result<(), std::io::Error> {
-        match &self.socket{
+        match &mut self.socket{
             Some(socket) =>{
-                let mut mutable_socket = socket;
                 println!(
                     "The command is: {:?} and the value is: {:?}",
                     command, value
@@ -62,23 +61,23 @@ impl InterfaceHandler{
                 match message {
                     Ok(msg) => match msg {
                         ServerMessage::Operator(msg) => {
-                            msg.write_to(&mut mutable_socket).unwrap();
+                            msg.write_to(socket).unwrap();
                         }
                         ServerMessage::Nick(msg) => {
                             println!("LOS PARAMETROS DE NICKMESSAGE SON: {:?}", msg.get_params());
-                            msg.write_to(&mut mutable_socket).unwrap();
+                            msg.write_to(socket).unwrap();
                         }
                         ServerMessage::Pass(msg) => {
-                            msg.write_to(&mut mutable_socket).unwrap();
+                            msg.write_to(socket).unwrap();
                         }
                         ServerMessage::User(msg) => {
-                            msg.write_to(&mut mutable_socket).unwrap();
+                            msg.write_to(socket).unwrap();
                         }
                         ServerMessage::Quit(msg) => {
-                            msg.write_to(&mut mutable_socket).unwrap();
+                            msg.write_to(socket).unwrap();
                         }
                         ServerMessage::PrivMsg(msg) => {
-                            msg.write_to(&mut mutable_socket).unwrap();
+                            msg.write_to(socket).unwrap();
                         }
                         _ => {
                             println!("error")
@@ -111,32 +110,32 @@ impl InterfaceHandler{
             }
         }
 
-
         //
         // Send Nick message
         //
         let message_parameters = format!("{} {}", nickname, 0);     //Verificar que esté correcto que hardcodee un 0 en el hopcount
         match self.send_message("NICK", &message_parameters){
             Ok(_) => {
-
+                println!("Llega aca perfectamente");
             }
             Err(error) => {
-                return Err(error);
+                println!("entra en este error");
             }
         }
 
         //
         // Send User message
         //
-        let message_parameters = format!("{} {} {} {}", username, hostname, server, username);  //TODO: Aparentemente hay que poner un realname tmb (Ahora mismo estoy poniendo el username 2 veces)
-        match self.send_message("USER", &message_parameters){
-            Ok(_) => {
 
-            }
-            Err(error) =>{
-                return Err(error);
-            }
-        };
+        // let message_parameters = format!("{} {} {} {}", username, hostname, server, username);  //TODO: Aparentemente hay que poner un realname tmb (Ahora mismo estoy poniendo el username 2 veces)
+        // match self.send_message("USER", &message_parameters){
+        //     Ok(_) => {
+            
+        //     }
+        //     Err(error) =>{
+        //         return Err(error);
+        //     }
+        // };
         Ok(())
     }
 }
