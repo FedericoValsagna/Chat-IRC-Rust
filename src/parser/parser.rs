@@ -30,7 +30,6 @@ pub fn message_from(reader: &mut BufReader<TcpStream>) -> Result<ServerMessage, 
         Ok(data) => {
             if data > 0 {
                 let mut m = str::from_utf8(&buf).unwrap().to_owned();
-                println!("BUFFER: {:?}", &m);
                 m.pop();
                 let split_message: Vec<&str> = m.split(" ").collect();
                 let cmd = split_message[0];
@@ -39,18 +38,15 @@ pub fn message_from(reader: &mut BufReader<TcpStream>) -> Result<ServerMessage, 
                 match message {
                     Ok(msg) => return Ok(msg),
                     _ => {
-                        println!("Error del parser 1");
                         return Err(Error {})
                     },
                 }
             }
         }
         Err(_) => {
-            //println!("Error del parser 2");
             return Err(Error {})
         },
     }
-    //println!("Error del parser 3");
     return Err(Error {});
 }
 

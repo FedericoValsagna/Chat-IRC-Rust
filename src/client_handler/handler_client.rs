@@ -104,7 +104,7 @@ impl ClientHandler {
                     _ => {
                         // TODO: add different msg implementations, use PrivMsg as guide
                         // db_manager.write(data);
-                        println!("TENGO ERROR A LA HORA DE LEER EL MENSAJE");
+                        println!("EL MENSAJE NO LO LOGRA MATCHEAR");
                         break;
                     }
                 }

@@ -64,7 +64,6 @@ impl InterfaceHandler{
                             msg.write_to(socket).unwrap();
                         }
                         ServerMessage::Nick(msg) => {
-                            println!("LOS PARAMETROS DE NICKMESSAGE SON: {:?}", msg.get_params());
                             msg.write_to(socket).unwrap();
                         }
                         ServerMessage::Pass(msg) => {
@@ -116,10 +115,9 @@ impl InterfaceHandler{
         let message_parameters = format!("{} {}", nickname, 0);     //Verificar que esté correcto que hardcodee un 0 en el hopcount
         match self.send_message("NICK", &message_parameters){
             Ok(_) => {
-                println!("Llega aca perfectamente");
             }
             Err(error) => {
-                println!("entra en este error");
+                return Err(error);
             }
         }
 

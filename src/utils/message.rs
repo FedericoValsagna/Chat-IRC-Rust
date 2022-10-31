@@ -101,7 +101,6 @@ impl Message for QuitMessage {
 
 impl Message for NickMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
-        println!("ESTOY EN WRITETO DE NICKMESSAGE");
         self.write_data(stream, &self.command, &self.params)?;
         Ok(())
     }
@@ -113,7 +112,6 @@ impl Message for NickMessage {
         data: &Vec<String>,
     ) -> Result<(), std::io::Error> {
         let message = parser::message_to_write(command, data);
-        println!("El mensaje que escribe writedata al socket es: {:?}", message);
         stream.write_all(message.as_bytes())?;
         Ok(())
     }

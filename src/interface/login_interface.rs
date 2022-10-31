@@ -83,24 +83,18 @@ fn build_ui(application: &gtk::Application,client:Arc<Mutex<InterfaceHandler>>) 
         let address = server.to_string() + ":8080";
 
 
-        if nickname.is_empty() || username.is_empty() || server.is_empty() || password.is_empty() || !is_a_valid_nickname(&nickname) || !is_valid_ip_v4(&server) {
+        if nickname.is_empty() || username.is_empty() || server.is_empty()|| password.is_empty() || !is_a_valid_nickname(&nickname) || !is_valid_ip_v4(&server) {
             error_explaination_label.set_label("Error loading data!!");
             main_error_window.show();
             return;
         }
-        else{
-            println!("Registrado!");
+        else {
             {
                 let mut client_lock = client.lock().unwrap();
                 let receiver = client_lock.client_run(&address).unwrap();
-                match client_lock.login(&username, &nickname, &password, &hostname, &server){
-                    Ok(()) => {
-                        main_chatroom_window.show();
-                        main_register_window.hide();
-                    }
-                    Err(_e) =>{
-                        
-                    }
+                if let Ok(()) = client_lock.login(&username, &nickname, &password, &hostname, &server){
+                    main_chatroom_window.show();
+                    main_register_window.hide();
                 }
 
                 // let client_clone = client.clone();
@@ -115,7 +109,6 @@ fn build_ui(application: &gtk::Application,client:Arc<Mutex<InterfaceHandler>>) 
                     glib::Continue(true)
                 });
             }
-            
         }
     }));
 
