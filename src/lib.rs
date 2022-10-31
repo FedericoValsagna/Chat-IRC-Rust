@@ -4,3 +4,4 @@ pub mod errors;
 pub mod parser;
 pub mod threads;
 pub mod utils;
+pub mod interface;

@@ -1,27 +1,40 @@
-use gtk::glib;
+use std::sync::Arc;
+use std::sync::Mutex;
+use gtk::CellRendererText;
+use gtk::ListStore;
+use gtk::TreeView;
+use gtk::TreeViewColumn;
+use gtk::gio;
+use gtk::glib::MainContext;
+use gtk::glib::{self};
+
 use gtk::prelude::*;
 use gtk::{self as gtk, ApplicationWindow, Button, Entry, Label, MenuBar, Viewport};
+use krusty_krab::utils::{utils};
+
+
+use krusty_krab::interface::interface_handler::*;
+
+
 
 fn main() {
-    let application = gtk::Application::new(Some("com.github.taller"), Default::default());
-    application.connect_activate(build_ui);
+    let client  = Arc::new(Mutex::new(InterfaceHandler::new()));
+    let application = gtk::Application::new(Some("com.github.taller"), gio::ApplicationFlags::NON_UNIQUE,);
+    let copy_client = client.clone();
+    application.connect_activate(move |app|{
+        build_ui(app, copy_client.clone());
+    });
     application.run();
 }
 
-fn build_ui(application: &gtk::Application) {
+fn build_ui(application: &gtk::Application,client:Arc<Mutex<InterfaceHandler>>) {
     let builder = gtk::Builder::from_string(include_str!("../../interface/Krusty_krab_tp.glade"));
-
     //Windows
-    let (
-        login_register_window,
-        main_register_window,
-        main_login_window,
-        main_error_window,
-        main_chatroom_window,
-    ) = create_windows(&builder);
+    let (login_register_window, main_register_window, main_error_window, main_chatroom_window, nickname_collision_window) =
+        create_windows(&builder);
 
     //login_register_window widgets
-    let (register_button, login_button) = login_register_window_widgets(&builder);
+    let register_button = login_register_window_widgets(&builder);
 
     //main_register_window widgets
     let (
@@ -33,38 +46,30 @@ fn build_ui(application: &gtk::Application) {
         submit_register_button,
     ) = main_register_window_widgets(&builder);
 
-    // main_login_window widgets
-    let (login_nickname_input, login_username_input, login_password_input, submit_login_button) =
-        main_login_window_widgets(&builder);
-
     // main_error_window widgets
     let (error_explaination_label, close_error_button) = main_error_window_widgets(&builder);
 
     // main_chatroom_box widgets
-    let (_chat_menu_bar, _chatlog_viewport, _chat_input) = main_chatroom_window_widgets(&builder);
+    let (_chat_menu_bar, _chatlog_viewport, chat_history_label, chat_input, chat_input_button,channels_treeview,nicknames_treeview) =
+        main_chatroom_window_widgets(&builder);
 
+    let (nickname_collision_input, nickname_collision_button) = nickname_collision_window_widgets(&builder);
     // Setting up the windows and running the login/register window
     windows_application_setup(
         application,
         &login_register_window,
         &main_register_window,
-        &main_login_window,
         &main_error_window,
         &main_chatroom_window,
+        &nickname_collision_window
     );
-    //
-    // Button evets
-    //
-    //
-    // login_register_window buttons
-    //
-    login_button.connect_clicked(
-        glib::clone!(@weak login_register_window, @weak main_login_window => move |_|{
-            login_register_window.close();
-            main_login_window.show();
-        }),
-    );
+/* value */
 
+    //
+    //
+    // Button events
+    //
+    //
     register_button.connect_clicked(
         glib::clone!(@weak login_register_window, @weak main_register_window=> move |_|{
             login_register_window.close();
@@ -75,48 +80,160 @@ fn build_ui(application: &gtk::Application) {
     //
     // main_register_window buttons
     //
-    submit_register_button.connect_clicked(glib::clone!(@weak main_chatroom_window, @weak main_error_window, @weak error_explaination_label => move |_|{
+    submit_register_button.connect_clicked(glib::clone!(@weak client ,@weak main_chatroom_window, @weak main_error_window, @weak error_explaination_label, @weak register_hostname_input, @weak chat_history_label => move |_| {
         let nickname = register_nickname_input.text().to_string();
         let username = register_username_input.text().to_string();
-        let hostname = register_hostname_input.text().to_string();
         let server = register_server_input.text().to_string();
         let password = register_password_input.text().to_string();
+        let hostname = register_hostname_input.text().to_string();
+        let address = server.to_string() + ":8080";
 
-        if nickname.is_empty() || username.is_empty() || hostname.is_empty() || server.is_empty() || password.is_empty() || !is_a_valid_nickname(nickname) || !is_valid_ip_v4(hostname) || !is_valid_ip_v4(server) {
-            error_explaination_label.set_label("Error loading data!!");
+
+        if nickname.is_empty() || username.is_empty() || server.is_empty()|| password.is_empty() || !is_a_valid_nickname(&nickname) || !is_valid_ip_v4(&server) {
+            error_explaination_label.set_label("Check out there aren't any empty fields, the IP is valid and Nick has less than 9 characters");
             main_error_window.show();
+            return;
         }
-        else{
-            //Client.register(nickname,username,password,hostname,server);
-            println!("Registrado!");
-            main_chatroom_window.show();
-            main_register_window.hide();
-        }
-    }));
+        else {
+            {
+                let mut client_lock = client.lock().unwrap(); 
+                match client_lock.client_run(&address){
+                    Ok(receiver) => {
+                        match client_lock.login(&username, &nickname, &password, &hostname, &server){
+                            Ok(()) => {
+                                client_lock.set_nickname(&nickname);
+                                main_chatroom_window.show();
+                                main_register_window.hide();
+                            }
+                            Err(e) => {
+                                println!("{:?}", e);
+                            }
+                        }
 
-    //
-    // main_login_window buttons
-    //
-    submit_login_button.connect_clicked(glib::clone!(@weak main_chatroom_window, @weak main_login_window, @weak main_error_window, @weak error_explaination_label => move |_|{
-        let nickname = login_nickname_input.text().to_string();
-        let username = login_username_input.text().to_string();
-        let password = login_password_input.text().to_string();
-        if nickname.is_empty() || username.is_empty() || password.is_empty() || !is_a_valid_nickname(nickname){
-            error_explaination_label.set_label("Error loading data!");
-            main_error_window.show();
-        }
-        else{
-            //Client.login(nickname,username,password)
-            println!("Logeado");
-            main_chatroom_window.show();
-            main_login_window.close();
-        }
+                        // let client_clone = client.clone();
+                        receiver.attach(None, move |text| {
+                            // let mut client_clone_lock = client_clone.lock().unwrap();
+                            // client_clone_lock.send_message("PASS", "fede123");
+                            println!("Está llegando el siguiente texto del server al client: {:?}", text);
+                            if text_is_an_error(&text){
+                                let error = text.as_str();
+                                    println!("SERVER ERROR REPLY: {:?}", error);
+                                match error {
+                                    "ERR_SERVERCLOSED" => {
+                                        //Custom error
+                                        error_explaination_label.set_label("Server closed");
+                                        main_error_window.show();
+                                    }
+                                    "ERR_ALREADYREGISTRED" => {
+                                        println!("You may not reregister");
+                                    }
+                                    "ERR_NEEDMOREPARAMS" => {
+                                        println!("<command> :Not enough parameters"); // Can't know the sender command with current implementation
+                                    }
+                                    "ERR_NONICKNAMEGIVEN" => {
+                                        println!("No nickname given");
+                                    }
+                                    "ERR_PASSNEEDEDFIRST" =>{
+                                        //Custom error
+                                        println!("");
+                                        
+                                    }
+                                    "ERR_NICKNAMEINUSE" => {
+                                        println!("{:?} :Nickname is already in use", nickname);
+                                    }
+                                    "ERR_ERRONEUSNICKNAME" => {
+                                        //Implement "Invalid characters "
+                                        println!("<nick> :Erroneus nickname");
+                                    }
+                                    "ERR_NICKCOLLISION" => {
+                                        // Implement nick collision mechanicserror_explaination_label.set_label("No such nick/channel");
+                                        println!("<nick> :Nickname collision KILL");
+                                    }
+                                    "ERR_NORECIPIENT" => {
+                                        println!("No recipient given (<command>)");
+                                    }
+                                    "ERR_CANNOTSENDTOCHAN" => {
+                                        println!("<channel name> :Cannot send to channel");
+                                    }
+                                    "ERR_WILDTOPLEVEL" => {
+                                        println!("<mask> :Wildcard in toplevel domain");
+                                    }
+                                    "ERR_NOSUCHNICK" => {
+                                        //<nickname> :No such nick/channel
+                                        println!("No such nick/channel"); //Can't know the nickname with current implementation
+                                        error_explaination_label.set_label("No such nick/channel");
+                                        main_error_window.show();
+                                    }
+                                    "ERR_NOTEXTTOSEND" => {
+                                        println!("No text to send");
+                                        error_explaination_label.set_label("No text to send");
+                                        main_error_window.show();
+                                    }
+                                    "ERR_NOTOPLEVEL" => {
+                                        println!("<mask> :No toplevel domain specified");
+                                    }
+                                    "ERR_TOOMANYTARGETS" => {
+                                        println!("<mask> :Wildcard in toplevel domain");
+                                    }
 
+                                    _ => {
+
+                                    }
+                                }
+                                println!("Lo siguiente es un error, y es: {:?}", text);
+                            }
+                            
+                            let chat_until_now = &chat_history_label.text().to_string();
+                            let new_chat = chat_until_now.to_owned() + "\n" + &text;
+                            chat_history_label.set_label(&new_chat);
+
+                            glib::Continue(true)
+                        });
+                    }
+                    Err(e) => {
+                        println!("Error: {:?}", e);
+                        error_explaination_label.set_label("Couldn't connect to server. Either is closed or the IP written is wrong");
+                        main_error_window.show();
+                    }
+                }
+            }
+        }
     }));
 
     //
     // main_chatroom buttons
     //
+    chat_input_button.connect_clicked(glib::clone!(@weak client, @weak main_chatroom_window, @weak chat_history_label,  => move |_|{
+        let chat_to_send = &chat_input.text().to_string();
+        let _hostname = register_hostname_input.text().to_string();
+
+        if !chat_to_send.is_empty() {
+            let command = "PRIVMSG";
+            println!("{:?}",command);
+            let value = &chat_to_send;
+            println!("{:?}",&value);
+            chat_input.delete_text(0, 99999);
+
+            {
+                let mut client_clone = client.lock().unwrap();
+                match client_clone.send_message(&command, &value) {
+                    Ok(()) => {
+                        let index = utils::get_space_index(&value);
+                        // let nickname_of_receiver= utils::command_from_line(&value, index);
+                        let message = utils::value_from_line(&value, index);
+                        let line_to_write = format!("{}: {}", client_clone.get_nickname().unwrap(), message);
+                        let chat_until_now = &chat_history_label.text().to_string();
+                        let new_chat = chat_until_now.to_owned() + "\n" + &line_to_write;
+                        chat_history_label.set_label(&new_chat);
+                    }
+                    Err(e) => {
+                        println!("{:?}", e);
+                    }
+                }
+            }
+        }
+    }));
+
 
     //
     // main_error_window buttons
@@ -124,15 +241,54 @@ fn build_ui(application: &gtk::Application) {
     close_error_button.connect_clicked(glib::clone!(@weak main_error_window => move |_|{
         main_error_window.hide();
     }));
+
+    //
+    // nickname_collision_window buttons
+    //
+
+    nickname_collision_button.connect_clicked(glib::clone!(@weak client, @weak main_error_window => move |_|{
+        let nickname = nickname_collision_input.text().to_string();
+        if nickname.is_empty() || !is_a_valid_nickname(&nickname){
+            main_error_window.show();
+        }
+        else{
+            {
+                let mut client_lock = client.lock().unwrap();
+                let parameters = format!("{} {:?}", &nickname, 0);
+                match client_lock.send_message("NICK", &parameters){
+                    Ok(()) => {
+                        client_lock.set_nickname(&nickname);
+                        nickname_collision_window.hide();
+                    }
+                    Err(e) => {
+                        println!("{:?}", e);
+                    }
+                }
+            }
+        }
+    }));
+}
+//
+// Complementary functions
+//
+fn text_is_an_error(text: &String) -> bool{
+    if text.len() < 4 {
+        return false;
+    }
+    text[..4] == *"ERR_"
 }
 
-fn is_a_valid_nickname(nickname: String) -> bool {
+fn is_a_valid_nickname(nickname: &String) -> bool {
     let nickname_length = nickname.chars().count();
 
-    nickname_length < 9 && nickname_length > 0
+    if !(nickname_length < 9 && nickname_length > 0){
+        return false;
+    }
+    
+    !nickname.contains(' ')
 }
 
-fn is_valid_ip_v4(ip_string: String) -> bool {
+fn is_valid_ip_v4(ip_string: &String) -> bool {
     let ip_numbers_strings = ip_string.split('.').collect::<Vec<&str>>();
 
     if ip_numbers_strings.len() != 4 {
@@ -151,6 +307,12 @@ fn is_valid_ip_v4(ip_string: String) -> bool {
     true
 }
 
+
+//
+// Setting up GTK Widgets
+//
+
+
 fn create_windows(
     builder: &gtk::Builder,
 ) -> (
@@ -158,28 +320,27 @@ fn create_windows(
     ApplicationWindow,
     ApplicationWindow,
     ApplicationWindow,
-    ApplicationWindow,
+    ApplicationWindow
 ) {
     let login_register_window: ApplicationWindow = builder.object("login_register_window").unwrap();
     let main_register_window: ApplicationWindow = builder.object("main_register_window").unwrap();
-    let main_login_window: ApplicationWindow = builder.object("main_login_window").unwrap();
     let main_error_window: ApplicationWindow = builder.object("main_error_window").unwrap();
     let main_chatroom_window: ApplicationWindow = builder.object("main_chatroom_window").unwrap();
+    let nickname_collision_window: ApplicationWindow = builder.object("nickname_collision_window").unwrap();
 
     (
         login_register_window,
         main_register_window,
-        main_login_window,
         main_error_window,
         main_chatroom_window,
+        nickname_collision_window
     )
 }
 
-fn login_register_window_widgets(builder: &gtk::Builder) -> (Button, Button) {
+fn login_register_window_widgets(builder: &gtk::Builder) -> Button {
     let register_button: Button = builder.object("register_button").unwrap();
-    let login_button: Button = builder.object("login_button").unwrap();
 
-    (register_button, login_button)
+    register_button
 }
 
 fn main_register_window_widgets(
@@ -202,20 +363,6 @@ fn main_register_window_widgets(
     )
 }
 
-fn main_login_window_widgets(builder: &gtk::Builder) -> (Entry, Entry, Entry, Button) {
-    let login_nickname_input: Entry = builder.object("login_nickname_input").unwrap();
-    let login_username_input: Entry = builder.object("login_username_input").unwrap();
-    let login_password_input: Entry = builder.object("login_password_input").unwrap();
-    let submit_login_button: Button = builder.object("submit_login_button").unwrap();
-
-    (
-        login_nickname_input,
-        login_username_input,
-        login_password_input,
-        submit_login_button,
-    )
-}
-
 fn main_error_window_widgets(builder: &gtk::Builder) -> (Label, Button) {
     let error_explaination_label: Label = builder.object("error_explanation_label").unwrap();
     let close_error_button: Button = builder.object("close_error_button").unwrap();
@@ -223,26 +370,47 @@ fn main_error_window_widgets(builder: &gtk::Builder) -> (Label, Button) {
     (error_explaination_label, close_error_button)
 }
 
-fn main_chatroom_window_widgets(builder: &gtk::Builder) -> (MenuBar, Viewport, Entry) {
+fn main_chatroom_window_widgets(builder: &gtk::Builder) -> (MenuBar, Viewport, Label, Entry, Button, TreeView, TreeView) {
     let _chat_menu_bar: MenuBar = builder.object("chat_menu_bar").unwrap();
     let _chatlog_viewport: Viewport = builder.object("chatlog_viewport").unwrap();
-    let _chat_input: Entry = builder.object("chat_input").unwrap();
+    let chat_history_label: Label = builder.object("chat_history_label").unwrap();
+    let chat_input: Entry = builder.object("chat_input").unwrap();
+    let chat_input_button: Button = builder.object("chat_input_button").unwrap();
+    let channels_treeview: TreeView = builder.object("channels_treeview").unwrap();
+    let nicknames_treeview: TreeView= builder.object("nicknames_treeview").unwrap();
 
-    (_chat_menu_bar, _chatlog_viewport, _chat_input)
+    (
+        _chat_menu_bar,
+        _chatlog_viewport,
+        chat_history_label,
+        chat_input,
+        chat_input_button,
+        channels_treeview,
+        nicknames_treeview
+    )
+}
+
+fn nickname_collision_window_widgets(builder: &gtk::Builder) -> (Entry, Button){
+    let nickname_collision_input:Entry = builder.object("nickname_collision_input").unwrap();
+    let nickname_collision_button:Button = builder.object("nickname_collision_button").unwrap();
+
+    (nickname_collision_input, nickname_collision_button)
 }
 
 fn windows_application_setup(
     application: &gtk::Application,
     login_register_window: &gtk::ApplicationWindow,
     main_register_window: &gtk::ApplicationWindow,
-    main_login_window: &gtk::ApplicationWindow,
     main_error_window: &gtk::ApplicationWindow,
     main_chatroom_window: &gtk::ApplicationWindow,
+    nickname_collision_window: &gtk::ApplicationWindow,
+
 ) {
     login_register_window.set_application(Some(application));
     main_register_window.set_application(Some(application));
-    main_login_window.set_application(Some(application));
     main_error_window.set_application(Some(application));
     main_chatroom_window.set_application(Some(application));
+    nickname_collision_window.set_application(Some(application));
     login_register_window.show();
 }
+

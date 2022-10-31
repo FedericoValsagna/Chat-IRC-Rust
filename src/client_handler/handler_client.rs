@@ -1,6 +1,7 @@
 use crate::utils::message::PrivateMessage;
 use crate::utils::{Message, ServerMessage};
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser::parser};
+use std::io::BufReader;
 use std::sync::{Arc, Mutex};
 use std::{collections::HashMap, io::Write, net::TcpStream};
 
@@ -38,11 +39,14 @@ impl ClientHandler {
     pub fn handle(&mut self, clients: Arc<Mutex<HashMap<String, TcpStream>>>) {
         println!("Contraseña actual: {:?}", self.get_password());
         println!("Nickname actual: {:?}", self.get_nickname());
+        let mut reader = BufReader::new(self.get_stream());
         loop {
             self.db.start();
-            let message = parser::message_from(&mut self.get_stream());
+            let message = parser::message_from(&mut reader);
             match message {
-                Ok(data) => match data {
+                Ok(data) => {
+                    println!("Está entrando un nuevo mensaje");
+                    match data {
                     ServerMessage::PrivMsg(data) => {
                         let clients = clients.lock().unwrap();
                         PrivateMessage::send_message(data.recievers, data.text, &clients);
@@ -121,7 +125,8 @@ impl ClientHandler {
                         // TODO: add different msg implementations, use PrivMsg as guide
                         break;
                     }
-                },
+                }
+            },
                 Err(_) => {
                     continue;
                 }
