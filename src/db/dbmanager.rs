@@ -7,7 +7,6 @@ use std::sync::{
 use std::thread;
 
 use crate::errors::error::Error;
-use crate::utils::{Message, ServerMessage};
 
 /// Entity in charge of managing requests to the database
 /// `write_thread`: thread dedicated to writing to the database
