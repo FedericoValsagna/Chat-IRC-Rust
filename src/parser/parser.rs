@@ -38,12 +38,19 @@ pub fn message_from(stream: &mut dyn Read) -> Result<ServerMessage, Error> {
                 let message = self::new_message(cmd, &params);
                 match message {
                     Ok(msg) => return Ok(msg),
-                    _ => return Err(Error {}),
+                    _ => {
+                        println!("Error del parser 1");
+                        return Err(Error {})
+                    },
                 }
             }
         }
-        Err(_) => return Err(Error {}),
+        Err(_) => {
+            //println!("Error del parser 2");
+            return Err(Error {})
+        },
     }
+    //println!("Error del parser 3");
     return Err(Error {});
 }
 

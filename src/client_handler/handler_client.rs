@@ -40,7 +40,9 @@ impl ClientHandler {
         loop {
             let message = parser::message_from(&mut self.get_stream());
             match message {
-                Ok(data) => match data {
+                Ok(data) => {
+                    println!("Está entrando un nuevo mensaje");
+                    match data {
                     ServerMessage::PrivMsg(data) => {
                         let clients = clients.lock().unwrap();
                         PrivateMessage::send_message(data.recievers, data.text, &clients);
@@ -69,6 +71,7 @@ impl ClientHandler {
                         println!("Nueva pass seteada: {:?}", self.get_password());
                     }
                     ServerMessage::Nick(data) => {
+                        println!("SETTEANDO EL NICKNAME:");
                         let d = data.get_params().to_owned();
                         if d.len() == 0 {
                             let mut error = String::from("ERR_NONICKNAMEGIVEN");
@@ -100,9 +103,11 @@ impl ClientHandler {
                     _ => {
                         // TODO: add different msg implementations, use PrivMsg as guide
                         // db_manager.write(data);
+                        println!("TENGO ERROR A LA HORA DE LEER EL MENSAJE");
                         break;
                     }
-                },
+                }
+            },
                 Err(_) => {
                     continue;
                 }

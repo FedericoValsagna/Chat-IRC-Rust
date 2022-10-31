@@ -1,18 +1,19 @@
-use std::net::TcpStream;
 use std::sync::Arc;
 use std::sync::Mutex;
 use gtk::gio;
-use gtk::glib::{MainContext, self, Receiver};
+use gtk::glib::{self};
 
 use gtk::prelude::*;
 use gtk::{self as gtk, ApplicationWindow, Button, Entry, Label, MenuBar, Viewport};
-use krusty_krab::utils::{utils, user::Client};
+use krusty_krab::utils::{utils};
 
+
+use krusty_krab::interface::interface_handler::*;
 
 
 
 fn main() {
-    let mut client  = Arc::new(Mutex::new(Client::new_socketless().unwrap()));
+    let client  = Arc::new(Mutex::new(InterfaceHandler::new()));
     let application = gtk::Application::new(Some("com.github.taller"), gio::ApplicationFlags::NON_UNIQUE,);
     let copy_client = client.clone();
     application.connect_activate(move |app|{
@@ -21,7 +22,7 @@ fn main() {
     application.run();
 }
 
-fn build_ui(application: &gtk::Application,client:Arc<Mutex<Client>>) {
+fn build_ui(application: &gtk::Application,client:Arc<Mutex<InterfaceHandler>>) {
     let builder = gtk::Builder::from_string(include_str!("../../interface/Krusty_krab_tp.glade"));
     //Windows
     let (login_register_window, main_register_window, main_error_window, main_chatroom_window) =
@@ -90,28 +91,27 @@ fn build_ui(application: &gtk::Application,client:Arc<Mutex<Client>>) {
             println!("Registrado!");
             {
                 let mut client_clone = client.lock().unwrap();
-                client_clone.set_parameters(&nickname, &hostname, &username, &server, &address);
+                let receiver = client_clone.client_run(&address).unwrap();
+                match client_clone.login(&username, &nickname, &password, &hostname, &server){
+                    Ok(()) => {
+                        main_chatroom_window.show();
+                        main_register_window.hide();
+                    }
+                    Err(_e) =>{
+                        
+                    }
+                }
 
-                let receiver = client_clone.client_run().unwrap().unwrap();
+
                 receiver.attach(None, move |text| {
                     println!("Text: {:?}",&text);
                     let chat_until_now = &chat_history_label.text().to_string();
                     let new_chat = chat_until_now.to_owned() + "\n" + &text;
                     chat_history_label.set_label(&new_chat);
+
                     glib::Continue(true)
                 });
-                
-                match client_clone.login(username, nickname, password, hostname, server){
-                    Ok(()) =>{
-
-                    }
-                    Err(_e) => {
-                        
-                    }
-                }
-            }
-            main_chatroom_window.show();
-            main_register_window.hide();
+            };
         }
     }));
 
@@ -133,7 +133,6 @@ fn build_ui(application: &gtk::Application,client:Arc<Mutex<Client>>) {
 
             {
                 let mut client_clone = client.lock().unwrap();
-                crate::utils::user::connect(&command, &value);
                 client_clone.send_message(&command, &value).unwrap();
             }
         }

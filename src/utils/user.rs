@@ -63,7 +63,6 @@ impl Client {
             username: None,
             server: None,
             socket: Some(socket),
-            receiver: None,
             address: None,
         }
     }
@@ -101,7 +100,6 @@ impl Client {
             username: None,
             server: None,
             address: None,
-            receiver: None,
             socket: None,
         })
     }
