@@ -198,7 +198,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                 }
                                 println!("Lo siguiente es un error, y es: {:?}", text);
                             }
-                            match parse_message(&text.as_str()){
+                            match parser::message_from_str(&text.as_str()){
                                 Ok(message) => match message {
                                     ServerMessage::PrivMsg(msg) => {
                                         {
@@ -338,13 +338,6 @@ fn is_valid_ip_v4(ip_string: &String) -> bool {
         }
     }
     true
-}
-
-pub fn parse_message(message: &str) -> Result<ServerMessage, Error> {
-    let split_message: Vec<&str> = message.split(" ").collect();
-    let cmd = split_message[0];
-    let params = split_message[1..].join(" ");
-    parser::new_message(cmd, &params)
 }
 
 //
