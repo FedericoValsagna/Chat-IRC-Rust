@@ -1,8 +1,9 @@
 use std::{
     fmt::Error,
     io::{BufRead, BufReader, Read},
+    net::TcpStream,
     str,
-    str::FromStr, net::TcpStream,
+    str::FromStr,
 };
 
 use crate::parser::parser;
@@ -37,15 +38,11 @@ pub fn message_from(reader: &mut BufReader<TcpStream>) -> Result<ServerMessage, 
                 let message = self::new_message(cmd, &params);
                 match message {
                     Ok(msg) => return Ok(msg),
-                    _ => {
-                        return Err(Error {})
-                    },
+                    _ => return Err(Error {}),
                 }
             }
         }
-        Err(_) => {
-            return Err(Error {})
-        },
+        Err(_) => return Err(Error {}),
     }
     return Err(Error {});
 }
@@ -53,9 +50,7 @@ pub fn message_from(reader: &mut BufReader<TcpStream>) -> Result<ServerMessage, 
 pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
     let parsed_command = match Command::from_str(cmd) {
         Ok(command) => command,
-        Err(_error) => {
-            return Err(Error {})
-        }
+        Err(_error) => return Err(Error {}),
     };
     let params = parser::cmd_params_from(strparams);
     match parsed_command {
