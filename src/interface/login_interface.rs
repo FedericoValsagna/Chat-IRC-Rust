@@ -272,6 +272,9 @@ fn build_ui(application: &gtk::Application,client:Arc<Mutex<InterfaceHandler>>) 
 // Complementary functions
 //
 fn text_is_an_error(text: &String) -> bool{
+    if text.len() < 4 {
+        return false;
+    }
     text[..4] == *"ERR_"
 }
 
