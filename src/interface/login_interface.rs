@@ -5,12 +5,16 @@ use gtk::CellRendererText;
 use gtk::ListStore;
 use gtk::TreeView;
 use gtk::TreeViewColumn;
+use std::fmt::Error;
 use std::sync::Arc;
 use std::sync::Mutex;
 
 use gtk::prelude::*;
 use gtk::{self as gtk, ApplicationWindow, Button, Entry, Label, MenuBar, Viewport};
+use krusty_krab::parser::parser;
 use krusty_krab::utils::utils;
+use krusty_krab::utils::Message;
+use krusty_krab::utils::ServerMessage;
 
 use krusty_krab::interface::interface_handler::*;
 
@@ -107,7 +111,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         }
         else {
             {
-                let mut client_lock = client.lock().unwrap(); 
+                let mut client_lock = client.lock().unwrap();
                 match client_lock.client_run(&address){
                     Ok(receiver) => {
                         match client_lock.login(&username, &nickname, &password, &hostname, &server){
@@ -121,10 +125,8 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                             }
                         }
 
-                        // let client_clone = client.clone();
+                        let client_clone = client.clone();
                         receiver.attach(None, move |text| {
-                            // let mut client_clone_lock = client_clone.lock().unwrap();
-                            // client_clone_lock.send_message("PASS", "fede123");
                             println!("Está llegando el siguiente texto del server al client: {:?}", text);
                             if text_is_an_error(&text){
                                 let error = text.as_str();
@@ -150,8 +152,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                     }
                                     "ERR_PASSNEEDEDFIRST" =>{
                                         //Custom error
-                                        println!("");
-                                        
+                                        println!(""); 
                                     }
                                     "ERR_NICKNAMEINUSE" => {
                                         println!("{:?} :Nickname is already in use", nickname);
@@ -197,11 +198,26 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                 }
                                 println!("Lo siguiente es un error, y es: {:?}", text);
                             }
-                            
-                            let chat_until_now = &chat_history_label.text().to_string();
-                            let new_chat = chat_until_now.to_owned() + "\n" + &text;
-                            chat_history_label.set_label(&new_chat);
-
+                            match parse_message(&text.as_str()){
+                                Ok(message) => match message {
+                                    ServerMessage::PrivMsg(msg) => {
+                                        {
+                                            let parameters = msg.get_params();
+                                            let client_clone_lock = client_clone.lock().unwrap();
+                                            let line_to_write = format!("{} => {}: {}", parameters[0], client_clone_lock.get_nickname().unwrap(), parameters[1..parameters.len()].join(" "));
+                                            let chat_until_now = &chat_history_label.text().to_string();
+                                            let new_chat = chat_until_now.to_owned() + "\n" + &line_to_write;
+                                            chat_history_label.set_label(&new_chat);
+                                        }
+                                    }
+                                    _ => {
+                                        println!("Message received from server is not being parsed correctly");
+                                    }
+                                },
+                                Err(error) => {
+                                    println!("Está ocurriendo el siguiente error:  {:?}", error);
+                                }
+                            }
                             glib::Continue(true)
                         });
                     }
@@ -234,9 +250,9 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                 match client_clone.send_message(&command, &value) {
                     Ok(()) => {
                         let index = utils::get_space_index(&value);
-                        // let nickname_of_receiver= utils::command_from_line(&value, index);
+                        let nickname_of_receiver= utils::command_from_line(&value, index);
                         let message = utils::value_from_line(&value, index);
-                        let line_to_write = format!("{}: {}", client_clone.get_nickname().unwrap(), message);
+                        let line_to_write = format!("{} => {}: {}", client_clone.get_nickname().unwrap(), nickname_of_receiver, message);
                         let chat_until_now = &chat_history_label.text().to_string();
                         let new_chat = chat_until_now.to_owned() + "\n" + &line_to_write;
                         chat_history_label.set_label(&new_chat);
@@ -284,6 +300,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         }),
     );
 }
+
 //
 // Complementary functions
 //
@@ -321,6 +338,13 @@ fn is_valid_ip_v4(ip_string: &String) -> bool {
         }
     }
     true
+}
+
+pub fn parse_message(message: &str) -> Result<ServerMessage, Error> {
+    let split_message: Vec<&str> = message.split(" ").collect();
+    let cmd = split_message[0];
+    let params = split_message[1..].join(" ");
+    parser::new_message(cmd, &params)
 }
 
 //
