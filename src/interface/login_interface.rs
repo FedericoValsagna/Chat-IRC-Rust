@@ -1,5 +1,9 @@
 use std::sync::Arc;
 use std::sync::Mutex;
+use gtk::CellRendererText;
+use gtk::ListStore;
+use gtk::TreeView;
+use gtk::TreeViewColumn;
 use gtk::gio;
 use gtk::glib::MainContext;
 use gtk::glib::{self};
@@ -46,7 +50,7 @@ fn build_ui(application: &gtk::Application,client:Arc<Mutex<InterfaceHandler>>) 
     let (error_explaination_label, close_error_button) = main_error_window_widgets(&builder);
 
     // main_chatroom_box widgets
-    let (_chat_menu_bar, _chatlog_viewport, chat_history_label, chat_input, chat_input_button) =
+    let (_chat_menu_bar, _chatlog_viewport, chat_history_label, chat_input, chat_input_button,channels_treeview,nicknames_treeview) =
         main_chatroom_window_widgets(&builder);
 
     // Setting up the windows and running the login/register window
@@ -84,7 +88,7 @@ fn build_ui(application: &gtk::Application,client:Arc<Mutex<InterfaceHandler>>) 
 
 
         if nickname.is_empty() || username.is_empty() || server.is_empty()|| password.is_empty() || !is_a_valid_nickname(&nickname) || !is_valid_ip_v4(&server) {
-            error_explaination_label.set_label("Error loading data!!");
+            error_explaination_label.set_label("Check out there aren't any empty fields, the IP is valid and Nick has less than 9 characters");
             main_error_window.show();
             return;
         }
@@ -93,9 +97,16 @@ fn build_ui(application: &gtk::Application,client:Arc<Mutex<InterfaceHandler>>) 
                 let mut client_lock = client.lock().unwrap(); 
                 match client_lock.client_run(&address){
                     Ok(receiver) => {
-                        client_lock.login(&username, &nickname, &password, &hostname, &server).unwrap();
-                        main_chatroom_window.show();
-                        main_register_window.hide();
+                        match client_lock.login(&username, &nickname, &password, &hostname, &server){
+                            Ok(()) => {
+                                client_lock.set_nickname(&nickname);
+                                main_chatroom_window.show();
+                                main_register_window.hide();
+                            }
+                            Err(e) => {
+                                println!("{:?}", e);
+                            }
+                        }
 
                         // let client_clone = client.clone();
                         receiver.attach(None, move |text| {
@@ -194,18 +205,29 @@ fn build_ui(application: &gtk::Application,client:Arc<Mutex<InterfaceHandler>>) 
         let chat_to_send = &chat_input.text().to_string();
         let _hostname = register_hostname_input.text().to_string();
 
-        if chat_to_send.is_empty() {
-        } else {
-            let index = utils::get_space_index(&chat_to_send);
-            let command = utils::command_from_line(&chat_to_send, index);
-            //println!("{:?}",command);
-            let value = utils::value_from_line(&chat_to_send, index);
-            //println!("{:?}",value);
+        if !chat_to_send.is_empty() {
+            let command = "PRIVMSG";
+            println!("{:?}",command);
+            let value = &chat_to_send;
+            println!("{:?}",&value);
             chat_input.delete_text(0, 99999);
 
             {
                 let mut client_clone = client.lock().unwrap();
-                client_clone.send_message(&command, &value).unwrap();
+                match client_clone.send_message(&command, &value) {
+                    Ok(()) => {
+                        let index = utils::get_space_index(&value);
+                        // let nickname_of_receiver= utils::command_from_line(&value, index);
+                        let message = utils::value_from_line(&value, index);
+                        let line_to_write = format!("{}: {}", client_clone.get_nickname().unwrap(), message);
+                        let chat_until_now = &chat_history_label.text().to_string();
+                        let new_chat = chat_until_now.to_owned() + "\n" + &line_to_write;
+                        chat_history_label.set_label(&new_chat);
+                    }
+                    Err(e) => {
+                        println!("{:?}", e);
+                    }
+                }
             }
         }
     }));
@@ -218,14 +240,12 @@ fn build_ui(application: &gtk::Application,client:Arc<Mutex<InterfaceHandler>>) 
         main_error_window.hide();
     }));
 
-
-
 }
 //
 // Complementary functions
 //
 fn text_is_an_error(text: &String) -> bool{
-    text[..3] == *"ERR"
+    text[..4] == *"ERR_"
 }
 
 
@@ -308,12 +328,14 @@ fn main_error_window_widgets(builder: &gtk::Builder) -> (Label, Button) {
     (error_explaination_label, close_error_button)
 }
 
-fn main_chatroom_window_widgets(builder: &gtk::Builder) -> (MenuBar, Viewport, Label, Entry, Button) {
+fn main_chatroom_window_widgets(builder: &gtk::Builder) -> (MenuBar, Viewport, Label, Entry, Button, TreeView, TreeView) {
     let _chat_menu_bar: MenuBar = builder.object("chat_menu_bar").unwrap();
     let _chatlog_viewport: Viewport = builder.object("chatlog_viewport").unwrap();
     let chat_history_label: Label = builder.object("chat_history_label").unwrap();
     let chat_input: Entry = builder.object("chat_input").unwrap();
     let chat_input_button: Button = builder.object("chat_input_button").unwrap();
+    let channels_treeview: TreeView = builder.object("channels_treeview").unwrap();
+    let nicknames_treeview: TreeView= builder.object("nicknames_treeview").unwrap();
 
     (
         _chat_menu_bar,
@@ -321,6 +343,8 @@ fn main_chatroom_window_widgets(builder: &gtk::Builder) -> (MenuBar, Viewport, L
         chat_history_label,
         chat_input,
         chat_input_button,
+        channels_treeview,
+        nicknames_treeview
     )
 }
 
@@ -337,3 +361,4 @@ fn windows_application_setup(
     main_chatroom_window.set_application(Some(application));
     login_register_window.show();
 }
+

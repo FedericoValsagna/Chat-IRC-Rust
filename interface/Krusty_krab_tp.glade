@@ -359,6 +359,7 @@
               <object class="GtkViewport" id="names_sidebar_viewport">
                 <property name="visible">True</property>
                 <property name="can-focus">False</property>
+                <property name="margin-left">110</property>
                 <child>
                   <object class="GtkTreeView" id="nicknames_treeview">
                     <property name="visible">True</property>

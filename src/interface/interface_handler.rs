@@ -6,12 +6,14 @@ use crate::{utils::{ServerMessage, Message}, parser::parser};
 
 pub struct InterfaceHandler{
     pub socket: Option<TcpStream>,
+    nickname: Option<String>,
 }
 
 impl InterfaceHandler{
     pub fn new() -> Self{
         Self {
             socket: None,
+            nickname: None,
         }
     }
     
@@ -49,6 +51,21 @@ impl InterfaceHandler{
         });
         self.socket = Some(socket);
         return Ok(receiver);
+    }
+
+    pub fn set_nickname(&mut self, nickname: &String){
+        self.nickname = Some(nickname.to_string());
+    }
+
+    pub fn get_nickname(&self) -> Option<&String>{
+        match self.nickname.as_ref() {
+            Some(nickname) => {
+                return Some(nickname);
+            }
+            None => {
+                return None;
+            }
+        }
     }
 
     pub fn send_message(&mut self, command: &str, value: &str) -> Result<(), std::io::Error> {
