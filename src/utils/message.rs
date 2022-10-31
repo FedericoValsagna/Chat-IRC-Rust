@@ -227,13 +227,6 @@ impl PasswordMessage {
         client.password = Some(pass.to_string());
 
         message.write_to(stream);
-
-        // if self.client.registration_state != RegistrationState::NotInitialized {
-        //     let error = format!("ERR_ALREADYREGISTRED");
-        //     let res = 409;
-        //     let message = Message::new(res).unwrap();
-        //     message.write_to(&mut self.stream);
-        // };
         println!("Todo OK!");
     }
 }
