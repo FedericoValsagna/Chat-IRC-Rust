@@ -1,24 +1,31 @@
-use std::{net::TcpStream, io::{BufReader, BufRead}, str, time::Duration, thread};
+use std::{
+    io::{BufRead, BufReader},
+    net::TcpStream,
+    str, thread,
+    time::Duration,
+};
 
-use gtk::glib::{Receiver, self};
+use gtk::glib::{self, Receiver};
 
-use crate::{utils::{ServerMessage, Message}, parser::parser};
+use crate::{
+    parser::parser,
+    utils::{Message, ServerMessage},
+};
 
-pub struct InterfaceHandler{
+pub struct InterfaceHandler {
     pub socket: Option<TcpStream>,
     nickname: Option<String>,
 }
 
-impl InterfaceHandler{
-    pub fn new() -> Self{
+impl InterfaceHandler {
+    pub fn new() -> Self {
         Self {
             socket: None,
             nickname: None,
         }
     }
-    
-    pub fn client_run(&mut self, address:&String) -> Result<Receiver<String>, std::io::Error>{
 
+    pub fn client_run(&mut self, address: &String) -> Result<Receiver<String>, std::io::Error> {
         let socket = TcpStream::connect(address)?;
         // Reads constantly from buffer until connection to server is lost
         // TODO: move this to its own function
@@ -53,11 +60,11 @@ impl InterfaceHandler{
         return Ok(receiver);
     }
 
-    pub fn set_nickname(&mut self, nickname: &String){
+    pub fn set_nickname(&mut self, nickname: &String) {
         self.nickname = Some(nickname.to_string());
     }
 
-    pub fn get_nickname(&self) -> Option<&String>{
+    pub fn get_nickname(&self) -> Option<&String> {
         match self.nickname.as_ref() {
             Some(nickname) => {
                 return Some(nickname);
@@ -69,8 +76,8 @@ impl InterfaceHandler{
     }
 
     pub fn send_message(&mut self, command: &str, value: &str) -> Result<(), std::io::Error> {
-        match &mut self.socket{
-            Some(socket) =>{
+        match &mut self.socket {
+            Some(socket) => {
                 println!(
                     "The command is: {:?} and the value is: {:?}",
                     command, value
@@ -110,18 +117,22 @@ impl InterfaceHandler{
                 return Ok(());
             }
         }
-}
+    }
 
-    pub fn login(&mut self, username:&String, nickname:&String, password:&String, hostname:&String, server:&String) -> std::io::Result<()>{
-            
+    pub fn login(
+        &mut self,
+        username: &String,
+        nickname: &String,
+        password: &String,
+        hostname: &String,
+        server: &String,
+    ) -> std::io::Result<()> {
         //
         // Send Pass message
         //
         let message_parameters = format!("{}", password);
-        match self.send_message("PASS", &message_parameters){
-            Ok(_) => {
-
-            }
+        match self.send_message("PASS", &message_parameters) {
+            Ok(_) => {}
             Err(error) => {
                 return Err(error);
             }
@@ -130,10 +141,9 @@ impl InterfaceHandler{
         //
         // Send Nick message
         //
-        let message_parameters = format!("{} {}", nickname, 0);     //Verificar que esté correcto que hardcodee un 0 en el hopcount
-        match self.send_message("NICK", &message_parameters){
-            Ok(_) => {
-            }
+        let message_parameters = format!("{} {}", nickname, 0); //Verificar que esté correcto que hardcodee un 0 en el hopcount
+        match self.send_message("NICK", &message_parameters) {
+            Ok(_) => {}
             Err(error) => {
                 return Err(error);
             }
@@ -146,7 +156,7 @@ impl InterfaceHandler{
         // let message_parameters = format!("{} {} {} {}", username, hostname, server, username);  //TODO: Aparentemente hay que poner un realname tmb (Ahora mismo estoy poniendo el username 2 veces)
         // match self.send_message("USER", &message_parameters){
         //     Ok(_) => {
-            
+
         //     }
         //     Err(error) =>{
         //         return Err(error);

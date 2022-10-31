@@ -47,86 +47,91 @@ impl ClientHandler {
                 Ok(data) => {
                     println!("Está entrando un nuevo mensaje");
                     match data {
-                    ServerMessage::PrivMsg(data) => {
-                        let clients = clients.lock().unwrap();
-                        PrivateMessage::send_message(self.get_nickname(), data.recievers, data.text, &clients);
-                    }
-                    ServerMessage::Pass(data) => {
-                        let mut d = data.get_params().to_owned();
+                        ServerMessage::PrivMsg(data) => {
+                            let clients = clients.lock().unwrap();
+                            PrivateMessage::send_message(
+                                self.get_nickname(),
+                                data.recievers,
+                                data.text,
+                                &clients,
+                            );
+                        }
+                        ServerMessage::Pass(data) => {
+                            let mut d = data.get_params().to_owned();
 
-                        if d.len() != 1 {
-                            let mut error = String::from("ERR_NEEDMOREPARAMS");
-                            error.push('\0');
-                            println!("{}", error);
-                            self.send_response(error);
-                            break;
-                        };
+                            if d.len() != 1 {
+                                let mut error = String::from("ERR_NEEDMOREPARAMS");
+                                error.push('\0');
+                                println!("{}", error);
+                                self.send_response(error);
+                                break;
+                            };
 
-                        if let Some(true) = self.is_registered() {
-                            let mut error = String::from("ERR_ALREADYREGISTRED");
-                            error.push('\0');
-                            println!("{}", error);
-                            self.send_response(error);
-                            break;
-                        };
+                            if let Some(true) = self.is_registered() {
+                                let mut error = String::from("ERR_ALREADYREGISTRED");
+                                error.push('\0');
+                                println!("{}", error);
+                                self.send_response(error);
+                                break;
+                            };
 
-                        let pass = d.pop().unwrap();
-                        self.set_new_pass(pass);
-                        println!("Nueva pass seteada: {:?}", self.get_password());
-                    }
-                    ServerMessage::Nick(data) => {
-                        let d = data.get_params().to_owned();
-                        if d.len() == 0 {
-                            let mut error = String::from("ERR_NONICKNAMEGIVEN");
-                            error.push('\0');
-                            println!("{}", error);
-                            self.send_response(error);
-                            break;
-                        };
+                            let pass = d.pop().unwrap();
+                            self.set_new_pass(pass);
+                            println!("Nueva pass seteada: {:?}", self.get_password());
+                        }
+                        ServerMessage::Nick(data) => {
+                            let d = data.get_params().to_owned();
+                            if d.len() == 0 {
+                                let mut error = String::from("ERR_NONICKNAMEGIVEN");
+                                error.push('\0');
+                                println!("{}", error);
+                                self.send_response(error);
+                                break;
+                            };
 
-                        if let Some(_pass) = self.get_password() {
-                            let nick = data.get_nickname().to_string();
-                            self.set_new_nickname(nick);
-                            println!("Nuevo nick seteado: {:?}", self.get_nickname());
-                            let handle_nick = self.get_nickname().to_owned();
-                            if let Some(nick) = handle_nick {
-                                let socket = self.get_stream().try_clone().unwrap();
-                                let mut clients = clients.lock().unwrap();
-                                clients.insert(nick, socket);
+                            if let Some(_pass) = self.get_password() {
+                                let nick = data.get_nickname().to_string();
+                                self.set_new_nickname(nick);
+                                println!("Nuevo nick seteado: {:?}", self.get_nickname());
+                                let handle_nick = self.get_nickname().to_owned();
+                                if let Some(nick) = handle_nick {
+                                    let socket = self.get_stream().try_clone().unwrap();
+                                    let mut clients = clients.lock().unwrap();
+                                    clients.insert(nick, socket);
+                                }
+                                self.register_client();
+                            } else {
+                                let mut error = String::from("ERR_PASSNEEDEDFIRST");
+                                error.push('\0');
+                                println!("{}", error);
+                                self.send_response(error);
+                                break;
                             }
-                            self.register_client();
-                        } else {
-                            let mut error = String::from("ERR_PASSNEEDEDFIRST");
-                            error.push('\0');
-                            println!("{}", error);
-                            self.send_response(error);
+                            if let Some(true) = self.is_registered() {
+                                let mut n = "";
+                                let mut p = "";
+                                match self.get_nickname() {
+                                    Some(nick) => {
+                                        n = nick;
+                                    }
+                                    _ => {}
+                                };
+                                match self.get_password() {
+                                    Some(pass) => {
+                                        p = pass;
+                                    }
+                                    _ => {}
+                                };
+                                let data_to_write = format!("{:?},{:?}\n", n, p);
+                                self.db.write(data_to_write);
+                            }
+                        }
+                        _ => {
+                            // TODO: add different msg implementations, use PrivMsg as guide
                             break;
                         }
-                        if let Some(true) = self.is_registered() {
-                            let mut n = "";
-                            let mut p = "";
-                            match self.get_nickname() {
-                                Some(nick) => {
-                                    n = nick;
-                                }
-                                _ => {}
-                            };
-                            match self.get_password() {
-                                Some(pass) => {
-                                    p = pass;
-                                }
-                                _ => {}
-                            };
-                            let data_to_write = format!("{:?},{:?}\n", n, p);
-                            self.db.write(data_to_write);
-                        }
-                    }
-                    _ => {
-                        // TODO: add different msg implementations, use PrivMsg as guide
-                        break;
                     }
                 }
-            },
                 Err(_) => {
                     continue;
                 }
