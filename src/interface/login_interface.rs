@@ -30,7 +30,7 @@ fn main() {
 fn build_ui(application: &gtk::Application,client:Arc<Mutex<InterfaceHandler>>) {
     let builder = gtk::Builder::from_string(include_str!("../../interface/Krusty_krab_tp.glade"));
     //Windows
-    let (login_register_window, main_register_window, main_error_window, main_chatroom_window) =
+    let (login_register_window, main_register_window, main_error_window, main_chatroom_window, nickname_collision_window) =
         create_windows(&builder);
 
     //login_register_window widgets
@@ -53,6 +53,7 @@ fn build_ui(application: &gtk::Application,client:Arc<Mutex<InterfaceHandler>>) 
     let (_chat_menu_bar, _chatlog_viewport, chat_history_label, chat_input, chat_input_button,channels_treeview,nicknames_treeview) =
         main_chatroom_window_widgets(&builder);
 
+    let (nickname_collision_input, nickname_collision_button) = nickname_collision_window_widgets(&builder);
     // Setting up the windows and running the login/register window
     windows_application_setup(
         application,
@@ -60,6 +61,7 @@ fn build_ui(application: &gtk::Application,client:Arc<Mutex<InterfaceHandler>>) 
         &main_register_window,
         &main_error_window,
         &main_chatroom_window,
+        &nickname_collision_window
     );
 /* value */
 
@@ -240,6 +242,31 @@ fn build_ui(application: &gtk::Application,client:Arc<Mutex<InterfaceHandler>>) 
         main_error_window.hide();
     }));
 
+    //
+    // nickname_collision_window buttons
+    //
+
+    nickname_collision_button.connect_clicked(glib::clone!(@weak client, @weak main_error_window => move |_|{
+        let nickname = nickname_collision_input.text().to_string();
+        if nickname.is_empty() || !is_a_valid_nickname(&nickname){
+            main_error_window.show();
+        }
+        else{
+            {
+                let mut client_lock = client.lock().unwrap();
+                let parameters = format!("{} {:?}", &nickname, 0);
+                match client_lock.send_message("NICK", &parameters){
+                    Ok(()) => {
+                        client_lock.set_nickname(&nickname);
+                        nickname_collision_window.hide();
+                    }
+                    Err(e) => {
+                        println!("{:?}", e);
+                    }
+                }
+            }
+        }
+    }));
 }
 //
 // Complementary functions
@@ -248,11 +275,14 @@ fn text_is_an_error(text: &String) -> bool{
     text[..4] == *"ERR_"
 }
 
-
 fn is_a_valid_nickname(nickname: &String) -> bool {
     let nickname_length = nickname.chars().count();
 
-    nickname_length < 9 && nickname_length > 0
+    if !(nickname_length < 9 && nickname_length > 0){
+        return false;
+    }
+    
+    !nickname.contains(' ')
 }
 
 fn is_valid_ip_v4(ip_string: &String) -> bool {
@@ -274,6 +304,12 @@ fn is_valid_ip_v4(ip_string: &String) -> bool {
     true
 }
 
+
+//
+// Setting up GTK Widgets
+//
+
+
 fn create_windows(
     builder: &gtk::Builder,
 ) -> (
@@ -281,17 +317,20 @@ fn create_windows(
     ApplicationWindow,
     ApplicationWindow,
     ApplicationWindow,
+    ApplicationWindow
 ) {
     let login_register_window: ApplicationWindow = builder.object("login_register_window").unwrap();
     let main_register_window: ApplicationWindow = builder.object("main_register_window").unwrap();
     let main_error_window: ApplicationWindow = builder.object("main_error_window").unwrap();
     let main_chatroom_window: ApplicationWindow = builder.object("main_chatroom_window").unwrap();
+    let nickname_collision_window: ApplicationWindow = builder.object("nickname_collision_window").unwrap();
 
     (
         login_register_window,
         main_register_window,
         main_error_window,
         main_chatroom_window,
+        nickname_collision_window
     )
 }
 
@@ -348,17 +387,27 @@ fn main_chatroom_window_widgets(builder: &gtk::Builder) -> (MenuBar, Viewport, L
     )
 }
 
+fn nickname_collision_window_widgets(builder: &gtk::Builder) -> (Entry, Button){
+    let nickname_collision_input:Entry = builder.object("nickname_collision_input").unwrap();
+    let nickname_collision_button:Button = builder.object("nickname_collision_button").unwrap();
+
+    (nickname_collision_input, nickname_collision_button)
+}
+
 fn windows_application_setup(
     application: &gtk::Application,
     login_register_window: &gtk::ApplicationWindow,
     main_register_window: &gtk::ApplicationWindow,
     main_error_window: &gtk::ApplicationWindow,
     main_chatroom_window: &gtk::ApplicationWindow,
+    nickname_collision_window: &gtk::ApplicationWindow,
+
 ) {
     login_register_window.set_application(Some(application));
     main_register_window.set_application(Some(application));
     main_error_window.set_application(Some(application));
     main_chatroom_window.set_application(Some(application));
+    nickname_collision_window.set_application(Some(application));
     login_register_window.show();
 }
 

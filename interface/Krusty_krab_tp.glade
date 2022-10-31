@@ -396,6 +396,8 @@
       <object class="GtkBox" id="main_error_box">
         <property name="visible">True</property>
         <property name="can-focus">False</property>
+        <property name="has-focus">True</property>
+        <property name="is-focus">True</property>
         <property name="orientation">vertical</property>
         <child>
           <object class="GtkLabel" id="error_warning_label">
@@ -418,6 +420,8 @@
             <property name="visible">True</property>
             <property name="can-focus">False</property>
             <property name="label" translatable="yes">Application failed at: </property>
+            <property name="justify">center</property>
+            <property name="wrap">True</property>
             <attributes>
               <attribute name="font-desc" value="Sans 14"/>
             </attributes>
@@ -703,6 +707,68 @@
           <packing>
             <property name="expand">False</property>
             <property name="fill">True</property>
+            <property name="position">2</property>
+          </packing>
+        </child>
+      </object>
+    </child>
+  </object>
+  <object class="GtkApplicationWindow" id="nickname_collision_window">
+    <property name="can-focus">False</property>
+    <child>
+      <object class="GtkBox" id="nickname_collision_box">
+        <property name="visible">True</property>
+        <property name="can-focus">False</property>
+        <property name="orientation">vertical</property>
+        <child>
+          <object class="GtkLabel" id="nickname_collision_label">
+            <property name="visible">True</property>
+            <property name="can-focus">False</property>
+            <property name="margin-top">52</property>
+            <property name="margin-bottom">42</property>
+            <property name="label" translatable="yes">Nickname collision ocurred. Please enter another nickname.</property>
+            <property name="justify">center</property>
+            <property name="wrap">True</property>
+            <attributes>
+              <attribute name="font-desc" value="Sans 14"/>
+            </attributes>
+          </object>
+          <packing>
+            <property name="expand">False</property>
+            <property name="fill">True</property>
+            <property name="padding">10</property>
+            <property name="position">0</property>
+          </packing>
+        </child>
+        <child>
+          <object class="GtkEntry" id="nickname_collision_input">
+            <property name="width-request">250</property>
+            <property name="visible">True</property>
+            <property name="can-focus">True</property>
+            <property name="margin-left">100</property>
+            <property name="margin-right">100</property>
+          </object>
+          <packing>
+            <property name="expand">False</property>
+            <property name="fill">True</property>
+            <property name="position">1</property>
+          </packing>
+        </child>
+        <child>
+          <object class="GtkButton" id="nickname_collision_button">
+            <property name="label" translatable="yes">Accept</property>
+            <property name="visible">True</property>
+            <property name="can-focus">True</property>
+            <property name="receives-default">True</property>
+            <property name="margin-left">300</property>
+            <property name="margin-right">300</property>
+            <property name="margin-start">300</property>
+            <property name="margin-end">300</property>
+          </object>
+          <packing>
+            <property name="expand">False</property>
+            <property name="fill">True</property>
+            <property name="padding">30</property>
             <property name="position">2</property>
           </packing>
         </child>
