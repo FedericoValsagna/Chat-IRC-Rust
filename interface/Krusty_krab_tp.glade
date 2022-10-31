@@ -389,8 +389,10 @@
   </object>
   <object class="GtkApplicationWindow" id="main_error_window">
     <property name="can-focus">False</property>
+    <property name="resizable">False</property>
     <property name="default-width">480</property>
     <property name="default-height">270</property>
+    <property name="deletable">False</property>
     <signal name="destroy" handler="exit_app" swapped="no"/>
     <child>
       <object class="GtkBox" id="main_error_box">
@@ -715,6 +717,8 @@
   </object>
   <object class="GtkApplicationWindow" id="nickname_collision_window">
     <property name="can-focus">False</property>
+    <property name="resizable">False</property>
+    <property name="deletable">False</property>
     <child>
       <object class="GtkBox" id="nickname_collision_box">
         <property name="visible">True</property>
