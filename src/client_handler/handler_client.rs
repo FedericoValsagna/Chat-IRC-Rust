@@ -49,7 +49,7 @@ impl ClientHandler {
                     match data {
                     ServerMessage::PrivMsg(data) => {
                         let clients = clients.lock().unwrap();
-                        PrivateMessage::send_message(data.recievers, data.text, &clients);
+                        PrivateMessage::send_message(self.get_nickname(), data.recievers, data.text, &clients);
                     }
                     ServerMessage::Pass(data) => {
                         let mut d = data.get_params().to_owned();
