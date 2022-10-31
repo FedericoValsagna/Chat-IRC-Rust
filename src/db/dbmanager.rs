@@ -7,7 +7,6 @@ use std::sync::{
 use std::thread;
 
 use crate::errors::error::Error;
-use crate::utils::{Message, ServerMessage};
 
 /// Entity in charge of managing requests to the database
 /// `write_thread`: thread dedicated to writing to the database
@@ -29,70 +28,22 @@ impl DatabaseManager {
 
     /// Spawns a new thread and writes the data to a file
     /// while the thread is still running
-    pub fn write(&mut self, message: ServerMessage) {
+    pub fn write(&mut self, message: String) {
         let alive = Arc::clone(&self.alive);
-        let mut line_to_write: String = "".to_string();
-        // TODO: this match condition could be refactored, maybe in each condition we would
-        // want to write something different
-        match message {
-            ServerMessage::Operator(msg) => {
-                line_to_write = format!(
-                    "{},{}\n",
-                    msg.get_command_type(),
-                    msg.get_params().join(" ")
-                );
-            }
-            ServerMessage::Nick(msg) => {
-                line_to_write = format!(
-                    "{},{}\n",
-                    msg.get_command_type(),
-                    msg.get_params().join(" ")
-                );
-            }
-            ServerMessage::Pass(msg) => {
-                line_to_write = format!(
-                    "{},{}\n",
-                    msg.get_command_type(),
-                    msg.get_params().join(" ")
-                );
-            }
-            ServerMessage::User(msg) => {
-                line_to_write = format!(
-                    "{},{}\n",
-                    msg.get_command_type(),
-                    msg.get_params().join(" ")
-                );
-            }
-            ServerMessage::Quit(msg) => {
-                line_to_write = format!(
-                    "{},{}\n",
-                    msg.get_command_type(),
-                    msg.get_params().join(" ")
-                );
-            }
-            ServerMessage::PrivMsg(msg) => {
-                line_to_write = format!(
-                    "{},{}\n",
-                    msg.get_command_type(),
-                    msg.get_params().join(" ")
-                );
-            }
-            _ => {}
-        }
-        println!("SE RECIVIO EL COMANDO: {:?}", line_to_write);
         self.write_thread = Some(thread::spawn(move || {
             while alive.load(SeqCst) {
                 let f = File::options().create_new(true).append(true).open("users");
                 match f {
                     Ok(file) => {
                         let mut file = file;
-                        file.write_all(line_to_write.as_bytes()).unwrap();
+                        println!("hice match con quit");
+                        file.write_all(message.as_bytes()).unwrap();
                     }
                     Err(e) => {
                         if e.kind() == ErrorKind::AlreadyExists {
                             // TODO: remove these unwraps
                             let mut file = File::options().append(true).open("users").unwrap();
-                            file.write_all(line_to_write.as_bytes()).unwrap();
+                            file.write_all(message.as_bytes()).unwrap();
                         }
                     }
                 }

@@ -1,12 +1,8 @@
 //! The server opens up a TCP port in the assigned port by argv
 //! It reads lines received through stdout and sends them through the socket
 use krusty_krab::client_handler::handler_client::ClientHandler;
-use krusty_krab::db::dbmanager::DatabaseManager;
 use krusty_krab::errors::error::Error;
-use krusty_krab::parser::parser;
 use krusty_krab::threads::thread_pool::ThreadPool;
-use krusty_krab::utils::message::PrivateMessage;
-use krusty_krab::utils::{Message, ServerMessage};
 use std::collections::HashMap;
 use std::env::args;
 use std::net::{TcpListener, TcpStream};

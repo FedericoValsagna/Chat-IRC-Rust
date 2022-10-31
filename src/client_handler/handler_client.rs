@@ -16,7 +16,7 @@ pub struct Client {
 }
 
 pub struct ClientHandler {
-    // db: DatabaseManager,
+    db: DatabaseManager,
     clients: HashMap<String, TcpStream>,
     stream: TcpStream,
     client_connection: Client,
@@ -26,9 +26,10 @@ impl ClientHandler {
     pub fn new(stream: TcpStream) -> Result<Self, Error> {
         let client_connection = Self::new_connection_from(stream.try_clone().unwrap());
         let clients = HashMap::new();
+        let db = DatabaseManager::new();
 
         Ok(Self {
-            // db,
+            db,
             clients,
             stream,
             client_connection,
@@ -40,6 +41,7 @@ impl ClientHandler {
         println!("Nickname actual: {:?}", self.get_nickname());
         let mut reader = BufReader::new(self.get_stream());
         loop {
+            self.db.start();
             let message = parser::message_from(&mut reader);
             match message {
                 Ok(data) => {
@@ -100,11 +102,27 @@ impl ClientHandler {
                             self.send_response(error);
                             break;
                         }
+                        if let Some(true) = self.is_registered() {
+                            let mut n = "";
+                            let mut p = "";
+                            match self.get_nickname() {
+                                Some(nick) => {
+                                    n = nick;
+                                }
+                                _ => {}
+                            };
+                            match self.get_password() {
+                                Some(pass) => {
+                                    p = pass;
+                                }
+                                _ => {}
+                            };
+                            let data_to_write = format!("{:?},{:?}\n", n, p);
+                            self.db.write(data_to_write);
+                        }
                     }
                     _ => {
                         // TODO: add different msg implementations, use PrivMsg as guide
-                        // db_manager.write(data);
-                        println!("EL MENSAJE NO LO LOGRA MATCHEAR");
                         break;
                     }
                 }
@@ -114,6 +132,7 @@ impl ClientHandler {
                 }
             }
         }
+        self.db.stop();
     }
 
     pub fn get_stream(&self) -> TcpStream {
@@ -136,7 +155,7 @@ impl ClientHandler {
         &self.client_connection.password
     }
 
-    pub fn get_nickname(&mut self) -> &Option<String> {
+    pub fn get_nickname(&self) -> &Option<String> {
         &self.client_connection.nickname
     }
 
