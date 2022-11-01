@@ -78,6 +78,8 @@ pub trait Message {
     fn validate_params_amount(params: Vec<String>) -> bool;
 }
 
+// IMPL TRAIT FOR MESSAGES
+
 impl Message for QuitMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
         self.write_data(stream, &self.command, &self.params)?;
@@ -193,33 +195,6 @@ impl Message for PasswordMessage {
     }
 }
 
-impl NickMessage {
-    pub fn get_nickname(&self) -> &str {
-        &self.nickname
-    }
-}
-
-impl PasswordMessage {
-    pub fn process_password(
-        data: &mut Vec<String>,
-        stream: &mut dyn Write,
-        client: &mut Client,
-        message: &PasswordMessage,
-    ) -> () {
-        if data.len() != 1 {
-            let error = format!("ERR_NEEDMOREPARAMS");
-            let res = 400;
-            println!("{}", error);
-            return;
-        };
-
-        let pass = data.pop().unwrap();
-        client.password = Some(pass.to_string());
-
-        message.write_to(stream);
-        println!("Todo OK!");
-    }
-}
 
 impl Message for PrivateMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
@@ -243,6 +218,31 @@ impl Message for PrivateMessage {
         params.len() != params_needed
     }
 }
+
+impl Message for JoinMessage {
+    fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
+        self.write_data(stream, &self.command, &self.params)?;
+        Ok(())
+    }
+
+    fn write_data(
+        &self,
+        stream: &mut dyn Write,
+        command: &Command,
+        data: &Vec<String>,
+    ) -> Result<(), std::io::Error> {
+        let message = parser::message_to_write(command, data);
+        stream.write_all(message.as_bytes())?;
+        Ok(())
+    }
+
+    fn validate_params_amount(params: Vec<String>) -> bool {
+        let params_needed = 4;
+        params.len() != params_needed
+    }
+}
+
+// IMPL MESSAGES
 
 impl PrivateMessage {
     pub fn send_message(
@@ -316,5 +316,33 @@ impl UserMessage {
         );
         println!("Registred Client: {}", data_to_write);
         handler.db.write(data_to_write);
+    }
+}
+
+impl PasswordMessage {
+    pub fn process_password(
+        data: &mut Vec<String>,
+        stream: &mut dyn Write,
+        client: &mut Client,
+        message: &PasswordMessage,
+    ) -> () {
+        if data.len() != 1 {
+            let error = format!("ERR_NEEDMOREPARAMS");
+            println!("{}", error);
+            return;
+        };
+
+        let pass = data.pop().unwrap();
+        client.password = Some(pass.to_string());
+
+        if let Ok(_) = message.write_to(stream) {
+            println!("Todo OK!");
+        }
+    }
+}
+
+impl NickMessage {
+    pub fn get_nickname(&self) -> &str {
+        &self.nickname
     }
 }
