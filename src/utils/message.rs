@@ -359,7 +359,7 @@ impl UserMessage {
             "{:?},{:?},{:?}\n",
             nick_to_write, pass_to_write, name_to_write
         );
-        println!("Cliente registrado: {}", data_to_write);
+        println!("Registred Client: {}", data_to_write);
         handler.get_db().write(data_to_write);
     }
 }
