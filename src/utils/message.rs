@@ -193,9 +193,9 @@ impl Message for OperatorMessage {
         &self.command
     }
 
-    fn validate_params_amount(_params: Vec<String>) -> bool {
-        println!("Not implemented!");
-        false
+    fn validate_params_amount(params: Vec<String>) -> bool {
+        let params_needed = 2;
+        params.len() != params_needed
     }
 }
 
@@ -334,34 +334,32 @@ impl PrivateMessage {
 
 impl UserMessage {
     pub fn save_user(handler: &mut ClientHandler) {
-        if let Some(true) = handler.is_registered() {
-            let mut nick_to_write = "";
-            let mut pass_to_write = "";
-            let mut name_to_write = "";
-            match handler.get_nickname() {
-                Some(nick) => {
-                    nick_to_write = nick;
-                }
-                _ => {}
-            };
-            match handler.get_password() {
-                Some(pass) => {
-                    pass_to_write = pass;
-                }
-                _ => {}
-            };
-            match handler.get_realname() {
-                Some(name) => {
-                    name_to_write = name;
-                }
-                _ => {}
-            };
-            //"Client registered: \npassword: {:?}\nnickname: {}\nrealname: {}"
-            let data_to_write = format!(
-                "{:?},{:?},{:?}\n",
-                nick_to_write, pass_to_write, name_to_write
-            );
-            handler.get_db().write(data_to_write);
-        }
+        let mut nick_to_write = "";
+        let mut pass_to_write = "";
+        let mut name_to_write = "";
+        match handler.get_nickname() {
+            Some(nick) => {
+                nick_to_write = nick;
+            }
+            _ => {}
+        };
+        match handler.get_password() {
+            Some(pass) => {
+                pass_to_write = pass;
+            }
+            _ => {}
+        };
+        match handler.get_realname() {
+            Some(name) => {
+                name_to_write = name;
+            }
+            _ => {}
+        };
+        let data_to_write = format!(
+            "{:?},{:?},{:?}\n",
+            nick_to_write, pass_to_write, name_to_write
+        );
+        println!("Cliente registrado: {}", data_to_write);
+        handler.get_db().write(data_to_write);
     }
 }
