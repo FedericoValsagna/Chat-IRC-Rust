@@ -68,7 +68,7 @@ impl ClientHandler {
                             );
                         }
                         ServerMessage::Pass(data) => {
-                            if PasswordMessage::validate_params_amount(data.get_params().to_owned())
+                            if PasswordMessage::validate_params_amount(data.params.to_owned())
                             {
                                 let mut error = String::from("ERR_NEEDMOREPARAMS");
                                 error.push('\0');
@@ -85,12 +85,12 @@ impl ClientHandler {
                                 break;
                             };
 
-                            let pass = data.get_params().to_owned().pop().unwrap();
+                            let pass = data.password.to_owned();
                             self.client_connection.password = Some(pass);
                             println!("Nueva pass seteada: {:?}", &self.client_connection.password);
                         }
                         ServerMessage::Nick(data) => {
-                            if NickMessage::validate_params_amount(data.get_params().to_owned()) {
+                            if NickMessage::validate_params_amount(data.params.to_owned()) {
                                 let mut error = String::from("ERR_NONICKNAMEGIVEN");
                                 error.push('\0');
                                 println!("{}", error);
@@ -124,7 +124,7 @@ impl ClientHandler {
                                 self.send_response(error);
                                 break;
                             }
-                            if UserMessage::validate_params_amount(data.get_params().to_owned()) {
+                            if UserMessage::validate_params_amount(data.params.to_owned()) {
                                 let mut error = String::from("ERR_NEEDMOREPARAMS");
                                 error.push('\0');
                                 println!("{}", error);
@@ -139,7 +139,7 @@ impl ClientHandler {
                             self.client_connection.is_registered = Some(true);
                         }
                         ServerMessage::Operator(data) => {
-                            if OperatorMessage::validate_params_amount(data.get_params().to_owned())
+                            if OperatorMessage::validate_params_amount(data.params.to_owned())
                             {
                                 let mut error = String::from("ERR_NEEDMOREPARAMS");
                                 error.push('\0');
@@ -155,8 +155,8 @@ impl ClientHandler {
                                 break;
                             }
 
-                            let pass = data.get_params()[1].to_owned();
-                            let user = data.get_params()[0].to_owned();
+                            let user = data.user;
+                            let pass = data.password;
 
                             if let Some(u) = self.client_connection.username.to_owned() {
                                 println!("usuario ingresado: {} - usuario registrado: {}", user, u);

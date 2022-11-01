@@ -46,6 +46,12 @@ pub struct PrivateMessage {
     pub params: Vec<String>,
 }
 
+pub struct JoinMessage {
+    pub command: Command,
+    pub channels: Vec<String>,
+    pub params: Vec<String>,
+}
+
 pub enum ServerMessage {
     Pass(PasswordMessage),
     Nick(NickMessage),
@@ -53,6 +59,7 @@ pub enum ServerMessage {
     Operator(OperatorMessage),
     Quit(QuitMessage),
     PrivMsg(PrivateMessage),
+    Join(JoinMessage),
 }
 
 #[derive(Debug)]
@@ -67,10 +74,6 @@ pub trait Message {
     ) -> Result<(), std::io::Error>;
 
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()>;
-
-    fn get_params(&self) -> &Vec<String>;
-
-    fn get_command_type(&self) -> &Command;
 
     fn validate_params_amount(params: Vec<String>) -> bool;
 }
@@ -90,14 +93,6 @@ impl Message for QuitMessage {
         let message = parser::message_to_write(command, data);
         stream.write_all(message.as_bytes())?;
         Ok(())
-    }
-
-    fn get_params(&self) -> &Vec<String> {
-        &self.params
-    }
-
-    fn get_command_type(&self) -> &Command {
-        &self.command
     }
 
     fn validate_params_amount(_params: Vec<String>) -> bool {
@@ -123,14 +118,6 @@ impl Message for NickMessage {
         Ok(())
     }
 
-    fn get_params(&self) -> &Vec<String> {
-        &self.params
-    }
-
-    fn get_command_type(&self) -> &Command {
-        &self.command
-    }
-
     fn validate_params_amount(params: Vec<String>) -> bool {
         let params_needed = 2;
         params.len() != params_needed
@@ -152,14 +139,6 @@ impl Message for UserMessage {
         let message = parser::message_to_write(command, data);
         stream.write_all(message.as_bytes())?;
         Ok(())
-    }
-
-    fn get_params(&self) -> &Vec<String> {
-        &self.params
-    }
-
-    fn get_command_type(&self) -> &Command {
-        &self.command
     }
 
     fn validate_params_amount(params: Vec<String>) -> bool {
@@ -185,14 +164,6 @@ impl Message for OperatorMessage {
         Ok(())
     }
 
-    fn get_params(&self) -> &Vec<String> {
-        &self.params
-    }
-
-    fn get_command_type(&self) -> &Command {
-        &self.command
-    }
-
     fn validate_params_amount(params: Vec<String>) -> bool {
         let params_needed = 2;
         params.len() != params_needed
@@ -214,14 +185,6 @@ impl Message for PasswordMessage {
         let message = parser::message_to_write(command, data);
         stream.write_all(message.as_bytes())?;
         Ok(())
-    }
-
-    fn get_params(&self) -> &Vec<String> {
-        &self.params
-    }
-
-    fn get_command_type(&self) -> &Command {
-        &self.command
     }
 
     fn validate_params_amount(params: Vec<String>) -> bool {
@@ -273,14 +236,6 @@ impl Message for PrivateMessage {
         let message = parser::message_to_write(command, data);
         stream.write_all(message.as_bytes())?;
         Ok(())
-    }
-
-    fn get_params(&self) -> &Vec<String> {
-        &self.params
-    }
-
-    fn get_command_type(&self) -> &Command {
-        &self.command
     }
 
     fn validate_params_amount(params: Vec<String>) -> bool {

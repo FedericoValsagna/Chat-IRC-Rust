@@ -202,7 +202,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                 Ok(message) => match message {
                                     ServerMessage::PrivMsg(msg) => {
                                         {
-                                            let parameters = msg.get_params();
+                                            let parameters = msg.params;
                                             let client_clone_lock = client_clone.lock().unwrap();
                                             let line_to_write = format!("{} => {}: {}", parameters[0], client_clone_lock.get_nickname().unwrap(), parameters[1..parameters.len()].join(" "));
                                             let chat_until_now = &chat_history_label.text().to_string();
