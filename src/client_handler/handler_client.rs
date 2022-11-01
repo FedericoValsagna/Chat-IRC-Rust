@@ -1,5 +1,5 @@
 use crate::utils::message::{
-    NickMessage, OperatorMessage, PasswordMessage, PrivateMessage, UserMessage,
+    NickMessage, OperatorMessage, PasswordMessage, PrivateMessage, NoticeMessage, UserMessage,
 };
 use crate::utils::{Message, ServerMessage};
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser::parser};
@@ -61,6 +61,15 @@ impl ClientHandler {
                         ServerMessage::PrivMsg(data) => {
                             let clients = clients.lock().unwrap();
                             PrivateMessage::send_message(
+                                self.get_nickname(),
+                                data.recievers,
+                                data.text,
+                                &clients,
+                            );
+                        }
+                        ServerMessage::Notice(data) => {
+                            let clients = clients.lock().unwrap();
+                            NoticeMessage::send_message(
                                 self.get_nickname(),
                                 data.recievers,
                                 data.text,
