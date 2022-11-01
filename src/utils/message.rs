@@ -337,19 +337,19 @@ impl UserMessage {
         let mut nick_to_write = "";
         let mut pass_to_write = "";
         let mut name_to_write = "";
-        match handler.get_nickname() {
+        match &handler.client_connection.nickname {
             Some(nick) => {
                 nick_to_write = nick;
             }
             _ => {}
         };
-        match handler.get_password() {
+        match &handler.client_connection.password {
             Some(pass) => {
                 pass_to_write = pass;
             }
             _ => {}
         };
-        match handler.get_realname() {
+        match &handler.client_connection.realname {
             Some(name) => {
                 name_to_write = name;
             }
@@ -360,6 +360,6 @@ impl UserMessage {
             nick_to_write, pass_to_write, name_to_write
         );
         println!("Registred Client: {}", data_to_write);
-        handler.get_db().write(data_to_write);
+        handler.db.write(data_to_write);
     }
 }
