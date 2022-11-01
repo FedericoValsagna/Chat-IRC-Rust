@@ -1,4 +1,4 @@
-use crate::utils::message::{NickMessage, PasswordMessage, PrivateMessage, UserMessage};
+use crate::utils::message::{NickMessage, PasswordMessage, PrivateMessage, NoticeMessage, UserMessage};
 use crate::utils::{Message, ServerMessage};
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser::parser};
 use std::io::BufReader;
@@ -58,6 +58,15 @@ impl ClientHandler {
                         ServerMessage::PrivMsg(data) => {
                             let clients = clients.lock().unwrap();
                             PrivateMessage::send_message(
+                                self.get_nickname(),
+                                data.recievers,
+                                data.text,
+                                &clients,
+                            );
+                        }
+                        ServerMessage::Notice(data) => {
+                            let clients = clients.lock().unwrap();
+                            NoticeMessage::send_message(
                                 self.get_nickname(),
                                 data.recievers,
                                 data.text,
