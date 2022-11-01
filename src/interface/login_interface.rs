@@ -1,5 +1,10 @@
-use gtk::{gio, TreeView};
+use gtk::gio;
+use gtk::glib::MainContext;
 use gtk::glib::{self};
+use gtk::CellRendererText;
+use gtk::ListStore;
+use gtk::TreeView;
+use gtk::TreeViewColumn;
 use std::fmt::Error;
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -7,6 +12,7 @@ use std::sync::Mutex;
 use gtk::prelude::*;
 use gtk::{self as gtk, ApplicationWindow, Button, Entry, Label, MenuBar, Viewport};
 use krusty_krab::parser::parser;
+use krusty_krab::utils::utils;
 use krusty_krab::utils::Message;
 use krusty_krab::utils::ServerMessage;
 
@@ -57,8 +63,8 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         chat_history_label,
         chat_input,
         chat_input_button,
-        _channels_treeview,
-        _nicknames_treeview,
+        channels_treeview,
+        nicknames_treeview,
     ) = main_chatroom_window_widgets(&builder);
 
     let (nickname_collision_input, nickname_collision_button) =
@@ -192,23 +198,16 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                 }
                                 println!("Lo siguiente es un error, y es: {:?}", text);
                             }
-                            
                             match parse_message(&text.as_str()){
                                 Ok(message) => match message {
                                     ServerMessage::PrivMsg(msg) => {
                                         {
                                             let parameters = msg.get_params();
                                             let client_clone_lock = client_clone.lock().unwrap();
-                                            let line_to_write = format!("PRIVMSG:: {} => {}: {}", parameters[0], client_clone_lock.get_nickname().unwrap(), parameters[1..parameters.len()].join(" "));
-                                            update_chat(&chat_history_label, &line_to_write);
-                                        }
-                                    }
-                                    ServerMessage::Notice(msg) => {
-                                        {
-                                            let parameters = msg.get_params();
-                                            let client_clone_lock = client_clone.lock().unwrap();
-                                            let line_to_write = format!("NOTICE:: {} => {}: {}", parameters[0], client_clone_lock.get_nickname().unwrap(), parameters[1..parameters.len()].join(" "));
-                                            update_chat(&chat_history_label, &line_to_write);
+                                            let line_to_write = format!("{} => {}: {}", parameters[0], client_clone_lock.get_nickname().unwrap(), parameters[1..parameters.len()].join(" "));
+                                            let chat_until_now = &chat_history_label.text().to_string();
+                                            let new_chat = chat_until_now.to_owned() + "\n" + &line_to_write;
+                                            chat_history_label.set_label(&new_chat);
                                         }
                                     }
                                     _ => {
@@ -237,27 +236,32 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     //
     chat_input_button.connect_clicked(glib::clone!(@weak client, @weak main_chatroom_window, @weak chat_history_label,  => move |_|{
         let chat_to_send = &chat_input.text().to_string();
+        let _hostname = register_hostname_input.text().to_string();
 
         if !chat_to_send.is_empty() {
+            let command = "PRIVMSG";
+            println!("{:?}",command);
+            let value = &chat_to_send;
+            println!("{:?}",&value);
+            chat_input.delete_text(0, 99999);
+
             {
                 let mut client_clone = client.lock().unwrap();
-                match client_clone.send_message(&chat_to_send) {
-                    Ok(line_option) => {
-                        match line_option {
-                            Some(line_to_write) => {
-                                update_chat(&chat_history_label, &line_to_write);
-                            }
-                            None => {
-
-                            }
-                        }
-                    },
+                match client_clone.send_message(&command, &value) {
+                    Ok(()) => {
+                        let index = utils::get_space_index(&value);
+                        let nickname_of_receiver= utils::command_from_line(&value, index);
+                        let message = utils::value_from_line(&value, index);
+                        let line_to_write = format!("{} => {}: {}", client_clone.get_nickname().unwrap(), nickname_of_receiver, message);
+                        let chat_until_now = &chat_history_label.text().to_string();
+                        let new_chat = chat_until_now.to_owned() + "\n" + &line_to_write;
+                        chat_history_label.set_label(&new_chat);
+                    }
                     Err(e) => {
                         println!("{:?}", e);
                     }
                 }
             }
-            chat_input.delete_text(0, 99999);
         }
     }));
 
@@ -282,9 +286,8 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                 {
                     let mut client_lock = client.lock().unwrap();
                     let parameters = format!("{} {:?}", &nickname, 0);
-                    let message = format!("NICK {}", &parameters);
-                    match client_lock.send_message(&message){
-                        Ok(_) => {
+                    match client_lock.send_message("NICK", &parameters){
+                        Ok(()) => {
                             client_lock.set_nickname(&nickname);
                             nickname_collision_window.hide();
                         }
@@ -343,13 +346,6 @@ pub fn parse_message(message: &str) -> Result<ServerMessage, Error> {
     let params = split_message[1..].join(" ");
     parser::new_message(cmd, &params)
 }
-
-pub fn update_chat(chat_history_label: &Label, line_to_write:&String) {
-    let chat_until_now = &chat_history_label.text().to_string();
-    let new_chat = chat_until_now.to_owned() + "\n" + &line_to_write;
-    chat_history_label.set_label(&new_chat);
-}
-
 
 //
 // Setting up GTK Widgets

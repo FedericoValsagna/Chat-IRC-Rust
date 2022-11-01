@@ -1,14 +1,15 @@
 use std::{
     io::{BufRead, BufReader},
     net::TcpStream,
-    str,
+    str, thread,
+    time::Duration,
 };
 
 use gtk::glib::{self, Receiver};
 
 use crate::{
     parser::parser,
-    utils::{Message, ServerMessage, utils},
+    utils::{Message, ServerMessage},
 };
 
 pub struct InterfaceHandler {
@@ -74,12 +75,9 @@ impl InterfaceHandler {
         }
     }
 
-    pub fn send_message(&mut self, line: &str) -> Result<Option<String>, std::io::Error> {
+    pub fn send_message(&mut self, command: &str, value: &str) -> Result<(), std::io::Error> {
         match &mut self.socket {
             Some(socket) => {
-                let index = utils::get_space_index(&line);
-                let command = &utils::command_from_line(line, index);
-                let value = &utils::value_from_line(&line, index);
                 println!(
                     "The command is: {:?} and the value is: {:?}",
                     command, value
@@ -89,49 +87,34 @@ impl InterfaceHandler {
                     Ok(msg) => match msg {
                         ServerMessage::Operator(msg) => {
                             msg.write_to(socket).unwrap();
-                            return Ok(None);
                         }
                         ServerMessage::Nick(msg) => {
                             msg.write_to(socket).unwrap();
-                            return Ok(None)
                         }
                         ServerMessage::Pass(msg) => {
                             msg.write_to(socket).unwrap();
-                            return Ok(None)
                         }
                         ServerMessage::User(msg) => {
                             msg.write_to(socket).unwrap();
-                            return Ok(None)
                         }
                         ServerMessage::Quit(msg) => {
                             msg.write_to(socket).unwrap();
-                            return Ok(None)
                         }
                         ServerMessage::PrivMsg(msg) => {
                             msg.write_to(socket).unwrap();
-                            let line_to_write = format!("PRIVMSG:: {} => {}: {}", self.get_nickname().unwrap(), msg.get_params()[0], msg.get_params()[1..msg.get_params().len()].join(" "));
-                            println!("Estoy en privmsg");
-                            return Ok(Some(line_to_write));
-                        }
-                        ServerMessage::Notice(msg) => {
-                            msg.write_to(socket).unwrap();
-                            let line_to_write = format!("NOTICE:: {} => {}: {}", self.get_nickname().unwrap(), msg.get_params()[0], msg.get_params()[1..msg.get_params().len()].join(" "));
-                            println!("Estoy en notice");
-                            return Ok(Some(line_to_write));
                         }
                         _ => {
-                            println!("Couldn't find message type");
-                            return Ok(Some("Couldn't find message type".to_string()));
+                            println!("error")
                         }
                     },
                     _ => {
-                        println!("Couldn't parse message");
-                        return Ok(Some("Couldn't parse message".to_string()));
+                        println!("error");
                     }
                 }
+                return Ok(());
             }
             None => {
-                return Ok(None);
+                return Ok(());
             }
         }
     }
@@ -148,8 +131,7 @@ impl InterfaceHandler {
         // Send Pass message
         //
         let message_parameters = format!("{}", password);
-        let command = format!("PASS {}", &message_parameters);
-        match self.send_message(&command) {
+        match self.send_message("PASS", &message_parameters) {
             Ok(_) => {}
             Err(error) => {
                 return Err(error);
@@ -160,8 +142,7 @@ impl InterfaceHandler {
         // Send Nick message
         //
         let message_parameters = format!("{} {}", nickname, 0); //Verificar que esté correcto que hardcodee un 0 en el hopcount
-        let command = format!("NICK {}", &message_parameters);
-        match self.send_message(&command) {
+        match self.send_message("NICK", &message_parameters) {
             Ok(_) => {}
             Err(error) => {
                 return Err(error);
@@ -173,14 +154,12 @@ impl InterfaceHandler {
         //
 
         let message_parameters = format!("{} {} {} {}", username, hostname, server, username); //TODO: Aparentemente hay que poner un realname tmb (Ahora mismo estoy poniendo el username 2 veces)
-        let command = format!("USER, {}", &message_parameters);
-        match self.send_message(&command) {
+        match self.send_message("USER", &message_parameters) {
             Ok(_) => {}
             Err(error) => {
                 return Err(error);
             }
         };
-        
         Ok(())
     }
 }
