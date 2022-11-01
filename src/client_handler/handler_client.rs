@@ -1,4 +1,6 @@
-use crate::utils::message::{NickMessage, PasswordMessage, PrivateMessage, UserMessage};
+use crate::utils::message::{
+    NickMessage, OperatorMessage, PasswordMessage, PrivateMessage, UserMessage,
+};
 use crate::utils::{Message, ServerMessage};
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser::parser};
 use std::io::BufReader;
@@ -14,6 +16,7 @@ pub struct Client {
     pub password: Option<String>,
     pub socket: Option<TcpStream>,
     pub is_registered: Option<bool>,
+    pub is_operator: Option<bool>,
 }
 
 pub struct ClientHandler {
@@ -135,6 +138,52 @@ impl ClientHandler {
                             UserMessage::save_user(self);
                             self.register_client();
                         }
+                        ServerMessage::Operator(data) => {
+                            if OperatorMessage::validate_params_amount(data.get_params().to_owned())
+                            {
+                                let mut error = String::from("ERR_NEEDMOREPARAMS");
+                                error.push('\0');
+                                println!("{}", error);
+                                self.send_response(error);
+                                break;
+                            };
+                            if let Some(false) = self.is_registered() {
+                                let mut error = String::from("ERR_NOOPERHOST");
+                                error.push('\0');
+                                println!("{}", error);
+                                self.send_response(error);
+                                break;
+                            }
+
+                            let pass = data.get_params()[1].to_owned();
+                            let user = data.get_params()[0].to_owned();
+
+                            if let Some(u) = self.get_user().to_owned() {
+                                println!("usuario ingresado: {} - usuario registrado: {}", user, u);
+                                if user == u {
+                                    if &Some(pass) != self.get_password() {
+                                        let mut error = String::from("ERR_PASSWDMISMATCH");
+                                        error.push('\0');
+                                        println!("{}", error);
+                                        self.send_response(error);
+                                        break;
+                                    } else {
+                                        self.set_new_oper_user();
+                                        let mut res = String::from("RPL_YOUREOPER");
+                                        res.push('\0');
+                                        self.send_response(res);
+                                        println!("Nuevo user como oper seteado");
+                                        break;
+                                    }
+                                }
+                            } else {
+                                let mut error = String::from("ERR_NOOPERHOST");
+                                error.push('\0');
+                                println!("{}", error);
+                                self.send_response(error);
+                                break;
+                            }
+                        }
                         _ => {
                             // TODO: add different msg implementations, use PrivMsg as guide
                             break;
@@ -173,6 +222,10 @@ impl ClientHandler {
         &self.client_connection.password
     }
 
+    pub fn get_user(&self) -> &Option<String> {
+        &self.client_connection.username
+    }
+
     pub fn get_nickname(&self) -> &Option<String> {
         &self.client_connection.nickname
     }
@@ -209,12 +262,16 @@ impl ClientHandler {
         &self.client_connection.is_registered
     }
 
+    pub fn set_new_oper_user(&mut self) {
+        self.client_connection.is_operator = Some(true)
+    }
+
     pub fn register_client(&mut self) {
         self.client_connection.is_registered = Some(true);
     }
 
-    pub fn send_response(&mut self, error: String) {
-        self.stream.write_all(error.as_bytes()).unwrap()
+    pub fn send_response(&mut self, res: String) {
+        self.stream.write_all(res.as_bytes()).unwrap()
     }
 
     fn new_connection_from(stream: TcpStream) -> Client {
@@ -227,6 +284,7 @@ impl ClientHandler {
             password: None,
             socket: Some(stream),
             is_registered: Some(false),
+            is_operator: Some(false),
         }
     }
 }
