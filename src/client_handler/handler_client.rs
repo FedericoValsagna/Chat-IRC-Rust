@@ -210,6 +210,9 @@ impl ClientHandler {
                                                 if k == received_value {
                                                     if let Some(nick) = &self.client_connection.nickname {
                                                         channel.add(nick);
+                                                        let res_msg = format!("RPL_TOPIC {}", channel.topic);
+                                                        let res = Self::response_from(&res_msg);
+                                                        self.stream.write_all(res.as_bytes()).unwrap();
                                                     }
                                                 } else {
                                                     let error = Self::response_from("ERR_BADCHANNELKEY");
@@ -225,6 +228,9 @@ impl ClientHandler {
                                         None => {
                                             if let Some(nick) = &self.client_connection.nickname {
                                                 channel.add(nick);
+                                                let res_msg = format!("RPL_TOPIC {}", channel.topic);
+                                                let res = Self::response_from(&res_msg);
+                                                self.stream.write_all(res.as_bytes()).unwrap();
                                             }
                                         }
                                     }
