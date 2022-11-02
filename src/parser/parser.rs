@@ -52,7 +52,10 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
         Ok(command) => command,
         Err(_error) => return Err(Error {}),
     };
-    let params = parser::cmd_params_from(strparams);
+    let mut params = parser::cmd_params_from(strparams);
+    if params.len() == 1 && params[0] == "" {
+        params = vec![];
+    }
     match parsed_command {
         Command::Pass => {
             return Ok(ServerMessage::Pass(PasswordMessage {
