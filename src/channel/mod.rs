@@ -3,16 +3,19 @@ pub struct Channel {
     pub key: Option<String>,
     pub topic: String,
     pub is_invite_only: bool,
+    pub banned_clients: Vec<String>,
 }
 
 impl Channel {
     pub fn new(key: Option<String>, topic: String, is_invite_only: bool) -> Channel {
         let members = Vec::new();
+        let banned_clients = Vec::new();
         Self {
             members,
             key,
             topic,
             is_invite_only,
+            banned_clients,
         }
     }
 
@@ -22,5 +25,10 @@ impl Channel {
 
     pub fn add(&mut self, nick: &str) {
         self.members.push(nick.to_string());
+    }
+
+    pub fn ban(&mut self, nick: &str) {
+        self.remove(nick);
+        self.banned_clients.push(nick.to_string());
     }
 }
