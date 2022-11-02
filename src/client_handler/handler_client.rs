@@ -1,3 +1,4 @@
+use crate::channel::Channel;
 use crate::utils::message::{
     NickMessage, OperatorMessage, PasswordMessage, PrivateMessage, UserMessage,
 };
@@ -21,22 +22,22 @@ pub struct Client {
 
 pub struct ClientHandler {
     pub db: DatabaseManager,
-    pub clients: HashMap<String, TcpStream>,
     pub stream: TcpStream,
     pub client_connection: Client,
+    pub channels: HashMap<String, Arc<Mutex<Channel>>>,
 }
 
+
 impl ClientHandler {
-    pub fn new(stream: TcpStream) -> Result<Self, Error> {
+    pub fn new(stream: TcpStream, channels: &HashMap<String, Arc<Mutex<Channel>>>) -> Result<Self, Error> {
         let client_connection = Self::new_connection_from(stream.try_clone().unwrap());
-        let clients = HashMap::new();
         let db = DatabaseManager::new();
 
         Ok(Self {
             db,
-            clients,
             stream,
             client_connection,
+            channels: channels.to_owned(),
         })
     }
 
@@ -185,9 +186,38 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::Join(data) => {
-                            println!("command: {:?}", data.command);
-                            println!("channels: {:?}", data.channels);
-                            println!("params: {:?}", data.params);
+                            // For testing: creates a new channel called #foo
+                            // to test this, send two JOIN messages, in the second
+                            // one, the channel should exist
+                            // if let Some(c) = self.channels.get("#foo") {
+                            //     let c = c.lock().unwrap();
+                            //     println!("channel: {}, members: {:?}", c.topic, c.members);
+                            // } else {
+                            //     self.channels.insert("#foo".to_string(), Arc::new(Mutex::new(Channel::new(None, "#foo".to_string()))));
+                            //     println!("cree nuevo cannal #foo");
+                            // }
+                            data.channels.iter().for_each(|(key, value)| {
+                                if let Some(channel) = self.channels.get(key) {
+                                    let mut channel = channel.lock().unwrap();
+                                    match &channel.key {
+                                        Some(k) => {
+                                            if let Some(received_value) = value {
+                                                if k == received_value {
+                                                    if let Some(nick) = &self.client_connection.nickname {
+                                                        channel.add(nick);
+                                                    }
+                                                }
+                                            }
+                                            println!("channel members: {:?}", channel.members);
+                                        }
+                                        None => {
+                                            if let Some(nick) = &self.client_connection.nickname {
+                                                channel.add(nick);
+                                            }
+                                        }
+                                    }
+                                }
+                            });
                         }
                         // add new message from here
                         _ => {

@@ -1,5 +1,6 @@
 //! The server opens up a TCP port in the assigned port by argv
 //! It reads lines received through stdout and sends them through the socket
+use krusty_krab::channel::Channel;
 use krusty_krab::client_handler::handler_client::ClientHandler;
 use krusty_krab::errors::error::Error;
 use krusty_krab::threads::thread_pool::ThreadPool;
@@ -65,6 +66,7 @@ impl Server {
         let listener = TcpListener::bind(address)?;
         let pool = ThreadPool::new(10);
         let map: Arc<Mutex<HashMap<String, TcpStream>>> = Arc::new(Mutex::new(HashMap::new()));
+        let channels: HashMap<String, Arc<Mutex<Channel>>> = HashMap::new();
         for stream in listener.incoming() {
             println!("New connection received!");
             let connection: TcpStream = stream?;
@@ -72,7 +74,7 @@ impl Server {
             connection
                 .set_read_timeout(Some(Duration::from_millis(100)))
                 .expect("error setting timeout");
-            let mut handler = match ClientHandler::new(connection) {
+            let mut handler = match ClientHandler::new(connection, &channels) {
                 Ok(handler) => handler,
                 Err(error) => {
                     eprintln!("Could not create handler for client, with error: {error:?}");
