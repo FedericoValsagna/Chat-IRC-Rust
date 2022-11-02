@@ -184,8 +184,13 @@ impl ClientHandler {
                                 break;
                             }
                         }
+                        ServerMessage::Join(data) => {
+                            println!("command: {:?}", data.command);
+                            println!("channels: {:?}", data.channels);
+                            println!("params: {:?}", data.params);
+                        }
+                        // add new message from here
                         _ => {
-                            // TODO: add different msg implementations, use PrivMsg as guide
                             break;
                         }
                     }

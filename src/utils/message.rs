@@ -48,7 +48,7 @@ pub struct PrivateMessage {
 
 pub struct JoinMessage {
     pub command: Command,
-    pub channels: Vec<String>,
+    pub channels: HashMap<String, Option<String>>,
     pub params: Vec<String>,
 }
 

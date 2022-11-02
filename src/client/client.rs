@@ -58,8 +58,8 @@ fn client_run(command: &str, value: &str, socket: &mut TcpStream) -> std::io::Re
             ServerMessage::User(msg) => {
                 msg.write_to(socket).unwrap();
             }
-            _ => {
-                println!("error")
+            ServerMessage::Join(msg) => {
+                msg.write_to(socket).unwrap();
             }
         },
         _ => {

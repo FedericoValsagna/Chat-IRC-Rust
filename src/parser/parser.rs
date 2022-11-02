@@ -3,10 +3,10 @@ use std::{
     io::{BufRead, BufReader, Read},
     net::TcpStream,
     str,
-    str::FromStr,
+    str::FromStr, collections::HashMap,
 };
 
-use crate::parser::parser;
+use crate::{parser::parser, utils::message::JoinMessage};
 use crate::utils::{
     message::{
         NickMessage, OperatorMessage, PasswordMessage, PrivateMessage, QuitMessage, UserMessage,
@@ -104,6 +104,24 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                 text: text.to_string(),
                 params,
             }));
+        }
+        Command::Join => {
+            // ["#foo,bar", "#foo,bar", "#foo"]
+            let mut channels_map = HashMap::new();
+            params.iter().for_each(|param| {
+                let channel_key_pair: Vec<&str> = param.split(',').collect();
+                // ["#foo", "bar"] o ["#foo"]
+                if channel_key_pair.len() > 1 {
+                    channels_map.insert(channel_key_pair[0].to_string(), Some(channel_key_pair[1].to_string()));
+                } else {
+                    channels_map.insert(channel_key_pair[0].to_string(), None);
+                }
+            });
+            Ok(ServerMessage::Join(JoinMessage {
+                command: parsed_command,
+                channels: channels_map,
+                params
+            }))
         }
         _ => Err(Error {}),
     }
