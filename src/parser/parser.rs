@@ -119,3 +119,10 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
         _ => Err(Error {}),
     }
 }
+
+pub fn message_from_str(message: &str) -> Result<ServerMessage, Error> {
+    let split_message: Vec<&str> = message.split(" ").collect();
+    let cmd = split_message[0];
+    let params = split_message[1..].join(" ");
+    self::new_message(cmd, &params)
+}

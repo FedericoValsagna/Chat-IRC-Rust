@@ -198,7 +198,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                 }
                                 println!("Lo siguiente es un error, y es: {:?}", text);
                             }
-                            match parse_message(&text.as_str()){
+                            match parser::message_from_str(&text.as_str()){
                                 Ok(message) => match message {
                                     ServerMessage::PrivMsg(msg) => {
                                         {
@@ -342,20 +342,11 @@ fn is_valid_ip_v4(ip_string: &String) -> bool {
     true
 }
 
-pub fn parse_message(message: &str) -> Result<ServerMessage, Error> {
-    let split_message: Vec<&str> = message.split(" ").collect();
-    let cmd = split_message[0];
-    let params = split_message[1..].join(" ");
-    parser::new_message(cmd, &params)
-}
-
 pub fn update_chat(chat_history_label: &Label, line_to_write:&String) {
     let chat_until_now = &chat_history_label.text().to_string();
     let new_chat = chat_until_now.to_owned() + "\n" + &line_to_write;
     chat_history_label.set_label(&new_chat);
 }
-
-
 
 //
 // Setting up GTK Widgets
