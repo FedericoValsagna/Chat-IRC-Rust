@@ -178,28 +178,34 @@ impl ClientHandler {
                             // For testing: creates a new channel called #foo
                             // to test this, send two JOIN messages, in the second
                             // one, the channel should exist
-                            if let Some(c) = self.channels.get("#foo") {
-                                let c = c.lock().unwrap();
-                                println!("channel: {}, members: {:?}", c.topic, c.members);
-                            } else {
-                                self.channels.insert("#foo".to_string(), Arc::new(Mutex::new(Channel::new(None, "#foo".to_string()))));
-                                println!("cree nuevo cannal #foo");
-                                self.channels.insert("#bar".to_string(), Arc::new(Mutex::new(Channel::new(Some("test".to_owned()), "#foo".to_string()))));
-                                println!("cree nuevo cannal #bar");
-                            }
+                            // if let Some(c) = self.channels.get("#foo") {
+                            //     let c = c.lock().unwrap();
+                            //     println!("channel: {}, members: {:?}", c.topic, c.members);
+                            // } else {
+                            //     self.channels.insert("#foo".to_string(), Arc::new(Mutex::new(Channel::new(None, "#foo".to_string(), false))));
+                            //     println!("cree nuevo cannal #foo");
+                            //     self.channels.insert("#bar".to_string(), Arc::new(Mutex::new(Channel::new(Some("test".to_owned()), "#foo".to_string(), true))));
+                            //     println!("cree nuevo cannal #bar");
+                            // }
                             if JoinMessage::validate_params_amount(data.params.to_owned()) {
                                 let error = Self::response_from("ERR_NEEDMOREPARAMS");
                                 println!("{}", error);
                                 self.send_response(error);
                                 break;
                             }
+                            // TODO: fix can't use send_message
                             data.channels.iter().for_each(|(key, value)| {
                                 if let Some(channel) = self.channels.get(key) {
                                     let mut channel = channel.lock().unwrap();
+                                    if channel.is_invite_only {
+                                        let error = Self::response_from("ERR_INVITEONLYCHAN");
+                                        self.stream.write_all(error.as_bytes()).unwrap();
+                                        return;
+                                    }
                                     match &channel.key {
                                         Some(k) => {
                                             // if channel has a key, check if the passed key is correct
-                                            // if its correct, add the client to the channel, otherwise do nothing
+                                            // if its correct, add the client to the channel, otherwise send error
                                             if let Some(received_value) = value {
                                                 if k == received_value {
                                                     if let Some(nick) = &self.client_connection.nickname {
@@ -207,12 +213,11 @@ impl ClientHandler {
                                                     }
                                                 } else {
                                                     let error = Self::response_from("ERR_BADCHANNELKEY");
-                                                    // can't use send_message here, currently this works
                                                     self.stream.write_all(error.as_bytes()).unwrap();
                                                 }
                                             } else {
+                                                // If no key was provided, we'll send bad channel key error as well
                                                 let error = Self::response_from("ERR_BADCHANNELKEY");
-                                                // can't use send_message here, currently this works
                                                 self.stream.write_all(error.as_bytes()).unwrap();
                                             }
                                             println!("channel members: {:?}", channel.members);
