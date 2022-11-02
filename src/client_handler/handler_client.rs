@@ -234,6 +234,9 @@ impl ClientHandler {
                                             }
                                         }
                                     }
+                                } else {
+                                    let error = Self::response_from("ERR_NOSUCHCHANNEL");
+                                    self.stream.write_all(error.as_bytes()).unwrap();
                                 }
                             });
                         }
