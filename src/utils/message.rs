@@ -237,14 +237,17 @@ impl Message for JoinMessage {
     }
 
     fn validate_params_amount(params: Vec<String>) -> bool {
-        let params_needed = 4;
-        params.len() != params_needed
+        let params_needed = 1;
+        params.len() < params_needed
     }
 }
 
 // IMPL MESSAGES
 
 impl PrivateMessage {
+    // IDEA: instead of sending the message, return vec of 
+    // clients to write to and let the client handler send
+    // the message to all of the clients
     pub fn send_message(
         sender: &Option<String>,
         recievers: Vec<String>,
