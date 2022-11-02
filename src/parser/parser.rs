@@ -1,6 +1,6 @@
 use std::{
     fmt::Error,
-    io::{BufRead, BufReader, Read},
+    io::{BufRead, BufReader},
     net::TcpStream,
     str,
     str::FromStr, collections::HashMap,
