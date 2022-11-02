@@ -106,11 +106,9 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             }));
         }
         Command::Join => {
-            // ["#foo,bar", "#foo,bar", "#foo"]
             let mut channels_map = HashMap::new();
             params.iter().for_each(|param| {
                 let channel_key_pair: Vec<&str> = param.split(',').collect();
-                // ["#foo", "bar"] o ["#foo"]
                 if channel_key_pair.len() > 1 {
                     channels_map.insert(channel_key_pair[0].to_string(), Some(channel_key_pair[1].to_string()));
                 } else {
