@@ -5,3 +5,4 @@ pub mod interface;
 pub mod parser;
 pub mod threads;
 pub mod utils;
+pub mod channel;
