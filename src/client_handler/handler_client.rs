@@ -1,6 +1,6 @@
 use crate::channel::Channel;
 use crate::utils::message::{
-    NickMessage, OperatorMessage, PasswordMessage, PrivateMessage, UserMessage,
+    NickMessage, OperatorMessage, PasswordMessage, PrivateMessage, UserMessage, JoinMessage,
 };
 use crate::utils::{Message, ServerMessage};
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser::parser};
@@ -71,16 +71,14 @@ impl ClientHandler {
                         ServerMessage::Pass(data) => {
                             if PasswordMessage::validate_params_amount(data.params.to_owned())
                             {
-                                let mut error = String::from("ERR_NEEDMOREPARAMS");
-                                error.push('\0');
+                                let error = Self::response_from("ERR_NEEDMOREPARAMS");
                                 println!("{}", error);
                                 self.send_response(error);
                                 break;
                             };
 
                             if let Some(true) = self.client_connection.is_registered {
-                                let mut error = String::from("ERR_ALREADYREGISTRED");
-                                error.push('\0');
+                                let error = Self::response_from("ERR_ALREADYREGISTRED");
                                 println!("{}", error);
                                 self.send_response(error);
                                 break;
@@ -92,8 +90,7 @@ impl ClientHandler {
                         }
                         ServerMessage::Nick(data) => {
                             if NickMessage::validate_params_amount(data.params.to_owned()) {
-                                let mut error = String::from("ERR_NONICKNAMEGIVEN");
-                                error.push('\0');
+                                let error = Self::response_from("ERR_NONICKNAMEGIVEN");
                                 println!("{}", error);
                                 self.send_response(error);
                                 break;
@@ -110,8 +107,7 @@ impl ClientHandler {
                                     clients.insert(nick, socket);
                                 }
                             } else {
-                                let mut error = String::from("ERR_PASSNEEDEDFIRST");
-                                error.push('\0');
+                                let error = Self::response_from("ERR_PASSNEEDEDFIRST");
                                 println!("{}", error);
                                 self.send_response(error);
                                 break;
@@ -119,15 +115,13 @@ impl ClientHandler {
                         }
                         ServerMessage::User(data) => {
                             if let Some(true) = self.client_connection.is_registered {
-                                let mut error = String::from("ERR_ALREADYREGISTRED");
-                                error.push('\0');
+                                let error = Self::response_from("ERR_ALREADYREGISTRED");
                                 println!("{}", error);
                                 self.send_response(error);
                                 break;
                             }
                             if UserMessage::validate_params_amount(data.params.to_owned()) {
-                                let mut error = String::from("ERR_NEEDMOREPARAMS");
-                                error.push('\0');
+                                let error = Self::response_from("ERR_NEEDMOREPARAMS");
                                 println!("{}", error);
                                 self.send_response(error);
                                 break;
@@ -142,15 +136,13 @@ impl ClientHandler {
                         ServerMessage::Operator(data) => {
                             if OperatorMessage::validate_params_amount(data.params.to_owned())
                             {
-                                let mut error = String::from("ERR_NEEDMOREPARAMS");
-                                error.push('\0');
+                                let error = Self::response_from("ERR_NEEDMOREPARAMS");
                                 println!("{}", error);
                                 self.send_response(error);
                                 break;
                             };
                             if let Some(false) = self.client_connection.is_registered {
-                                let mut error = String::from("ERR_NOOPERHOST");
-                                error.push('\0');
+                                let error = Self::response_from("ERR_NOOPERHOST");
                                 println!("{}", error);
                                 self.send_response(error);
                                 break;
@@ -163,23 +155,20 @@ impl ClientHandler {
                                 println!("usuario ingresado: {} - usuario registrado: {}", user, u);
                                 if user == u {
                                     if &Some(pass) != &self.client_connection.password {
-                                        let mut error = String::from("ERR_PASSWDMISMATCH");
-                                        error.push('\0');
+                                        let error = Self::response_from("ERR_PASSWDMISMATCH");
                                         println!("{}", error);
                                         self.send_response(error);
                                         break;
                                     } else {
                                         self.client_connection.is_operator = Some(true);
-                                        let mut res = String::from("RPL_YOUREOPER");
-                                        res.push('\0');
+                                        let res = Self::response_from("RPL_YOUREOPER");
                                         self.send_response(res);
                                         println!("Nuevo user como oper seteado");
                                         break;
                                     }
                                 }
                             } else {
-                                let mut error = String::from("ERR_NOOPERHOST");
-                                error.push('\0');
+                                let error = Self::response_from("ERR_NOOPERHOST");
                                 println!("{}", error);
                                 self.send_response(error);
                                 break;
@@ -189,24 +178,42 @@ impl ClientHandler {
                             // For testing: creates a new channel called #foo
                             // to test this, send two JOIN messages, in the second
                             // one, the channel should exist
-                            // if let Some(c) = self.channels.get("#foo") {
-                            //     let c = c.lock().unwrap();
-                            //     println!("channel: {}, members: {:?}", c.topic, c.members);
-                            // } else {
-                            //     self.channels.insert("#foo".to_string(), Arc::new(Mutex::new(Channel::new(None, "#foo".to_string()))));
-                            //     println!("cree nuevo cannal #foo");
-                            // }
+                            if let Some(c) = self.channels.get("#foo") {
+                                let c = c.lock().unwrap();
+                                println!("channel: {}, members: {:?}", c.topic, c.members);
+                            } else {
+                                self.channels.insert("#foo".to_string(), Arc::new(Mutex::new(Channel::new(None, "#foo".to_string()))));
+                                println!("cree nuevo cannal #foo");
+                                self.channels.insert("#bar".to_string(), Arc::new(Mutex::new(Channel::new(Some("test".to_owned()), "#foo".to_string()))));
+                                println!("cree nuevo cannal #bar");
+                            }
+                            if JoinMessage::validate_params_amount(data.params.to_owned()) {
+                                let error = Self::response_from("ERR_NEEDMOREPARAMS");
+                                println!("{}", error);
+                                self.send_response(error);
+                                break;
+                            }
                             data.channels.iter().for_each(|(key, value)| {
                                 if let Some(channel) = self.channels.get(key) {
                                     let mut channel = channel.lock().unwrap();
                                     match &channel.key {
                                         Some(k) => {
+                                            // if channel has a key, check if the passed key is correct
+                                            // if its correct, add the client to the channel, otherwise do nothing
                                             if let Some(received_value) = value {
                                                 if k == received_value {
                                                     if let Some(nick) = &self.client_connection.nickname {
                                                         channel.add(nick);
                                                     }
+                                                } else {
+                                                    let error = Self::response_from("ERR_BADCHANNELKEY");
+                                                    // can't use send_message here, currently this works
+                                                    self.stream.write_all(error.as_bytes()).unwrap();
                                                 }
+                                            } else {
+                                                let error = Self::response_from("ERR_BADCHANNELKEY");
+                                                // can't use send_message here, currently this works
+                                                self.stream.write_all(error.as_bytes()).unwrap();
                                             }
                                             println!("channel members: {:?}", channel.members);
                                         }
@@ -233,8 +240,14 @@ impl ClientHandler {
         self.db.stop();
     }
 
-    pub fn send_response(&mut self, res: String) {
+    fn send_response(&mut self, res: String) {
         self.stream.write_all(res.as_bytes()).unwrap()
+    }
+
+    fn response_from(text: &str) -> String {
+        let mut res = String::from(text);
+        res.push('\0');
+        res
     }
 
     fn new_connection_from(stream: TcpStream) -> Client {
