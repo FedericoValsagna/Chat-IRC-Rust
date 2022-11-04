@@ -10,7 +10,7 @@ use std::{
 use crate::utils::{
     message::{
         NickMessage, NoticeMessage, OperatorMessage, PasswordMessage, PrivateMessage, QuitMessage,
-        UserMessage,
+        UserMessage, PartMessage,
     },
     Command, ServerMessage,
 };
@@ -127,6 +127,16 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                 command: parsed_command,
                 recievers,
                 text: text.to_string(),
+                params,
+            }))
+        }
+        Command::Part => {
+            let channels: Vec<&str> = params[0].split(',').collect();
+            let channels: Vec<String> = channels.iter().map(|param| param.to_string()).collect();
+            println!("channels parser: {:?}", channels);
+            Ok(ServerMessage::Part(PartMessage {
+                command: parsed_command,
+                channels,
                 params,
             }))
         }

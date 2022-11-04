@@ -64,6 +64,9 @@ fn client_run(command: &str, value: &str, socket: &mut TcpStream) -> std::io::Re
             ServerMessage::Notice(msg) => {
                 msg.write_to(socket).unwrap();
             }
+            ServerMessage::Part(msg) => {
+                msg.write_to(socket).unwrap();
+            }
         },
         _ => {
             println!("error");

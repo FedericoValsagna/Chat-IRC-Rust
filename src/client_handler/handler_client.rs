@@ -1,7 +1,7 @@
 use crate::channel::Channel;
 use crate::utils::message::{
     JoinMessage, NickMessage, NoticeMessage, OperatorMessage, PasswordMessage, PrivateMessage,
-    UserMessage,
+    UserMessage, PartMessage,
 };
 use crate::utils::{Message, ServerMessage};
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser::parser};
@@ -191,15 +191,15 @@ impl ClientHandler {
                             // For testing: creates a new channel called #foo
                             // to test this, send two JOIN messages, in the second
                             // one, the channel should exist
-                            // if let Some(c) = self.channels.get("#foo") {
-                            //     let c = c.lock().unwrap();
-                            //     println!("channel: {}, members: {:?}", c.topic, c.members);
-                            // } else {
-                            //     self.channels.insert("#foo".to_string(), Arc::new(Mutex::new(Channel::new(None, "#foo".to_string(), false))));
-                            //     println!("cree nuevo cannal #foo");
-                            //     self.channels.insert("#bar".to_string(), Arc::new(Mutex::new(Channel::new(Some("test".to_owned()), "#foo".to_string(), true))));
-                            //     println!("cree nuevo cannal #bar");
-                            // }
+                            if let Some(c) = self.channels.get("#foo") {
+                                let c = c.lock().unwrap();
+                                println!("channel: {}, members: {:?}", c.topic, c.members);
+                            } else {
+                                self.channels.insert("#foo".to_string(), Arc::new(Mutex::new(Channel::new(None, "#foo".to_string(), false))));
+                                println!("cree nuevo cannal #foo");
+                                self.channels.insert("#bar".to_string(), Arc::new(Mutex::new(Channel::new(Some("test".to_owned()), "#foo".to_string(), true))));
+                                println!("cree nuevo cannal #bar");
+                            }
                             if JoinMessage::validate_params_amount(data.params.to_owned()) {
                                 let error = Self::response_from("ERR_NEEDMOREPARAMS");
                                 println!("{}", error);
@@ -260,6 +260,32 @@ impl ClientHandler {
                                 } else {
                                     let error = Self::response_from("ERR_NOSUCHCHANNEL");
                                     self.stream.write_all(error.as_bytes()).unwrap();
+                                }
+                            });
+                        }
+                        ServerMessage::Part(data) => {
+                            if PartMessage::validate_params_amount(data.params.to_owned()) {
+                                let error = Self::response_from("ERR_NEEDMOREPARAMS");
+                                self.stream.write_all(error.as_bytes()).unwrap();
+                                break;
+                            }
+                            data.channels.iter().for_each(|name| {
+                                if let Some(channel) = self.channels.get(name) {
+                                    let mut channel = channel.lock().unwrap();
+                                    if let Some(nick) = &self.client_connection.nickname {
+                                        if !channel.members.contains(nick) {
+                                            let error = Self::response_from("ERR_NOTONCHANNEL");
+                                            self.stream.write_all(error.as_bytes()).unwrap();
+                                            return;
+                                        }
+                                        channel.remove(nick);
+                                        println!("aftear part channel members: {:?}", channel.members);
+                                    }
+
+                                } else {
+                                    let error = Self::response_from("ERR_NOSUCHCHANNEL");
+                                    self.stream.write_all(error.as_bytes()).unwrap();
+                                    return;
                                 }
                             });
                         }
