@@ -59,46 +59,36 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
         params = vec![];
     }
     match parsed_command {
-        Command::Pass => {
-            Ok(ServerMessage::Pass(PasswordMessage {
-                command: parsed_command,
-                password: params[0].to_owned(),
-                params,
-            }))
-        }
-        Command::Nick => {
-            Ok(ServerMessage::Nick(NickMessage {
-                command: parsed_command,
-                nickname: params[0].to_owned(),
-                hopcount: params[1].parse::<i32>().unwrap(),
-                params,
-            }))
-        }
-        Command::User => {
-            Ok(ServerMessage::User(UserMessage {
-                command: parsed_command,
-                username: params[0].to_string(),
-                hostname: params[1].to_string(),
-                servername: params[2].to_string(),
-                realname: params[3].to_string(),
-                params,
-            }))
-        }
-        Command::Oper => {
-            Ok(ServerMessage::Operator(OperatorMessage {
-                command: parsed_command,
-                user: params[0].to_string(),
-                password: params[1].to_string(),
-                params,
-            }))
-        }
-        Command::Quit => {
-            Ok(ServerMessage::Quit(QuitMessage {
-                command: parsed_command,
-                quit: params[0].to_string(),
-                params,
-            }))
-        }
+        Command::Pass => Ok(ServerMessage::Pass(PasswordMessage {
+            command: parsed_command,
+            password: params[0].to_owned(),
+            params,
+        })),
+        Command::Nick => Ok(ServerMessage::Nick(NickMessage {
+            command: parsed_command,
+            nickname: params[0].to_owned(),
+            hopcount: params[1].parse::<i32>().unwrap(),
+            params,
+        })),
+        Command::User => Ok(ServerMessage::User(UserMessage {
+            command: parsed_command,
+            username: params[0].to_string(),
+            hostname: params[1].to_string(),
+            servername: params[2].to_string(),
+            realname: params[3].to_string(),
+            params,
+        })),
+        Command::Oper => Ok(ServerMessage::Operator(OperatorMessage {
+            command: parsed_command,
+            user: params[0].to_string(),
+            password: params[1].to_string(),
+            params,
+        })),
+        Command::Quit => Ok(ServerMessage::Quit(QuitMessage {
+            command: parsed_command,
+            quit: params[0].to_string(),
+            params,
+        })),
         Command::Privmsg => {
             let recievers: Vec<&str> = params[0].split(',').collect();
             let recievers: Vec<String> = recievers.iter().map(|param| param.to_string()).collect();

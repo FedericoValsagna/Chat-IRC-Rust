@@ -374,7 +374,7 @@ impl UserMessage {
         if let Some(pass) = &handler.client_connection.password {
             pass_to_write = pass;
         };
-        if let Some(name) =  &handler.client_connection.realname {
+        if let Some(name) = &handler.client_connection.realname {
             name_to_write = name;
         };
         let data_to_write = format!(

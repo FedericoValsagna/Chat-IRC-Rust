@@ -65,12 +65,8 @@ impl InterfaceHandler {
 
     pub fn get_nickname(&self) -> Option<&String> {
         match self.nickname.as_ref() {
-            Some(nickname) => {
-                Some(nickname)
-            }
-            None => {
-                None
-            }
+            Some(nickname) => Some(nickname),
+            None => None,
         }
     }
 
@@ -140,9 +136,7 @@ impl InterfaceHandler {
                     }
                 }
             }
-            None => {
-                Ok(None)
-            }
+            None => Ok(None),
         }
     }
 

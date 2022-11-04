@@ -42,22 +42,18 @@ impl Server {
 
         let address = "0.0.0.0:".to_owned() + &argv[1];
         match Self::server_run(&address) {
-            Ok(()) => {
-                Ok({
-                    Server {
-                        nickname: "".to_string(),
-                        host_name: argv[1].to_owned(),
-                        username: "".to_string(),
-                        server: "".to_string(),
-                    }
-                })
-            }
-            _ => {
-                Err(Error {
-                    name: String::from("InvalidPort"),
-                    message: String::from("Address couldn't bind. Try a different port!"),
-                })
-            }
+            Ok(()) => Ok({
+                Server {
+                    nickname: "".to_string(),
+                    host_name: argv[1].to_owned(),
+                    username: "".to_string(),
+                    server: "".to_string(),
+                }
+            }),
+            _ => Err(Error {
+                name: String::from("InvalidPort"),
+                message: String::from("Address couldn't bind. Try a different port!"),
+            }),
         }
     }
 
