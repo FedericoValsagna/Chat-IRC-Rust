@@ -89,6 +89,6 @@ impl DatabaseManager {
             }
         }
 
-        return false;
+        false
     }
 }

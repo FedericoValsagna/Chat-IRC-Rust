@@ -167,7 +167,7 @@ impl ClientHandler {
                             if let Some(u) = self.client_connection.username.to_owned() {
                                 println!("usuario ingresado: {} - usuario registrado: {}", user, u);
                                 if user == u {
-                                    if &Some(pass) != &self.client_connection.password {
+                                    if Some(pass) != self.client_connection.password {
                                         let error = Self::response_from("ERR_PASSWDMISMATCH");
                                         println!("{}", error);
                                         self.send_response(error);

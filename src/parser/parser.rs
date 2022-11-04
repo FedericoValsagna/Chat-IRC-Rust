@@ -55,27 +55,27 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
         Err(_error) => return Err(Error {}),
     };
     let mut params = parser::cmd_params_from(strparams);
-    if params.len() == 1 && params[0] == "" {
+    if params.len() == 1 && params[0].is_empty() {
         params = vec![];
     }
     match parsed_command {
         Command::Pass => {
-            return Ok(ServerMessage::Pass(PasswordMessage {
+            Ok(ServerMessage::Pass(PasswordMessage {
                 command: parsed_command,
                 password: params[0].to_owned(),
                 params,
-            }));
+            }))
         }
         Command::Nick => {
-            return Ok(ServerMessage::Nick(NickMessage {
+            Ok(ServerMessage::Nick(NickMessage {
                 command: parsed_command,
                 nickname: params[0].to_owned(),
                 hopcount: params[1].parse::<i32>().unwrap(),
                 params,
-            }));
+            }))
         }
         Command::User => {
-            return Ok(ServerMessage::User(UserMessage {
+            Ok(ServerMessage::User(UserMessage {
                 command: parsed_command,
                 username: params[0].to_string(),
                 hostname: params[1].to_string(),
@@ -85,7 +85,7 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             }))
         }
         Command::Oper => {
-            return Ok(ServerMessage::Operator(OperatorMessage {
+            Ok(ServerMessage::Operator(OperatorMessage {
                 command: parsed_command,
                 user: params[0].to_string(),
                 password: params[1].to_string(),
@@ -93,22 +93,22 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             }))
         }
         Command::Quit => {
-            return Ok(ServerMessage::Quit(QuitMessage {
+            Ok(ServerMessage::Quit(QuitMessage {
                 command: parsed_command,
                 quit: params[0].to_string(),
                 params,
-            }));
+            }))
         }
         Command::Privmsg => {
             let recievers: Vec<&str> = params[0].split(',').collect();
             let recievers: Vec<String> = recievers.iter().map(|param| param.to_string()).collect();
             let text = &params[1..].join(" ");
-            return Ok(ServerMessage::PrivMsg(PrivateMessage {
+            Ok(ServerMessage::PrivMsg(PrivateMessage {
                 command: parsed_command,
                 recievers,
                 text: text.to_string(),
                 params,
-            }));
+            }))
         }
         Command::Join => {
             let mut channels_map = HashMap::new();
@@ -133,19 +133,19 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             let recievers: Vec<&str> = params[0].split(',').collect();
             let recievers: Vec<String> = recievers.iter().map(|param| param.to_string()).collect();
             let text = &params[1..].join(" ");
-            return Ok(ServerMessage::Notice(NoticeMessage {
+            Ok(ServerMessage::Notice(NoticeMessage {
                 command: parsed_command,
                 recievers,
                 text: text.to_string(),
                 params,
-            }));
+            }))
         }
         _ => Err(Error {}),
     }
 }
 
 pub fn message_from_str(message: &str) -> Result<ServerMessage, Error> {
-    let split_message: Vec<&str> = message.split(" ").collect();
+    let split_message: Vec<&str> = message.split(' ').collect();
     let cmd = split_message[0];
     let params = split_message[1..].join(" ");
     self::new_message(cmd, &params)

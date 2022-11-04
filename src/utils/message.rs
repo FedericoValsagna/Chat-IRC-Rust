@@ -290,7 +290,7 @@ impl PrivateMessage {
                 Some(client) => Some(client),
                 None => {
                     println!("entre al none en el primer match");
-                    return None;
+                    None
                 }
             })
             .collect();
@@ -334,7 +334,7 @@ impl NoticeMessage {
                 Some(client) => Some(client),
                 None => {
                     println!("entre al none en el primer match");
-                    return None;
+                    None
                 }
             })
             .collect();
@@ -368,23 +368,14 @@ impl UserMessage {
         let mut nick_to_write = "";
         let mut pass_to_write = "";
         let mut name_to_write = "";
-        match &handler.client_connection.nickname {
-            Some(nick) => {
-                nick_to_write = nick;
-            }
-            _ => {}
+        if let Some(nick) = &handler.client_connection.nickname {
+            nick_to_write = nick;
         };
-        match &handler.client_connection.password {
-            Some(pass) => {
-                pass_to_write = pass;
-            }
-            _ => {}
+        if let Some(pass) = &handler.client_connection.password {
+            pass_to_write = pass;
         };
-        match &handler.client_connection.realname {
-            Some(name) => {
-                name_to_write = name;
-            }
-            _ => {}
+        if let Some(name) =  &handler.client_connection.realname {
+            name_to_write = name;
         };
         let data_to_write = format!(
             "{:?},{:?},{:?}\n",
@@ -403,15 +394,14 @@ impl PasswordMessage {
         message: &PasswordMessage,
     ) -> () {
         if data.len() != 1 {
-            let error = format!("ERR_NEEDMOREPARAMS");
-            println!("{}", error);
+            println!("ERR_NEEDMOREPARAMS");
             return;
         };
 
         let pass = data.pop().unwrap();
-        client.password = Some(pass.to_string());
+        client.password = Some(pass);
 
-        if let Ok(_) = message.write_to(stream) {
+        if message.write_to(stream).is_ok() {
             println!("Todo OK!");
         }
     }

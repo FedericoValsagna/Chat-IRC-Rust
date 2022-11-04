@@ -56,7 +56,7 @@ impl InterfaceHandler {
             };
         });
         self.socket = Some(socket);
-        return Ok(receiver);
+        Ok(receiver)
     }
 
     pub fn set_nickname(&mut self, nickname: &String) {
@@ -66,10 +66,10 @@ impl InterfaceHandler {
     pub fn get_nickname(&self) -> Option<&String> {
         match self.nickname.as_ref() {
             Some(nickname) => {
-                return Some(nickname);
+                Some(nickname)
             }
             None => {
-                return None;
+                None
             }
         }
     }
@@ -89,23 +89,23 @@ impl InterfaceHandler {
                     Ok(msg) => match msg {
                         ServerMessage::Operator(msg) => {
                             msg.write_to(socket).unwrap();
-                            return Ok(None);
+                            Ok(None)
                         }
                         ServerMessage::Nick(msg) => {
                             msg.write_to(socket).unwrap();
-                            return Ok(None);
+                            Ok(None)
                         }
                         ServerMessage::Pass(msg) => {
                             msg.write_to(socket).unwrap();
-                            return Ok(None);
+                            Ok(None)
                         }
                         ServerMessage::User(msg) => {
                             msg.write_to(socket).unwrap();
-                            return Ok(None);
+                            Ok(None)
                         }
                         ServerMessage::Quit(msg) => {
                             msg.write_to(socket).unwrap();
-                            return Ok(None);
+                            Ok(None)
                         }
                         ServerMessage::PrivMsg(msg) => {
                             msg.write_to(socket).unwrap();
@@ -116,7 +116,7 @@ impl InterfaceHandler {
                                 msg.params[1..msg.params.len()].join(" ")
                             );
                             println!("Estoy en privmsg");
-                            return Ok(Some(line_to_write));
+                            Ok(Some(line_to_write))
                         }
                         ServerMessage::Notice(msg) => {
                             msg.write_to(socket).unwrap();
@@ -127,21 +127,21 @@ impl InterfaceHandler {
                                 msg.params[1..msg.params.len()].join(" ")
                             );
                             println!("Estoy en notice");
-                            return Ok(Some(line_to_write));
+                            Ok(Some(line_to_write))
                         }
                         _ => {
                             println!("Couldn't find message type");
-                            return Ok(Some("Couldn't find message type".to_string()));
+                            Ok(Some("Couldn't find message type".to_string()))
                         }
                     },
                     _ => {
                         println!("Couldn't find message type");
-                        return Ok(Some("Couldn't find message type".to_string()));
+                        Ok(Some("Couldn't find message type".to_string()))
                     }
                 }
             }
             None => {
-                return Ok(None);
+                Ok(None)
             }
         }
     }

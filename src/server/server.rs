@@ -43,7 +43,7 @@ impl Server {
         let address = "0.0.0.0:".to_owned() + &argv[1];
         match Self::server_run(&address) {
             Ok(()) => {
-                return Ok({
+                Ok({
                     Server {
                         nickname: "".to_string(),
                         host_name: argv[1].to_owned(),
@@ -53,12 +53,12 @@ impl Server {
                 })
             }
             _ => {
-                return Err(Error {
+                Err(Error {
                     name: String::from("InvalidPort"),
                     message: String::from("Address couldn't bind. Try a different port!"),
-                });
+                })
             }
-        };
+        }
     }
 
     fn server_run(address: &str) -> std::io::Result<()> {
