@@ -9,7 +9,7 @@ use std::{
 use crate::{parser::parser, utils::message::JoinMessage};
 use crate::utils::{
     message::{
-        NickMessage, OperatorMessage, PasswordMessage, PrivateMessage, QuitMessage, UserMessage,
+        NickMessage, OperatorMessage, PasswordMessage, PrivateMessage, QuitMessage, UserMessage, NoticeMessage,
     },
     Command, ServerMessage,
 };
@@ -124,6 +124,24 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                 params
             }))
         }
+        Command::Notice => {
+            let recievers: Vec<&str> = params[0].split(',').collect();
+            let recievers: Vec<String> = recievers.iter().map(|param| param.to_string()).collect();
+            let text = &params[1..].join(" ");
+            return Ok(ServerMessage::Notice(NoticeMessage {
+                command: parsed_command,
+                recievers,
+                text: text.to_string(),
+                params,
+            })); 
+        }
         _ => Err(Error {}),
     }
+}
+
+pub fn message_from_str(message: &str) -> Result<ServerMessage, Error> {
+    let split_message: Vec<&str> = message.split(" ").collect();
+    let cmd = split_message[0];
+    let params = split_message[1..].join(" ");
+    self::new_message(cmd, &params)
 }

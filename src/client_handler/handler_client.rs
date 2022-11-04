@@ -1,6 +1,6 @@
 use crate::channel::Channel;
 use crate::utils::message::{
-    NickMessage, OperatorMessage, PasswordMessage, PrivateMessage, UserMessage, JoinMessage,
+    NickMessage, OperatorMessage, PasswordMessage, PrivateMessage, UserMessage, JoinMessage, NoticeMessage
 };
 use crate::utils::{Message, ServerMessage};
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser::parser};
@@ -68,6 +68,15 @@ impl ClientHandler {
                                 &clients,
                             );
                         }
+                        ServerMessage::Notice(data) => {
+                            let clients = clients.lock().unwrap();
+                            NoticeMessage::send_message(
+                                &self.client_connection.nickname,
+                                data.recievers,
+                                data.text,
+                                &clients,
+                            );
+                        }
                         ServerMessage::Pass(data) => {
                             if PasswordMessage::validate_params_amount(data.params.to_owned())
                             {
@@ -97,7 +106,7 @@ impl ClientHandler {
                             };
 
                             if let Some(_pass) = &self.client_connection.password {
-                                let nick = data.get_nickname().to_string();
+                                let nick = data.nickname.to_string();
                                 self.client_connection.nickname = Some(nick);
                                 println!("Nuevo nick seteado: {:?}", &self.client_connection.nickname);
                                 let handle_nick = self.client_connection.nickname.to_owned();
