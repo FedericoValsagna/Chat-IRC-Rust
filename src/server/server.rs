@@ -70,10 +70,6 @@ impl Server {
         for stream in listener.incoming() {
             println!("New connection received!");
             let connection: TcpStream = stream?;
-            // Timeout is used to avoid blocking when writing to client
-            connection
-                .set_read_timeout(Some(Duration::from_millis(100)))
-                .expect("error setting timeout");
             let mut handler = match ClientHandler::new(connection, &channels) {
                 Ok(handler) => handler,
                 Err(error) => {
@@ -85,7 +81,7 @@ impl Server {
             let map = Arc::clone(&map);
             pool.execute(move || {
                 handler.handle(map);
-            })
+            });
         }
         Ok(())
     }
