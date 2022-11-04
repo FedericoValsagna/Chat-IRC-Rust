@@ -279,7 +279,6 @@ impl ClientHandler {
                                             return;
                                         }
                                         channel.remove(nick);
-                                        println!("aftear part channel members: {:?}", channel.members);
                                     }
 
                                 } else {
