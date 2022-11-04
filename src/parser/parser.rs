@@ -1,18 +1,20 @@
 use std::{
+    collections::HashMap,
     fmt::Error,
     io::{BufRead, BufReader},
     net::TcpStream,
     str,
-    str::FromStr, collections::HashMap,
+    str::FromStr,
 };
 
-use crate::{parser::parser, utils::message::JoinMessage};
 use crate::utils::{
     message::{
-        NickMessage, OperatorMessage, PasswordMessage, PrivateMessage, QuitMessage, UserMessage, NoticeMessage,
+        NickMessage, NoticeMessage, OperatorMessage, PasswordMessage, PrivateMessage, QuitMessage,
+        UserMessage,
     },
     Command, ServerMessage,
 };
+use crate::{parser::parser, utils::message::JoinMessage};
 
 pub fn message_to_write(command: &Command, data: &Vec<String>) -> String {
     let mut line_to_write = format!("{} {}", command.to_string(), data.join(" "));
@@ -113,7 +115,10 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             params.iter().for_each(|param| {
                 let channel_key_pair: Vec<&str> = param.split(',').collect();
                 if channel_key_pair.len() > 1 {
-                    channels_map.insert(channel_key_pair[0].to_string(), Some(channel_key_pair[1].to_string()));
+                    channels_map.insert(
+                        channel_key_pair[0].to_string(),
+                        Some(channel_key_pair[1].to_string()),
+                    );
                 } else {
                     channels_map.insert(channel_key_pair[0].to_string(), None);
                 }
@@ -121,7 +126,7 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             Ok(ServerMessage::Join(JoinMessage {
                 command: parsed_command,
                 channels: channels_map,
-                params
+                params,
             }))
         }
         Command::Notice => {
@@ -133,7 +138,7 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                 recievers,
                 text: text.to_string(),
                 params,
-            })); 
+            }));
         }
         _ => Err(Error {}),
     }

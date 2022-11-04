@@ -9,7 +9,6 @@ use std::env::args;
 use std::net::{TcpListener, TcpStream};
 use std::str;
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
 static SERVER_ARGS: usize = 2;
 

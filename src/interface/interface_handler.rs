@@ -8,7 +8,7 @@ use gtk::glib::{self, Receiver};
 
 use crate::{
     parser::parser,
-    utils::{Message, ServerMessage, utils},
+    utils::{utils, Message, ServerMessage},
 };
 
 pub struct InterfaceHandler {
@@ -109,13 +109,23 @@ impl InterfaceHandler {
                         }
                         ServerMessage::PrivMsg(msg) => {
                             msg.write_to(socket).unwrap();
-                            let line_to_write = format!("PRIVMSG:: {} => {}: {}", self.get_nickname().unwrap(), msg.params[0], msg.params[1..msg.params.len()].join(" "));
+                            let line_to_write = format!(
+                                "PRIVMSG:: {} => {}: {}",
+                                self.get_nickname().unwrap(),
+                                msg.params[0],
+                                msg.params[1..msg.params.len()].join(" ")
+                            );
                             println!("Estoy en privmsg");
                             return Ok(Some(line_to_write));
                         }
                         ServerMessage::Notice(msg) => {
                             msg.write_to(socket).unwrap();
-                            let line_to_write = format!("NOTICE:: {} => {}: {}", self.get_nickname().unwrap(), msg.params[0], msg.params[1..msg.params.len()].join(" "));
+                            let line_to_write = format!(
+                                "NOTICE:: {} => {}: {}",
+                                self.get_nickname().unwrap(),
+                                msg.params[0],
+                                msg.params[1..msg.params.len()].join(" ")
+                            );
                             println!("Estoy en notice");
                             return Ok(Some(line_to_write));
                         }

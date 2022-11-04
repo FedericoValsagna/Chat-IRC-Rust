@@ -274,7 +274,7 @@ impl Message for JoinMessage {
 // IMPL MESSAGES
 
 impl PrivateMessage {
-    // IDEA: instead of sending the message, return vec of 
+    // IDEA: instead of sending the message, return vec of
     // clients to write to and let the client handler send
     // the message to all of the clients
     pub fn send_message(
@@ -416,4 +416,3 @@ impl PasswordMessage {
         }
     }
 }
-

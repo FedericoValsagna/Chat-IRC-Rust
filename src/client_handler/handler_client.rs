@@ -1,6 +1,7 @@
 use crate::channel::Channel;
 use crate::utils::message::{
-    NickMessage, OperatorMessage, PasswordMessage, PrivateMessage, UserMessage, JoinMessage, NoticeMessage
+    JoinMessage, NickMessage, NoticeMessage, OperatorMessage, PasswordMessage, PrivateMessage,
+    UserMessage,
 };
 use crate::utils::{Message, ServerMessage};
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser::parser};
@@ -27,9 +28,11 @@ pub struct ClientHandler {
     pub channels: HashMap<String, Arc<Mutex<Channel>>>,
 }
 
-
 impl ClientHandler {
-    pub fn new(stream: TcpStream, channels: &HashMap<String, Arc<Mutex<Channel>>>) -> Result<Self, Error> {
+    pub fn new(
+        stream: TcpStream,
+        channels: &HashMap<String, Arc<Mutex<Channel>>>,
+    ) -> Result<Self, Error> {
         let client_connection = Self::new_connection_from(stream.try_clone().unwrap());
         let db = DatabaseManager::new();
 
@@ -78,8 +81,7 @@ impl ClientHandler {
                             );
                         }
                         ServerMessage::Pass(data) => {
-                            if PasswordMessage::validate_params_amount(data.params.to_owned())
-                            {
+                            if PasswordMessage::validate_params_amount(data.params.to_owned()) {
                                 let error = Self::response_from("ERR_NEEDMOREPARAMS");
                                 println!("{}", error);
                                 self.send_response(error);
@@ -108,7 +110,10 @@ impl ClientHandler {
                             if let Some(_pass) = &self.client_connection.password {
                                 let nick = data.nickname.to_string();
                                 self.client_connection.nickname = Some(nick);
-                                println!("Nuevo nick seteado: {:?}", &self.client_connection.nickname);
+                                println!(
+                                    "Nuevo nick seteado: {:?}",
+                                    &self.client_connection.nickname
+                                );
                                 let handle_nick = self.client_connection.nickname.to_owned();
                                 if let Some(nick) = handle_nick {
                                     let socket = self.stream.try_clone().unwrap();
@@ -143,8 +148,7 @@ impl ClientHandler {
                             self.client_connection.is_registered = Some(true);
                         }
                         ServerMessage::Operator(data) => {
-                            if OperatorMessage::validate_params_amount(data.params.to_owned())
-                            {
+                            if OperatorMessage::validate_params_amount(data.params.to_owned()) {
                                 let error = Self::response_from("ERR_NEEDMOREPARAMS");
                                 println!("{}", error);
                                 self.send_response(error);
@@ -217,19 +221,28 @@ impl ClientHandler {
                                             // if its correct, add the client to the channel, otherwise send error
                                             if let Some(received_value) = value {
                                                 if k == received_value {
-                                                    if let Some(nick) = &self.client_connection.nickname {
+                                                    if let Some(nick) =
+                                                        &self.client_connection.nickname
+                                                    {
                                                         channel.add(nick);
-                                                        let res_msg = format!("RPL_TOPIC {}", channel.topic);
+                                                        let res_msg =
+                                                            format!("RPL_TOPIC {}", channel.topic);
                                                         let res = Self::response_from(&res_msg);
-                                                        self.stream.write_all(res.as_bytes()).unwrap();
+                                                        self.stream
+                                                            .write_all(res.as_bytes())
+                                                            .unwrap();
                                                     }
                                                 } else {
-                                                    let error = Self::response_from("ERR_BADCHANNELKEY");
-                                                    self.stream.write_all(error.as_bytes()).unwrap();
+                                                    let error =
+                                                        Self::response_from("ERR_BADCHANNELKEY");
+                                                    self.stream
+                                                        .write_all(error.as_bytes())
+                                                        .unwrap();
                                                 }
                                             } else {
                                                 // If no key was provided, we'll send bad channel key error as well
-                                                let error = Self::response_from("ERR_BADCHANNELKEY");
+                                                let error =
+                                                    Self::response_from("ERR_BADCHANNELKEY");
                                                 self.stream.write_all(error.as_bytes()).unwrap();
                                             }
                                             println!("channel members: {:?}", channel.members);
@@ -237,7 +250,8 @@ impl ClientHandler {
                                         None => {
                                             if let Some(nick) = &self.client_connection.nickname {
                                                 channel.add(nick);
-                                                let res_msg = format!("RPL_TOPIC {}", channel.topic);
+                                                let res_msg =
+                                                    format!("RPL_TOPIC {}", channel.topic);
                                                 let res = Self::response_from(&res_msg);
                                                 self.stream.write_all(res.as_bytes()).unwrap();
                                             }

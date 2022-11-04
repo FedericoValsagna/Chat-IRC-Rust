@@ -342,7 +342,7 @@ fn is_valid_ip_v4(ip_string: &String) -> bool {
     true
 }
 
-pub fn update_chat(chat_history_label: &Label, line_to_write:&String) {
+pub fn update_chat(chat_history_label: &Label, line_to_write: &String) {
     let chat_until_now = &chat_history_label.text().to_string();
     let new_chat = chat_until_now.to_owned() + "\n" + &line_to_write;
     chat_history_label.set_label(&new_chat);
