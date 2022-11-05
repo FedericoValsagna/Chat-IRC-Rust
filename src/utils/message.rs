@@ -107,9 +107,9 @@ impl Message for QuitMessage {
         &self.command
     }
 
-    fn validate_params_amount(_params: Vec<String>) -> bool {
-        println!("Not implemented!");
-        false
+    fn validate_params_amount(params: Vec<String>) -> bool {
+        let params_default_msg = 1;
+        params.len() != params_default_msg
     }
 }
 
@@ -444,5 +444,28 @@ impl UserMessage {
         );
         println!("Registred Client: {}", data_to_write);
         handler.get_db().write(data_to_write);
+    }
+}
+
+impl QuitMessage {
+    pub fn send_message(
+        sender: &Option<String>,
+        quit: String,
+        clients: &HashMap<String, TcpStream>,
+    ) {
+        clients.iter().for_each(|(_nick, mut stream)| {
+            if let Some(sender) = sender {
+                let res = Self::create_response(sender, &quit);
+                stream.write_all(res.as_bytes()).unwrap();
+            } else {
+                println!("error sending quit message");
+            }
+        });
+    }
+
+    fn create_response(sender: &str, text: &str) -> String {
+        let mut res = format!("QUIT {} {}", sender, text);
+        res.push('\0');
+        res
     }
 }
