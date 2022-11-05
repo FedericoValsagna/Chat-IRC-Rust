@@ -463,8 +463,8 @@ impl QuitMessage {
         });
     }
 
-    fn create_response(sender: &str, text: &str) -> String {
-        let mut res = format!("QUIT {} {}", sender, text);
+    fn create_response(sender: &str, quit: &str) -> String {
+        let mut res = format!("QUIT {} {}", sender, quit);
         res.push('\0');
         res
     }

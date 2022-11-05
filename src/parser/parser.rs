@@ -88,9 +88,10 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             }))
         }
         Command::Quit => {
+            let quit_text = &params[0..].join(" ");
             return Ok(ServerMessage::Quit(QuitMessage {
                 command: parsed_command,
-                quit: params[0].to_string(),
+                quit: quit_text.to_string(),
                 params,
             }));
         }

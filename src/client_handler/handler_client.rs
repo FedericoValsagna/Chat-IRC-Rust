@@ -195,9 +195,21 @@ impl ClientHandler {
                         }
                         ServerMessage::Quit(data) => {
                             if QuitMessage::validate_params_amount(data.get_params().to_owned()) {
+                                let clients = clients.lock().unwrap();
+                                QuitMessage::send_message(
+                                    self.get_nickname(),
+                                    data.quit,
+                                    &clients,
+                                );
                                 println!("User has disconnected :(");
                                 Self::kill_connection(self);
                             } else {
+                                let clients = clients.lock().unwrap();
+                                QuitMessage::send_message(
+                                    self.get_nickname(),
+                                    "The user has disconnected from chat".to_string(),
+                                    &clients,
+                                );
                                 println!("hola soy un quitmsg");
                                 Self::kill_connection(self);
                             }
@@ -307,18 +319,11 @@ impl ClientHandler {
     }
 
     fn kill_connection(&mut self) {
-        let new_client = Client {
-            nickname: None,
-            hostname: None,
-            username: None,
-            realname: None,
-            server: None,
-            password: None,
-            socket: None,
-            is_registered: Some(false),
-            is_operator: Some(false),
-        };
-        self.client_connection = new_client;
         let _stream_killed = self.stream.shutdown(std::net::Shutdown::Both);
+        let client_list = &mut self.clients;
+
+        if let Some(nick) = &self.client_connection.nickname {
+            client_list.remove(nick);
+        }
     }
 }
