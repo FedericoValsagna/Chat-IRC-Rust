@@ -106,19 +106,16 @@ impl InterfaceHandler {
                         ServerMessage::Quit(msg) => {
                             msg.write_to(socket).unwrap();
                             let line_to_write = format!("QUIT:: {} => {}", self.get_nickname().unwrap(), msg.get_params()[0..msg.get_params().len()].join(" "));
-                            println!("Estoy en quitmsg");
                             return Ok(Some(line_to_write));
                         }
                         ServerMessage::PrivMsg(msg) => {
                             msg.write_to(socket).unwrap();
                             let line_to_write = format!("PRIVMSG:: {} => {}: {}", self.get_nickname().unwrap(), msg.get_params()[0], msg.get_params()[1..msg.get_params().len()].join(" "));
-                            println!("Estoy en privmsg");
                             return Ok(Some(line_to_write));
                         }
                         ServerMessage::Notice(msg) => {
                             msg.write_to(socket).unwrap();
                             let line_to_write = format!("NOTICE:: {} => {}: {}", self.get_nickname().unwrap(), msg.get_params()[0], msg.get_params()[1..msg.get_params().len()].join(" "));
-                            println!("Estoy en notice");
                             return Ok(Some(line_to_write));
                         }
                         _ => {
