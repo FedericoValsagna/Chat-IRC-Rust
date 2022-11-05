@@ -194,8 +194,7 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::Quit(data) => {
-                            if QuitMessage::validate_params_amount(data.get_params().to_owned()) {
-                                let clients = clients.lock().unwrap();
+                            let clients = clients.lock().unwrap();
                                 QuitMessage::send_message(
                                     self.get_nickname(),
                                     data.quit,
@@ -203,16 +202,6 @@ impl ClientHandler {
                                 );
                                 println!("User has disconnected :(");
                                 Self::kill_connection(self);
-                            } else {
-                                let clients = clients.lock().unwrap();
-                                QuitMessage::send_message(
-                                    self.get_nickname(),
-                                    "The user has disconnected from chat".to_string(),
-                                    &clients,
-                                );
-                                println!("hola soy un quitmsg");
-                                Self::kill_connection(self);
-                            }
                         }
                         _ => {
                             // TODO: add different msg implementations, use PrivMsg as guide
