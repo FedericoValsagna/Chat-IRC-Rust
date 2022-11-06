@@ -224,6 +224,9 @@ impl ClientHandler {
                                                     if let Some(nick) =
                                                         &self.client_connection.nickname
                                                     {
+                                                        if channel.members.contains(nick) {
+                                                            return;
+                                                        }
                                                         channel.add(nick);
                                                         let res_msg =
                                                             format!("RPL_TOPIC {}", channel.topic);
@@ -248,8 +251,13 @@ impl ClientHandler {
                                             println!("channel members: {:?}", channel.members);
                                         }
                                         None => {
+                                            // Channel has no key
                                             if let Some(nick) = &self.client_connection.nickname {
+                                                if channel.members.contains(nick) {
+                                                    return;
+                                                }
                                                 channel.add(nick);
+                                                println!("members after add: {:?}", channel.members);
                                                 let res_msg =
                                                     format!("RPL_TOPIC {}", channel.topic);
                                                 let res = Self::response_from(&res_msg);
@@ -273,14 +281,14 @@ impl ClientHandler {
                                 if let Some(channel) = self.channels.get(name) {
                                     let mut channel = channel.lock().unwrap();
                                     if let Some(nick) = &self.client_connection.nickname {
-                                        if !channel.members.contains(nick) {
-                                            let error = Self::response_from("ERR_NOTONCHANNEL");
-                                            self.stream.write_all(error.as_bytes()).unwrap();
+                                        if channel.members.contains(nick) {
+                                            channel.remove(nick);
                                             return;
                                         }
-                                        channel.remove(nick);
+                                        let error = Self::response_from("ERR_NOTONCHANNEL");
+                                        self.stream.write_all(error.as_bytes()).unwrap();
+                                        return;
                                     }
-
                                 } else {
                                     let error = Self::response_from("ERR_NOSUCHCHANNEL");
                                     self.stream.write_all(error.as_bytes()).unwrap();
