@@ -9,8 +9,8 @@ use std::{
 
 use crate::utils::{
     message::{
-        NickMessage, NoticeMessage, OperatorMessage, PasswordMessage, PrivateMessage, QuitMessage,
-        UserMessage, PartMessage,
+        NickMessage, NoticeMessage, OperatorMessage, PartMessage, PasswordMessage, PrivateMessage,
+        QuitMessage, UserMessage,
     },
     Command, ServerMessage,
 };

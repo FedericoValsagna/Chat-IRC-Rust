@@ -1,7 +1,7 @@
 use crate::channel::Channel;
 use crate::utils::message::{
-    JoinMessage, NickMessage, NoticeMessage, OperatorMessage, PasswordMessage, PrivateMessage,
-    UserMessage, PartMessage, QuitMessage
+    JoinMessage, NickMessage, NoticeMessage, OperatorMessage, PartMessage, PasswordMessage,
+    PrivateMessage, QuitMessage, UserMessage,
 };
 use crate::utils::{Message, ServerMessage};
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser::parser};
@@ -195,9 +195,23 @@ impl ClientHandler {
                                 let c = c.lock().unwrap();
                                 println!("channel: {}, members: {:?}", c.topic, c.members);
                             } else {
-                                self.channels.insert("#foo".to_string(), Arc::new(Mutex::new(Channel::new(None, "#foo".to_string(), false))));
+                                self.channels.insert(
+                                    "#foo".to_string(),
+                                    Arc::new(Mutex::new(Channel::new(
+                                        None,
+                                        "#foo".to_string(),
+                                        false,
+                                    ))),
+                                );
                                 println!("cree nuevo cannal #foo");
-                                self.channels.insert("#bar".to_string(), Arc::new(Mutex::new(Channel::new(Some("test".to_owned()), "#foo".to_string(), true))));
+                                self.channels.insert(
+                                    "#bar".to_string(),
+                                    Arc::new(Mutex::new(Channel::new(
+                                        Some("test".to_owned()),
+                                        "#foo".to_string(),
+                                        true,
+                                    ))),
+                                );
                                 println!("cree nuevo cannal #bar");
                             }
                             if JoinMessage::validate_params_amount(data.params.to_owned()) {
@@ -257,7 +271,10 @@ impl ClientHandler {
                                                     return;
                                                 }
                                                 channel.add(nick);
-                                                println!("members after add: {:?}", channel.members);
+                                                println!(
+                                                    "members after add: {:?}",
+                                                    channel.members
+                                                );
                                                 let res_msg =
                                                     format!("RPL_TOPIC {}", channel.topic);
                                                 let res = Self::response_from(&res_msg);
