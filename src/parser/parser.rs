@@ -84,11 +84,14 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             password: params[1].to_string(),
             params,
         })),
-        Command::Quit => Ok(ServerMessage::Quit(QuitMessage {
-            command: parsed_command,
-            quit: params[0].to_string(),
-            params,
-        })),
+        Command::Quit => {
+            let quit_text = &params[0..].join(" ");
+            Ok(ServerMessage::Quit(QuitMessage {
+                command: parsed_command,
+                quit: quit_text.to_string(),
+                params,
+            }))
+        }
         Command::Privmsg => {
             let recievers: Vec<&str> = params[0].split(',').collect();
             let recievers: Vec<String> = recievers.iter().map(|param| param.to_string()).collect();

@@ -1,7 +1,7 @@
 use crate::channel::Channel;
 use crate::utils::message::{
     JoinMessage, NickMessage, NoticeMessage, OperatorMessage, PasswordMessage, PrivateMessage,
-    UserMessage, PartMessage,
+    UserMessage, PartMessage, QuitMessage
 };
 use crate::utils::{Message, ServerMessage};
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser::parser};
@@ -297,6 +297,16 @@ impl ClientHandler {
                             });
                         }
                         // add new message from here
+                        ServerMessage::Quit(data) => {
+                            let mut clients = clients.lock().unwrap();
+                            QuitMessage::send_message(
+                                &self.client_connection.nickname,
+                                data.quit,
+                                &clients,
+                            );
+                            println!("User has disconnected :(");
+                            self.kill_connection(&mut clients);
+                        }
                         _ => {
                             break;
                         }
@@ -331,6 +341,13 @@ impl ClientHandler {
             socket: Some(stream),
             is_registered: Some(false),
             is_operator: Some(false),
+        }
+    }
+
+    fn kill_connection(&mut self, clients: &mut HashMap<String, TcpStream>) {
+        let _stream_killed = self.stream.shutdown(std::net::Shutdown::Both);
+        if let Some(nick) = &self.client_connection.nickname {
+            clients.remove(nick);
         }
     }
 }

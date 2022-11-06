@@ -111,9 +111,9 @@ impl Message for QuitMessage {
         Ok(())
     }
 
-    fn validate_params_amount(_params: Vec<String>) -> bool {
-        println!("Not implemented!");
-        false
+    fn validate_params_amount(params: Vec<String>) -> bool {
+        let params_default_msg = 1;
+        params.len() != params_default_msg
     }
 }
 
@@ -434,5 +434,28 @@ impl PasswordMessage {
         if message.write_to(stream).is_ok() {
             println!("Todo OK!");
         }
+    }
+}
+
+impl QuitMessage {
+    pub fn send_message(
+        sender: &Option<String>,
+        quit: String,
+        clients: &HashMap<String, TcpStream>,
+    ) {
+        clients.iter().for_each(|(_nick, mut stream)| {
+            if let Some(sender) = sender {
+                let res = Self::create_response(sender, &quit);
+                stream.write_all(res.as_bytes()).unwrap();
+            } else {
+                println!("error sending quit message");
+            }
+        });
+    }
+
+    fn create_response(sender: &str, quit: &str) -> String {
+        let mut res = format!("QUIT {} {}", sender, quit);
+        res.push('\0');
+        res
     }
 }
