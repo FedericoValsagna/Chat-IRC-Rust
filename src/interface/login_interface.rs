@@ -215,7 +215,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                     }
                                     ServerMessage::Quit(msg) => {
                                         {
-                                            let parameters = msg.get_params();
+                                            let parameters = msg.params;
                                             let client_clone_lock = client_clone.lock().unwrap();
                                             let line_to_write = format!("QUIT:: {} => {}: {}", parameters[0], client_clone_lock.get_nickname().unwrap(), parameters[1..parameters.len()].join(" "));
                                             update_chat(&chat_history_label, &line_to_write);
