@@ -1,18 +1,20 @@
 use std::{
+    collections::HashMap,
     fmt::Error,
-    io::{BufRead, BufReader, Read},
+    io::{BufRead, BufReader},
     net::TcpStream,
     str,
     str::FromStr,
 };
 
-use crate::parser::parser;
 use crate::utils::{
     message::{
-        NickMessage, OperatorMessage, PasswordMessage, PrivateMessage, QuitMessage, UserMessage, NoticeMessage,
+        NickMessage, NoticeMessage, OperatorMessage, PartMessage, PasswordMessage, PrivateMessage,
+        QuitMessage, UserMessage,
     },
     Command, ServerMessage,
 };
+use crate::{parser::parser, utils::message::JoinMessage};
 
 pub fn message_to_write(command: &Command, data: &Vec<String>) -> String {
     let mut line_to_write = format!("{} {}", command.to_string(), data.join(" "));
@@ -52,77 +54,101 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
         Ok(command) => command,
         Err(_error) => return Err(Error {}),
     };
-    let params = parser::cmd_params_from(strparams);
+    let mut params = parser::cmd_params_from(strparams);
+    if params.len() == 1 && params[0].is_empty() {
+        params = vec![];
+    }
     match parsed_command {
-        Command::Pass => {
-            return Ok(ServerMessage::Pass(PasswordMessage {
-                command: parsed_command,
-                password: params[0].to_owned(),
-                params,
-            }));
-        }
-        Command::Nick => {
-            return Ok(ServerMessage::Nick(NickMessage {
-                command: parsed_command,
-                nickname: params[0].to_owned(),
-                hopcount: params[1].parse::<i32>().unwrap(),
-                params,
-            }));
-        }
-        Command::User => {
-            return Ok(ServerMessage::User(UserMessage {
-                command: parsed_command,
-                username: params[0].to_string(),
-                hostname: params[1].to_string(),
-                servername: params[2].to_string(),
-                realname: params[3].to_string(),
-                params,
-            }))
-        }
-        Command::Oper => {
-            return Ok(ServerMessage::Operator(OperatorMessage {
-                command: parsed_command,
-                user: params[0].to_string(),
-                password: params[1].to_string(),
-                params,
-            }))
-        }
+        Command::Pass => Ok(ServerMessage::Pass(PasswordMessage {
+            command: parsed_command,
+            password: params[0].to_owned(),
+            params,
+        })),
+        Command::Nick => Ok(ServerMessage::Nick(NickMessage {
+            command: parsed_command,
+            nickname: params[0].to_owned(),
+            hopcount: params[1].parse::<i32>().unwrap(),
+            params,
+        })),
+        Command::User => Ok(ServerMessage::User(UserMessage {
+            command: parsed_command,
+            username: params[0].to_string(),
+            hostname: params[1].to_string(),
+            servername: params[2].to_string(),
+            realname: params[3].to_string(),
+            params,
+        })),
+        Command::Oper => Ok(ServerMessage::Operator(OperatorMessage {
+            command: parsed_command,
+            user: params[0].to_string(),
+            password: params[1].to_string(),
+            params,
+        })),
         Command::Quit => {
             let quit_text = &params[0..].join(" ");
-            return Ok(ServerMessage::Quit(QuitMessage {
+            Ok(ServerMessage::Quit(QuitMessage {
                 command: parsed_command,
                 quit: quit_text.to_string(),
                 params,
-            }));
+            }))
         }
         Command::Privmsg => {
             let recievers: Vec<&str> = params[0].split(',').collect();
             let recievers: Vec<String> = recievers.iter().map(|param| param.to_string()).collect();
             let text = &params[1..].join(" ");
-            return Ok(ServerMessage::PrivMsg(PrivateMessage {
+            Ok(ServerMessage::PrivMsg(PrivateMessage {
                 command: parsed_command,
                 recievers,
                 text: text.to_string(),
                 params,
-            }));
+            }))
+        }
+        Command::Join => {
+            let mut channels_map = HashMap::new();
+            params.iter().for_each(|param| {
+                let channel_key_pair: Vec<&str> = param.split(',').collect();
+                if channel_key_pair.len() > 1 {
+                    channels_map.insert(
+                        channel_key_pair[0].to_string(),
+                        Some(channel_key_pair[1].to_string()),
+                    );
+                } else {
+                    channels_map.insert(channel_key_pair[0].to_string(), None);
+                }
+            });
+            Ok(ServerMessage::Join(JoinMessage {
+                command: parsed_command,
+                channels: channels_map,
+                params,
+            }))
         }
         Command::Notice => {
             let recievers: Vec<&str> = params[0].split(',').collect();
             let recievers: Vec<String> = recievers.iter().map(|param| param.to_string()).collect();
             let text = &params[1..].join(" ");
-            return Ok(ServerMessage::Notice(NoticeMessage {
+            Ok(ServerMessage::Notice(NoticeMessage {
                 command: parsed_command,
                 recievers,
                 text: text.to_string(),
                 params,
-            })); 
+            }))
+        }
+        Command::Part => {
+            let channels: Vec<&str> = params[0].split(',').collect();
+            let channels: Vec<String> = channels.iter().map(|param| param.to_string()).collect();
+            println!("channels parser: {:?}", channels);
+            Ok(ServerMessage::Part(PartMessage {
+                command: parsed_command,
+                channels,
+                params,
+            }))
         }
         _ => Err(Error {}),
     }
 }
 
 pub fn message_from_str(message: &str) -> Result<ServerMessage, Error> {
-    let split_message: Vec<&str> = message.split(" ").collect();
+    let split_message: Vec<&str> = message.split(' ').collect();
     let cmd = split_message[0];
     let params = split_message[1..].join(" ");
     self::new_message(cmd, &params)

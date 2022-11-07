@@ -1,5 +1,7 @@
+use crate::channel::Channel;
 use crate::utils::message::{
-    NickMessage, OperatorMessage, PasswordMessage, PrivateMessage, UserMessage, NoticeMessage, QuitMessage,
+    JoinMessage, NickMessage, NoticeMessage, OperatorMessage, PartMessage, PasswordMessage,
+    PrivateMessage, QuitMessage, UserMessage,
 };
 use crate::utils::{Message, ServerMessage};
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser::parser};
@@ -20,37 +22,39 @@ pub struct Client {
 }
 
 pub struct ClientHandler {
-    db: DatabaseManager,
-    clients: HashMap<String, TcpStream>,
-    stream: TcpStream,
-    client_connection: Client,
+    pub db: DatabaseManager,
+    pub stream: TcpStream,
+    pub client_connection: Client,
+    pub channels: HashMap<String, Arc<Mutex<Channel>>>,
 }
 
 impl ClientHandler {
-    pub fn new(stream: TcpStream) -> Result<Self, Error> {
+    pub fn new(
+        stream: TcpStream,
+        channels: &HashMap<String, Arc<Mutex<Channel>>>,
+    ) -> Result<Self, Error> {
         let client_connection = Self::new_connection_from(stream.try_clone().unwrap());
-        let clients = HashMap::new();
         let db = DatabaseManager::new();
 
         Ok(Self {
             db,
-            clients,
             stream,
             client_connection,
+            channels: channels.to_owned(),
         })
     }
 
     pub fn handle(&mut self, clients: Arc<Mutex<HashMap<String, TcpStream>>>) {
-        println!("Contraseña actual: {:?}", self.get_password());
-        println!("Nickname actual: {:?}", self.get_nickname());
+        println!("Contraseña actual: {:?}", self.client_connection.password);
+        println!("Nickname actual: {:?}", self.client_connection.nickname);
         println!(
             "User actual: {:?}, {:?}, {:?}, {:?}",
-            self.get_realname(),
+            self.client_connection.realname,
             self.client_connection.hostname,
             self.client_connection.server,
             self.client_connection.username
         );
-        let mut reader = BufReader::new(self.get_stream());
+        let mut reader = BufReader::new(self.stream.try_clone().unwrap());
         loop {
             self.db.start();
             let message = parser::message_from(&mut reader);
@@ -61,7 +65,7 @@ impl ClientHandler {
                         ServerMessage::PrivMsg(data) => {
                             let clients = clients.lock().unwrap();
                             PrivateMessage::send_message(
-                                self.get_nickname(),
+                                &self.client_connection.nickname,
                                 data.recievers,
                                 data.text,
                                 &clients,
@@ -70,141 +74,257 @@ impl ClientHandler {
                         ServerMessage::Notice(data) => {
                             let clients = clients.lock().unwrap();
                             NoticeMessage::send_message(
-                                self.get_nickname(),
+                                &self.client_connection.nickname,
                                 data.recievers,
                                 data.text,
                                 &clients,
                             );
                         }
                         ServerMessage::Pass(data) => {
-                            if PasswordMessage::validate_params_amount(data.get_params().to_owned())
-                            {
-                                let mut error = String::from("ERR_NEEDMOREPARAMS");
-                                error.push('\0');
+                            if PasswordMessage::validate_params_amount(data.params.to_owned()) {
+                                let error = Self::response_from("ERR_NEEDMOREPARAMS");
                                 println!("{}", error);
                                 self.send_response(error);
                                 break;
                             };
 
-                            if let Some(true) = self.is_registered() {
-                                let mut error = String::from("ERR_ALREADYREGISTRED");
-                                error.push('\0');
+                            if let Some(true) = self.client_connection.is_registered {
+                                let error = Self::response_from("ERR_ALREADYREGISTRED");
                                 println!("{}", error);
                                 self.send_response(error);
                                 break;
                             };
 
-                            let pass = data.get_params().to_owned().pop().unwrap();
-                            self.set_new_pass(pass);
-                            println!("Nueva pass seteada: {:?}", self.get_password());
+                            let pass = data.password.to_owned();
+                            self.client_connection.password = Some(pass);
+                            println!("Nueva pass seteada: {:?}", &self.client_connection.password);
                         }
                         ServerMessage::Nick(data) => {
-                            if NickMessage::validate_params_amount(data.get_params().to_owned()) {
-                                let mut error = String::from("ERR_NONICKNAMEGIVEN");
-                                error.push('\0');
+                            if NickMessage::validate_params_amount(data.params.to_owned()) {
+                                let error = Self::response_from("ERR_NONICKNAMEGIVEN");
                                 println!("{}", error);
                                 self.send_response(error);
                                 break;
                             };
 
-                            if let Some(_pass) = self.get_password() {
-                                let nick = data.get_nickname().to_string();
-                                self.set_new_nickname(nick);
-                                println!("Nuevo nick seteado: {:?}", self.get_nickname());
-                                let handle_nick = self.get_nickname().to_owned();
+                            if let Some(_pass) = &self.client_connection.password {
+                                let nick = data.nickname.to_string();
+                                self.client_connection.nickname = Some(nick);
+                                println!(
+                                    "Nuevo nick seteado: {:?}",
+                                    &self.client_connection.nickname
+                                );
+                                let handle_nick = self.client_connection.nickname.to_owned();
                                 if let Some(nick) = handle_nick {
-                                    let socket = self.get_stream().try_clone().unwrap();
+                                    let socket = self.stream.try_clone().unwrap();
                                     let mut clients = clients.lock().unwrap();
                                     clients.insert(nick, socket);
                                 }
                             } else {
-                                let mut error = String::from("ERR_PASSNEEDEDFIRST");
-                                error.push('\0');
+                                let error = Self::response_from("ERR_PASSNEEDEDFIRST");
                                 println!("{}", error);
                                 self.send_response(error);
                                 break;
                             }
                         }
                         ServerMessage::User(data) => {
-                            if let Some(true) = self.is_registered() {
-                                let mut error = String::from("ERR_ALREADYREGISTRED");
-                                error.push('\0');
+                            if let Some(true) = self.client_connection.is_registered {
+                                let error = Self::response_from("ERR_ALREADYREGISTRED");
                                 println!("{}", error);
                                 self.send_response(error);
                                 break;
                             }
-                            if UserMessage::validate_params_amount(data.get_params().to_owned()) {
-                                let mut error = String::from("ERR_NEEDMOREPARAMS");
-                                error.push('\0');
+                            if UserMessage::validate_params_amount(data.params.to_owned()) {
+                                let error = Self::response_from("ERR_NEEDMOREPARAMS");
                                 println!("{}", error);
                                 self.send_response(error);
                                 break;
                             }
-                            self.set_new_username(data.username);
-                            self.set_new_hostname(data.hostname);
-                            self.set_new_realname(data.realname);
-                            self.set_new_servername(data.servername);
+                            self.client_connection.username = Some(data.username);
+                            self.client_connection.hostname = Some(data.hostname);
+                            self.client_connection.realname = Some(data.realname);
+                            self.client_connection.server = Some(data.servername);
                             UserMessage::save_user(self);
-                            self.register_client();
+                            self.client_connection.is_registered = Some(true);
                         }
                         ServerMessage::Operator(data) => {
-                            if OperatorMessage::validate_params_amount(data.get_params().to_owned())
-                            {
-                                let mut error = String::from("ERR_NEEDMOREPARAMS");
-                                error.push('\0');
+                            if OperatorMessage::validate_params_amount(data.params.to_owned()) {
+                                let error = Self::response_from("ERR_NEEDMOREPARAMS");
                                 println!("{}", error);
                                 self.send_response(error);
                                 break;
                             };
-                            if let Some(false) = self.is_registered() {
-                                let mut error = String::from("ERR_NOOPERHOST");
-                                error.push('\0');
+                            if let Some(false) = self.client_connection.is_registered {
+                                let error = Self::response_from("ERR_NOOPERHOST");
                                 println!("{}", error);
                                 self.send_response(error);
                                 break;
                             }
 
-                            let pass = data.get_params()[1].to_owned();
-                            let user = data.get_params()[0].to_owned();
+                            let user = data.user;
+                            let pass = data.password;
 
-                            if let Some(u) = self.get_user().to_owned() {
+                            if let Some(u) = self.client_connection.username.to_owned() {
                                 println!("usuario ingresado: {} - usuario registrado: {}", user, u);
                                 if user == u {
-                                    if &Some(pass) != self.get_password() {
-                                        let mut error = String::from("ERR_PASSWDMISMATCH");
-                                        error.push('\0');
+                                    if Some(pass) != self.client_connection.password {
+                                        let error = Self::response_from("ERR_PASSWDMISMATCH");
                                         println!("{}", error);
                                         self.send_response(error);
                                         break;
                                     } else {
-                                        self.set_new_oper_user();
-                                        let mut res = String::from("RPL_YOUREOPER");
-                                        res.push('\0');
+                                        self.client_connection.is_operator = Some(true);
+                                        let res = Self::response_from("RPL_YOUREOPER");
                                         self.send_response(res);
                                         println!("Nuevo user como oper seteado");
                                         break;
                                     }
                                 }
                             } else {
-                                let mut error = String::from("ERR_NOOPERHOST");
-                                error.push('\0');
+                                let error = Self::response_from("ERR_NOOPERHOST");
                                 println!("{}", error);
                                 self.send_response(error);
                                 break;
                             }
                         }
-                        ServerMessage::Quit(data) => {
-                            let clients = clients.lock().unwrap();
-                                QuitMessage::send_message(
-                                    self.get_nickname(),
-                                    data.quit,
-                                    &clients,
+                        ServerMessage::Join(data) => {
+                            // For testing: creates a new channel called #foo
+                            // to test this, send two JOIN messages, in the second
+                            // one, the channel should exist
+                            if let Some(c) = self.channels.get("#foo") {
+                                let c = c.lock().unwrap();
+                                println!("channel: {}, members: {:?}", c.topic, c.members);
+                            } else {
+                                self.channels.insert(
+                                    "#foo".to_string(),
+                                    Arc::new(Mutex::new(Channel::new(
+                                        None,
+                                        "#foo".to_string(),
+                                        false,
+                                    ))),
                                 );
-                                println!("User has disconnected :(");
-                                Self::kill_connection(self);
+                                println!("cree nuevo cannal #foo");
+                                self.channels.insert(
+                                    "#bar".to_string(),
+                                    Arc::new(Mutex::new(Channel::new(
+                                        Some("test".to_owned()),
+                                        "#foo".to_string(),
+                                        true,
+                                    ))),
+                                );
+                                println!("cree nuevo cannal #bar");
+                            }
+                            if JoinMessage::validate_params_amount(data.params.to_owned()) {
+                                let error = Self::response_from("ERR_NEEDMOREPARAMS");
+                                println!("{}", error);
+                                self.send_response(error);
+                                break;
+                            }
+                            // TODO: fix can't use send_message
+                            data.channels.iter().for_each(|(key, value)| {
+                                if let Some(channel) = self.channels.get(key) {
+                                    let mut channel = channel.lock().unwrap();
+                                    if channel.is_invite_only {
+                                        let error = Self::response_from("ERR_INVITEONLYCHAN");
+                                        self.stream.write_all(error.as_bytes()).unwrap();
+                                        return;
+                                    }
+                                    match &channel.key {
+                                        Some(k) => {
+                                            // if channel has a key, check if the passed key is correct
+                                            // if its correct, add the client to the channel, otherwise send error
+                                            if let Some(received_value) = value {
+                                                if k == received_value {
+                                                    if let Some(nick) =
+                                                        &self.client_connection.nickname
+                                                    {
+                                                        if channel.members.contains(nick) {
+                                                            return;
+                                                        }
+                                                        channel.add(nick);
+                                                        let res_msg =
+                                                            format!("RPL_TOPIC {}", channel.topic);
+                                                        let res = Self::response_from(&res_msg);
+                                                        self.stream
+                                                            .write_all(res.as_bytes())
+                                                            .unwrap();
+                                                    }
+                                                } else {
+                                                    let error =
+                                                        Self::response_from("ERR_BADCHANNELKEY");
+                                                    self.stream
+                                                        .write_all(error.as_bytes())
+                                                        .unwrap();
+                                                }
+                                            } else {
+                                                // If no key was provided, we'll send bad channel key error as well
+                                                let error =
+                                                    Self::response_from("ERR_BADCHANNELKEY");
+                                                self.stream.write_all(error.as_bytes()).unwrap();
+                                            }
+                                            println!("channel members: {:?}", channel.members);
+                                        }
+                                        None => {
+                                            // Channel has no key
+                                            if let Some(nick) = &self.client_connection.nickname {
+                                                if channel.members.contains(nick) {
+                                                    return;
+                                                }
+                                                channel.add(nick);
+                                                println!(
+                                                    "members after add: {:?}",
+                                                    channel.members
+                                                );
+                                                let res_msg =
+                                                    format!("RPL_TOPIC {}", channel.topic);
+                                                let res = Self::response_from(&res_msg);
+                                                self.stream.write_all(res.as_bytes()).unwrap();
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    let error = Self::response_from("ERR_NOSUCHCHANNEL");
+                                    self.stream.write_all(error.as_bytes()).unwrap();
+                                }
+                            });
+                        }
+                        ServerMessage::Part(data) => {
+                            if PartMessage::validate_params_amount(data.params.to_owned()) {
+                                let error = Self::response_from("ERR_NEEDMOREPARAMS");
+                                self.stream.write_all(error.as_bytes()).unwrap();
+                                break;
+                            }
+                            data.channels.iter().for_each(|name| {
+                                if let Some(channel) = self.channels.get(name) {
+                                    let mut channel = channel.lock().unwrap();
+                                    if let Some(nick) = &self.client_connection.nickname {
+                                        if channel.members.contains(nick) {
+                                            channel.remove(nick);
+                                            return;
+                                        }
+                                        let error = Self::response_from("ERR_NOTONCHANNEL");
+                                        self.stream.write_all(error.as_bytes()).unwrap();
+                                        return;
+                                    }
+                                } else {
+                                    let error = Self::response_from("ERR_NOSUCHCHANNEL");
+                                    self.stream.write_all(error.as_bytes()).unwrap();
+                                    return;
+                                }
+                            });
+                        }
+                        // add new message from here
+                        ServerMessage::Quit(data) => {
+                            let mut clients = clients.lock().unwrap();
+                            QuitMessage::send_message(
+                                &self.client_connection.nickname,
+                                data.quit,
+                                &clients,
+                            );
+                            println!("User has disconnected :(");
+                            self.kill_connection(&mut clients);
                         }
                         _ => {
-                            // TODO: add different msg implementations, use PrivMsg as guide
                             break;
                         }
                     }
@@ -217,80 +337,14 @@ impl ClientHandler {
         self.db.stop();
     }
 
-    pub fn get_stream(&self) -> TcpStream {
-        self.stream.try_clone().unwrap()
-    }
-
-    pub fn get_clients(&mut self) -> &mut HashMap<String, TcpStream> {
-        &mut self.clients
-    }
-
-    pub fn get_db(&mut self) -> &mut DatabaseManager {
-        &mut self.db
-    }
-
-    pub fn get_client_socket_by_nick(&self, nick: &str) -> Option<&TcpStream> {
-        self.clients.get(nick)
-    }
-
-    pub fn get_client(&self) -> &Client {
-        &self.client_connection
-    }
-
-    pub fn get_password(&self) -> &Option<String> {
-        &self.client_connection.password
-    }
-
-    pub fn get_user(&self) -> &Option<String> {
-        &self.client_connection.username
-    }
-
-    pub fn get_nickname(&self) -> &Option<String> {
-        &self.client_connection.nickname
-    }
-
-    pub fn get_realname(&self) -> &Option<String> {
-        &self.client_connection.realname
-    }
-
-    pub fn set_new_pass(&mut self, new_pass: String) {
-        self.client_connection.password = Some(new_pass);
-    }
-
-    pub fn set_new_username(&mut self, username: String) {
-        self.client_connection.username = Some(username);
-    }
-
-    pub fn set_new_realname(&mut self, realname: String) {
-        self.client_connection.realname = Some(realname);
-    }
-
-    pub fn set_new_hostname(&mut self, hostname: String) {
-        self.client_connection.hostname = Some(hostname);
-    }
-
-    pub fn set_new_servername(&mut self, servername: String) {
-        self.client_connection.server = Some(servername);
-    }
-
-    pub fn set_new_nickname(&mut self, new_nick: String) {
-        self.client_connection.nickname = Some(new_nick);
-    }
-
-    pub fn is_registered(&self) -> &Option<bool> {
-        &self.client_connection.is_registered
-    }
-
-    pub fn set_new_oper_user(&mut self) {
-        self.client_connection.is_operator = Some(true)
-    }
-
-    pub fn register_client(&mut self) {
-        self.client_connection.is_registered = Some(true);
-    }
-
-    pub fn send_response(&mut self, res: String) {
+    fn send_response(&mut self, res: String) {
         self.stream.write_all(res.as_bytes()).unwrap()
+    }
+
+    fn response_from(text: &str) -> String {
+        let mut res = String::from(text);
+        res.push('\0');
+        res
     }
 
     fn new_connection_from(stream: TcpStream) -> Client {
@@ -307,12 +361,10 @@ impl ClientHandler {
         }
     }
 
-    fn kill_connection(&mut self) {
+    fn kill_connection(&mut self, clients: &mut HashMap<String, TcpStream>) {
         let _stream_killed = self.stream.shutdown(std::net::Shutdown::Both);
-        let client_list = &mut self.clients;
-
         if let Some(nick) = &self.client_connection.nickname {
-            client_list.remove(nick);
+            clients.remove(nick);
         }
     }
 }

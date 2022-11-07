@@ -52,6 +52,18 @@ pub struct NoticeMessage {
     pub params: Vec<String>,
 }
 
+pub struct JoinMessage {
+    pub command: Command,
+    pub channels: HashMap<String, Option<String>>,
+    pub params: Vec<String>,
+}
+
+pub struct PartMessage {
+    pub command: Command,
+    pub channels: Vec<String>,
+    pub params: Vec<String>,
+}
+
 pub enum ServerMessage {
     Pass(PasswordMessage),
     Nick(NickMessage),
@@ -59,6 +71,8 @@ pub enum ServerMessage {
     Operator(OperatorMessage),
     Quit(QuitMessage),
     PrivMsg(PrivateMessage),
+    Join(JoinMessage),
+    Part(PartMessage),
     Notice(NoticeMessage),
 }
 
@@ -75,12 +89,10 @@ pub trait Message {
 
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()>;
 
-    fn get_params(&self) -> &Vec<String>;
-
-    fn get_command_type(&self) -> &Command;
-
     fn validate_params_amount(params: Vec<String>) -> bool;
 }
+
+// IMPL TRAIT FOR MESSAGES
 
 impl Message for QuitMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
@@ -97,14 +109,6 @@ impl Message for QuitMessage {
         let message = parser::message_to_write(command, data);
         stream.write_all(message.as_bytes())?;
         Ok(())
-    }
-
-    fn get_params(&self) -> &Vec<String> {
-        &self.params
-    }
-
-    fn get_command_type(&self) -> &Command {
-        &self.command
     }
 
     fn validate_params_amount(params: Vec<String>) -> bool {
@@ -130,14 +134,6 @@ impl Message for NickMessage {
         Ok(())
     }
 
-    fn get_params(&self) -> &Vec<String> {
-        &self.params
-    }
-
-    fn get_command_type(&self) -> &Command {
-        &self.command
-    }
-
     fn validate_params_amount(params: Vec<String>) -> bool {
         let params_needed = 2;
         params.len() != params_needed
@@ -159,14 +155,6 @@ impl Message for UserMessage {
         let message = parser::message_to_write(command, data);
         stream.write_all(message.as_bytes())?;
         Ok(())
-    }
-
-    fn get_params(&self) -> &Vec<String> {
-        &self.params
-    }
-
-    fn get_command_type(&self) -> &Command {
-        &self.command
     }
 
     fn validate_params_amount(params: Vec<String>) -> bool {
@@ -192,14 +180,6 @@ impl Message for OperatorMessage {
         Ok(())
     }
 
-    fn get_params(&self) -> &Vec<String> {
-        &self.params
-    }
-
-    fn get_command_type(&self) -> &Command {
-        &self.command
-    }
-
     fn validate_params_amount(params: Vec<String>) -> bool {
         let params_needed = 2;
         params.len() != params_needed
@@ -221,14 +201,6 @@ impl Message for PasswordMessage {
         let message = parser::message_to_write(command, data);
         stream.write_all(message.as_bytes())?;
         Ok(())
-    }
-
-    fn get_params(&self) -> &Vec<String> {
-        &self.params
-    }
-
-    fn get_command_type(&self) -> &Command {
-        &self.command
     }
 
     fn validate_params_amount(params: Vec<String>) -> bool {
@@ -254,46 +226,9 @@ impl Message for NoticeMessage {
         Ok(())
     }
 
-    fn get_params(&self) -> &Vec<String> {
-        &self.params
-    }
-
-    fn get_command_type(&self) -> &Command {
-        &self.command
-    }
-
     fn validate_params_amount(params: Vec<String>) -> bool {
         let params_needed = 2;
         params.len() != params_needed
-    }
-}
-
-
-impl NickMessage {
-    pub fn get_nickname(&self) -> &str {
-        &self.nickname
-    }
-}
-
-impl PasswordMessage {
-    pub fn process_password(
-        data: &mut Vec<String>,
-        stream: &mut dyn Write,
-        client: &mut Client,
-        message: &PasswordMessage,
-    ) -> () {
-        if data.len() != 1 {
-            let error = format!("ERR_NEEDMOREPARAMS");
-            let res = 400;
-            println!("{}", error);
-            return;
-        };
-
-        let pass = data.pop().unwrap();
-        client.password = Some(pass.to_string());
-
-        message.write_to(stream);
-        println!("Todo OK!");
     }
 }
 
@@ -314,21 +249,64 @@ impl Message for PrivateMessage {
         Ok(())
     }
 
-    fn get_params(&self) -> &Vec<String> {
-        &self.params
-    }
-
-    fn get_command_type(&self) -> &Command {
-        &self.command
-    }
-
     fn validate_params_amount(params: Vec<String>) -> bool {
         let params_needed = 2;
         params.len() != params_needed
     }
 }
 
+impl Message for JoinMessage {
+    fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
+        self.write_data(stream, &self.command, &self.params)?;
+        Ok(())
+    }
+
+    fn write_data(
+        &self,
+        stream: &mut dyn Write,
+        command: &Command,
+        data: &Vec<String>,
+    ) -> Result<(), std::io::Error> {
+        let message = parser::message_to_write(command, data);
+        stream.write_all(message.as_bytes())?;
+        Ok(())
+    }
+
+    fn validate_params_amount(params: Vec<String>) -> bool {
+        let params_needed = 1;
+        params.len() < params_needed
+    }
+}
+
+impl Message for PartMessage {
+    fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
+        self.write_data(stream, &self.command, &self.params)?;
+        Ok(())
+    }
+
+    fn write_data(
+        &self,
+        stream: &mut dyn Write,
+        command: &Command,
+        data: &Vec<String>,
+    ) -> Result<(), std::io::Error> {
+        let message = parser::message_to_write(command, data);
+        stream.write_all(message.as_bytes())?;
+        Ok(())
+    }
+
+    fn validate_params_amount(params: Vec<String>) -> bool {
+        let params_needed = 1;
+        params.len() < params_needed
+    }
+}
+
+// IMPL MESSAGES
+
 impl PrivateMessage {
+    // IDEA: instead of sending the message, return vec of
+    // clients to write to and let the client handler send
+    // the message to all of the clients
     pub fn send_message(
         sender: &Option<String>,
         recievers: Vec<String>,
@@ -342,7 +320,7 @@ impl PrivateMessage {
                 Some(client) => Some(client),
                 None => {
                     println!("entre al none en el primer match");
-                    return None;
+                    None
                 }
             })
             .collect();
@@ -386,7 +364,7 @@ impl NoticeMessage {
                 Some(client) => Some(client),
                 None => {
                     println!("entre al none en el primer match");
-                    return None;
+                    None
                 }
             })
             .collect();
@@ -420,30 +398,42 @@ impl UserMessage {
         let mut nick_to_write = "";
         let mut pass_to_write = "";
         let mut name_to_write = "";
-        match handler.get_nickname() {
-            Some(nick) => {
-                nick_to_write = nick;
-            }
-            _ => {}
+        if let Some(nick) = &handler.client_connection.nickname {
+            nick_to_write = nick;
         };
-        match handler.get_password() {
-            Some(pass) => {
-                pass_to_write = pass;
-            }
-            _ => {}
+        if let Some(pass) = &handler.client_connection.password {
+            pass_to_write = pass;
         };
-        match handler.get_realname() {
-            Some(name) => {
-                name_to_write = name;
-            }
-            _ => {}
+        if let Some(name) = &handler.client_connection.realname {
+            name_to_write = name;
         };
         let data_to_write = format!(
             "{:?},{:?},{:?}\n",
             nick_to_write, pass_to_write, name_to_write
         );
         println!("Registred Client: {}", data_to_write);
-        handler.get_db().write(data_to_write);
+        handler.db.write(data_to_write);
+    }
+}
+
+impl PasswordMessage {
+    pub fn process_password(
+        data: &mut Vec<String>,
+        stream: &mut dyn Write,
+        client: &mut Client,
+        message: &PasswordMessage,
+    ) -> () {
+        if data.len() != 1 {
+            println!("ERR_NEEDMOREPARAMS");
+            return;
+        };
+
+        let pass = data.pop().unwrap();
+        client.password = Some(pass);
+
+        if message.write_to(stream).is_ok() {
+            println!("Todo OK!");
+        }
     }
 }
 

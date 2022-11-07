@@ -1,3 +1,4 @@
+pub mod channel;
 pub mod client_handler;
 pub mod db;
 pub mod errors;

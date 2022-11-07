@@ -14,7 +14,9 @@ pub enum Command {
     Oper,
     Quit,
     Privmsg,
+    Join,
     Notice,
+    Part,
 }
 
 impl FromStr for Command {
@@ -29,7 +31,9 @@ impl FromStr for Command {
             "OPER" => Ok(Self::Oper),
             "QUIT" => Ok(Self::Quit),
             "PRIVMSG" => Ok(Self::Privmsg),
+            "JOIN" => Ok(Self::Join),
             "NOTICE" => Ok(Self::Notice),
+            "PART" => Ok(Self::Part),
             _ => Err(MethodError),
         }
     }
@@ -45,7 +49,9 @@ impl Display for Command {
             Self::Oper => "OPER".to_string(),
             Self::Quit => "QUIT".to_string(),
             Self::Privmsg => "PRIVMSG".to_string(),
+            Self::Join => "JOIN".to_string(),
             Self::Notice => "NOTICE".to_string(),
+            Self::Part => "PART".to_string(),
         };
         write!(f, "{}", symbol)?;
         Ok(())

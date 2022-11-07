@@ -22,7 +22,7 @@ fn main() {
     let client = Arc::new(Mutex::new(InterfaceHandler::new()));
     let application =
         gtk::Application::new(Some("com.github.taller"), gio::ApplicationFlags::NON_UNIQUE);
-    let copy_client = client.clone();
+    let copy_client = client;
     application.connect_activate(move |app| {
         build_ui(app, copy_client.clone());
     });
@@ -103,13 +103,10 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         let hostname = register_hostname_input.text().to_string();
         let address = server.to_string() + ":8080";
 
-
         if nickname.is_empty() || username.is_empty() || server.is_empty()|| password.is_empty() || !is_a_valid_nickname(&nickname) || !is_valid_ip_v4(&server) ||  !is_valid_ip_v4(&hostname) {
             error_explaination_label.set_label("Check out there aren't any empty fields, the IP is valid and Nick has less than 9 characters");
             main_error_window.show();
-            return;
-        }
-        else {
+        } else {
             {
                 let mut client_lock = client.lock().unwrap();
                 match client_lock.client_run(&address){
@@ -198,11 +195,11 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                 }
                                 println!("Lo siguiente es un error, y es: {:?}", text);
                             }
-                            match parser::message_from_str(&text.as_str()){
+                            match parser::message_from_str(text.as_str()){
                                 Ok(message) => match message {
                                     ServerMessage::PrivMsg(msg) => {
                                         {
-                                            let parameters = msg.get_params();
+                                            let parameters = msg.params;
                                             let client_clone_lock = client_clone.lock().unwrap();
                                             let line_to_write = format!("PRIVMSG:: {} => {}: {}", parameters[0], client_clone_lock.get_nickname().unwrap(), parameters[1..parameters.len()].join(" "));
                                             update_chat(&chat_history_label, &line_to_write);
@@ -210,7 +207,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                     }
                                     ServerMessage::Notice(msg) => {
                                         {
-                                            let parameters = msg.get_params();
+                                            let parameters = msg.params;
                                             let client_clone_lock = client_clone.lock().unwrap();
                                             let line_to_write = format!("NOTICE:: {} => {}: {}", parameters[0], client_clone_lock.get_nickname().unwrap(), parameters[1..parameters.len()].join(" "));
                                             update_chat(&chat_history_label, &line_to_write);
@@ -218,7 +215,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                     }
                                     ServerMessage::Quit(msg) => {
                                         {
-                                            let parameters = msg.get_params();
+                                            let parameters = msg.params;
                                             let client_clone_lock = client_clone.lock().unwrap();
                                             let line_to_write = format!("QUIT:: {} => {}: {}", parameters[0], client_clone_lock.get_nickname().unwrap(), parameters[1..parameters.len()].join(" "));
                                             update_chat(&chat_history_label, &line_to_write);
@@ -255,15 +252,10 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         if !chat_to_send.is_empty() {
             {
                 let mut client_clone = client.lock().unwrap();
-                match client_clone.send_message(&chat_to_send) {
+                match client_clone.send_message(chat_to_send) {
                     Ok(line_option) => {
-                        match line_option {
-                            Some(line_to_write) => {
-                                update_chat(&chat_history_label, &line_to_write);
-                            }
-                            None => {
-
-                            }
+                        if let Some(line_to_write) =  line_option {
+                            update_chat(&chat_history_label, &line_to_write);
                         }
                     },
                     Err(e) => {
@@ -322,7 +314,7 @@ fn text_is_an_error(text: &String) -> bool {
     text[..4] == *"ERR_"
 }
 
-fn is_a_valid_nickname(nickname: &String) -> bool {
+fn is_a_valid_nickname(nickname: &str) -> bool {
     let nickname_length = nickname.chars().count();
 
     if !(nickname_length < 9 && nickname_length > 0) {
@@ -332,7 +324,7 @@ fn is_a_valid_nickname(nickname: &String) -> bool {
     !nickname.contains(' ')
 }
 
-fn is_valid_ip_v4(ip_string: &String) -> bool {
+fn is_valid_ip_v4(ip_string: &str) -> bool {
     let ip_numbers_strings = ip_string.split('.').collect::<Vec<&str>>();
 
     if ip_numbers_strings.len() != 4 {
@@ -351,9 +343,9 @@ fn is_valid_ip_v4(ip_string: &String) -> bool {
     true
 }
 
-pub fn update_chat(chat_history_label: &Label, line_to_write:&String) {
+pub fn update_chat(chat_history_label: &Label, line_to_write: &String) {
     let chat_until_now = &chat_history_label.text().to_string();
-    let new_chat = chat_until_now.to_owned() + "\n" + &line_to_write;
+    let new_chat = chat_until_now.to_owned() + "\n" + line_to_write;
     chat_history_label.set_label(&new_chat);
 }
 

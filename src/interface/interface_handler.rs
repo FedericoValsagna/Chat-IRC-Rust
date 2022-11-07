@@ -8,7 +8,7 @@ use gtk::glib::{self, Receiver};
 
 use crate::{
     parser::parser,
-    utils::{Message, ServerMessage, utils},
+    utils::{utils, Message, ServerMessage},
 };
 
 pub struct InterfaceHandler {
@@ -56,7 +56,7 @@ impl InterfaceHandler {
             };
         });
         self.socket = Some(socket);
-        return Ok(receiver);
+        Ok(receiver)
     }
 
     pub fn set_nickname(&mut self, nickname: &String) {
@@ -65,12 +65,8 @@ impl InterfaceHandler {
 
     pub fn get_nickname(&self) -> Option<&String> {
         match self.nickname.as_ref() {
-            Some(nickname) => {
-                return Some(nickname);
-            }
-            None => {
-                return None;
-            }
+            Some(nickname) => Some(nickname),
+            None => None,
         }
     }
 
@@ -89,49 +85,63 @@ impl InterfaceHandler {
                     Ok(msg) => match msg {
                         ServerMessage::Operator(msg) => {
                             msg.write_to(socket).unwrap();
-                            return Ok(None);
+                            Ok(None)
                         }
                         ServerMessage::Nick(msg) => {
                             msg.write_to(socket).unwrap();
-                            return Ok(None);
+                            Ok(None)
                         }
                         ServerMessage::Pass(msg) => {
                             msg.write_to(socket).unwrap();
-                            return Ok(None);
+                            Ok(None)
                         }
                         ServerMessage::User(msg) => {
                             msg.write_to(socket).unwrap();
-                            return Ok(None);
+                            Ok(None)
                         }
                         ServerMessage::Quit(msg) => {
                             msg.write_to(socket).unwrap();
-                            let line_to_write = format!("QUIT:: {} => {}", self.get_nickname().unwrap(), msg.get_params()[0..msg.get_params().len()].join(" "));
-                            return Ok(Some(line_to_write));
+                            let line_to_write = format!(
+                                "QUIT:: {} => {}",
+                                self.get_nickname().unwrap(),
+                                msg.params[0..msg.params.len()].join(" ")
+                            );
+                            Ok(Some(line_to_write))
                         }
                         ServerMessage::PrivMsg(msg) => {
                             msg.write_to(socket).unwrap();
-                            let line_to_write = format!("PRIVMSG:: {} => {}: {}", self.get_nickname().unwrap(), msg.get_params()[0], msg.get_params()[1..msg.get_params().len()].join(" "));
-                            return Ok(Some(line_to_write));
+                            let line_to_write = format!(
+                                "PRIVMSG:: {} => {}: {}",
+                                self.get_nickname().unwrap(),
+                                msg.params[0],
+                                msg.params[1..msg.params.len()].join(" ")
+                            );
+                            println!("Estoy en privmsg");
+                            Ok(Some(line_to_write))
                         }
                         ServerMessage::Notice(msg) => {
                             msg.write_to(socket).unwrap();
-                            let line_to_write = format!("NOTICE:: {} => {}: {}", self.get_nickname().unwrap(), msg.get_params()[0], msg.get_params()[1..msg.get_params().len()].join(" "));
-                            return Ok(Some(line_to_write));
+                            let line_to_write = format!(
+                                "NOTICE:: {} => {}: {}",
+                                self.get_nickname().unwrap(),
+                                msg.params[0],
+                                msg.params[1..msg.params.len()].join(" ")
+                            );
+                            println!("Estoy en notice");
+                            Ok(Some(line_to_write))
                         }
                         _ => {
                             println!("Couldn't find message type");
-                            return Ok(Some("Couldn't find message type".to_string()));
+                            Ok(Some("Couldn't find message type".to_string()))
                         }
                     },
                     _ => {
                         println!("Couldn't find message type");
-                        return Ok(Some("Couldn't find message type".to_string()));
+                        Ok(Some("Couldn't find message type".to_string()))
                     }
                 }
             }
-            None => {
-                return Ok(None);
-            }
+            None => Ok(None),
         }
     }
 
