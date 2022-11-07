@@ -55,8 +55,8 @@ impl ClientHandler {
             self.client_connection.username
         );
         let mut reader = BufReader::new(self.stream.try_clone().unwrap());
+        self.db.start_write();
         loop {
-            self.db.start();
             let message = parser::message_from(&mut reader);
             match message {
                 Ok(data) => {
@@ -440,5 +440,6 @@ impl ClientHandler {
         if let Some(nick) = &self.client_connection.nickname {
             clients.remove(nick);
         }
+        self.db.stop();
     }
 }
