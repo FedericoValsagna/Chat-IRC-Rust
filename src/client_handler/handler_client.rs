@@ -25,13 +25,14 @@ pub struct ClientHandler {
     pub db: DatabaseManager,
     pub stream: TcpStream,
     pub client_connection: Client,
-    pub channels: HashMap<String, Arc<Mutex<Channel>>>,
+    pub channels: Arc<Mutex<HashMap<String, Option<Channel>>>>,
 }
 
 impl ClientHandler {
     pub fn new(
         stream: TcpStream,
-        channels: &HashMap<String, Arc<Mutex<Channel>>>,
+        //channels: &HashMap<String, Arc<Mutex<Channel>>>,
+        channels: Arc<Mutex<HashMap<String, Option<Channel>>>>,
     ) -> Result<Self, Error> {
         let client_connection = Self::new_connection_from(stream.try_clone().unwrap());
         let db = DatabaseManager::new();
@@ -40,7 +41,7 @@ impl ClientHandler {
             db,
             stream,
             client_connection,
-            channels: channels.to_owned(),
+            channels,
         })
     }
 
@@ -56,7 +57,7 @@ impl ClientHandler {
         );
         let mut reader = BufReader::new(self.stream.try_clone().unwrap());
         self.db.start_write();
-        println!("CHANNELS PRE LOOP: {:?}", self.channels.keys());
+        println!("channels: {:?}", self.channels.lock().unwrap().keys());
         loop {
             let message = parser::message_from(&mut reader);
             match message {
@@ -192,94 +193,96 @@ impl ClientHandler {
                             // For testing: creates a new channel called #foo
                             // to test this, send two JOIN messages, in the second
                             // one, the channel should exist
-                            if let Some(c) = self.channels.get("#foo") {
-                                let c = c.lock().unwrap();
-                                println!("channel: {}, members: {:?}", c.topic, c.members);
-                            } else {
-                                self.channels.insert(
+                            let mut handler_channels = self.channels.lock().unwrap();
+                            if let None = handler_channels.get("#foo") {
+                                handler_channels.insert(
                                     "#foo".to_string(),
-                                    Arc::new(Mutex::new(Channel::new(
+                                    Some(Channel::new(
                                         None,
                                         "#foo".to_string(),
                                         false,
-                                    ))),
+                                    )),
                                 );
                                 println!("cree nuevo cannal #foo");
-                                self.channels.insert(
+
+                            }
+                            if let None = handler_channels.get("#bar") {
+                                handler_channels.insert(
                                     "#bar".to_string(),
-                                    Arc::new(Mutex::new(Channel::new(
+                                    Some(Channel::new(
                                         Some("test".to_owned()),
                                         "#foo".to_string(),
                                         true,
-                                    ))),
+                                    )),
                                 );
                                 println!("cree nuevo cannal #bar");
                             }
                             if JoinMessage::validate_params_amount(data.params.to_owned()) {
                                 let error = Self::response_from("ERR_NEEDMOREPARAMS");
                                 println!("{}", error);
-                                self.send_response(error);
+                                self.stream.write_all(error.as_bytes()).unwrap();
                                 break;
                             }
                             // TODO: fix can't use send_message
                             data.channels.iter().for_each(|(key, value)| {
-                                if let Some(channel) = self.channels.get(key) {
-                                    let mut channel = channel.lock().unwrap();
-                                    if channel.is_invite_only {
-                                        let error = Self::response_from("ERR_INVITEONLYCHAN");
-                                        self.stream.write_all(error.as_bytes()).unwrap();
-                                        return;
-                                    }
-                                    match &channel.key {
-                                        Some(k) => {
-                                            // if channel has a key, check if the passed key is correct
-                                            // if its correct, add the client to the channel, otherwise send error
-                                            if let Some(received_value) = value {
-                                                if k == received_value {
-                                                    if let Some(nick) =
-                                                        &self.client_connection.nickname
-                                                    {
-                                                        if channel.members.contains(nick) {
-                                                            return;
+                                if let Some(c) = handler_channels.get_mut(key) {
+                                    if let Some(channel) = c {
+                                        if channel.is_invite_only {
+                                            let error = Self::response_from("ERR_INVITEONLYCHAN");
+                                            self.stream.write_all(error.as_bytes()).unwrap();
+                                            return;
+                                        }
+                                        match &channel.key {
+                                            Some(k) => {
+                                                // if channel has a key, check if the passed key is correct
+                                                // if its correct, add the client to the channel, otherwise send error
+                                                if let Some(received_value) = value {
+                                                    if k == received_value {
+                                                        if let Some(nick) =
+                                                            &self.client_connection.nickname
+                                                        {
+                                                            if channel.members.contains(nick) {
+                                                                return;
+                                                            }
+                                                            channel.add(nick);
+                                                            let res_msg =
+                                                                format!("RPL_TOPIC {}", channel.topic);
+                                                            let res = Self::response_from(&res_msg);
+                                                            self.stream
+                                                                .write_all(res.as_bytes())
+                                                                .unwrap();
                                                         }
-                                                        channel.add(nick);
-                                                        let res_msg =
-                                                            format!("RPL_TOPIC {}", channel.topic);
-                                                        let res = Self::response_from(&res_msg);
+                                                    } else {
+                                                        let error =
+                                                            Self::response_from("ERR_BADCHANNELKEY");
                                                         self.stream
-                                                            .write_all(res.as_bytes())
+                                                            .write_all(error.as_bytes())
                                                             .unwrap();
                                                     }
                                                 } else {
+                                                    // If no key was provided, we'll send bad channel key error as well
                                                     let error =
                                                         Self::response_from("ERR_BADCHANNELKEY");
-                                                    self.stream
-                                                        .write_all(error.as_bytes())
-                                                        .unwrap();
+                                                    self.stream.write_all(error.as_bytes()).unwrap();
                                                 }
-                                            } else {
-                                                // If no key was provided, we'll send bad channel key error as well
-                                                let error =
-                                                    Self::response_from("ERR_BADCHANNELKEY");
-                                                self.stream.write_all(error.as_bytes()).unwrap();
+                                                println!("channel members: {:?}", channel.members);
                                             }
-                                            println!("channel members: {:?}", channel.members);
-                                        }
-                                        None => {
-                                            // Channel has no key
-                                            if let Some(nick) = &self.client_connection.nickname {
-                                                if channel.members.contains(nick) {
-                                                    return;
+                                            None => {
+                                                // Channel has no key
+                                                if let Some(nick) = &self.client_connection.nickname {
+                                                    if channel.members.contains(nick) {
+                                                        return;
+                                                    }
+                                                    channel.add(nick);
+                                                    println!(
+                                                        "members after add: {:?}",
+                                                        channel.members
+                                                    );
+                                                    let res_msg =
+                                                        format!("RPL_TOPIC {}", channel.topic);
+                                                    let res = Self::response_from(&res_msg);
+                                                    self.stream.write_all(res.as_bytes()).unwrap();
                                                 }
-                                                channel.add(nick);
-                                                println!(
-                                                    "members after add: {:?}",
-                                                    channel.members
-                                                );
-                                                let res_msg =
-                                                    format!("RPL_TOPIC {}", channel.topic);
-                                                let res = Self::response_from(&res_msg);
-                                                self.stream.write_all(res.as_bytes()).unwrap();
                                             }
                                         }
                                     }
@@ -290,22 +293,24 @@ impl ClientHandler {
                             });
                         }
                         ServerMessage::Part(data) => {
+                            let mut handler_channels = self.channels.lock().unwrap();
                             if PartMessage::validate_params_amount(data.params.to_owned()) {
                                 let error = Self::response_from("ERR_NEEDMOREPARAMS");
                                 self.stream.write_all(error.as_bytes()).unwrap();
                                 break;
                             }
                             data.channels.iter().for_each(|name| {
-                                if let Some(channel) = self.channels.get(name) {
-                                    let mut channel = channel.lock().unwrap();
-                                    if let Some(nick) = &self.client_connection.nickname {
-                                        if channel.members.contains(nick) {
-                                            channel.remove(nick);
+                                if let Some(c) = &mut handler_channels.get_mut(name) {
+                                    if let Some(channel) = c {
+                                        if let Some(nick) = &self.client_connection.nickname {
+                                            if channel.members.contains(nick) {
+                                                channel.remove(nick);
+                                                return;
+                                            }
+                                            let error = Self::response_from("ERR_NOTONCHANNEL");
+                                            self.stream.write_all(error.as_bytes()).unwrap();
                                             return;
                                         }
-                                        let error = Self::response_from("ERR_NOTONCHANNEL");
-                                        self.stream.write_all(error.as_bytes()).unwrap();
-                                        return;
                                     }
                                 } else {
                                     let error = Self::response_from("ERR_NOSUCHCHANNEL");
