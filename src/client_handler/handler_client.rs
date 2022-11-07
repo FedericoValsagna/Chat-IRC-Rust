@@ -1,7 +1,7 @@
 use crate::channel::Channel;
 use crate::utils::message::{
     JoinMessage, NickMessage, NoticeMessage, OperatorMessage, PartMessage, PasswordMessage,
-    PrivateMessage, QuitMessage, UserMessage,
+    PrivateMessage, QuitMessage, UserMessage, ListMessage,
 };
 use crate::utils::{Message, ServerMessage};
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser::parser};
@@ -312,6 +312,36 @@ impl ClientHandler {
                                     return;
                                 }
                             });
+                        }
+                        ServerMessage::List(data) => {
+                            if ListMessage::validate_params_amount(data.params.to_owned()) {
+                                let error = Self::response_from("ERR_NEEDMOREPARAMS");
+                                self.stream.write_all(error.as_bytes()).unwrap();
+                                break;
+                            }
+
+                            if let Some(cls) = &data.channels {
+                                // TODO: improve parsing data so I can check by None in Option<>
+                                if cls.len() == 1 && cls.contains(&"".to_string()) {
+                                    let c = self.channels.keys().cloned().collect::<Vec<String>>();
+                                    let res_msg= format!("RPL_LIST {:?}", c);
+                                    let res = Self::response_from(&res_msg);
+                                    self.stream.write_all(res.as_bytes()).unwrap();
+                                    println!("Listing all channels: {:?}", c);
+                                    break;
+                                }
+                                let mut channels_to_list = Vec::<String>::new();
+                                self.channels.iter().for_each(|(key, _)| {
+                                    if cls.contains(key) {
+                                        channels_to_list.push(key.to_string())
+                                    }
+                                });
+                                let res_msg= format!("RPL_LISTEND {:?}", channels_to_list);
+                                let res = Self::response_from(&res_msg);
+                                self.stream.write_all(res.as_bytes()).unwrap();
+                                println!("Listing specific channels: {:?}", channels_to_list);
+                                break;
+                            }
                         }
                         // add new message from here
                         ServerMessage::Quit(data) => {
