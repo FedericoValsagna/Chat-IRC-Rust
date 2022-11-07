@@ -63,6 +63,12 @@ pub struct PartMessage {
     pub channels: Vec<String>,
     pub params: Vec<String>,
 }
+pub struct InviteMessage {
+    pub command: Command,
+    pub nickname: String,
+    pub channel: String,
+    pub params: Vec<String>,
+}
 
 pub enum ServerMessage {
     Pass(PasswordMessage),
@@ -74,6 +80,7 @@ pub enum ServerMessage {
     Join(JoinMessage),
     Part(PartMessage),
     Notice(NoticeMessage),
+    Invite(InviteMessage),
 }
 
 #[derive(Debug)]
@@ -298,6 +305,29 @@ impl Message for PartMessage {
     fn validate_params_amount(params: Vec<String>) -> bool {
         let params_needed = 1;
         params.len() < params_needed
+    }
+}
+
+impl Message for InviteMessage {
+    fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
+        self.write_data(stream, &self.command, &self.params)?;
+        Ok(())
+    }
+
+    fn write_data(
+        &self,
+        stream: &mut dyn Write,
+        command: &Command,
+        data: &Vec<String>,
+    ) -> Result<(), std::io::Error> {
+        let message = parser::message_to_write(command, data);
+        stream.write_all(message.as_bytes())?;
+        Ok(())
+    }
+
+    fn validate_params_amount(params: Vec<String>) -> bool {
+        let params_needed = 2;
+        params.len() != params_needed
     }
 }
 

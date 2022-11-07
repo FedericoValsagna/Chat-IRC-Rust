@@ -1,7 +1,7 @@
 use crate::channel::Channel;
 use crate::utils::message::{
     JoinMessage, NickMessage, NoticeMessage, OperatorMessage, PartMessage, PasswordMessage,
-    PrivateMessage, QuitMessage, UserMessage,
+    PrivateMessage, QuitMessage, UserMessage, InviteMessage,
 };
 use crate::utils::{Message, ServerMessage};
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser::parser};
@@ -312,6 +312,80 @@ impl ClientHandler {
                                     return;
                                 }
                             });
+                        }
+                        ServerMessage::Invite(data) => {
+                            println!("Está entrando en handlerclientinvite");
+                            if InviteMessage::validate_params_amount(data.params.to_owned()){
+                                let error = Self::response_from("ERR_NEEDMOREPARAMS");
+                                self.stream.write_all(error.as_bytes()).unwrap();
+                                break;
+                            }
+                            let clients_lock = clients.lock().unwrap();
+                            if let Some(client_inviter_nickname) = &self.client_connection.nickname {
+                                if !clients_lock.contains_key(client_inviter_nickname){
+                                    let error = Self::response_from("ERR_NOSUCHNICK");
+                                    self.stream.write_all(error.as_bytes()).unwrap();
+                                    break;
+                                }
+                            }
+                            else {
+                                let error = Self::response_from("ERR_NOSUCHNICK");
+                                self.stream.write_all(error.as_bytes()).unwrap();
+                                break;
+                            }
+                            if !clients_lock.contains_key(&data.nickname) {
+                                let error = Self::response_from("ERR_NOSUCHNICK");
+                                self.stream.write_all(error.as_bytes()).unwrap();
+                                break;
+                            }
+                            if let Some(channel) = self.channels.get(&data.channel){
+                                let mut channel_lock = channel.lock().unwrap();
+                                if let Some(client_inviter_nickname) = &self.client_connection.nickname {
+                                    if !channel_lock.contains_member(client_inviter_nickname) {
+                                        let error = Self::response_from("ERR_NOTONCHANNEL");
+                                        self.stream.write_all(error.as_bytes()).unwrap();
+                                        break;
+                                    }
+                                }
+                                else {
+                                    let error = Self::response_from("ERR_NOSUCHNICK");
+                                    self.stream.write_all(error.as_bytes()).unwrap();
+                                    break;
+                                }
+                                if channel_lock.is_invite_only {
+                                    if let Some(false) = self.client_connection.is_operator {
+                                        let error = Self::response_from("ERR_CHANOPRIVSNEEDED");
+                                        self.stream.write_all(error.as_bytes()).unwrap();
+                                        break;
+                                    }
+                                }
+                                if let Some(client_inviter_nickname) = &self.client_connection.nickname {
+                                    if channel_lock.contains_member(client_inviter_nickname) {
+                                        let error = Self::response_from("ERR_USERONCHANNEL");
+                                        self.stream.write_all(error.as_bytes()).unwrap();
+                                        break;
+                                    }
+                                }
+
+                                channel_lock.add(&data.nickname);
+                                let res_msg = "RPL_INVITING";
+                                let res = Self::response_from(&res_msg);
+                                self.stream.write_all(res.as_bytes()).unwrap();
+                                
+                            }
+                            else{
+                                    // Either create channel or throw non existing channel error
+                                    self.channels.insert(
+                                    data.channel.clone(),
+                                    Arc::new(Mutex::new(Channel::new(
+                                        None,
+                                        data.channel.clone(),
+                                        false,
+                                    ))),
+                                );
+                            }
+
+
                         }
                         // add new message from here
                         ServerMessage::Quit(data) => {

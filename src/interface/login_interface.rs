@@ -188,6 +188,21 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                     "ERR_TOOMANYTARGETS" => {
                                         println!("<mask> :Wildcard in toplevel domain");
                                     }
+                                    "ERR_USERONCHANNEL" => {
+                                        println!("The user is already on the channel");
+                                        error_explaination_label.set_label("The user is already on the channel");
+                                        main_error_window.show();
+                                    }
+                                    "ERR_NOTONCHANNEL" => {
+                                        println!("You are not on the channel");
+                                        error_explaination_label.set_label("You are not on the channel");
+                                        main_error_window.show();
+                                    }
+                                    "ERR_CHANOPRIVSNEEDED" => {
+                                        println!("You're not channel operator");
+                                        error_explaination_label.set_label("You're not channel operator");
+                                        main_error_window.show();
+                                    }
 
                                     _ => {
 
@@ -195,6 +210,12 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                 }
                                 println!("Lo siguiente es un error, y es: {:?}", text);
                             }
+
+                            if text_is_a_reply(&text){
+                                update_chat(&chat_history_label, &text);
+                            }
+
+
                             match parser::message_from_str(text.as_str()){
                                 Ok(message) => match message {
                                     ServerMessage::PrivMsg(msg) => {
@@ -313,6 +334,15 @@ fn text_is_an_error(text: &String) -> bool {
     }
     text[..4] == *"ERR_"
 }
+
+fn text_is_a_reply(text: &String) -> bool {
+    if text.len() < 4 {
+        return false;
+    }
+    text[..4] == *"RPL_"
+}
+
+
 
 fn is_a_valid_nickname(nickname: &str) -> bool {
     let nickname_length = nickname.chars().count();
