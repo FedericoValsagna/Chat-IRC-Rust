@@ -56,6 +56,7 @@ impl ClientHandler {
         );
         let mut reader = BufReader::new(self.stream.try_clone().unwrap());
         self.db.start_write();
+        println!("CHANNELS PRE LOOP: {:?}", self.channels.keys());
         loop {
             let message = parser::message_from(&mut reader);
             match message {
@@ -322,6 +323,9 @@ impl ClientHandler {
                             }
                             let clients_lock = clients.lock().unwrap();
                             if let Some(client_inviter_nickname) = &self.client_connection.nickname {
+
+
+
                                 if !clients_lock.contains_key(client_inviter_nickname){
                                     let error = Self::response_from("ERR_NOSUCHNICK");
                                     self.stream.write_all(error.as_bytes()).unwrap();
@@ -340,6 +344,7 @@ impl ClientHandler {
                             }
                             if let Some(channel) = self.channels.get(&data.channel){
                                 let mut channel_lock = channel.lock().unwrap();
+                                println!("CHANNEL: {:?}", channel_lock.members);
                                 if let Some(client_inviter_nickname) = &self.client_connection.nickname {
                                     if !channel_lock.contains_member(client_inviter_nickname) {
                                         let error = Self::response_from("ERR_NOTONCHANNEL");
@@ -367,22 +372,47 @@ impl ClientHandler {
                                     }
                                 }
 
+                                println!("ESTA AGREGANDO AL CHANNEL EXISTENTE");
+
+
+
                                 channel_lock.add(&data.nickname);
                                 let res_msg = "RPL_INVITING";
                                 let res = Self::response_from(&res_msg);
                                 self.stream.write_all(res.as_bytes()).unwrap();
+                                break;
                                 
                             }
                             else{
-                                    // Either create channel or throw non existing channel error
+                                    println!("ESTA CREANDO EL CHANNEL XQ NO EXISTE");
+
+                                    
                                     self.channels.insert(
                                     data.channel.clone(),
                                     Arc::new(Mutex::new(Channel::new(
                                         None,
                                         data.channel.clone(),
                                         false,
-                                    ))),
-                                );
+                                    ))),);
+
+                                    println!("Canales actuales: {:?}",  self.channels.keys());
+
+                                    if let Some(channel) = self.channels.get(&data.channel) {
+                                        let mut channel_lock = channel.lock().unwrap();
+                                        if let Some(nickname) = &self.client_connection.nickname{
+                                            channel_lock.add(nickname);
+                                        }
+                                        channel_lock.add(&data.nickname);
+
+                                        println!("Usuarios del canal {:?}  => {:?}", data.channel, channel_lock.members);
+
+                                        let res_msg = "RPL_INVITING";
+                                        let res = Self::response_from(&res_msg);
+                                        self.stream.write_all(res.as_bytes()).unwrap();
+                                        break;
+                                    }
+                                    
+                                
                             }
 
 

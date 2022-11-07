@@ -209,10 +209,12 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                     }
                                 }
                                 println!("Lo siguiente es un error, y es: {:?}", text);
+                                return glib::Continue(true);
                             }
 
                             if text_is_a_reply(&text){
                                 update_chat(&chat_history_label, &text);
+                                return glib::Continue(true);
                             }
 
 

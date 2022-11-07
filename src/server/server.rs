@@ -43,6 +43,7 @@ fn server_run(address: &str) -> std::io::Result<()> {
     for stream in listener.incoming() {
         println!("New connection received!");
         let connection: TcpStream = stream?;
+        println!("CANALES EN EL SERVER: {:?}", channels.keys());
         let mut handler = match ClientHandler::new(connection, &channels) {
             Ok(handler) => handler,
             Err(error) => {
