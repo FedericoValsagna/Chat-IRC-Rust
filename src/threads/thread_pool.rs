@@ -6,8 +6,11 @@ pub struct ThreadPool {
     sender: Option<mpsc::Sender<Signal>>,
 }
 
+/// Different signals to send to threads. DataToWrite signal
+/// is for sending data to the dbmanager to persist in our file
 pub enum Signal {
     Job(Job),
+    DataToWrite(String),
     Terminate,
 }
 

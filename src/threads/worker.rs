@@ -21,6 +21,9 @@ impl Worker {
                 Signal::Terminate => {
                     break;
                 }
+                _ => {
+                    break;
+                }
             }
         });
         Worker { thread: Some(thread) }
