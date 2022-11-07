@@ -1,12 +1,13 @@
 use std::fs::File;
 use std::io::{BufRead, BufReader, ErrorKind, Write};
+use std::sync::Mutex;
 use std::sync::{
-    atomic::{AtomicBool, Ordering::SeqCst},
     Arc,
+    mpsc
 };
 use std::thread;
 
-use crate::errors::error::Error;
+use crate::threads::thread_pool::Signal;
 
 /// Entity in charge of managing requests to the database
 /// `write_thread`: thread dedicated to writing to the database
@@ -14,62 +15,87 @@ use crate::errors::error::Error;
 /// `alive`: signal used to stop or start the `write_thread`
 pub struct DatabaseManager {
     write_thread: Option<thread::JoinHandle<()>>,
-    alive: Arc<AtomicBool>,
+    pub sender: Arc<Mutex<mpsc::Sender<Signal>>>,
+    receiver: Arc<Mutex<mpsc::Receiver<Signal>>>,
 }
 
 impl DatabaseManager {
     /// Create new instance of a Databasemanager
     pub fn new() -> Self {
+        let (sender, receiver) = mpsc::channel();
         Self {
             write_thread: None,
-            alive: Arc::new(AtomicBool::new(false)),
+            sender: Arc::new(Mutex::new(sender)),
+            receiver: Arc::new(Mutex::new(receiver)),
         }
     }
 
     /// Spawns a new thread and writes the data to a file
     /// while the thread is still running
-    pub fn write(&mut self, message: String) {
-        let alive = Arc::clone(&self.alive);
-        self.write_thread = Some(thread::spawn(move || {
-            while alive.load(SeqCst) {
-                let f = File::options().create_new(true).append(true).open("users");
-                match f {
-                    Ok(file) => {
-                        let mut file = file;
-                        file.write_all(message.as_bytes()).unwrap();
-                    }
-                    Err(e) => {
-                        if e.kind() == ErrorKind::AlreadyExists {
-                            // TODO: remove these unwraps
-                            let mut file = File::options().append(true).open("users").unwrap();
-                            file.write_all(message.as_bytes()).unwrap();
+    pub fn start_write(&mut self) {
+        println!("Started writing thread");
+        let receiver = Arc::clone(&self.receiver);
+        self.write_thread = Some(thread::spawn(move || loop {
+            if let Ok(receiver) = receiver.lock() {
+                match receiver.recv() {
+                    Ok(Signal::DataToWrite(data)) => {
+                        match File::options().create_new(true).append(true).open("users") {
+                            Ok(file) => {
+                                let mut file = file;
+                                if let Err(error) = file.write_all(data.as_bytes()) {
+                                    println!("Error while writing to database: {:?}", error);
+                                    break;
+                                }
+                            }
+                            Err(e) => {
+                                if e.kind() == ErrorKind::AlreadyExists {
+                                    match File::options().append(true).open("users") {
+                                        Ok(file) => {
+                                            let mut file = file;
+                                            if let Err(error) = file.write_all(data.as_bytes()) {
+                                                println!("Error while writing to database: {:?}", error);
+                                                break;
+                                            }
+                                        }
+                                        Err(error) => {
+                                            println!("Error while opening file to write: {:?}", error);
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
+                    Ok(Signal::Terminate) => {
+                        break;
+                    }
+                    Err(e) => {
+                        println!("Error while writing to the database: {:?}", e);
+                        break;
+                    }
+                    _ => {
+                        println!("Can't write data to database");
+                    }
                 }
-                alive.store(false, SeqCst);
             }
+
         }));
     }
 
-    /// Sets the `alive` flag to true and lets the
-    /// thread write in the file.
-    pub fn start(&mut self) {
-        self.alive.store(true, SeqCst);
-    }
-
-    /// Stops the thread and sets the `alive` flag to false
+    /// Send Terminate signal to stop the loop inside the thread
+    /// then shutsdown the thread.
     pub fn stop(&mut self) {
-        // TODO: implement better error handling
-        let error = Error {
-            name: "StoppingThreadError".to_string(),
-            message: "Error while trying to stop thread".to_string(),
-        };
-        self.write_thread
-            .take()
-            .expect(&error.message)
-            .join()
-            .expect(&error.message);
-        self.alive.store(false, SeqCst);
+        if let Ok(sender) = self.sender.lock() {
+            if let Err(error) = sender.send(Signal::Terminate) {
+                println!("Error while sending terminate signal to db manager: {:?}", error);
+            }
+        }
+        if let Some(thread) = self.write_thread.take() {
+            if let Err(error) = thread.join() {
+                println!("Error while stopping db manager: {:?}", error);
+            }
+        }
+        println!("stopped thread");
     }
 
     pub fn value_exists(&mut self, value: String) -> bool {

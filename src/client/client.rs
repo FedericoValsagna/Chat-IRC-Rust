@@ -70,6 +70,9 @@ fn client_run(command: &str, value: &str, socket: &mut TcpStream) -> std::io::Re
             ServerMessage::Names(msg) => {
                 msg.write_to(socket).unwrap();
             }
+            ServerMessage::List(msg) => {
+                msg.write_to(socket).unwrap();
+            },
         },
         _ => {
             println!("error");

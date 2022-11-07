@@ -18,6 +18,7 @@ pub enum Command {
     Notice,
     Part,
     Names,
+    List,
 }
 
 impl FromStr for Command {
@@ -36,6 +37,7 @@ impl FromStr for Command {
             "NOTICE" => Ok(Self::Notice),
             "PART" => Ok(Self::Part),
             "NAMES" => Ok(Self::Names),
+            "LIST" => Ok(Self::List),
             _ => Err(MethodError),
         }
     }
@@ -55,6 +57,7 @@ impl Display for Command {
             Self::Notice => "NOTICE".to_string(),
             Self::Part => "PART".to_string(),
             Self::Names => "NAMES".to_string(),
+            Self::List => "LIST".to_string(),
         };
         write!(f, "{}", symbol)?;
         Ok(())
