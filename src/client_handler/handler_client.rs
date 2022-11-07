@@ -1,7 +1,7 @@
 use crate::channel::Channel;
 use crate::utils::message::{
     JoinMessage, NickMessage, NoticeMessage, OperatorMessage, PartMessage, PasswordMessage,
-    PrivateMessage, QuitMessage, UserMessage,
+    PrivateMessage, QuitMessage, UserMessage, NamesMessage,
 };
 use crate::utils::{Message, ServerMessage};
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser::parser};
@@ -323,6 +323,9 @@ impl ClientHandler {
                             );
                             println!("User has disconnected :(");
                             self.kill_connection(&mut clients);
+                        }
+                        ServerMessage::Names(data) => {
+                            println!("placeholder");
                         }
                         _ => {
                             break;
