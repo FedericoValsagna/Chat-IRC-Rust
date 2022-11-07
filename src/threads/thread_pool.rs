@@ -3,7 +3,12 @@ use std::sync::{mpsc, Arc, Mutex};
 
 pub struct ThreadPool {
     workers: Vec<Worker>,
-    sender: Option<mpsc::Sender<Job>>,
+    sender: Option<mpsc::Sender<Signal>>,
+}
+
+pub enum Signal {
+    Job(Job),
+    Terminate,
 }
 
 impl ThreadPool {
@@ -29,8 +34,34 @@ impl ThreadPool {
         let job = Box::new(f);
 
         if let Some(sender) = self.sender.as_ref() {
-            if let Err(error) = sender.send(job) {
+            if let Err(error) = sender.send(Signal::Job(job)) {
                 eprintln!("Error: {:?}", error);
+            }
+        }
+    }
+}
+
+impl Drop for ThreadPool {
+    fn drop(&mut self) {
+        for _ in &self.workers {
+            if let Some(sender) = self.sender.as_ref() {
+                if let Err(error) = sender.send(Signal::Terminate) {
+                    println!("Error while sending terminate signal: {:?}", error);
+                    return;
+                }
+            }
+        }
+
+        for worker in &mut self.workers {
+            if let Some(thread) = worker.thread.take() {
+                match thread.join() {
+                    Ok(_) => {
+                        println!("Shutting down worker...");
+                    }
+                    Err(e) => {
+                        println!("Error while trying to shut down worker: {:?}", e);
+                    }
+                }
             }
         }
     }
