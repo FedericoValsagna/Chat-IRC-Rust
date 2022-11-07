@@ -144,11 +144,18 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             }))
         }
         Command::Names => {
-            let channels: Vec<&str> = params[0].split(',').collect();
-            let channels: Vec<String> = channels.iter().map(|param| param.to_string()).collect();
+            if params.len() >= 1 {
+                let channels: Vec<&str> = params[0].split(',').collect();
+                let channels = channels.iter().map(|param| param.to_string()).collect();
+                return Ok(ServerMessage::Names(NamesMessage {
+                    command: parsed_command,
+                    channels: Some(channels),
+                    params,
+                }));
+            }
             Ok(ServerMessage::Names(NamesMessage {
                 command: parsed_command,
-                channels,
+                channels: None,
                 params,
             }))
         }

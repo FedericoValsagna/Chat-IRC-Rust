@@ -66,7 +66,7 @@ pub struct PartMessage {
 
 pub struct NamesMessage {
     pub command: Command,
-    pub channels: Vec<String>,
+    pub channels: Option<Vec<String>>,
     pub params: Vec<String>,
 }
 
@@ -325,9 +325,8 @@ impl Message for NamesMessage {
         Ok(())
     }
 
-    fn validate_params_amount(params: Vec<String>) -> bool {
-        let params_needed = 1;
-        params.len() < params_needed
+    fn validate_params_amount(_params: Vec<String>) -> bool {
+        false
     }
 }
 
@@ -488,8 +487,4 @@ impl QuitMessage {
         res.push('\0');
         res
     }
-}
-
-impl NamesMessage {
-    println!("I'm a names message!");
 }

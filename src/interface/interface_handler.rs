@@ -130,6 +130,15 @@ impl InterfaceHandler {
                             println!("Estoy en notice");
                             Ok(Some(line_to_write))
                         }
+                        ServerMessage::Names(msg) => {
+                            msg.write_to(socket).unwrap();
+                            let line_to_write = format!(
+                                "NAMES:: {}",
+                                msg.params[0..msg.params.len()].join(" ")
+                            );
+                            println!("Estoy en names");
+                            Ok(Some(line_to_write))
+                        }
                         _ => {
                             println!("Couldn't find message type");
                             Ok(Some("Couldn't find message type".to_string()))

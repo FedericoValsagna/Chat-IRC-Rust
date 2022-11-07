@@ -325,7 +325,38 @@ impl ClientHandler {
                             self.kill_connection(&mut clients);
                         }
                         ServerMessage::Names(data) => {
-                            println!("placeholder");
+                            if NamesMessage::validate_params_amount(data.params.to_owned()) {
+                                
+                            }
+                            if let Some(cls) = &data.channels {
+                                let mut chanmem_to_list: Vec<String> = vec![];
+                                self.channels.iter().for_each(|(name, channel)|{
+                                    let channel = channel.lock().unwrap();
+                                    if cls.contains(name) {
+                                        let mut name = name.to_string();
+                                        name.push(' ');
+                                        name.push_str(&channel.members.join(" "));
+                                        chanmem_to_list.push(name);
+                                        chanmem_to_list.push("|".to_string())
+                                    }
+                                });
+                                let res = chanmem_to_list.join(" ");
+                                let res = Self::response_from(&res);
+                                self.stream.write_all(res.as_bytes()).unwrap();
+                            } else {
+                                let mut chan_members: Vec<String> = vec![];
+                                self.channels.iter().for_each(|(name, channel)|{
+                                    let channel = channel.lock().unwrap();
+                                    let mut name = name.to_string();
+                                    name.push(' ');
+                                    name.push_str(&channel.members.join(" "));
+                                    chan_members.push(name);
+                                    chan_members.push("|".to_string());
+                                });
+                                let res = chan_members.join(" ");
+                                let res = Self::response_from(&res);
+                                self.stream.write_all(res.as_bytes()).unwrap();
+                            }
                         }
                         _ => {
                             break;
