@@ -181,7 +181,7 @@ impl ClientHandler {
                                     }
                                 }
                             } else {
-                                let error = Self::response_from("ERR_NOOPERHOST");
+                                let error = Self::responbreakse_from("ERR_NOOPERHOST");
                                 println!("{}", error);
                                 self.send_response(error);
                                 break;
@@ -325,9 +325,6 @@ impl ClientHandler {
                             self.kill_connection(&mut clients);
                         }
                         ServerMessage::Names(data) => {
-                            if NamesMessage::validate_params_amount(data.params.to_owned()) {
-                                
-                            }
                             if let Some(cls) = &data.channels {
                                 let mut chanmem_to_list: Vec<String> = vec![];
                                 self.channels.iter().for_each(|(name, channel)|{
