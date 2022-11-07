@@ -47,7 +47,7 @@ impl InterfaceHandler {
                         println!("recibi {:?}", msg);
                         sender.send(msg).unwrap();
                     } else {
-                        // the server was closed, therefor to socket is broken
+                        // the server was closed, therefore to socket is broken
                         sender.send("ERR_SERVERCLOSED".to_string()).unwrap();
                         println!("Connection to the server lost");
                         break;
