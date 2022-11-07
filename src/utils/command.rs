@@ -17,6 +17,7 @@ pub enum Command {
     Join,
     Notice,
     Part,
+    List,
     Invite,
 }
 
@@ -35,6 +36,7 @@ impl FromStr for Command {
             "JOIN" => Ok(Self::Join),
             "NOTICE" => Ok(Self::Notice),
             "PART" => Ok(Self::Part),
+            "LIST" => Ok(Self::List),
             "INVITE" => Ok(Self::Invite),
             _ => Err(MethodError),
         }
@@ -54,6 +56,7 @@ impl Display for Command {
             Self::Join => "JOIN".to_string(),
             Self::Notice => "NOTICE".to_string(),
             Self::Part => "PART".to_string(),
+            Self::List => "LIST".to_string(),
             Self::Invite => "INVITE".to_string(),
         };
         write!(f, "{}", symbol)?;

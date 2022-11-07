@@ -1,7 +1,7 @@
 use crate::channel::Channel;
 use crate::utils::message::{
     JoinMessage, NickMessage, NoticeMessage, OperatorMessage, PartMessage, PasswordMessage,
-    PrivateMessage, QuitMessage, UserMessage, InviteMessage,
+    PrivateMessage, QuitMessage, UserMessage, ListMessage, InviteMessage,
 };
 use crate::utils::{Message, ServerMessage};
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser::parser};
@@ -87,14 +87,14 @@ impl ClientHandler {
                                 let error = Self::response_from("ERR_NEEDMOREPARAMS");
                                 println!("{}", error);
                                 self.send_response(error);
-                                break;
+                                continue;
                             };
 
                             if let Some(true) = self.client_connection.is_registered {
                                 let error = Self::response_from("ERR_ALREADYREGISTRED");
                                 println!("{}", error);
                                 self.send_response(error);
-                                break;
+                                continue;
                             };
 
                             let pass = data.password.to_owned();
@@ -106,7 +106,7 @@ impl ClientHandler {
                                 let error = Self::response_from("ERR_NONICKNAMEGIVEN");
                                 println!("{}", error);
                                 self.send_response(error);
-                                break;
+                                continue;
                             };
 
                             if let Some(_pass) = &self.client_connection.password {
@@ -126,7 +126,7 @@ impl ClientHandler {
                                 let error = Self::response_from("ERR_PASSNEEDEDFIRST");
                                 println!("{}", error);
                                 self.send_response(error);
-                                break;
+                                continue;
                             }
                         }
                         ServerMessage::User(data) => {
@@ -134,13 +134,13 @@ impl ClientHandler {
                                 let error = Self::response_from("ERR_ALREADYREGISTRED");
                                 println!("{}", error);
                                 self.send_response(error);
-                                break;
+                                continue;
                             }
                             if UserMessage::validate_params_amount(data.params.to_owned()) {
                                 let error = Self::response_from("ERR_NEEDMOREPARAMS");
                                 println!("{}", error);
                                 self.send_response(error);
-                                break;
+                                continue;
                             }
                             self.client_connection.username = Some(data.username);
                             self.client_connection.hostname = Some(data.hostname);
@@ -154,13 +154,13 @@ impl ClientHandler {
                                 let error = Self::response_from("ERR_NEEDMOREPARAMS");
                                 println!("{}", error);
                                 self.send_response(error);
-                                break;
+                                continue;
                             };
                             if let Some(false) = self.client_connection.is_registered {
                                 let error = Self::response_from("ERR_NOOPERHOST");
                                 println!("{}", error);
                                 self.send_response(error);
-                                break;
+                                continue;
                             }
 
                             let user = data.user;
@@ -173,20 +173,20 @@ impl ClientHandler {
                                         let error = Self::response_from("ERR_PASSWDMISMATCH");
                                         println!("{}", error);
                                         self.send_response(error);
-                                        break;
+                                        continue;
                                     } else {
                                         self.client_connection.is_operator = Some(true);
                                         let res = Self::response_from("RPL_YOUREOPER");
                                         self.send_response(res);
                                         println!("Nuevo user como oper seteado");
-                                        break;
+                                        continue;
                                     }
                                 }
                             } else {
                                 let error = Self::response_from("ERR_NOOPERHOST");
                                 println!("{}", error);
                                 self.send_response(error);
-                                break;
+                                continue;
                             }
                         }
                         ServerMessage::Join(data) => {
@@ -297,7 +297,7 @@ impl ClientHandler {
                             if PartMessage::validate_params_amount(data.params.to_owned()) {
                                 let error = Self::response_from("ERR_NEEDMOREPARAMS");
                                 self.stream.write_all(error.as_bytes()).unwrap();
-                                break;
+                                continue;
                             }
                             data.channels.iter().for_each(|name| {
                                 if let Some(c) = &mut handler_channels.get_mut(name) {
@@ -321,34 +321,33 @@ impl ClientHandler {
                         }
                         ServerMessage::Invite(data) => {
                             println!("Está entrando en handlerclientinvite");
-
                             let mut channels_lock = self.channels.lock().unwrap();
 
                             if InviteMessage::validate_params_amount(data.params.to_owned()){
                                 let error = Self::response_from("ERR_NEEDMOREPARAMS");
                                 self.stream.write_all(error.as_bytes()).unwrap();
-                                break;
+                                continue;
                             }
                             let clients_lock = clients.lock().unwrap();
+
+                            println!("El listado de clients es : {:?}", clients_lock.keys());
                             if let Some(client_inviter_nickname) = &self.client_connection.nickname {
-
-
 
                                 if !clients_lock.contains_key(client_inviter_nickname){
                                     let error = Self::response_from("ERR_NOSUCHNICK");
                                     self.stream.write_all(error.as_bytes()).unwrap();
-                                    break;
+                                    continue;
                                 }
                             }
                             else {
                                 let error = Self::response_from("ERR_NOSUCHNICK");
                                 self.stream.write_all(error.as_bytes()).unwrap();
-                                break;
+                                continue;
                             }
                             if !clients_lock.contains_key(&data.nickname) {
                                 let error = Self::response_from("ERR_NOSUCHNICK");
                                 self.stream.write_all(error.as_bytes()).unwrap();
-                                break;
+                                continue;
                             }
                             if let Some(option_channel) = channels_lock.get_mut(&data.channel){
 
@@ -360,27 +359,25 @@ impl ClientHandler {
                                         if !channel.contains_member(client_inviter_nickname) {
                                             let error = Self::response_from("ERR_NOTONCHANNEL");
                                             self.stream.write_all(error.as_bytes()).unwrap();
-                                            break;
+                                            continue;
                                         }
                                     }
                                     else {
                                         let error = Self::response_from("ERR_NOSUCHNICK");
                                         self.stream.write_all(error.as_bytes()).unwrap();
-                                        break;
+                                        continue;
                                     }
                                     if channel.is_invite_only {
                                         if let Some(false) = self.client_connection.is_operator {
                                             let error = Self::response_from("ERR_CHANOPRIVSNEEDED");
                                             self.stream.write_all(error.as_bytes()).unwrap();
-                                            break;
+                                            continue;
                                         }
                                     }
-                                    if let Some(client_inviter_nickname) = &self.client_connection.nickname {
-                                        if channel.contains_member(client_inviter_nickname) {
-                                            let error = Self::response_from("ERR_USERONCHANNEL");
-                                            self.stream.write_all(error.as_bytes()).unwrap();
-                                            break;
-                                        }
+                                    if channel.contains_member(&data.nickname) {
+                                        let error = Self::response_from("ERR_USERONCHANNEL");
+                                        self.stream.write_all(error.as_bytes()).unwrap();
+                                        continue;
                                     }
 
                                     println!("ESTA AGREGANDO AL CHANNEL EXISTENTE");
@@ -391,7 +388,7 @@ impl ClientHandler {
                                     let res_msg = "RPL_INVITING";
                                     let res = Self::response_from(&res_msg);
                                     self.stream.write_all(res.as_bytes()).unwrap();
-                                    break;
+                                    continue;
                                 }
                                 else {
                                     println!("ESTA CREANDO EL CHANNEL XQ NO EXISTE");
@@ -419,15 +416,14 @@ impl ClientHandler {
                                             let res_msg = "RPL_INVITING";
                                             let res = Self::response_from(&res_msg);
                                             self.stream.write_all(res.as_bytes()).unwrap();
-                                            break;
+                                            continue;
                                         }
                                     }
                                 }                              
                             }
                             else {
-                                println!("ESTA CREANDO EL CHANNEL XQ NO EXISTE 2");
+                                    println!("ESTA CREANDO EL CHANNEL XQ NO EXISTE 2");
 
-                                    
                                     channels_lock.insert(
                                     data.channel.clone(),
                                     Some(Channel::new(
@@ -450,9 +446,40 @@ impl ClientHandler {
                                             let res_msg = "RPL_INVITING";
                                             let res = Self::response_from(&res_msg);
                                             self.stream.write_all(res.as_bytes()).unwrap();
-                                            break;
+                                            continue;
                                         }
                                     }
+                            }
+                        }
+                        ServerMessage::List(data) => {
+                            if ListMessage::validate_params_amount(data.params.to_owned()) {
+                                let error = Self::response_from("ERR_NEEDMOREPARAMS");
+                                self.stream.write_all(error.as_bytes()).unwrap();
+                                continue;
+                            }
+
+                            let channels = self.channels.lock().unwrap();
+                            if let Some(cls) = &data.channels {
+                                // TODO: improve parsing data so I can check by None in Option<>
+                                if cls.len() == 1 && cls.contains(&"".to_string()) {
+                                    let c = channels.keys().cloned().collect::<Vec<String>>();
+                                    let res_msg= format!("RPL_LIST {:?}", c);
+                                    let res = Self::response_from(&res_msg);
+                                    self.stream.write_all(res.as_bytes()).unwrap();
+                                    println!("Listing all channels: {:?}", c);
+                                    continue;
+                                }
+                                let mut channels_to_list = Vec::<String>::new();
+                                channels.iter().for_each(|(key, _)| {
+                                    if cls.contains(key) {
+                                        channels_to_list.push(key.to_string())
+                                    }
+                                });
+                                let res_msg= format!("RPL_LISTEND {:?}", channels_to_list);
+                                let res = Self::response_from(&res_msg);
+                                self.stream.write_all(res.as_bytes()).unwrap();
+                                println!("Listing specific channels: {:?}", channels_to_list);
+                                continue;
                             }
                         }
                         // add new message from here
@@ -467,7 +494,8 @@ impl ClientHandler {
                             self.kill_connection(&mut clients);
                         }
                         _ => {
-                            break;
+                            println!("ENTRA COMO OTRO COMANDO DIFERENTE");
+                            continue;
                         }
                     }
                 }
