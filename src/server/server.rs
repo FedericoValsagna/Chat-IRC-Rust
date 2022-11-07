@@ -39,11 +39,12 @@ fn server_run(address: &str) -> std::io::Result<()> {
     let listener = TcpListener::bind(address)?;
     let pool = ThreadPool::new(10);
     let map: Arc<Mutex<HashMap<String, TcpStream>>> = Arc::new(Mutex::new(HashMap::new()));
-    let channels: HashMap<String, Arc<Mutex<Channel>>> = HashMap::new();
+    let channels: Arc<Mutex<HashMap<String, Option<Channel>>>> = Arc::new(Mutex::new(HashMap::new()));
     for stream in listener.incoming() {
         println!("New connection received!");
         let connection: TcpStream = stream?;
-        let mut handler = match ClientHandler::new(connection, &channels) {
+        let channels = Arc::clone(&channels);
+        let mut handler = match ClientHandler::new(connection, channels) {
             Ok(handler) => handler,
             Err(error) => {
                 eprintln!("Could not create handler for client, with error: {error:?}");

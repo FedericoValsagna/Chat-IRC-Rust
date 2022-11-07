@@ -64,6 +64,12 @@ pub struct PartMessage {
     pub channels: Vec<String>,
     pub params: Vec<String>,
 }
+pub struct InviteMessage {
+    pub command: Command,
+    pub nickname: String,
+    pub channel: String,
+    pub params: Vec<String>,
+}
 
 pub struct NamesMessage {
     pub command: Command,
@@ -88,8 +94,9 @@ pub enum ServerMessage {
     Join(JoinMessage),
     Part(PartMessage),
     Notice(NoticeMessage),
-    Names(NamesMessage),
+    Invite(InviteMessage),
     List(ListMessage),
+    Names(NamesMessage),
 }
 
 #[derive(Debug)]
@@ -355,12 +362,33 @@ impl Message for ListMessage {
         stream.write_all(message.as_bytes())?;
         Ok(())
     }
-
     fn validate_params_amount(_params: Vec<String>) -> bool {
         false
     }
 }
 
+impl Message for InviteMessage {
+    fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
+        self.write_data(stream, &self.command, &self.params)?;
+        Ok(())
+    }
+
+    fn write_data(
+        &self,
+        stream: &mut dyn Write,
+        command: &Command,
+        data: &Vec<String>,
+    ) -> Result<(), std::io::Error> {
+        let message = parser::message_to_write(command, data);
+        stream.write_all(message.as_bytes())?;
+        Ok(())
+    }
+    
+    fn validate_params_amount(params: Vec<String>) -> bool {
+        let params_needed = 2;
+        params.len() != params_needed
+    }
+}
 // IMPL MESSAGES
 
 impl PrivateMessage {
@@ -473,7 +501,9 @@ impl UserMessage {
         );
         println!("Registred Client: {}", data_to_write);
         if let Ok(sender) = handler.db.sender.lock() {
-            sender.send(Signal::DataToWrite(data_to_write));
+            if let Err(err) = sender.send(Signal::DataToWrite(data_to_write)) {
+                eprintln!("Error sending data to dbmanager: {err:?}");
+            }
         }
     }
 }

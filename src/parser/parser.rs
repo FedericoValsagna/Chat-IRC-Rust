@@ -9,8 +9,7 @@ use std::{
 
 use crate::utils::{
     message::{
-        NickMessage, NoticeMessage, OperatorMessage, PartMessage, PasswordMessage, PrivateMessage,
-        QuitMessage, UserMessage, NamesMessage, ListMessage,
+        NickMessage, NoticeMessage, OperatorMessage, PartMessage, PasswordMessage, PrivateMessage, QuitMessage, UserMessage, InviteMessage, ListMessage, NamesMessage,
     },
     Command, ServerMessage,
 };
@@ -149,6 +148,16 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             Ok(ServerMessage::List(ListMessage{
                 command: parsed_command,
                 channels: Some(channels),
+                params,
+            }))
+        }
+        Command::Invite => {
+            let nickname: String = params[0].to_string();
+            let channel: String = params[1].to_string();
+            Ok(ServerMessage::Invite(InviteMessage {
+                command: parsed_command,
+                nickname,
+                channel,
                 params,
             }))
         }
