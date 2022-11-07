@@ -181,7 +181,7 @@ impl ClientHandler {
                                     }
                                 }
                             } else {
-                                let error = Self::responbreakse_from("ERR_NOOPERHOST");
+                                let error = Self::response_from("ERR_NOOPERHOST");
                                 println!("{}", error);
                                 self.send_response(error);
                                 break;
