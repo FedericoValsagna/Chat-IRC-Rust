@@ -321,6 +321,9 @@ impl ClientHandler {
                         }
                         ServerMessage::Invite(data) => {
                             println!("Está entrando en handlerclientinvite");
+
+                            let mut channels_lock = self.channels.lock().unwrap();
+
                             if InviteMessage::validate_params_amount(data.params.to_owned()){
                                 let error = Self::response_from("ERR_NEEDMOREPARAMS");
                                 self.stream.write_all(error.as_bytes()).unwrap();
@@ -347,80 +350,110 @@ impl ClientHandler {
                                 self.stream.write_all(error.as_bytes()).unwrap();
                                 break;
                             }
-                            if let Some(channel) = self.channels.get(&data.channel){
-                                let mut channel_lock = channel.lock().unwrap();
-                                println!("CHANNEL: {:?}", channel_lock.members);
-                                if let Some(client_inviter_nickname) = &self.client_connection.nickname {
-                                    if !channel_lock.contains_member(client_inviter_nickname) {
-                                        let error = Self::response_from("ERR_NOTONCHANNEL");
+                            if let Some(option_channel) = channels_lock.get_mut(&data.channel){
+
+                                println!("ESTÁ ENTRANDO A UN CHANNEL EXISTENTE EL INVITE");
+
+                                if let Some(channel) = option_channel {
+                                    println!("CHANNEL: {:?}", channel.members);
+                                    if let Some(client_inviter_nickname) = &self.client_connection.nickname {
+                                        if !channel.contains_member(client_inviter_nickname) {
+                                            let error = Self::response_from("ERR_NOTONCHANNEL");
+                                            self.stream.write_all(error.as_bytes()).unwrap();
+                                            break;
+                                        }
+                                    }
+                                    else {
+                                        let error = Self::response_from("ERR_NOSUCHNICK");
                                         self.stream.write_all(error.as_bytes()).unwrap();
                                         break;
                                     }
-                                }
-                                else {
-                                    let error = Self::response_from("ERR_NOSUCHNICK");
-                                    self.stream.write_all(error.as_bytes()).unwrap();
+                                    if channel.is_invite_only {
+                                        if let Some(false) = self.client_connection.is_operator {
+                                            let error = Self::response_from("ERR_CHANOPRIVSNEEDED");
+                                            self.stream.write_all(error.as_bytes()).unwrap();
+                                            break;
+                                        }
+                                    }
+                                    if let Some(client_inviter_nickname) = &self.client_connection.nickname {
+                                        if channel.contains_member(client_inviter_nickname) {
+                                            let error = Self::response_from("ERR_USERONCHANNEL");
+                                            self.stream.write_all(error.as_bytes()).unwrap();
+                                            break;
+                                        }
+                                    }
+
+                                    println!("ESTA AGREGANDO AL CHANNEL EXISTENTE");
+
+
+
+                                    channel.add(&data.nickname);
+                                    let res_msg = "RPL_INVITING";
+                                    let res = Self::response_from(&res_msg);
+                                    self.stream.write_all(res.as_bytes()).unwrap();
                                     break;
                                 }
-                                if channel_lock.is_invite_only {
-                                    if let Some(false) = self.client_connection.is_operator {
-                                        let error = Self::response_from("ERR_CHANOPRIVSNEEDED");
-                                        self.stream.write_all(error.as_bytes()).unwrap();
-                                        break;
-                                    }
-                                }
-                                if let Some(client_inviter_nickname) = &self.client_connection.nickname {
-                                    if channel_lock.contains_member(client_inviter_nickname) {
-                                        let error = Self::response_from("ERR_USERONCHANNEL");
-                                        self.stream.write_all(error.as_bytes()).unwrap();
-                                        break;
-                                    }
-                                }
-
-                                println!("ESTA AGREGANDO AL CHANNEL EXISTENTE");
-
-
-
-                                channel_lock.add(&data.nickname);
-                                let res_msg = "RPL_INVITING";
-                                let res = Self::response_from(&res_msg);
-                                self.stream.write_all(res.as_bytes()).unwrap();
-                                break;
-                                
-                            }
-                            else{
+                                else {
                                     println!("ESTA CREANDO EL CHANNEL XQ NO EXISTE");
 
                                     
-                                    self.channels.insert(
+                                    channels_lock.insert(
                                     data.channel.clone(),
-                                    Arc::new(Mutex::new(Channel::new(
+                                    Some(Channel::new(
                                         None,
                                         data.channel.clone(),
                                         false,
-                                    ))),);
+                                    )));
 
-                                    println!("Canales actuales: {:?}",  self.channels.keys());
+                                    println!("Canales actuales: {:?}",  channels_lock.keys());
 
-                                    if let Some(channel) = self.channels.get(&data.channel) {
-                                        let mut channel_lock = channel.lock().unwrap();
-                                        if let Some(nickname) = &self.client_connection.nickname{
-                                            channel_lock.add(nickname);
+                                    if let Some(option_channel) = channels_lock.get_mut(&data.channel) {
+                                        if let Some(channel) = option_channel {
+                                            if let Some(nickname) = &self.client_connection.nickname{
+                                                channel.add(nickname);
+                                            }
+                                            channel.add(&data.nickname);
+    
+                                            println!("Usuarios del canal {:?}  => {:?}", data.channel, channel.members);
+    
+                                            let res_msg = "RPL_INVITING";
+                                            let res = Self::response_from(&res_msg);
+                                            self.stream.write_all(res.as_bytes()).unwrap();
+                                            break;
                                         }
-                                        channel_lock.add(&data.nickname);
-
-                                        println!("Usuarios del canal {:?}  => {:?}", data.channel, channel_lock.members);
-
-                                        let res_msg = "RPL_INVITING";
-                                        let res = Self::response_from(&res_msg);
-                                        self.stream.write_all(res.as_bytes()).unwrap();
-                                        break;
                                     }
-                                    
-                                
+                                }                              
                             }
+                            else {
+                                println!("ESTA CREANDO EL CHANNEL XQ NO EXISTE 2");
 
+                                    
+                                    channels_lock.insert(
+                                    data.channel.clone(),
+                                    Some(Channel::new(
+                                        None,
+                                        data.channel.clone(),
+                                        false,
+                                    )));
 
+                                    println!("Canales actuales: {:?}",  channels_lock.keys());
+
+                                    if let Some(option_channel) = channels_lock.get_mut(&data.channel) {
+                                        if let Some(channel) = option_channel {
+                                            if let Some(nickname) = &self.client_connection.nickname{
+                                                channel.add(nickname);
+                                            }
+                                            channel.add(&data.nickname);
+    
+                                            println!("Usuarios del canal {:?}  => {:?}", data.channel, channel.members);
+    
+                                            let res_msg = "RPL_INVITING";
+                                            let res = Self::response_from(&res_msg);
+                                            self.stream.write_all(res.as_bytes()).unwrap();
+                                            break;
+                                        }
+                                    }
+                            }
                         }
                         // add new message from here
                         ServerMessage::Quit(data) => {
