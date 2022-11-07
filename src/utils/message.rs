@@ -1,6 +1,7 @@
 use super::Command;
 use crate::client_handler::handler_client::{Client, ClientHandler};
 use crate::parser::parser;
+use crate::threads::thread_pool::Signal;
 use std::io::Write;
 use std::{collections::HashMap, net::TcpStream};
 
@@ -412,7 +413,9 @@ impl UserMessage {
             nick_to_write, pass_to_write, name_to_write
         );
         println!("Registred Client: {}", data_to_write);
-        handler.db.write(data_to_write);
+        if let Ok(sender) = handler.db.sender.lock() {
+            sender.send(Signal::DataToWrite(data_to_write));
+        }
     }
 }
 
