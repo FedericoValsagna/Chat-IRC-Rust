@@ -1,7 +1,7 @@
 use crate::channel::Channel;
 use crate::utils::message::{
     JoinMessage, NickMessage, NoticeMessage, OperatorMessage, PartMessage, PasswordMessage,
-    PrivateMessage, QuitMessage, UserMessage, ListMessage, InviteMessage,
+    PrivateMessage, QuitMessage, UserMessage, ListMessage, InviteMessage, NamesMessage,
 };
 use crate::utils::{Message, ServerMessage};
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser::parser};
@@ -492,6 +492,40 @@ impl ClientHandler {
                             );
                             println!("User has disconnected :(");
                             self.kill_connection(&mut clients);
+                        }
+                        ServerMessage::Names(data) => {
+                            let channels = self.channels.lock().unwrap();
+                            if let Some(cls) = &data.channels {
+                                let mut chanmem_to_list: Vec<String> = vec![];
+                                channels.iter().for_each(|(name, channel)|{
+                                    if let Some(channel) = channel{
+                                        if cls.contains(name) {
+                                            let mut name = name.to_string();
+                                            name.push(' ');
+                                            name.push_str(&channel.members.join(" "));
+                                            chanmem_to_list.push(name);
+                                            chanmem_to_list.push("|".to_string())
+                                        }
+                                    }
+                                });
+                                let res = chanmem_to_list.join(" ");
+                                let res = Self::response_from(&res);
+                                self.stream.write_all(res.as_bytes()).unwrap();
+                            } else {
+                                let mut chan_members: Vec<String> = vec![];
+                                channels.iter().for_each(|(name, channel)|{
+                                    if let Some(channel) = channel {
+                                        let mut name = name.to_string();
+                                        name.push(' ');
+                                        name.push_str(&channel.members.join(" "));
+                                        chan_members.push(name);
+                                        chan_members.push("|".to_string());
+                                    }
+                                });
+                                let res = chan_members.join(" ");
+                                let res = Self::response_from(&res);
+                                self.stream.write_all(res.as_bytes()).unwrap();
+                            }
                         }
                         _ => {
                             println!("ENTRA COMO OTRO COMANDO DIFERENTE");
