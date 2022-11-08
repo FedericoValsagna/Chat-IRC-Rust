@@ -1,19 +1,12 @@
 use gtk::gio;
-use gtk::glib::MainContext;
 use gtk::glib::{self};
-use gtk::CellRendererText;
-use gtk::ListStore;
 use gtk::TreeView;
-use gtk::TreeViewColumn;
-use std::fmt::Error;
 use std::sync::Arc;
 use std::sync::Mutex;
 
 use gtk::prelude::*;
 use gtk::{self as gtk, ApplicationWindow, Button, Entry, Label, MenuBar, Viewport};
 use krusty_krab::parser::parser;
-use krusty_krab::utils::utils;
-use krusty_krab::utils::Message;
 use krusty_krab::utils::ServerMessage;
 
 use krusty_krab::interface::interface_handler::*;
@@ -63,8 +56,8 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         chat_history_label,
         chat_input,
         chat_input_button,
-        channels_treeview,
-        nicknames_treeview,
+        _channels_treeview,
+        _nicknames_treeview,
     ) = main_chatroom_window_widgets(&builder);
 
     let (nickname_collision_input, nickname_collision_button) =

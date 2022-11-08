@@ -1,7 +1,7 @@
 use crate::channel::Channel;
 use crate::utils::message::{
     JoinMessage, NickMessage, NoticeMessage, OperatorMessage, PartMessage, PasswordMessage,
-    PrivateMessage, QuitMessage, UserMessage, ListMessage, InviteMessage, NamesMessage,
+    PrivateMessage, QuitMessage, UserMessage, ListMessage, InviteMessage,
 };
 use crate::utils::{Message, ServerMessage};
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser::parser};
@@ -386,7 +386,7 @@ impl ClientHandler {
 
                                     channel.add(&data.nickname);
                                     let res_msg = "RPL_INVITING";
-                                    let res = Self::response_from(&res_msg);
+                                    let res = Self::response_from(res_msg);
                                     self.stream.write_all(res.as_bytes()).unwrap();
                                     continue;
                                 }
@@ -414,7 +414,7 @@ impl ClientHandler {
                                             println!("Usuarios del canal {:?}  => {:?}", data.channel, channel.members);
     
                                             let res_msg = "RPL_INVITING";
-                                            let res = Self::response_from(&res_msg);
+                                            let res = Self::response_from(res_msg);
                                             self.stream.write_all(res.as_bytes()).unwrap();
                                             continue;
                                         }
@@ -444,7 +444,7 @@ impl ClientHandler {
                                             println!("Usuarios del canal {:?}  => {:?}", data.channel, channel.members);
     
                                             let res_msg = "RPL_INVITING";
-                                            let res = Self::response_from(&res_msg);
+                                            let res = Self::response_from(res_msg);
                                             self.stream.write_all(res.as_bytes()).unwrap();
                                             continue;
                                         }
@@ -526,10 +526,6 @@ impl ClientHandler {
                                 let res = Self::response_from(&res);
                                 self.stream.write_all(res.as_bytes()).unwrap();
                             }
-                        }
-                        _ => {
-                            println!("ENTRA COMO OTRO COMANDO DIFERENTE");
-                            continue;
                         }
                     }
                 }

@@ -5,14 +5,14 @@ use crate::threads::thread_pool::Signal;
 use std::io::Write;
 use std::{collections::HashMap, net::TcpStream};
 
-#[derive(PartialEq, Debug)]
+#[derive(PartialEq, Eq, Debug)]
 pub struct PasswordMessage {
     pub command: Command,
     pub password: String,
     pub params: Vec<String>,
 }
 
-#[derive(PartialEq, Debug)]
+#[derive(PartialEq, Eq, Debug)]
 pub struct NickMessage {
     pub command: Command,
     pub nickname: String,
@@ -20,7 +20,7 @@ pub struct NickMessage {
     pub params: Vec<String>,
 }
 
-#[derive(PartialEq, Debug)]
+#[derive(PartialEq, Eq, Debug)]
 pub struct UserMessage {
     pub command: Command,
     pub username: String,
@@ -30,7 +30,7 @@ pub struct UserMessage {
     pub params: Vec<String>,
 }
 
-#[derive(PartialEq, Debug)]
+#[derive(PartialEq, Eq, Debug)]
 pub struct OperatorMessage {
     pub command: Command,
     pub user: String,
@@ -38,14 +38,14 @@ pub struct OperatorMessage {
     pub params: Vec<String>,
 }
 
-#[derive(PartialEq, Debug)]
+#[derive(PartialEq, Eq, Debug)]
 pub struct QuitMessage {
     pub command: Command,
     pub quit: String,
     pub params: Vec<String>,
 }
 
-#[derive(PartialEq, Debug)]
+#[derive(PartialEq, Eq, Debug)]
 pub struct PrivateMessage {
     pub command: Command,
     pub recievers: Vec<String>,
@@ -53,7 +53,7 @@ pub struct PrivateMessage {
     pub params: Vec<String>,
 }
 
-#[derive(PartialEq, Debug)]
+#[derive(PartialEq, Eq, Debug)]
 pub struct NoticeMessage {
     pub command: Command,
     pub recievers: Vec<String>,
@@ -61,21 +61,21 @@ pub struct NoticeMessage {
     pub params: Vec<String>,
 }
 
-#[derive(PartialEq, Debug)]
+#[derive(PartialEq, Eq, Debug)]
 pub struct JoinMessage {
     pub command: Command,
     pub channels: HashMap<String, Option<String>>,
     pub params: Vec<String>,
 }
 
-#[derive(PartialEq, Debug)]
+#[derive(PartialEq, Eq, Debug)]
 pub struct PartMessage {
     pub command: Command,
     pub channels: Vec<String>,
     pub params: Vec<String>,
 }
 
-#[derive(PartialEq, Debug)]
+#[derive(PartialEq, Eq, Debug)]
 pub struct InviteMessage {
     pub command: Command,
     pub nickname: String,
@@ -83,14 +83,14 @@ pub struct InviteMessage {
     pub params: Vec<String>,
 }
 
-#[derive(PartialEq, Debug)]
+#[derive(PartialEq, Eq, Debug)]
 pub struct NamesMessage {
     pub command: Command,
     pub channels: Option<Vec<String>>,
     pub params: Vec<String>,
 }
 
-#[derive(PartialEq, Debug)]
+#[derive(PartialEq, Eq, Debug)]
 pub struct ListMessage {
     pub command: Command,
     pub channels: Option<Vec<String>>,
@@ -98,7 +98,7 @@ pub struct ListMessage {
     pub params: Vec<String>,
 }
 
-#[derive(PartialEq, Debug)]
+#[derive(PartialEq, Eq, Debug)]
 pub enum ServerMessage {
     Pass(PasswordMessage),
     Nick(NickMessage),
@@ -529,7 +529,7 @@ impl PasswordMessage {
         stream: &mut dyn Write,
         client: &mut Client,
         message: &PasswordMessage,
-    ) -> () {
+    ) {
         if data.len() != 1 {
             println!("ERR_NEEDMOREPARAMS");
             return;
@@ -565,58 +565,4 @@ impl QuitMessage {
         res.push('\0');
         res
     }
-}
-
-#[cfg(test)]
-mod utils_tests {
-    use std::io::{Read, Write};
-    use std::process::Command;
-    use std::cmp::min;
-    use std::pin::Pin;
-
-    struct MockTcpStream {
-        read_data: Vec<u8>,
-        write_data: Vec<u8>,
-    }
-    use crate::utils::{message, command};
-    use std::fs;
-    use std::task::Poll;
-
-    // async fn test_handle_connection() {
-    //     let input_bytes = b"PASS password";
-    //     let mut contents = vec![0u8; 1024];
-    //     contents[..input_bytes.len()].clone_from_slice(input_bytes);
-    //     let mut stream = MockTcpStream {
-    //         read_data: contents,
-    //         write_data: Vec::new(),
-    //     };
-
-    //     let mut params = Vec::<String>::new();
-    //     params.push("password".to_string());
-    //     // &mut stream, command::Command::Pass, params
-    //     // message::Message::write_data(&self, &mut stream, command, data)
-
-    //     let expected_contents = fs::read_to_string("hello.html").unwrap();
-    //     let expected_response = format!("HTTP/1.1 200 OK\r\n\r\n{}", expected_contents);
-    //     assert!(stream.write_data.starts_with(expected_response.as_bytes()));
-    // }
-
-    impl Unpin for MockTcpStream {}
-
-    impl Read for MockTcpStream {
-        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
-            todo!()
-        }
-    }
-
-    impl Write for MockTcpStream {
-        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-            todo!()
-        }
-
-        fn flush(&mut self) -> std::io::Result<()> {
-            todo!()
-        }
-    }
-
 }

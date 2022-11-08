@@ -16,7 +16,7 @@ use crate::utils::{
 use crate::{parser::parser, utils::message::JoinMessage};
 
 pub fn message_to_write(command: &Command, data: &Vec<String>) -> String {
-    let mut line_to_write = format!("{} {}", command.to_string(), data.join(" "));
+    let mut line_to_write = format!("{} {}", command, data.join(" "));
     line_to_write.push('\0');
     line_to_write
 }

@@ -5,7 +5,7 @@ use std::{
 
 use super::message::MethodError;
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, Eq, PartialEq)]
 pub enum Command {
     Pass,
     Nick,
