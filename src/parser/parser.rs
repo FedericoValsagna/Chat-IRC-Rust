@@ -196,7 +196,7 @@ mod parser_tests {
         utils::{command, message::PasswordMessage, ServerMessage},
     };
 
-    use super::{cmd_params_from, message_from_str, new_message};
+    use super::{cmd_params_from, new_message};
 
     #[test]
     fn message_to_write_stream() {
@@ -210,7 +210,7 @@ mod parser_tests {
     }
 
     #[test]
-    fn test02() {
+    fn params_from_data_string() {
         let nick_params = "mickey_mouse 0";
         let params = cmd_params_from(nick_params);
 
@@ -218,7 +218,8 @@ mod parser_tests {
         assert_eq!(params[1], "0");
     }
 
-    fn test03() {
+    #[test]
+    fn create_new_message() {
         let server_message = new_message("PASS", "secret_password").unwrap();
         let mut params = Vec::<String>::new();
         params.push("secret_password".to_string());
