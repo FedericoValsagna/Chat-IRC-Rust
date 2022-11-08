@@ -337,8 +337,6 @@ fn text_is_a_reply(text: &String) -> bool {
     text[..4] == *"RPL_"
 }
 
-
-
 fn is_a_valid_nickname(nickname: &str) -> bool {
     let nickname_length = nickname.chars().count();
 

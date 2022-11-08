@@ -32,9 +32,9 @@ impl Channel {
         self.banned_clients.push(nick.to_string());
     }
 
-    pub fn contains_member(&self, nick: &str) -> bool{
+    pub fn contains_member(&self, nick: &str) -> bool {
         for member in &self.members {
-            if member == nick{
+            if member == nick {
                 return true;
             }
         }

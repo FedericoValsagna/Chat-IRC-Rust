@@ -16,10 +16,9 @@ pub fn value_from_line(line: &str, index: usize) -> String {
     line[index + 1..].to_string()
 }
 
-
 #[cfg(test)]
 mod utils_tests {
-    use crate::utils::utils::{value_from_line, command_from_line, get_space_index};
+    use crate::utils::utils::{command_from_line, get_space_index, value_from_line};
 
     #[test]
     fn space_index_from_stdin_line() {

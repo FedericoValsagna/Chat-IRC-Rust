@@ -9,7 +9,8 @@ use std::{
 
 use crate::utils::{
     message::{
-        NickMessage, NoticeMessage, OperatorMessage, PartMessage, PasswordMessage, PrivateMessage, QuitMessage, UserMessage, InviteMessage, ListMessage, NamesMessage,
+        InviteMessage, ListMessage, NamesMessage, NickMessage, NoticeMessage, OperatorMessage,
+        PartMessage, PasswordMessage, PrivateMessage, QuitMessage, UserMessage,
     },
     Command, ServerMessage,
 };
@@ -141,11 +142,11 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                 channels,
                 params,
             }))
-        },
+        }
         Command::List => {
             let channels: Vec<&str> = params[0].split(',').collect();
             let channels: Vec<String> = channels.iter().map(|param| param.to_string()).collect();
-            Ok(ServerMessage::List(ListMessage{
+            Ok(ServerMessage::List(ListMessage {
                 command: parsed_command,
                 channels: Some(channels),
                 params,
@@ -190,14 +191,17 @@ pub fn message_from_str(message: &str) -> Result<ServerMessage, Error> {
 
 #[cfg(test)]
 mod parser_tests {
-    use crate::{parser::parser::message_to_write, utils::{command, message::PasswordMessage, ServerMessage}};
+    use crate::{
+        parser::parser::message_to_write,
+        utils::{command, message::PasswordMessage, ServerMessage},
+    };
 
-    use super::{cmd_params_from, new_message, message_from_str};
+    use super::{cmd_params_from, message_from_str, new_message};
 
     #[test]
     fn message_to_write_stream() {
         let cmd = command::Command::Pass;
-        let mut  params = Vec::<String>::new();
+        let mut params = Vec::<String>::new();
         params.push("secret_password".to_string());
 
         let str_message = message_to_write(&cmd, &params);
@@ -218,7 +222,11 @@ mod parser_tests {
         let server_message = new_message("PASS", "secret_password").unwrap();
         let mut params = Vec::<String>::new();
         params.push("secret_password".to_string());
-        let expected_message = ServerMessage::Pass(PasswordMessage { command: command::Command::Pass, password: "secret_password".to_string(), params });
+        let expected_message = ServerMessage::Pass(PasswordMessage {
+            command: command::Command::Pass,
+            password: "secret_password".to_string(),
+            params,
+        });
         assert_eq!(server_message, expected_message);
     }
 }
