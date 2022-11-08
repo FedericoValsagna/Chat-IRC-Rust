@@ -66,3 +66,25 @@ impl Display for Command {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod command_tests {
+
+    use std::str::FromStr;
+
+    use crate::utils::command;
+
+    #[test]
+    fn string_to_cmd() {
+        let parsed_cmd = command::Command::from_str("PASS").unwrap();
+
+        assert_eq!(parsed_cmd, command::Command::Pass);
+    }
+
+    #[test]
+    fn cmd_to_string() {
+        let parsed_str = command::Command::to_string(&command::Command::Pass);
+
+        assert_eq!(parsed_str, "PASS");
+    }
+}
