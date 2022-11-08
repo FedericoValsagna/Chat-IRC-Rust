@@ -187,3 +187,38 @@ pub fn message_from_str(message: &str) -> Result<ServerMessage, Error> {
     let params = split_message[1..].join(" ");
     self::new_message(cmd, &params)
 }
+
+#[cfg(test)]
+mod parser_tests {
+    use crate::{parser::parser::message_to_write, utils::{command, message::PasswordMessage, ServerMessage}};
+
+    use super::{cmd_params_from, new_message, message_from_str};
+
+    #[test]
+    fn message_to_write_stream() {
+        let cmd = command::Command::Pass;
+        let mut  params = Vec::<String>::new();
+        params.push("secret_password".to_string());
+
+        let str_message = message_to_write(&cmd, &params);
+
+        assert_eq!(str_message, "PASS secret_password\0");
+    }
+
+    #[test]
+    fn test02() {
+        let nick_params = "mickey_mouse 0";
+        let params = cmd_params_from(nick_params);
+
+        assert_eq!(params[0], "mickey_mouse");
+        assert_eq!(params[1], "0");
+    }
+
+    fn test03() {
+        let server_message = new_message("PASS", "secret_password").unwrap();
+        let mut params = Vec::<String>::new();
+        params.push("secret_password".to_string());
+        let expected_message = ServerMessage::Pass(PasswordMessage { command: command::Command::Pass, password: "secret_password".to_string(), params });
+        assert_eq!(server_message, expected_message);
+    }
+}
