@@ -73,9 +73,9 @@ impl InterfaceHandler {
     pub fn send_message(&mut self, line: &str) -> Result<Option<String>, std::io::Error> {
         match &mut self.socket {
             Some(socket) => {
-                let index = utils::get_space_index(&line);
+                let index = utils::get_space_index(line);
                 let command = &utils::command_from_line(line, index);
-                let value = &utils::value_from_line(&line, index);
+                let value = &utils::value_from_line(line, index);
                 println!(
                     "The command is: {:?} and the value is: {:?}",
                     command, value
@@ -132,15 +132,14 @@ impl InterfaceHandler {
                         }
                         ServerMessage::Invite(msg) => {
                             msg.write_to(socket).unwrap();
-                            let line_to_write = format!("INVITE:: {} to {}", msg.params[0], msg.params[1]);
+                            let line_to_write =
+                                format!("INVITE:: {} to {}", msg.params[0], msg.params[1]);
                             Ok(Some(line_to_write))
                         }
-                                                ServerMessage::Names(msg) => {
+                        ServerMessage::Names(msg) => {
                             msg.write_to(socket).unwrap();
-                            let line_to_write = format!(
-                                "NAMES:: {}",
-                                msg.params[0..msg.params.len()].join(" ")
-                            );
+                            let line_to_write =
+                                format!("NAMES:: {}", msg.params[0..msg.params.len()].join(" "));
                             println!("Estoy en names");
                             Ok(Some(line_to_write))
                         }
@@ -170,8 +169,7 @@ impl InterfaceHandler {
         //
         // Send Pass message
         //
-        let message_parameters = format!("{}", password);
-        let command = format!("PASS {}", &message_parameters);
+        let command = format!("PASS {}", password);
         match self.send_message(&command) {
             Ok(_) => {}
             Err(error) => {

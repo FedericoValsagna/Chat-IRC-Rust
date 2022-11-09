@@ -7,7 +7,6 @@ pub struct Worker {
     pub thread: Option<thread::JoinHandle<()>>,
 }
 
-
 pub type Job = Box<dyn FnOnce() + Send + 'static>;
 
 impl Worker {
@@ -26,6 +25,8 @@ impl Worker {
                 }
             }
         });
-        Worker { thread: Some(thread) }
+        Worker {
+            thread: Some(thread),
+        }
     }
 }

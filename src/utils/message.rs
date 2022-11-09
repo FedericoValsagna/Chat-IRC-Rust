@@ -5,12 +5,14 @@ use crate::threads::thread_pool::Signal;
 use std::io::Write;
 use std::{collections::HashMap, net::TcpStream};
 
+#[derive(PartialEq, Eq, Debug)]
 pub struct PasswordMessage {
     pub command: Command,
     pub password: String,
     pub params: Vec<String>,
 }
 
+#[derive(PartialEq, Eq, Debug)]
 pub struct NickMessage {
     pub command: Command,
     pub nickname: String,
@@ -18,6 +20,7 @@ pub struct NickMessage {
     pub params: Vec<String>,
 }
 
+#[derive(PartialEq, Eq, Debug)]
 pub struct UserMessage {
     pub command: Command,
     pub username: String,
@@ -27,6 +30,7 @@ pub struct UserMessage {
     pub params: Vec<String>,
 }
 
+#[derive(PartialEq, Eq, Debug)]
 pub struct OperatorMessage {
     pub command: Command,
     pub user: String,
@@ -34,18 +38,22 @@ pub struct OperatorMessage {
     pub params: Vec<String>,
 }
 
+#[derive(PartialEq, Eq, Debug)]
 pub struct QuitMessage {
     pub command: Command,
     pub quit: String,
     pub params: Vec<String>,
 }
 
+#[derive(PartialEq, Eq, Debug)]
 pub struct PrivateMessage {
     pub command: Command,
     pub recievers: Vec<String>,
     pub text: String,
     pub params: Vec<String>,
 }
+
+#[derive(PartialEq, Eq, Debug)]
 pub struct NoticeMessage {
     pub command: Command,
     pub recievers: Vec<String>,
@@ -53,17 +61,21 @@ pub struct NoticeMessage {
     pub params: Vec<String>,
 }
 
+#[derive(PartialEq, Eq, Debug)]
 pub struct JoinMessage {
     pub command: Command,
     pub channels: HashMap<String, Option<String>>,
     pub params: Vec<String>,
 }
 
+#[derive(PartialEq, Eq, Debug)]
 pub struct PartMessage {
     pub command: Command,
     pub channels: Vec<String>,
     pub params: Vec<String>,
 }
+
+#[derive(PartialEq, Eq, Debug)]
 pub struct InviteMessage {
     pub command: Command,
     pub nickname: String,
@@ -71,12 +83,14 @@ pub struct InviteMessage {
     pub params: Vec<String>,
 }
 
+#[derive(PartialEq, Eq, Debug)]
 pub struct NamesMessage {
     pub command: Command,
     pub channels: Option<Vec<String>>,
     pub params: Vec<String>,
 }
 
+#[derive(PartialEq, Eq, Debug)]
 pub struct ListMessage {
     pub command: Command,
     pub channels: Option<Vec<String>>,
@@ -84,6 +98,7 @@ pub struct ListMessage {
     pub params: Vec<String>,
 }
 
+#[derive(PartialEq, Eq, Debug)]
 pub enum ServerMessage {
     Pass(PasswordMessage),
     Nick(NickMessage),
@@ -325,7 +340,7 @@ impl Message for PartMessage {
 }
 
 impl Message for NamesMessage {
-fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
+    fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
         self.write_data(stream, &self.command, &self.params)?;
         Ok(())
     }
@@ -383,7 +398,7 @@ impl Message for InviteMessage {
         stream.write_all(message.as_bytes())?;
         Ok(())
     }
-    
+
     fn validate_params_amount(params: Vec<String>) -> bool {
         let params_needed = 2;
         params.len() != params_needed
@@ -514,7 +529,7 @@ impl PasswordMessage {
         stream: &mut dyn Write,
         client: &mut Client,
         message: &PasswordMessage,
-    ) -> () {
+    ) {
         if data.len() != 1 {
             println!("ERR_NEEDMOREPARAMS");
             return;

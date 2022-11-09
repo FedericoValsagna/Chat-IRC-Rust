@@ -1,10 +1,7 @@
 use std::fs::File;
 use std::io::{BufRead, BufReader, ErrorKind, Write};
 use std::sync::Mutex;
-use std::sync::{
-    Arc,
-    mpsc
-};
+use std::sync::{mpsc, Arc};
 use std::thread;
 
 use crate::threads::thread_pool::Signal;
@@ -53,12 +50,18 @@ impl DatabaseManager {
                                         Ok(file) => {
                                             let mut file = file;
                                             if let Err(error) = file.write_all(data.as_bytes()) {
-                                                println!("Error while writing to database: {:?}", error);
+                                                println!(
+                                                    "Error while writing to database: {:?}",
+                                                    error
+                                                );
                                                 break;
                                             }
                                         }
                                         Err(error) => {
-                                            println!("Error while opening file to write: {:?}", error);
+                                            println!(
+                                                "Error while opening file to write: {:?}",
+                                                error
+                                            );
                                             break;
                                         }
                                     }
@@ -78,7 +81,6 @@ impl DatabaseManager {
                     }
                 }
             }
-
         }));
     }
 
@@ -87,7 +89,10 @@ impl DatabaseManager {
     pub fn stop(&mut self) {
         if let Ok(sender) = self.sender.lock() {
             if let Err(error) = sender.send(Signal::Terminate) {
-                println!("Error while sending terminate signal to db manager: {:?}", error);
+                println!(
+                    "Error while sending terminate signal to db manager: {:?}",
+                    error
+                );
             }
         }
         if let Some(thread) = self.write_thread.take() {
