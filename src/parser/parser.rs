@@ -7,8 +7,14 @@ use std::{
     str::FromStr,
 };
 
-use crate::{message::{ServerMessage, message::{PasswordMessage, NickMessage, UserMessage, OperatorMessage, QuitMessage, PrivateMessage, JoinMessage, NoticeMessage, PartMessage, ListMessage, InviteMessage, NamesMessage}}};
-use crate::{parser::parser};
+use crate::message::{
+    message::{
+        InviteMessage, JoinMessage, ListMessage, NamesMessage, NickMessage, NoticeMessage,
+        OperatorMessage, PartMessage, PasswordMessage, PrivateMessage, QuitMessage, UserMessage,
+    },
+    ServerMessage,
+};
+use crate::parser::parser;
 
 use super::command::Command;
 
@@ -188,7 +194,8 @@ pub fn message_from_str(message: &str) -> Result<ServerMessage, Error> {
 #[cfg(test)]
 mod parser_tests {
     use crate::{
-        parser::{parser::message_to_write, command}, message::{ServerMessage, message::PasswordMessage},
+        message::{message::PasswordMessage, ServerMessage},
+        parser::{command, parser::message_to_write},
     };
 
     use super::{cmd_params_from, new_message};

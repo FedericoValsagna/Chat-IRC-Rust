@@ -7,8 +7,9 @@ use std::{
 use gtk::glib::{self, Receiver};
 
 use crate::{
+    message::{Message, ServerMessage},
     parser::parser,
-    utils::{utils}, message::{ServerMessage, Message},
+    utils::utils,
 };
 
 pub struct InterfaceHandler {
