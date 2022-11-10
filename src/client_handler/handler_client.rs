@@ -28,6 +28,8 @@ pub struct ClientHandler {
     pub channels: Arc<Mutex<HashMap<String, Option<Channel>>>>,
 }
 
+pub type ClientMap = Arc<Mutex<HashMap<String, TcpStream>>>;
+
 impl ClientHandler {
     pub fn new(
         stream: TcpStream,
