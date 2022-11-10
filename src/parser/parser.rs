@@ -11,7 +11,8 @@ use crate::utils::{
     message::{
         InviteMessage, ListMessage, NamesMessage, NickMessage, NoticeMessage, OperatorMessage,
         PartMessage, PasswordMessage, PrivateMessage, QuitMessage, UserMessage,
-    }, ServerMessage,
+    },
+    ServerMessage,
 };
 use crate::{parser::parser, utils::message::JoinMessage};
 
@@ -193,7 +194,7 @@ pub fn message_from_str(message: &str) -> Result<ServerMessage, Error> {
 #[cfg(test)]
 mod parser_tests {
     use crate::{
-        parser::{parser::message_to_write, command},
+        parser::{command, parser::message_to_write},
         utils::{message::PasswordMessage, ServerMessage},
     };
 
