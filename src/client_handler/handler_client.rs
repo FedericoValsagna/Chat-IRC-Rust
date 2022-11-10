@@ -25,7 +25,7 @@ pub struct ClientHandler {
     pub db: DatabaseManager,
     pub stream: TcpStream,
     pub client_connection: Client,
-    pub channels: Arc<Mutex<HashMap<String, Option<Channel>>>>,
+    pub channels: ChannelMap,
 }
 
 pub type ClientMap = Arc<Mutex<HashMap<String, TcpStream>>>;
