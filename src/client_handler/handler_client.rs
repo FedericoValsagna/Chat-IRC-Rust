@@ -31,10 +31,7 @@ pub struct ClientHandler {
 pub type ClientMap = Arc<Mutex<HashMap<String, TcpStream>>>;
 
 impl ClientHandler {
-    pub fn new(
-        stream: TcpStream,
-        channels: ChannelMap,
-    ) -> Result<Self, Error> {
+    pub fn new(stream: TcpStream, channels: ChannelMap) -> Result<Self, Error> {
         let client_connection = Self::new_connection_from(stream.try_clone().unwrap());
         let db = DatabaseManager::new();
 
