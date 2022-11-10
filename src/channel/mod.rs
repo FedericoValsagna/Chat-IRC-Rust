@@ -35,13 +35,4 @@ impl Channel {
         self.remove(nick);
         self.banned_clients.push(nick.to_string());
     }
-
-    pub fn contains_member(&self, nick: &str) -> bool {
-        for member in &self.members {
-            if member == nick {
-                return true;
-            }
-        }
-        return false;
-    }
 }
