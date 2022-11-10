@@ -1,13 +1,13 @@
 use gtk::gio;
 use gtk::glib::{self};
 use gtk::TreeView;
+use krusty_krab::message::ServerMessage;
 use std::sync::Arc;
 use std::sync::Mutex;
 
 use gtk::prelude::*;
 use gtk::{self as gtk, ApplicationWindow, Button, Entry, Label, MenuBar, Viewport};
 use krusty_krab::parser::parser;
-use krusty_krab::utils::ServerMessage;
 
 use krusty_krab::interface::interface_handler::*;
 

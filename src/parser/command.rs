@@ -3,7 +3,7 @@ use std::{
     str::FromStr,
 };
 
-use crate::utils::message::MethodError;
+use crate::message::message::MethodError;
 
 #[derive(Debug, Eq, PartialEq)]
 pub enum Command {

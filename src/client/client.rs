@@ -1,8 +1,8 @@
 //! The client gets connected through TCP to the address assigned by argv
 //! It reads lines from stdin and then it sends them via socket
+use krusty_krab::message::{Message, ServerMessage};
 use krusty_krab::parser::parser;
-use krusty_krab::utils::ServerMessage;
-use krusty_krab::utils::{message::Message, utils};
+use krusty_krab::utils::utils;
 use std::env::args;
 use std::io::{self, BufRead, BufReader, Stdin};
 use std::net::TcpStream;
