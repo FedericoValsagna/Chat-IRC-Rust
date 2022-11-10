@@ -7,14 +7,10 @@ use std::{
     str::FromStr,
 };
 
-use crate::utils::{
-    message::{
-        InviteMessage, ListMessage, NamesMessage, NickMessage, NoticeMessage, OperatorMessage,
-        PartMessage, PasswordMessage, PrivateMessage, QuitMessage, UserMessage,
-    },
-    Command, ServerMessage,
-};
-use crate::{parser::parser, utils::message::JoinMessage};
+use crate::{utils::{
+    Command,
+}, message::{ServerMessage, message::{PasswordMessage, NickMessage, UserMessage, OperatorMessage, QuitMessage, PrivateMessage, JoinMessage, NoticeMessage, PartMessage, ListMessage, InviteMessage, NamesMessage}}};
+use crate::{parser::parser};
 
 pub fn message_to_write(command: &Command, data: &Vec<String>) -> String {
     let mut line_to_write = format!("{} {}", command, data.join(" "));
@@ -192,8 +188,7 @@ pub fn message_from_str(message: &str) -> Result<ServerMessage, Error> {
 #[cfg(test)]
 mod parser_tests {
     use crate::{
-        parser::parser::message_to_write,
-        utils::{command, message::PasswordMessage, ServerMessage},
+        parser::parser::message_to_write, utils::command, message::{ServerMessage, message::PasswordMessage},
     };
 
     use super::{cmd_params_from, new_message};

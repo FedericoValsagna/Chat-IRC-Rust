@@ -1,9 +1,6 @@
 use crate::channel::Channel;
-use crate::utils::message::{
-    InviteMessage, JoinMessage, ListMessage, NickMessage, NoticeMessage, OperatorMessage,
-    PartMessage, PasswordMessage, PrivateMessage, QuitMessage, UserMessage,
-};
-use crate::utils::{Message, ServerMessage};
+use crate::message::{ServerMessage, Message};
+use crate::message::message::{PrivateMessage, NoticeMessage, PasswordMessage, NickMessage, UserMessage, OperatorMessage, JoinMessage, PartMessage, InviteMessage, ListMessage, QuitMessage};
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser::parser};
 use std::io::BufReader;
 use std::sync::{Arc, Mutex};

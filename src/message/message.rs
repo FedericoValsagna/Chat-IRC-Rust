@@ -1,7 +1,7 @@
-use super::Command;
 use crate::client_handler::handler_client::{Client, ClientHandler};
 use crate::parser::parser;
 use crate::threads::thread_pool::Signal;
+use crate::utils::Command;
 use std::io::Write;
 use std::{collections::HashMap, net::TcpStream};
 
