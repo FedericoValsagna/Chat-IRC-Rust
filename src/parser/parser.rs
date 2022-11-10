@@ -12,9 +12,11 @@ use crate::utils::{
         InviteMessage, ListMessage, NamesMessage, NickMessage, NoticeMessage, OperatorMessage,
         PartMessage, PasswordMessage, PrivateMessage, QuitMessage, UserMessage,
     },
-    Command, ServerMessage,
+    ServerMessage,
 };
 use crate::{parser::parser, utils::message::JoinMessage};
+
+use super::command::Command;
 
 pub fn message_to_write(command: &Command, data: &Vec<String>) -> String {
     let mut line_to_write = format!("{} {}", command, data.join(" "));
@@ -192,8 +194,8 @@ pub fn message_from_str(message: &str) -> Result<ServerMessage, Error> {
 #[cfg(test)]
 mod parser_tests {
     use crate::{
-        parser::parser::message_to_write,
-        utils::{command, message::PasswordMessage, ServerMessage},
+        parser::{command, parser::message_to_write},
+        utils::{message::PasswordMessage, ServerMessage},
     };
 
     use super::{cmd_params_from, new_message};
