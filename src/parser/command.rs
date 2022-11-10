@@ -3,7 +3,7 @@ use std::{
     str::FromStr,
 };
 
-use super::message::MethodError;
+use crate::utils::message::MethodError;
 
 #[derive(Debug, Eq, PartialEq)]
 pub enum Command {
@@ -72,7 +72,7 @@ mod command_tests {
 
     use std::str::FromStr;
 
-    use crate::utils::command;
+    use crate::parser::command;
 
     #[test]
     fn string_to_cmd() {
