@@ -33,6 +33,7 @@ impl Message for WhoQueryMessage {
 
 impl WhoQueryMessage {
     pub fn get_users_from_query(query: &str, clients: &ClientMap) -> Vec<Option<String>> {
+        // TODO: add logic to get all client info
         let clients = clients.lock().unwrap();
         clients.iter().map(|(nick, _)| {
             if !nick.contains(query) {
