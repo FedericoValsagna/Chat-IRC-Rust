@@ -25,9 +25,15 @@ pub fn connect() -> Result<(), ()> {
     for line in stdin.lock().lines() {
         let l = line.unwrap();
         let index = utils::get_space_index(&l);
-        let command = utils::command_from_line(&l, index);
-        let value = utils::value_from_line(&l, index);
-        client_run(&command, &value, &mut socket).unwrap();
+        if index == 0 {
+            let command = &l.to_string();
+            let value = "";
+            client_run(&command, &value, &mut socket).unwrap();
+        } else {
+            let command = &utils::command_from_line(&l, index);
+            let value = &utils::value_from_line(&l, index);
+            client_run(&command, &value, &mut socket).unwrap();
+        }
     }
     Ok(())
 }
