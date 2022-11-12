@@ -63,31 +63,71 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
     match parsed_command {
         Command::Pass => Ok(ServerMessage::Pass(PasswordMessage {
             command: parsed_command,
-            password: params[0].to_owned(),
+            password: if params.is_empty() {
+                "".to_string()
+            } else {
+                params[0].to_owned()
+            },
             params,
         })),
         Command::Nick => Ok(ServerMessage::Nick(NickMessage {
             command: parsed_command,
-            nickname: params[0].to_owned(),
-            hopcount: params[1].parse::<i32>().unwrap(),
+            nickname: if params.is_empty() {
+                "".to_string()
+            } else {
+                params[0].to_owned()
+            },
+            hopcount: if params.is_empty() {
+                0
+            } else {
+                params[1].parse::<i32>().unwrap()
+            },
             params,
         })),
         Command::User => Ok(ServerMessage::User(UserMessage {
             command: parsed_command,
-            username: params[0].to_string(),
-            hostname: params[1].to_string(),
-            servername: params[2].to_string(),
-            realname: params[3].to_string(),
+            username: if params.is_empty() {
+                "".to_string()
+            } else {
+                params[0].to_owned()
+            },
+            hostname: if params.is_empty() {
+                "".to_string()
+            } else {
+                params[1].to_owned()
+            },
+            servername: if params.is_empty() {
+                "".to_string()
+            } else {
+                params[2].to_owned()
+            },
+            realname: if params.is_empty() {
+                "".to_string()
+            } else {
+                params[3].to_owned()
+            },
             params,
         })),
         Command::Oper => Ok(ServerMessage::Operator(OperatorMessage {
             command: parsed_command,
-            user: params[0].to_string(),
-            password: params[1].to_string(),
+            user: if params.is_empty() {
+                "".to_string()
+            } else {
+                params[0].to_owned()
+            },
+            password: if params.is_empty() {
+                "".to_string()
+            } else {
+                params[1].to_owned()
+            },
             params,
         })),
         Command::Quit => {
-            let quit_text = &params[0..].join(" ");
+            let quit_text = if params.is_empty() {
+                "".to_string()
+            } else {
+                params[0..].join(" ")
+            };
             Ok(ServerMessage::Quit(QuitMessage {
                 command: parsed_command,
                 quit: quit_text.to_string(),
@@ -95,7 +135,11 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             }))
         }
         Command::Privmsg => {
-            let recievers: Vec<&str> = params[0].split(',').collect();
+            let recievers: Vec<&str> = if params.is_empty() {
+                vec![]
+            } else {
+                params[0].split(',').collect()
+            };
             let recievers: Vec<String> = recievers.iter().map(|param| param.to_string()).collect();
             let text = &params[1..].join(" ");
             Ok(ServerMessage::PrivMsg(PrivateMessage {
@@ -125,7 +169,11 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             }))
         }
         Command::Notice => {
-            let recievers: Vec<&str> = params[0].split(',').collect();
+            let recievers: Vec<&str> = if params.is_empty() {
+                vec![]
+            } else {
+                params[0].split(',').collect()
+            };
             let recievers: Vec<String> = recievers.iter().map(|param| param.to_string()).collect();
             let text = &params[1..].join(" ");
             Ok(ServerMessage::Notice(NoticeMessage {
@@ -146,7 +194,11 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             }))
         }
         Command::List => {
-            let channels: Vec<&str> = params[0].split(',').collect();
+            let channels: Vec<&str> = if params.is_empty() {
+                vec![]
+            } else {
+                params[0].split(',').collect()
+            };
             let channels: Vec<String> = channels.iter().map(|param| param.to_string()).collect();
             Ok(ServerMessage::List(ListMessage {
                 command: parsed_command,
@@ -155,8 +207,16 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             }))
         }
         Command::Invite => {
-            let nickname: String = params[0].to_string();
-            let channel: String = params[1].to_string();
+            let nickname: String = if params.is_empty() {
+                "".to_string()
+            } else {
+                params[0].to_owned()
+            };
+            let channel: String = if params.is_empty() {
+                "".to_string()
+            } else {
+                params[1].to_owned()
+            };
             Ok(ServerMessage::Invite(InviteMessage {
                 command: parsed_command,
                 nickname,
@@ -166,7 +226,11 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
         }
         Command::Names => {
             if params.len() >= 1 {
-                let channels: Vec<&str> = params[0].split(',').collect();
+                let channels: Vec<&str> = if params.is_empty() {
+                    vec![]
+                } else {
+                    params[0].split(',').collect()
+                };
                 let channels = channels.iter().map(|param| param.to_string()).collect();
                 return Ok(ServerMessage::Names(NamesMessage {
                     command: parsed_command,
