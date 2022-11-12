@@ -1,4 +1,4 @@
-use crate::channel::Channel;
+use crate::channel::{Channel, ChannelMap};
 use crate::message::message::{
     InviteMessage, JoinMessage, ListMessage, NickMessage, NoticeMessage, OperatorMessage,
     PartMessage, PasswordMessage, PrivateMessage, QuitMessage, UserMessage,
@@ -25,15 +25,13 @@ pub struct ClientHandler {
     pub db: DatabaseManager,
     pub stream: TcpStream,
     pub client_connection: Client,
-    pub channels: Arc<Mutex<HashMap<String, Option<Channel>>>>,
+    pub channels: ChannelMap,
 }
 
+pub type ClientMap = Arc<Mutex<HashMap<String, TcpStream>>>;
+
 impl ClientHandler {
-    pub fn new(
-        stream: TcpStream,
-        //channels: &HashMap<String, Arc<Mutex<Channel>>>,
-        channels: Arc<Mutex<HashMap<String, Option<Channel>>>>,
-    ) -> Result<Self, Error> {
+    pub fn new(stream: TcpStream, channels: ChannelMap) -> Result<Self, Error> {
         let client_connection = Self::new_connection_from(stream.try_clone().unwrap());
         let db = DatabaseManager::new();
 
@@ -45,7 +43,7 @@ impl ClientHandler {
         })
     }
 
-    pub fn handle(&mut self, clients: Arc<Mutex<HashMap<String, TcpStream>>>) {
+    pub fn handle(&mut self, clients: ClientMap) {
         println!("Contraseña actual: {:?}", self.client_connection.password);
         println!("Nickname actual: {:?}", self.client_connection.nickname);
         println!(
@@ -357,7 +355,7 @@ impl ClientHandler {
                                     if let Some(client_inviter_nickname) =
                                         &self.client_connection.nickname
                                     {
-                                        if !channel.contains_member(client_inviter_nickname) {
+                                        if !channel.members.contains(client_inviter_nickname) {
                                             let error = Self::response_from("ERR_NOTONCHANNEL");
                                             self.stream.write_all(error.as_bytes()).unwrap();
                                             continue;
@@ -374,7 +372,7 @@ impl ClientHandler {
                                             continue;
                                         }
                                     }
-                                    if channel.contains_member(&data.nickname) {
+                                    if channel.members.contains(&data.nickname) {
                                         let error = Self::response_from("ERR_USERONCHANNEL");
                                         self.stream.write_all(error.as_bytes()).unwrap();
                                         continue;

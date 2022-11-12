@@ -1,3 +1,8 @@
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex},
+};
+
 pub struct Channel {
     pub members: Vec<String>,
     pub key: Option<String>,
@@ -5,6 +10,8 @@ pub struct Channel {
     pub is_invite_only: bool,
     pub banned_clients: Vec<String>,
 }
+
+pub type ChannelMap = Arc<Mutex<HashMap<String, Option<Channel>>>>;
 
 impl Channel {
     pub fn new(key: Option<String>, topic: String, is_invite_only: bool) -> Channel {
@@ -30,14 +37,5 @@ impl Channel {
     pub fn ban(&mut self, nick: &str) {
         self.remove(nick);
         self.banned_clients.push(nick.to_string());
-    }
-
-    pub fn contains_member(&self, nick: &str) -> bool {
-        for member in &self.members {
-            if member == nick {
-                return true;
-            }
-        }
-        return false;
     }
 }
