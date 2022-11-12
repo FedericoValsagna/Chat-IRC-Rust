@@ -25,17 +25,21 @@ pub fn connect() -> Result<(), ()> {
     for line in stdin.lock().lines() {
         let l = line.unwrap();
         let index = utils::get_space_index(&l);
-        if index == 0 {
-            let command = &l.to_string();
-            let value = "";
-            client_run(&command, &value, &mut socket).unwrap();
-        } else {
-            let command = &utils::command_from_line(&l, index);
-            let value = &utils::value_from_line(&l, index);
-            client_run(&command, &value, &mut socket).unwrap();
-        }
+        run_client(index, l, &mut socket);
     }
     Ok(())
+}
+
+fn run_client(index: usize, l: String, socket: &mut TcpStream) {
+    let mut command = "".to_string();
+    let mut value = "".to_string();
+    if index == 0 {
+        command = l.to_string();
+    } else {
+        command = utils::command_from_line(&l, index);
+        value = utils::value_from_line(&l, index);
+    }
+    client_run(&command, &value, socket).unwrap();
 }
 
 fn client_run(command: &str, value: &str, socket: &mut TcpStream) -> std::io::Result<()> {
