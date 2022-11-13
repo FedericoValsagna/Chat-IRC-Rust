@@ -3,6 +3,7 @@ use crate::message::message::{
     InviteMessage, JoinMessage, ListMessage, NickMessage, NoticeMessage, OperatorMessage,
     PartMessage, PasswordMessage, PrivateMessage, QuitMessage, UserMessage,
 };
+use crate::message::user_info::who::WhoQueryMessage;
 use crate::message::{Message, ServerMessage};
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser::parser};
 use std::io::BufReader;
@@ -521,6 +522,14 @@ impl ClientHandler {
                                 let res = chan_members.join(" ");
                                 let res = Self::response_from(&res);
                                 self.stream.write_all(res.as_bytes()).unwrap();
+                            }
+                        }
+                        ServerMessage::Who(data) => {
+                            let users = WhoQueryMessage::get_users_from_query(&data.query, &clients);
+                            let res = WhoQueryMessage::build_response(users);
+                            let res = Self::response_from(&res);
+                            if let Err(e) = self.stream.write_all(res.as_bytes()) {
+                                println!("Error writing to socket {:?}", e);
                             }
                         }
                     }

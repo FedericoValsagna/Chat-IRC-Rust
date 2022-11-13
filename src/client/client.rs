@@ -86,6 +86,9 @@ fn client_run(command: &str, value: &str, socket: &mut TcpStream) -> std::io::Re
             ServerMessage::Invite(msg) => {
                 msg.write_to(socket).unwrap();
             }
+            ServerMessage::Who(msg) => {
+                msg.write_to(socket).unwrap();
+            }
         },
         _ => {
             println!("error");

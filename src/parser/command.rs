@@ -20,6 +20,7 @@ pub enum Command {
     List,
     Invite,
     Names,
+    Who,
 }
 
 impl FromStr for Command {
@@ -40,6 +41,7 @@ impl FromStr for Command {
             "NAMES" => Ok(Self::Names),
             "LIST" => Ok(Self::List),
             "INVITE" => Ok(Self::Invite),
+            "WHO" => Ok(Self::Who),
             _ => Err(MethodError),
         }
     }
@@ -61,6 +63,7 @@ impl Display for Command {
             Self::List => "LIST".to_string(),
             Self::Invite => "INVITE".to_string(),
             Self::Names => "NAMES".to_string(),
+            Self::Who => "WHO".to_string(),
         };
         write!(f, "{}", symbol)?;
         Ok(())

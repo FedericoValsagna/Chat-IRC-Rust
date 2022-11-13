@@ -5,6 +5,8 @@ use crate::threads::thread_pool::Signal;
 use std::io::Write;
 use std::{collections::HashMap, net::TcpStream};
 
+use super::user_info::who::WhoQueryMessage;
+
 #[derive(PartialEq, Eq, Debug)]
 pub struct PasswordMessage {
     pub command: Command,
@@ -112,6 +114,7 @@ pub enum ServerMessage {
     Invite(InviteMessage),
     List(ListMessage),
     Names(NamesMessage),
+    Who(WhoQueryMessage),
 }
 
 #[derive(Debug)]
@@ -404,6 +407,7 @@ impl Message for InviteMessage {
         params.len() != params_needed
     }
 }
+
 // IMPL MESSAGES
 
 impl PrivateMessage {

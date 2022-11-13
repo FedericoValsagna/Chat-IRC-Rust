@@ -10,9 +10,9 @@ use std::{
 use crate::message::{
     message::{
         InviteMessage, JoinMessage, ListMessage, NamesMessage, NickMessage, NoticeMessage,
-        OperatorMessage, PartMessage, PasswordMessage, PrivateMessage, QuitMessage, UserMessage,
+        OperatorMessage, PartMessage, PasswordMessage, PrivateMessage, QuitMessage, UserMessage
     },
-    ServerMessage,
+    ServerMessage, user_info::who::WhoQueryMessage,
 };
 use crate::parser::parser;
 
@@ -243,6 +243,33 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                 channels: None,
                 params,
             }))
+        }
+        Command::Who => {
+            if params.len() == 2 {
+                let query = &params[0];
+                let oper = &params[1];
+                let oper_flag = oper == "o";
+                Ok(ServerMessage::Who(WhoQueryMessage {
+                    command: parsed_command,
+                    query: query.to_string(),
+                    oper_flag,
+                    params
+                }))
+            } else if params.len() == 1 {
+                Ok(ServerMessage::Who(WhoQueryMessage {
+                    command: parsed_command,
+                    query: params[0].to_string(),
+                    oper_flag: false,
+                    params
+                }))
+            } else {
+                Ok(ServerMessage::Who(WhoQueryMessage {
+                    command: parsed_command,
+                    query: "".to_string(),
+                    oper_flag: false,
+                    params
+                }))
+            }
         }
         _ => Err(Error {}),
     }
