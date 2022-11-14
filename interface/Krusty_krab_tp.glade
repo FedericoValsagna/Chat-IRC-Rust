@@ -283,7 +283,6 @@
                   <object class="GtkLabel" id="chatlog_display_label">
                     <property name="visible">True</property>
                     <property name="can-focus">False</property>
-                    <property name="label" translatable="yes">Nombre de usuario</property>
                     <attributes>
                       <attribute name="scale" value="2"/>
                     </attributes>
