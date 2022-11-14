@@ -4,6 +4,7 @@ use std::sync::Mutex;
 use std::sync::{mpsc, Arc};
 use std::thread;
 
+use crate::client_handler::handler_client::Client;
 use crate::threads::thread_pool::Signal;
 
 /// Entity in charge of managing requests to the database
@@ -69,6 +70,14 @@ impl DatabaseManager {
                             }
                         }
                     }
+                    Ok(Signal::GetData(data)) => {
+                        println!("llegue a get data del db");
+                        let clients = Self::get_clients_from(data.0);
+                        println!("CLIENTS DE LA DB: {:?}", clients);
+                        if let Err(err) = data.1.send(clients) {
+                            println!("Error when sending result from db query {:?}", err);
+                        }
+                    }
                     Ok(Signal::Terminate) => {
                         break;
                     }
@@ -121,5 +130,43 @@ impl DatabaseManager {
         }
 
         false
+    }
+
+    fn get_clients_from(query: Vec<String>) -> Vec<Client> {
+        let file = match File::open("users") {
+            Ok(file) => file,
+            Err(_) => {
+                return vec![];
+            }
+        };
+        let reader: BufReader<File> = BufReader::new(file);
+        let mut res = vec![];
+        println!("QUERY: {:?}", query);
+
+        for line in reader.lines() {
+            if let Ok(user_data) = line {
+                let data: Vec<&str> = user_data.split(',').collect();
+                let nick = data[0].to_string();
+                println!("NICK DATA FROM DB: {}", nick);
+                // FIXME: for some reason it never goes into this if
+                if query.iter().any(|query_nick| query_nick == &nick) {
+                    println!("ENTRE AL IF");
+                    res.push(Client {
+                        nickname: Some(data[0].to_string()),
+                        hostname: None,
+                        username: None,
+                        realname: Some(data[2].to_string()),
+                        server: None,
+                        password: Some(data[1].to_string()),
+                        socket: None,
+                        is_registered: None,
+                        is_operator: None
+                    });
+                }
+            }
+        }
+
+        println!("arme vector de clientes en db manager");
+        res
     }
 }
