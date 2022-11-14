@@ -295,9 +295,17 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                 match reply[0].as_str() {
                                     "RPL_TOPIC" => {
                                         update_chat(&chat_history_label, &String::from("You succesfully joined the channel"));
+                                        {
+                                            let mut client_clone_lock = client_clone.lock().unwrap();
+                                            _ = client_clone_lock.send_message("LIST  ");
+                                        }
                                     }
                                     "RPL_INVITING" => {
                                         update_chat(&chat_history_label, &String::from("Inviting friend to the channel"));
+                                        {
+                                            let mut client_clone_lock = client_clone.lock().unwrap();
+                                            _ = client_clone_lock.send_message("LIST  ");
+                                        }
                                     }
                                     "RPL_LIST" => {
                                         let channels_list = format!("{:?}", &reply[1..]);
@@ -395,6 +403,18 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                     let line_to_write_on_chat = client_clone.send_message(message_to_send.as_str());
                     if let Ok(Some(line_to_write_on_chat)) = line_to_write_on_chat {
                         update_chat(&chat_history_label, &line_to_write_on_chat);
+                    }
+                }
+                else {
+                    match client_clone.send_message(chat_to_send) {
+                        Ok(line_option) => {
+                            if let Some(line_to_write) =  line_option {
+                                update_chat(&chat_history_label, &line_to_write);
+                            }
+                        },
+                        Err(e) => {
+                            println!("{:?}", e);
+                        }
                     }
                 }
                 
