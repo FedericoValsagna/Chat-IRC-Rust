@@ -272,10 +272,33 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             }
         }
         Command::WhoIs => {
-            Ok(ServerMessage::WhoIs(WhoIsQueryMessage {
-                command: parsed_command,
-                params
-            }))
+            if params.len() > 1 && params[0].contains("!") {
+                // If first param has an & then its a server, example: &server nickname1, nickname2
+                let nickmasks: Vec<&str> = params[1].split(',').collect();
+                let nickmasks: Vec<String> = nickmasks.iter().map(|param| param.to_string()).collect();
+                Ok(ServerMessage::WhoIs(WhoIsQueryMessage {
+                    command: parsed_command,
+                    server: Some(params[0].to_string()),
+                    nickmasks: Some(nickmasks),
+                    params
+                }))
+            } else if params.len() >= 1 {
+                let nickmasks: Vec<&str> = params[0].split(',').collect();
+                let nickmasks: Vec<String> = nickmasks.iter().map(|param| param.to_string()).collect();
+                Ok(ServerMessage::WhoIs(WhoIsQueryMessage {
+                    command: parsed_command,
+                    server: None,
+                    nickmasks: Some(nickmasks),
+                    params
+                }))
+            } else {
+                Ok(ServerMessage::WhoIs(WhoIsQueryMessage {
+                    command: parsed_command,
+                    server: None,
+                    nickmasks: None,
+                    params
+                }))
+            }
         }
         _ => Err(Error {}),
     }
