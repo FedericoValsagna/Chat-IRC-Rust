@@ -70,10 +70,8 @@ impl DatabaseManager {
                             }
                         }
                     }
-                    Ok(Signal::GetData(data)) => {
-                        println!("llegue a get data del db");
+                    Ok(Signal::GetClientData(data)) => {
                         let clients = Self::get_clients_from(data.0);
-                        println!("CLIENTS DE LA DB: {:?}", clients);
                         if let Err(err) = data.1.send(clients) {
                             println!("Error when sending result from db query {:?}", err);
                         }
@@ -142,15 +140,14 @@ impl DatabaseManager {
         let reader: BufReader<File> = BufReader::new(file);
         let mut res = vec![];
         println!("QUERY: {:?}", query);
-
         for line in reader.lines() {
             if let Ok(user_data) = line {
                 let data: Vec<&str> = user_data.split(',').collect();
-                let nick = data[0].to_string();
-                println!("NICK DATA FROM DB: {}", nick);
-                // FIXME: for some reason it never goes into this if
-                if query.iter().any(|query_nick| query_nick == &nick) {
-                    println!("ENTRE AL IF");
+                let data: Vec<String> = data.iter().map(|data| data.to_string()).collect();
+                let nick = &data[0];
+                println!("NICK: {}", nick);
+                // FIXME: how can I compare these strings?
+                if query.iter().any(|query_nick| query_nick == nick) {
                     res.push(Client {
                         nickname: Some(data[0].to_string()),
                         hostname: None,
@@ -165,8 +162,6 @@ impl DatabaseManager {
                 }
             }
         }
-
-        println!("arme vector de clientes en db manager");
         res
     }
 }
