@@ -131,18 +131,24 @@ impl InterfaceHandler {
                             println!("Estoy en notice");
                             Ok(Some(line_to_write))
                         }
+                        ServerMessage::Join(msg) => {
+                            msg.write_to(socket).unwrap();
+                            let line_to_write = format!("Trying to join {:?} channel", msg.params);
+                            Ok(Some(line_to_write))
+                        }
                         ServerMessage::Invite(msg) => {
                             msg.write_to(socket).unwrap();
                             let line_to_write =
                                 format!("INVITE:: {} to {}", msg.params[0], msg.params[1]);
                             Ok(Some(line_to_write))
                         }
+                        ServerMessage::List(msg) => {
+                            msg.write_to(socket).unwrap();
+                            Ok(None)
+                        }
                         ServerMessage::Names(msg) => {
                             msg.write_to(socket).unwrap();
-                            let line_to_write =
-                                format!("NAMES:: {}", msg.params[0..msg.params.len()].join(" "));
-                            println!("Estoy en names");
-                            Ok(Some(line_to_write))
+                            Ok(None)
                         }
                         _ => {
                             println!("Couldn't find message type");

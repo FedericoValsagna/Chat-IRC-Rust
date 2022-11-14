@@ -495,6 +495,7 @@ impl ClientHandler {
                             let channels = self.channels.lock().unwrap();
                             if let Some(cls) = &data.channels {
                                 let mut chanmem_to_list: Vec<String> = vec![];
+                                chanmem_to_list.push(String::from("RPL_NAMREPLY "));
                                 channels.iter().for_each(|(name, channel)| {
                                     if let Some(channel) = channel {
                                         if cls.contains(name) {
@@ -507,10 +508,13 @@ impl ClientHandler {
                                     }
                                 });
                                 let res = chanmem_to_list.join(" ");
+                                println!("Previo a parseos flasheros res es: '{}'", res);
                                 let res = Self::response_from(&res);
+                                println!("En NAMES se está enviando lo siguiente: '{}'", res);
                                 self.stream.write_all(res.as_bytes()).unwrap();
                             } else {
                                 let mut chan_members: Vec<String> = vec![];
+                                chan_members.push(String::from("RPL_NAMREPLY "));
                                 channels.iter().for_each(|(name, channel)| {
                                     if let Some(channel) = channel {
                                         let mut name = name.to_string();

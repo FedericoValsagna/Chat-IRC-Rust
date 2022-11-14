@@ -7,7 +7,7 @@ use std::sync::Mutex;
 
 use gtk::prelude::*;
 use gtk::{self as gtk, ApplicationWindow, Button, Entry, Label, MenuBar, Viewport};
-use krusty_krab::parser::parser;
+use krusty_krab::parser::parser::{self, cmd_params_from};
 
 use krusty_krab::interface::interface_handler::*;
 
@@ -206,7 +206,27 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                             }
 
                             if text_is_a_reply(&text){
-                                update_chat(&chat_history_label, &text);
+                                let reply = cmd_params_from(&text);
+                                println!("Parametros recividos: {:?}", reply);
+                                match reply[0].as_str() {
+                                    "RPL_TOPIC" => {
+                                        update_chat(&chat_history_label, &String::from("You succesfully joined the channel"));
+                                    }
+                                    "RPL_INVITING" => {
+                                        update_chat(&chat_history_label, &String::from("Inviting friend to the channel"));
+                                    }
+                                    "RPL_LIST" => {
+                                        let channel_list = format!("{:?}", &reply[1..]);
+                                        update_chat(&chat_history_label, &channel_list);
+                                    }
+                                    "RPL_NAMREPLY" => {
+                                        let channel_list = format!("{:?}", &reply[1..]);
+                                        update_chat(&chat_history_label, &channel_list);
+                                    }
+                                    _ => {
+                                        update_chat(&chat_history_label, &text);
+                                    }
+                                }
                                 return glib::Continue(true);
                             }
 
