@@ -358,7 +358,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                             println!("{:?}", e);
                         }
                     }
-                }      
+                }
             }
             chat_input.delete_text(0, 99999);
         }
