@@ -15,6 +15,8 @@ use crate::{
 pub struct InterfaceHandler {
     pub socket: Option<TcpStream>,
     nickname: Option<String>,
+    current_selected_chat: Option<String>,
+    default_nicknames: Option<Vec<String>>,
 }
 
 impl InterfaceHandler {
@@ -22,6 +24,39 @@ impl InterfaceHandler {
         Self {
             socket: None,
             nickname: None,
+            current_selected_chat: None,
+            default_nicknames: None,
+        }
+    }
+    pub fn set_nickname(&mut self, nickname: &String) {
+        self.nickname = Some(nickname.to_string());
+    }
+
+    pub fn get_nickname(&self) -> Option<&String> {
+        match self.nickname.as_ref() {
+            Some(nickname) => Some(nickname),
+            None => None,
+        }
+    }
+
+    pub fn set_current_selected_chat(&mut self, nickname: &String) {
+        self.current_selected_chat = Some(nickname.to_string());
+    }
+
+    pub fn get_current_selected_chat(&self) -> Option<&String> {
+        match self.current_selected_chat.as_ref() {
+            Some(current_selected_nickname) => Some(current_selected_nickname),
+            None => None,
+        }
+    }
+
+    pub fn set_default_nicknames(&mut self, default_nicknames: &Vec<String>) {
+        self.default_nicknames = Some(default_nicknames.clone());
+    }
+    pub fn get_default_nicknames(&self) -> Option<&Vec<String>> {
+        match self.default_nicknames.as_ref() {
+            Some(default_nicknames) => Some(default_nicknames),
+            None => None,
         }
     }
 
@@ -58,17 +93,6 @@ impl InterfaceHandler {
         });
         self.socket = Some(socket);
         Ok(receiver)
-    }
-
-    pub fn set_nickname(&mut self, nickname: &String) {
-        self.nickname = Some(nickname.to_string());
-    }
-
-    pub fn get_nickname(&self) -> Option<&String> {
-        match self.nickname.as_ref() {
-            Some(nickname) => Some(nickname),
-            None => None,
-        }
     }
 
     pub fn send_message(&mut self, line: &str) -> Result<Option<String>, std::io::Error> {
@@ -131,18 +155,24 @@ impl InterfaceHandler {
                             println!("Estoy en notice");
                             Ok(Some(line_to_write))
                         }
+                        ServerMessage::Join(msg) => {
+                            msg.write_to(socket).unwrap();
+                            let line_to_write = format!("Trying to join {:?} channel", msg.params);
+                            Ok(Some(line_to_write))
+                        }
                         ServerMessage::Invite(msg) => {
                             msg.write_to(socket).unwrap();
                             let line_to_write =
                                 format!("INVITE:: {} to {}", msg.params[0], msg.params[1]);
                             Ok(Some(line_to_write))
                         }
+                        ServerMessage::List(msg) => {
+                            msg.write_to(socket).unwrap();
+                            Ok(None)
+                        }
                         ServerMessage::Names(msg) => {
                             msg.write_to(socket).unwrap();
-                            let line_to_write =
-                                format!("NAMES:: {}", msg.params[0..msg.params.len()].join(" "));
-                            println!("Estoy en names");
-                            Ok(Some(line_to_write))
+                            Ok(None)
                         }
                         _ => {
                             println!("Couldn't find message type");
