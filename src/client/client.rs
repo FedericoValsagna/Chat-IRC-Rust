@@ -51,43 +51,46 @@ fn client_run(command: &str, value: &str, socket: &mut TcpStream) -> std::io::Re
     match message {
         Ok(msg) => match msg {
             ServerMessage::Operator(msg) => {
-                msg.write_to(socket).unwrap();
+                write_to_socket(msg, socket);
             }
             ServerMessage::Nick(msg) => {
-                msg.write_to(socket).unwrap();
+                write_to_socket(msg, socket);
             }
             ServerMessage::Pass(msg) => {
-                msg.write_to(socket).unwrap();
+                write_to_socket(msg, socket);
             }
             ServerMessage::Quit(msg) => {
-                msg.write_to(socket).unwrap();
+                write_to_socket(msg, socket);
             }
             ServerMessage::PrivMsg(msg) => {
-                msg.write_to(socket).unwrap();
+                write_to_socket(msg, socket);
             }
             ServerMessage::User(msg) => {
-                msg.write_to(socket).unwrap();
+                write_to_socket(msg, socket);
             }
             ServerMessage::Join(msg) => {
-                msg.write_to(socket).unwrap();
+                write_to_socket(msg, socket);
             }
             ServerMessage::Notice(msg) => {
-                msg.write_to(socket).unwrap();
+                write_to_socket(msg, socket);
             }
             ServerMessage::Part(msg) => {
-                msg.write_to(socket).unwrap();
+                write_to_socket(msg, socket);
             }
             ServerMessage::Names(msg) => {
-                msg.write_to(socket).unwrap();
+                write_to_socket(msg, socket);
             }
             ServerMessage::List(msg) => {
-                msg.write_to(socket).unwrap();
+                write_to_socket(msg, socket);
             }
             ServerMessage::Invite(msg) => {
-                msg.write_to(socket).unwrap();
+                write_to_socket(msg, socket);
             }
             ServerMessage::Who(msg) => {
-                msg.write_to(socket).unwrap();
+                write_to_socket(msg, socket);
+            }
+            ServerMessage::WhoIs(msg) => {
+                write_to_socket(msg, socket);
             }
         },
         _ => {
@@ -100,6 +103,12 @@ fn client_run(command: &str, value: &str, socket: &mut TcpStream) -> std::io::Re
     listen_from(socket);
 
     Ok(())
+}
+
+fn write_to_socket<T>(msg: T, socket: &mut TcpStream) where T: Message {
+    if let Err(err) = msg.write_to(socket) {
+        println!("Error writing message to socket, {:?}", err);
+    }
 }
 
 pub fn listen_from(socket: &mut TcpStream) {
