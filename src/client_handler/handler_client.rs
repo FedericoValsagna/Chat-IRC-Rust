@@ -532,6 +532,9 @@ impl ClientHandler {
                                 println!("Error writing to socket {:?}", e);
                             }
                         }
+                        ServerMessage::WhoIs(data) => {
+                            println!("WHOIS DATA: {:?}", data);
+                        }
                     }
                 }
                 Err(_) => {

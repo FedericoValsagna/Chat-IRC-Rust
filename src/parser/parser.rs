@@ -12,7 +12,7 @@ use crate::message::{
         InviteMessage, JoinMessage, ListMessage, NamesMessage, NickMessage, NoticeMessage,
         OperatorMessage, PartMessage, PasswordMessage, PrivateMessage, QuitMessage, UserMessage
     },
-    ServerMessage, user_info::who::WhoQueryMessage,
+    ServerMessage, user_info::{who::WhoQueryMessage, whois::WhoIsQueryMessage},
 };
 use crate::parser::parser;
 
@@ -270,6 +270,12 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                     params
                 }))
             }
+        }
+        Command::WhoIs => {
+            Ok(ServerMessage::WhoIs(WhoIsQueryMessage {
+                command: parsed_command,
+                params
+            }))
         }
         _ => Err(Error {}),
     }

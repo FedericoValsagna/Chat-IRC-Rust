@@ -6,6 +6,7 @@ use std::io::Write;
 use std::{collections::HashMap, net::TcpStream};
 
 use super::user_info::who::WhoQueryMessage;
+use super::user_info::whois::WhoIsQueryMessage;
 
 #[derive(PartialEq, Eq, Debug)]
 pub struct PasswordMessage {
@@ -115,6 +116,7 @@ pub enum ServerMessage {
     List(ListMessage),
     Names(NamesMessage),
     Who(WhoQueryMessage),
+    WhoIs(WhoIsQueryMessage),
 }
 
 #[derive(Debug)]
