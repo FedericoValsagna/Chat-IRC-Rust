@@ -1,5 +1,5 @@
-use crate::{parser::{command::Command, parser}, message::Message};
-use std::io::Write;
+use crate::{parser::{command::Command, parser}, message::Message, threads::thread_pool::Signal, client_handler::handler_client::Client};
+use std::{io::Write, sync::{mpsc, mpsc::{Sender, Receiver}, MutexGuard}};
 
 #[derive(PartialEq, Eq, Debug)]
 pub struct WhoIsQueryMessage {
@@ -28,5 +28,33 @@ impl Message for WhoIsQueryMessage {
 
     fn validate_params_amount(params: Vec<String>) -> bool {
         params.is_empty()
+    }
+}
+
+impl WhoIsQueryMessage {
+    pub fn get_info_from(nicks: Vec<String>, db_sender: MutexGuard<Sender<Signal>>) -> Option<Vec<Client>> {
+        println!("entre a git info from");
+        let (sender, receiver) = mpsc::channel();
+        if let Err(err) = db_sender.send(Signal::GetData((nicks, sender))) {
+            println!("Error when requesting data from database {:?}", err);
+        }
+        println!("pre unwrap de receiver");
+        if let Ok(result) = receiver.recv() {
+            println!("Estoy esperando respuesta");
+            if result.is_empty() {
+                return None;
+            }
+            Some(result)
+        } else {
+            None
+        }
+    }
+    
+    pub fn build_client_response_from(data: Vec<Client>) -> String {
+        println!("arranco a armar respuesta de clientes a partir del vector");
+        let res: Vec<String> = data.iter().map(|client| {
+            Client::client_data_as_str(client)
+        }).collect();
+        res.join("\n")
     }
 }
