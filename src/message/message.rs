@@ -516,7 +516,7 @@ impl UserMessage {
             name_to_write = name;
         };
         let data_to_write = format!(
-            "{:?},{:?},{:?}\n",
+            "{},{},{}\n",
             nick_to_write, pass_to_write, name_to_write
         );
         println!("Registred Client: {}", data_to_write);
