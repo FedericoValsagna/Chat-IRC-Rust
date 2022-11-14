@@ -527,7 +527,8 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::Who(data) => {
-                            let users = WhoQueryMessage::get_users_from_query(&data.query, &clients);
+                            let users =
+                                WhoQueryMessage::get_users_from_query(&data.query, &clients);
                             let res = WhoQueryMessage::build_response(users);
                             let res = Self::response_from(&res);
                             if let Err(e) = self.stream.write_all(res.as_bytes()) {
@@ -547,9 +548,12 @@ impl ClientHandler {
                             // TODO: add ERR_NOSUCHNICK & ERR_NOSUCHSERVER
                             if let Some(nicks) = data.nickmasks {
                                 if let Ok(db_sender) = self.db.sender.lock() {
-                                    if let Some(res) = WhoIsQueryMessage::get_info_from(nicks, db_sender) {
+                                    if let Some(res) =
+                                        WhoIsQueryMessage::get_info_from(nicks, db_sender)
+                                    {
                                         println!("obtuve respuesta de la db");
-                                        let client_data = WhoIsQueryMessage::build_client_response_from(res);
+                                        let client_data =
+                                            WhoIsQueryMessage::build_client_response_from(res);
                                         let res = Self::response_from(&client_data);
                                         println!("RES: {:?}", res);
                                         if let Err(err) = self.stream.write_all(res.as_bytes()) {

@@ -105,7 +105,10 @@ fn client_run(command: &str, value: &str, socket: &mut TcpStream) -> std::io::Re
     Ok(())
 }
 
-fn write_to_socket<T>(msg: T, socket: &mut TcpStream) where T: Message {
+fn write_to_socket<T>(msg: T, socket: &mut TcpStream)
+where
+    T: Message,
+{
     if let Err(err) = msg.write_to(socket) {
         println!("Error writing message to socket, {:?}", err);
     }

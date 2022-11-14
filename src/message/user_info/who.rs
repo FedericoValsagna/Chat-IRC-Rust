@@ -1,4 +1,8 @@
-use crate::{message::Message, parser::{command::Command, parser}, client_handler::handler_client::ClientMap};
+use crate::{
+    client_handler::handler_client::ClientMap,
+    message::Message,
+    parser::{command::Command, parser},
+};
 use std::io::Write;
 
 #[derive(PartialEq, Eq, Debug)]
@@ -35,12 +39,15 @@ impl WhoQueryMessage {
     pub fn get_users_from_query(query: &str, clients: &ClientMap) -> Vec<Option<String>> {
         // TODO: add logic to get all client info
         let clients = clients.lock().unwrap();
-        clients.iter().map(|(nick, _)| {
-            if !nick.contains(query) {
-                return None;
-            }
-            Some(nick.to_string())
-        }).collect()
+        clients
+            .iter()
+            .map(|(nick, _)| {
+                if !nick.contains(query) {
+                    return None;
+                }
+                Some(nick.to_string())
+            })
+            .collect()
     }
 
     pub fn build_response(users: Vec<Option<String>>) -> String {

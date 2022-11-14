@@ -160,7 +160,7 @@ impl DatabaseManager {
                         password: Some(data[1].to_string()),
                         socket: None,
                         is_registered: None,
-                        is_operator: None
+                        is_operator: None,
                     });
                 }
             }

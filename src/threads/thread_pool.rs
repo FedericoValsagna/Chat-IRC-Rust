@@ -1,5 +1,11 @@
-use crate::{threads::worker::{Job, Worker}, client_handler::handler_client::Client};
-use std::sync::{mpsc::{self, Sender}, Arc, Mutex};
+use crate::{
+    client_handler::handler_client::Client,
+    threads::worker::{Job, Worker},
+};
+use std::sync::{
+    mpsc::{self, Sender},
+    Arc, Mutex,
+};
 
 pub struct ThreadPool {
     workers: Vec<Worker>,
