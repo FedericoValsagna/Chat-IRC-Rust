@@ -60,90 +60,48 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         //_nicknames_treeview,
         chatbox_sidepanels_box,
         chatlog_display_label,
+        list_users_button, 
+        channel_join_button,
+        channels_box,
+        nicks_box
     ) = main_chatroom_window_widgets(&builder);
 
     let (nickname_collision_input, nickname_collision_button) =
         nickname_collision_window_widgets(&builder);
 
+    //
+    //
     // Listview setups
+    //
+    //
 
-    let channels_box = gtk::Box::new(Orientation::Vertical, 0);
-    let channel_label = Label::new(Some("Channels"));
+
+    // Channel listview
+
     let channels_tree = create_and_setup_view();
-    let channels = Vec::<&str>::new();
-    let channels_model = create_and_fill_model(channels);
+    let channels = Vec::<String>::new();
+    let channels_model = create_and_fill_model(&channels);
     channels_tree.set_model(Some(&channels_model));
 
-    channels_box.add(&channel_label);
     channels_box.add(&channels_tree);
     chatbox_sidepanels_box.add(&channels_box);
+    channels_box.reorder_child(&channel_join_button, -1);
 
-    let nicks_box = gtk::Box::new(Orientation::Vertical, 0);
-    let nicks_label = Label::new(Some("Connected users"));
-    let nicks_tree = create_and_setup_view();
-    let mut nicks = Vec::<&str>::new();
-    nicks.push("Fede");
-    nicks.push("Santi");
-    nicks.push("Erne");
-    nicks.push("Naza");
-    let nicks_model = create_and_fill_model(nicks);
+
+    // Nicks listview
+
+    let nicks_tree = create_and_setup_view();;
+    let nicks_model = create_and_fill_model(&default_nicknames());
     nicks_tree.set_model(Some(&nicks_model));
 
-    nicks_box.add(&nicks_label);
     nicks_box.add(&nicks_tree);
     chatbox_sidepanels_box.add(&nicks_box);
 
     chatbox_sidepanels_box.reorder_child(&channels_box, 0);
     chatbox_sidepanels_box.reorder_child(&nicks_box, -1);
+    nicks_box.reorder_child(&list_users_button, -1);
 
-    channels_tree.connect_cursor_changed(
-        glib::clone!(@weak client, @weak chatlog_display_label => move |tree_view| {
-            // let selection = tree_view.selection();
-            // if let Some((model, iter)) = selection.selected() {
-            //     // Now getting back the values from the row corresponding to the
-            //     // iterator `iter`.
-            //     //
-            //     // The `get_value` method do the conversion between the gtk type and Rust.
-            //     channel_label.set_text(&format!(
-            //         "Hello '{}' from row {}",
-            //         model
-            //             .value(&iter, 1)
-            //             .get::<String>()
-            //             .expect("Treeview selection, column 1"),
-            //         model
-            //             .value(&iter, 0)
-            //             .get::<u32>()
-            //             .expect("Treeview selection, column 0"),
-            //     ));
-            // }
 
-            let selection = tree_view.selection();
-            if let Some((model, iter)) = selection.selected() {
-                let selected_channel = model.value(&iter, 1).get::<String>().unwrap();
-                {
-                    let mut client_lock = client.lock().unwrap();
-                    client_lock.set_current_selected_chat(&selected_channel);
-                }
-
-                chatlog_display_label.set_text(selected_channel.as_str());
-            }
-        }),
-    );
-
-    nicks_tree.connect_cursor_changed(
-        glib::clone!(@weak client, @weak chatlog_display_label  => move |tree_view| {
-            let selection = tree_view.selection();
-            if let Some((model, iter)) = selection.selected() {
-                let selected_nickname = model.value(&iter, 1).get::<String>().unwrap();
-                {
-                    let mut client_lock = client.lock().unwrap();
-                    client_lock.set_current_selected_chat(&selected_nickname);
-                }
-
-                chatlog_display_label.set_text(selected_nickname.as_str());
-            }
-        }),
-    );
 
     // Setting up the windows and running the login/register window
     windows_application_setup( 
@@ -172,7 +130,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     //
     // main_register_window buttons
     //
-    submit_register_button.connect_clicked(glib::clone!(@weak client ,@weak main_chatroom_window, @weak main_error_window, @weak error_explaination_label, @weak register_hostname_input, @weak chat_history_label, @weak channels_tree => move |_| {
+    submit_register_button.connect_clicked(glib::clone!(@weak client ,@weak main_chatroom_window, @weak main_error_window, @weak error_explaination_label, @weak register_hostname_input, @weak chat_history_label, @weak channels_tree, @weak nicks_tree => move |_| {
         let nickname = register_nickname_input.text().to_string();
         let username = register_username_input.text().to_string();
         let server = register_server_input.text().to_string();
@@ -310,12 +268,13 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                     "RPL_LIST" => {
                                         let channels_list = format!("{:?}", &reply[1..]);
                                         let channels_list = get_channels_from_list_message(&channels_list);
-                                        let channels_model = create_and_fill_model(channels_list);
+                                        let channels_model = create_and_fill_model(&channels_list);
                                         channels_tree.set_model(Some(&channels_model));
                                     }
                                     "RPL_NAMREPLY" => {
-                                        let channel_list = format!("{:?}", &reply[1..]);
-                                        update_chat(&chat_history_label, &channel_list);
+                                        let users_list = get_users_from_names_message(&reply[2..reply.len() - 1]);
+                                        let nicks_model = create_and_fill_model(&users_list);
+                                        nicks_tree.set_model(Some(&nicks_model));
                                     }
                                     _ => {
                                         update_chat(&chat_history_label, &text);
@@ -421,6 +380,76 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             }
             chat_input.delete_text(0, 99999);
         }
+    }));
+
+
+    channels_tree.connect_cursor_changed(
+        glib::clone!(@weak client, @weak chatlog_display_label => move |tree_view| {
+            // let selection = tree_view.selection();
+            // if let Some((model, iter)) = selection.selected() {
+            //     // Now getting back the values from the row corresponding to the
+            //     // iterator `iter`.
+            //     //
+            //     // The `get_value` method do the conversion between the gtk type and Rust.
+            //     channel_label.set_text(&format!(
+            //         "Hello '{}' from row {}",
+            //         model
+            //             .value(&iter, 1)
+            //             .get::<String>()
+            //             .expect("Treeview selection, column 1"),
+            //         model
+            //             .value(&iter, 0)
+            //             .get::<u32>()
+            //             .expect("Treeview selection, column 0"),
+            //     ));
+            // }
+
+            let selection = tree_view.selection();
+            if let Some((model, iter)) = selection.selected() {
+                let selected_channel = model.value(&iter, 1).get::<String>().unwrap();
+                {
+                    let mut client_lock = client.lock().unwrap();
+                    client_lock.set_current_selected_chat(&selected_channel);
+                    let line_to_send = format!("NAMES {}", &selected_channel);
+                    _ = client_lock.send_message(&line_to_send);
+                }
+
+                chatlog_display_label.set_text(selected_channel.as_str());
+                
+
+            }
+        }),
+    );
+
+    nicks_tree.connect_cursor_changed(
+        glib::clone!(@weak client, @weak chatlog_display_label  => move |tree_view| {
+            let selection = tree_view.selection();
+            if let Some((model, iter)) = selection.selected() {
+                let selected_nickname = model.value(&iter, 1).get::<String>().unwrap();
+                {
+                    let mut client_lock = client.lock().unwrap();
+                    client_lock.set_current_selected_chat(&selected_nickname);
+                }
+
+                chatlog_display_label.set_text(selected_nickname.as_str());
+            }
+        }),
+    );
+
+    channel_join_button.connect_clicked(move |_|{
+
+    });
+
+    list_users_button.connect_clicked(glib::clone!(@weak nicks_tree => move |_| {
+        let mut nicknames = Vec::<String>::new();
+        nicknames.push("Fede".to_string());
+        nicknames.push("Santi".to_string());
+        nicknames.push("Erne".to_string());
+        nicknames.push("Naza".to_string());
+        let nicks_model = create_and_fill_model(&nicknames);
+        nicks_tree.set_model(Some(&nicks_model));
+
+
     }));
 
     //
@@ -576,26 +605,30 @@ fn main_error_window_widgets(builder: &gtk::Builder) -> (Label, Button) {
 
 fn main_chatroom_window_widgets(
     builder: &gtk::Builder,
-) -> (MenuBar, Viewport, Label, Entry, Button, gtk::Box, Label) {
+) -> (MenuBar, Viewport, Label, Entry, Button, gtk::Box, Label, Button, Button, gtk::Box, gtk::Box) {
     let _chat_menu_bar: MenuBar = builder.object("chat_menu_bar").unwrap();
     let _chatlog_viewport: Viewport = builder.object("chatlog_viewport").unwrap();
     let chat_history_label: Label = builder.object("chat_history_label").unwrap();
     let chat_input: Entry = builder.object("chat_input").unwrap();
     let chat_input_button: Button = builder.object("chat_input_button").unwrap();
-    //let channels_treeview: TreeView = builder.object("channels_treeview").unwrap();
-    //let nicknames_treeview: TreeView = builder.object("nicknames_treeview").unwrap();
     let chatbox_sidepanels_box: gtk::Box = builder.object("chatbox_sidepanels_box").unwrap();
     let chatlog_display_label: Label = builder.object("chatlog_display_label").unwrap();
+    let channels_box:gtk::Box = builder.object("channels_box").unwrap();
+    let nicks_box:gtk::Box = builder.object("nicks_box").unwrap();
+    let list_users_button:Button = builder.object("list_users_button").unwrap();
+    let channel_join_button: Button = builder.object("channel_join_button").unwrap();
     (
         _chat_menu_bar,
         _chatlog_viewport,
         chat_history_label,
         chat_input,
         chat_input_button,
-        //channels_treeview,
-        //nicknames_treeview,
         chatbox_sidepanels_box,
         chatlog_display_label,
+        list_users_button,
+        channel_join_button,
+        channels_box,
+        nicks_box
     )
 }
 
@@ -622,7 +655,7 @@ fn windows_application_setup(
     login_register_window.show();
 }
 
-fn create_and_fill_model(entries: Vec<&str>) -> ListStore {
+fn create_and_fill_model(entries: &Vec<String>) -> ListStore {
     // Creation of a model with two rows.
     let model = ListStore::new(&[u32::static_type(), String::static_type()]);
 
@@ -650,21 +683,41 @@ fn create_and_setup_view() -> TreeView {
     tree.set_headers_visible(false);
     tree.set_is_focus(false);
     tree.set_has_focus(false);
+    tree.set_expand(true);
     // Creating the two columns inside the view.
     append_column(&tree, 0);
     append_column(&tree, 1);
     tree
 }
 
-fn get_channels_from_list_message(message: &String) -> Vec<&str> {
-    let mut channel_names = Vec::<&str>::new();
+fn get_channels_from_list_message(message: &String) -> Vec<String> {
+    let mut channel_names = Vec::<String>::new();
     let words = message.split('\\');
     for word in words {
         if word.chars().nth(1) != Some('#') {
             continue;
         }
         let word_without_initial_quote = &word[1..]; // "#channel -> #channel
-        channel_names.push(word_without_initial_quote);
+        channel_names.push(word_without_initial_quote.to_string());
     }
     channel_names
+}
+
+
+fn default_nicknames() -> Vec<String>{
+    let mut nicknames = Vec::<String>::new();
+    nicknames.push("Fede".to_string());
+    nicknames.push("Santi".to_string());
+    nicknames.push("Erne".to_string());
+    nicknames.push("Naza".to_string());
+    nicknames
+}
+
+fn get_users_from_names_message(string_vector: &[String]) -> Vec<String> {
+    let mut users = Vec::<String>::new();
+
+    for word in string_vector{
+        users.push(word.to_string());
+    }
+    users
 }

@@ -16,6 +16,7 @@ pub struct InterfaceHandler {
     pub socket: Option<TcpStream>,
     nickname: Option<String>,
     current_selected_chat: Option<String>,
+    default_nicknames: Option<Vec<String>>,
 }
 
 impl InterfaceHandler {
@@ -24,8 +25,41 @@ impl InterfaceHandler {
             socket: None,
             nickname: None,
             current_selected_chat: None,
+            default_nicknames: None,
         }
     }
+    pub fn set_nickname(&mut self, nickname: &String) {
+        self.nickname = Some(nickname.to_string());
+    }
+
+    pub fn get_nickname(&self) -> Option<&String> {
+        match self.nickname.as_ref() {
+            Some(nickname) => Some(nickname),
+            None => None,
+        }
+    }
+
+    pub fn set_current_selected_chat(&mut self, nickname: &String) {
+        self.current_selected_chat = Some(nickname.to_string());
+    }
+
+    pub fn get_current_selected_chat(&self) -> Option<&String> {
+        match self.current_selected_chat.as_ref() {
+            Some(current_selected_nickname) => Some(current_selected_nickname),
+            None => None,
+        }
+    }
+
+    pub fn set_default_nicknames(&mut self, default_nicknames: &Vec<String>) {
+        self.default_nicknames = Some(default_nicknames.clone());
+    }
+    pub fn get_default_nicknames(&self) -> Option<&Vec<String>> {
+        match self.default_nicknames.as_ref() {
+            Some(default_nicknames) => Some(default_nicknames),
+            None => None,
+        }
+    }
+
 
     pub fn client_run(&mut self, address: &String) -> Result<Receiver<String>, std::io::Error> {
         let socket = TcpStream::connect(address)?;
@@ -60,28 +94,6 @@ impl InterfaceHandler {
         });
         self.socket = Some(socket);
         Ok(receiver)
-    }
-
-    pub fn set_nickname(&mut self, nickname: &String) {
-        self.nickname = Some(nickname.to_string());
-    }
-
-    pub fn get_nickname(&self) -> Option<&String> {
-        match self.nickname.as_ref() {
-            Some(nickname) => Some(nickname),
-            None => None,
-        }
-    }
-
-    pub fn set_current_selected_chat(&mut self, nickname: &String) {
-        self.current_selected_chat = Some(nickname.to_string());
-    }
-
-    pub fn get_current_selected_chat(&self) -> Option<&String> {
-        match self.current_selected_chat.as_ref() {
-            Some(current_selected_nickname) => Some(current_selected_nickname),
-            None => None,
-        }
     }
 
     pub fn send_message(&mut self, line: &str) -> Result<Option<String>, std::io::Error> {
