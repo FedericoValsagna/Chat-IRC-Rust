@@ -1,4 +1,4 @@
-use gtk::gio;
+use gtk::{gio, ListStore, TreeViewColumn, CellRendererText, Orientation};
 use gtk::glib::{self};
 use gtk::TreeView;
 use krusty_krab::message::ServerMessage;
@@ -56,12 +56,74 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         chat_history_label,
         chat_input,
         chat_input_button,
-        _channels_treeview,
-        _nicknames_treeview,
+        //_channels_treeview,
+        //_nicknames_treeview,
+        chatbox_sidepanels_box
     ) = main_chatroom_window_widgets(&builder);
 
     let (nickname_collision_input, nickname_collision_button) =
         nickname_collision_window_widgets(&builder);
+
+    // Listview setups 
+
+
+    let channels_box = gtk::Box::new(Orientation::Vertical, 0);
+    let channel_label = Label::new(None);
+    let channels_tree = create_and_setup_view();
+    let mut channels = Vec::<&str>::new();
+    channels.push("#foo");
+    channels.push("#bar");
+    channels.push("#rust");
+    channels.push("#taller");
+    let channels_model = create_and_fill_model(channels);
+    channels_tree.set_model(Some(&channels_model));
+    channels_box.add(&channels_tree);
+    channels_box.add(&channel_label);
+    chatbox_sidepanels_box.add(&channels_box);
+
+
+    let nicks_box = gtk::Box::new(Orientation::Vertical, 0);
+    let nicks_label = Label::new(None);
+    let nicks_tree = create_and_setup_view();
+    let mut nicks = Vec::<&str>::new();
+    nicks.push("Fede");
+    nicks.push("Santi");
+    nicks.push("Erne");
+    nicks.push("Naza");
+    let nicks_model = create_and_fill_model(nicks);
+    nicks_tree.set_model(Some(&nicks_model));
+
+
+    nicks_box.add(&nicks_tree);
+    nicks_box.add(&nicks_label);
+    chatbox_sidepanels_box.add(&nicks_box);
+
+    chatbox_sidepanels_box.reorder_child(&channels_box, 0);
+    chatbox_sidepanels_box.reorder_child(&_chatlog_viewport, 1);
+    chatbox_sidepanels_box.reorder_child(&nicks_box, -1);
+    channels_tree.connect_cursor_changed(move |tree_view| {
+        let selection = tree_view.selection();
+        if let Some((model, iter)) = selection.selected() {
+            // Now getting back the values from the row corresponding to the
+            // iterator `iter`.
+            //
+            // The `get_value` method do the conversion between the gtk type and Rust.
+            channel_label.set_text(&format!(
+                "Hello '{}' from row {}",
+                model
+                    .value(&iter, 1)
+                    .get::<String>()
+                    .expect("Treeview selection, column 1"),
+                model
+                    .value(&iter, 0)
+                    .get::<u32>()
+                    .expect("Treeview selection, column 0"),
+            ));
+        }
+    });
+
+
+
     // Setting up the windows and running the login/register window
     windows_application_setup(
         application,
@@ -71,6 +133,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         &main_chatroom_window,
         &nickname_collision_window,
     );
+
     /* value */
 
     //
@@ -107,7 +170,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                         match client_lock.login(&username, &nickname, &password, &hostname, &server){
                             Ok(()) => {
                                 client_lock.set_nickname(&nickname);
-                                main_chatroom_window.show();
+                                main_chatroom_window.show_all();
                                 main_register_window.hide();
                             }
                             Err(e) => {
@@ -456,23 +519,24 @@ fn main_error_window_widgets(builder: &gtk::Builder) -> (Label, Button) {
 
 fn main_chatroom_window_widgets(
     builder: &gtk::Builder,
-) -> (MenuBar, Viewport, Label, Entry, Button, TreeView, TreeView) {
+) -> (MenuBar, Viewport, Label, Entry, Button, gtk::Box) {
     let _chat_menu_bar: MenuBar = builder.object("chat_menu_bar").unwrap();
     let _chatlog_viewport: Viewport = builder.object("chatlog_viewport").unwrap();
     let chat_history_label: Label = builder.object("chat_history_label").unwrap();
     let chat_input: Entry = builder.object("chat_input").unwrap();
     let chat_input_button: Button = builder.object("chat_input_button").unwrap();
-    let channels_treeview: TreeView = builder.object("channels_treeview").unwrap();
-    let nicknames_treeview: TreeView = builder.object("nicknames_treeview").unwrap();
-
+    //let channels_treeview: TreeView = builder.object("channels_treeview").unwrap();
+    //let nicknames_treeview: TreeView = builder.object("nicknames_treeview").unwrap();
+    let chatbox_sidepanels_box: gtk::Box = builder.object("chatbox_sidepanels_box").unwrap();
     (
         _chat_menu_bar,
         _chatlog_viewport,
         chat_history_label,
         chat_input,
         chat_input_button,
-        channels_treeview,
-        nicknames_treeview,
+        //channels_treeview,
+        //nicknames_treeview,
+        chatbox_sidepanels_box,
     )
 }
 
@@ -497,4 +561,37 @@ fn windows_application_setup(
     main_chatroom_window.set_application(Some(application));
     nickname_collision_window.set_application(Some(application));
     login_register_window.show();
+}
+
+
+fn create_and_fill_model(entries:Vec<&str>) -> ListStore {
+    // Creation of a model with two rows.
+    let model = ListStore::new(&[u32::static_type(), String::static_type()]);
+
+    // Filling up the tree view.
+    for (i, entry) in entries.iter().enumerate() {
+        model.insert_with_values(None, &[(0, &(i as u32 + 1)), (1, &entry)]);
+    }
+    model
+}
+
+fn append_column(tree: &TreeView, id: i32) {
+    let column = TreeViewColumn::new();
+    let cell = CellRendererText::new();
+
+    TreeViewColumnExt::pack_start(&column, &cell, true);
+    // Association of the view's column with the model's `id` column.
+    TreeViewColumnExt::add_attribute(&column, &cell, "text", id);
+    tree.append_column(&column);
+}
+
+fn create_and_setup_view() -> TreeView {
+    // Creating the tree view.
+    let tree = TreeView::new();
+
+    tree.set_headers_visible(false);
+    // Creating the two columns inside the view.
+    append_column(&tree, 0);
+    append_column(&tree, 1);
+    tree
 }
