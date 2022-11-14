@@ -17,7 +17,7 @@ pub struct ThreadPool {
 pub enum Signal {
     Job(Job),
     DataToWrite(String),
-    GetData((Vec<String>, Sender<Vec<Client>>)),
+    GetClientData((Vec<String>, Sender<Vec<Client>>)),
     Terminate,
 }
 

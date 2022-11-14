@@ -537,7 +537,6 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::WhoIs(data) => {
-                            println!("WHOIS DATA: {:?}", data);
                             if WhoIsQueryMessage::validate_params_amount(data.params) {
                                 let res = Self::response_from("ERR_NONICKNAMEGIVEN");
                                 if let Err(e) = self.stream.write_all(res.as_bytes()) {
@@ -551,11 +550,9 @@ impl ClientHandler {
                                     if let Some(res) =
                                         WhoIsQueryMessage::get_info_from(nicks, db_sender)
                                     {
-                                        println!("obtuve respuesta de la db");
                                         let client_data =
                                             WhoIsQueryMessage::build_client_response_from(res);
                                         let res = Self::response_from(&client_data);
-                                        println!("RES: {:?}", res);
                                         if let Err(err) = self.stream.write_all(res.as_bytes()) {
                                             println!("Error while writing to socket {:?}", err);
                                             continue;
@@ -616,7 +613,6 @@ impl ClientHandler {
 impl Client {
     pub fn client_data_as_str(client: &Client) -> String {
         // TODO: add more info to response (I don't think we should show a clients pass)
-        println!("estoy armando respuesta del cliente en Client");
         let mut res = String::from("");
         if let Some(nick) = &client.nickname {
             let nick = format!("NICK: {}", nick);
