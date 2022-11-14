@@ -155,8 +155,7 @@ impl Message for QuitMessage {
     }
 
     fn validate_params_amount(params: Vec<String>) -> bool {
-        let params_default_msg = 1;
-        params.len() != params_default_msg
+        params.len() < 1
     }
 }
 

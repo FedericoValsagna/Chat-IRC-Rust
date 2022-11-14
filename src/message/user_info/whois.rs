@@ -4,6 +4,8 @@ use std::io::Write;
 #[derive(PartialEq, Eq, Debug)]
 pub struct WhoIsQueryMessage {
     pub command: Command,
+    pub server: Option<String>,
+    pub nickmasks: Option<Vec<String>>,
     pub params: Vec<String>,
 }
 
