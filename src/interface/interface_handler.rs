@@ -15,6 +15,8 @@ use crate::{
 pub struct InterfaceHandler {
     pub socket: Option<TcpStream>,
     nickname: Option<String>,
+    current_selected_nickname: Option<String>,
+    current_selected_channel: Option<String>,
 }
 
 impl InterfaceHandler {
@@ -22,6 +24,8 @@ impl InterfaceHandler {
         Self {
             socket: None,
             nickname: None,
+            current_selected_nickname: None,
+            current_selected_channel: None,
         }
     }
 
@@ -67,6 +71,28 @@ impl InterfaceHandler {
     pub fn get_nickname(&self) -> Option<&String> {
         match self.nickname.as_ref() {
             Some(nickname) => Some(nickname),
+            None => None,
+        }
+    }
+
+    pub fn set_current_selected_nickname(&mut self, nickname: &String) {
+        self.current_selected_nickname = Some(nickname.to_string());
+    }
+
+    pub fn get_current_selected_nickname(&self) -> Option<&String> {
+        match self.current_selected_nickname.as_ref() {
+            Some(current_selected_nickname) => Some(current_selected_nickname),
+            None => None,
+        }
+    }
+
+    pub fn set_current_selected_channel(&mut self, channel: &String) {
+        self.current_selected_channel = Some(channel.to_string());
+    }
+
+    pub fn get_current_selected_channel(&self) -> Option<&String> {
+        match self.current_selected_channel.as_ref() {
+            Some(current_selected_channel) => Some(current_selected_channel),
             None => None,
         }
     }
