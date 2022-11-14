@@ -60,7 +60,6 @@ impl InterfaceHandler {
         }
     }
 
-
     pub fn client_run(&mut self, address: &String) -> Result<Receiver<String>, std::io::Error> {
         let socket = TcpStream::connect(address)?;
         // Reads constantly from buffer until connection to server is lost

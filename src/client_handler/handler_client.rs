@@ -508,9 +508,7 @@ impl ClientHandler {
                                     }
                                 });
                                 let res = chanmem_to_list.join(" ");
-                                println!("Previo a parseos flasheros res es: '{}'", res);
                                 let res = Self::response_from(&res);
-                                println!("En NAMES se está enviando lo siguiente: '{}'", res);
                                 self.stream.write_all(res.as_bytes()).unwrap();
                             } else {
                                 let mut chan_members: Vec<String> = vec![];
