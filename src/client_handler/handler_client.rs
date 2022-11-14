@@ -4,6 +4,7 @@ use crate::message::message::{
     PartMessage, PasswordMessage, PrivateMessage, QuitMessage, UserMessage,
 };
 use crate::message::user_info::who::WhoQueryMessage;
+use crate::message::user_info::whois::WhoIsQueryMessage;
 use crate::message::{Message, ServerMessage};
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser::parser};
 use std::io::BufReader;
@@ -530,10 +531,18 @@ impl ClientHandler {
                             let res = Self::response_from(&res);
                             if let Err(e) = self.stream.write_all(res.as_bytes()) {
                                 println!("Error writing to socket {:?}", e);
+                                continue;
                             }
                         }
                         ServerMessage::WhoIs(data) => {
                             println!("WHOIS DATA: {:?}", data);
+                            if WhoIsQueryMessage::validate_params_amount(data.params) {
+                                let res = Self::response_from("ERR_NONICKNAMEGIVEN");
+                                if let Err(e) = self.stream.write_all(res.as_bytes()) {
+                                    println!("Error writing to socket {:?}", e);
+                                    continue;
+                                }
+                            }
                         }
                     }
                 }
