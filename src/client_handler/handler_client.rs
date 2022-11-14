@@ -495,7 +495,7 @@ impl ClientHandler {
                             let channels = self.channels.lock().unwrap();
                             if let Some(cls) = &data.channels {
                                 let mut chanmem_to_list: Vec<String> = vec![];
-                                chanmem_to_list.push(String::from("RPL_NAMREPLY "));
+                                chanmem_to_list.push(String::from("RPL_NAMREPLY"));
                                 channels.iter().for_each(|(name, channel)| {
                                     if let Some(channel) = channel {
                                         if cls.contains(name) {
