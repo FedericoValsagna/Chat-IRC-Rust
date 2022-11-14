@@ -122,7 +122,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                 let selected_channel = model.value(&iter, 1).get::<String>().unwrap();
                 {
                     let mut client_lock = client.lock().unwrap();
-                    client_lock.set_current_selected_channel(&selected_channel);
+                    client_lock.set_current_selected_chat(&selected_channel);
                 }
 
                 chatlog_display_label.set_text(selected_channel.as_str());
@@ -137,7 +137,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                 let selected_nickname = model.value(&iter, 1).get::<String>().unwrap();
                 {
                     let mut client_lock = client.lock().unwrap();
-                    client_lock.set_current_selected_nickname(&selected_nickname);
+                    client_lock.set_current_selected_chat(&selected_nickname);
                 }
 
                 chatlog_display_label.set_text(selected_nickname.as_str());
@@ -146,7 +146,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     );
 
     // Setting up the windows and running the login/register window
-    windows_application_setup(
+    windows_application_setup( 
         application,
         &login_register_window,
         &main_register_window,
@@ -157,7 +157,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
 
     /* value */
 
-    //z
+    //
     //
     // Button events
     //
@@ -374,16 +374,30 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         if !chat_to_send.is_empty() {
             {
                 let mut client_clone = client.lock().unwrap();
-                match client_clone.send_message(chat_to_send) {
-                    Ok(line_option) => {
-                        if let Some(line_to_write) =  line_option {
-                            update_chat(&chat_history_label, &line_to_write);
-                        }
-                    },
-                    Err(e) => {
-                        println!("{:?}", e);
+                // match client_clone.send_message(chat_to_send) {
+                //     Ok(line_option) => {
+                //         if let Some(line_to_write) =  line_option {
+                //             update_chat(&chat_history_label, &line_to_write);
+                //         }
+                //     },
+                //     Err(e) => {
+                //         println!("{:?}", e);
+                //     }
+                // }
+
+                let splitted_chat = parser::cmd_params_from(chat_to_send);
+                if splitted_chat[0] == "PRIVMSG" || splitted_chat[0] == "NOTICE" {
+                    let mut message_to_send = splitted_chat[0].clone();
+                    message_to_send += " ";
+                    message_to_send += client_clone.get_current_selected_chat().unwrap().as_str();
+                    message_to_send += " ";
+                    message_to_send += splitted_chat[1..].join(" ").as_str();
+                    let line_to_write_on_chat = client_clone.send_message(message_to_send.as_str());
+                    if let Ok(Some(line_to_write_on_chat)) = line_to_write_on_chat {
+                        update_chat(&chat_history_label, &line_to_write_on_chat);
                     }
                 }
+                
             }
             chat_input.delete_text(0, 99999);
         }
