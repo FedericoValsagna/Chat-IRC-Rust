@@ -11,6 +11,7 @@ use std::io::BufReader;
 use std::sync::{Arc, Mutex};
 use std::{collections::HashMap, io::Write, net::TcpStream};
 
+#[derive(Debug)]
 pub struct Client {
     pub nickname: Option<String>,
     pub hostname: Option<String>,
@@ -543,6 +544,27 @@ impl ClientHandler {
                                     continue;
                                 }
                             }
+                            // TODO: add ERR_NOSUCHNICK & ERR_NOSUCHSERVER
+                            if let Some(nicks) = data.nickmasks {
+                                if let Ok(db_sender) = self.db.sender.lock() {
+                                    if let Some(res) = WhoIsQueryMessage::get_info_from(nicks, db_sender) {
+                                        println!("obtuve respuesta de la db");
+                                        let client_data = WhoIsQueryMessage::build_client_response_from(res);
+                                        let res = Self::response_from(&client_data);
+                                        println!("RES: {:?}", res);
+                                        if let Err(err) = self.stream.write_all(res.as_bytes()) {
+                                            println!("Error while writing to socket {:?}", err);
+                                            continue;
+                                        }
+                                    } else {
+                                        let res = Self::response_from("ERR_NOSUCHNICK");
+                                        if let Err(e) = self.stream.write_all(res.as_bytes()) {
+                                            println!("Error writing to socket {:?}", e);
+                                            continue;
+                                        }
+                                    };
+                                }
+                            }
                         }
                     }
                 }
@@ -584,5 +606,22 @@ impl ClientHandler {
             clients.remove(nick);
         }
         self.db.stop();
+    }
+}
+
+impl Client {
+    pub fn client_data_as_str(client: &Client) -> String {
+        // TODO: add more info to response (I don't think we should show a clients pass)
+        println!("estoy armando respuesta del cliente en Client");
+        let mut res = String::from("");
+        if let Some(nick) = &client.nickname {
+            let nick = format!("NICK: {}", nick);
+            res.push_str(&nick);
+        }
+        if let Some(name) = &client.realname {
+            let name = format!("REALNAME: {}\n", name);
+            res.push_str(&name);
+        }
+        res
     }
 }
