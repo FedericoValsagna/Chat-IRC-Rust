@@ -11,6 +11,7 @@ use std::sync::{
 use std::{collections::HashMap, net::TcpStream};
 
 use super::user_info::who::WhoQueryMessage;
+use super::user_info::whois::WhoIsQueryMessage;
 
 #[derive(PartialEq, Eq, Debug)]
 pub struct PasswordMessage {
@@ -120,6 +121,7 @@ pub enum ServerMessage {
     List(ListMessage),
     Names(NamesMessage),
     Who(WhoQueryMessage),
+    WhoIs(WhoIsQueryMessage),
 }
 
 #[derive(Debug)]
@@ -130,7 +132,7 @@ pub trait Message {
         &self,
         stream: &mut dyn Write,
         command: &Command,
-        data: &Vec<String>,
+        data: &[String],
     ) -> Result<(), std::io::Error>;
 
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()>;
@@ -150,7 +152,7 @@ impl Message for QuitMessage {
         &self,
         stream: &mut dyn Write,
         command: &Command,
-        data: &Vec<String>,
+        data: &[String],
     ) -> Result<(), std::io::Error> {
         let message = parser::message_to_write(command, data);
         stream.write_all(message.as_bytes())?;
@@ -158,8 +160,7 @@ impl Message for QuitMessage {
     }
 
     fn validate_params_amount(params: Vec<String>) -> bool {
-        let params_default_msg = 1;
-        params.len() != params_default_msg
+        params.is_empty()
     }
 }
 
@@ -173,7 +174,7 @@ impl Message for NickMessage {
         &self,
         stream: &mut dyn Write,
         command: &Command,
-        data: &Vec<String>,
+        data: &[String],
     ) -> Result<(), std::io::Error> {
         let message = parser::message_to_write(command, data);
         stream.write_all(message.as_bytes())?;
@@ -196,7 +197,7 @@ impl Message for UserMessage {
         &self,
         stream: &mut dyn Write,
         command: &Command,
-        data: &Vec<String>,
+        data: &[String],
     ) -> Result<(), std::io::Error> {
         let message = parser::message_to_write(command, data);
         stream.write_all(message.as_bytes())?;
@@ -219,7 +220,7 @@ impl Message for OperatorMessage {
         &self,
         stream: &mut dyn Write,
         command: &Command,
-        data: &Vec<String>,
+        data: &[String],
     ) -> Result<(), std::io::Error> {
         let message = parser::message_to_write(command, data);
         stream.write_all(message.as_bytes())?;
@@ -242,7 +243,7 @@ impl Message for PasswordMessage {
         &self,
         stream: &mut dyn Write,
         command: &Command,
-        data: &Vec<String>,
+        data: &[String],
     ) -> Result<(), std::io::Error> {
         let message = parser::message_to_write(command, data);
         stream.write_all(message.as_bytes())?;
@@ -265,7 +266,7 @@ impl Message for NoticeMessage {
         &self,
         stream: &mut dyn Write,
         command: &Command,
-        data: &Vec<String>,
+        data: &[String],
     ) -> Result<(), std::io::Error> {
         let message = parser::message_to_write(command, data);
         stream.write_all(message.as_bytes())?;
@@ -288,7 +289,7 @@ impl Message for PrivateMessage {
         &self,
         stream: &mut dyn Write,
         command: &Command,
-        data: &Vec<String>,
+        data: &[String],
     ) -> Result<(), std::io::Error> {
         let message = parser::message_to_write(command, data);
         stream.write_all(message.as_bytes())?;
@@ -311,7 +312,7 @@ impl Message for JoinMessage {
         &self,
         stream: &mut dyn Write,
         command: &Command,
-        data: &Vec<String>,
+        data: &[String],
     ) -> Result<(), std::io::Error> {
         let message = parser::message_to_write(command, data);
         stream.write_all(message.as_bytes())?;
@@ -334,7 +335,7 @@ impl Message for PartMessage {
         &self,
         stream: &mut dyn Write,
         command: &Command,
-        data: &Vec<String>,
+        data: &[String],
     ) -> Result<(), std::io::Error> {
         let message = parser::message_to_write(command, data);
         stream.write_all(message.as_bytes())?;
@@ -357,7 +358,7 @@ impl Message for NamesMessage {
         &self,
         stream: &mut dyn Write,
         command: &Command,
-        data: &Vec<String>,
+        data: &[String],
     ) -> Result<(), std::io::Error> {
         let message = parser::message_to_write(command, data);
         stream.write_all(message.as_bytes())?;
@@ -379,7 +380,7 @@ impl Message for ListMessage {
         &self,
         stream: &mut dyn Write,
         command: &Command,
-        data: &Vec<String>,
+        data: &[String],
     ) -> Result<(), std::io::Error> {
         let message = parser::message_to_write(command, data);
         stream.write_all(message.as_bytes())?;
@@ -400,7 +401,7 @@ impl Message for InviteMessage {
         &self,
         stream: &mut dyn Write,
         command: &Command,
-        data: &Vec<String>,
+        data: &[String],
     ) -> Result<(), std::io::Error> {
         let message = parser::message_to_write(command, data);
         stream.write_all(message.as_bytes())?;
@@ -519,10 +520,7 @@ impl UserMessage {
         if let Some(name) = &handler.client_connection.realname {
             name_to_write = name;
         };
-        let data_to_write = format!(
-            "{:?},{:?},{:?}\n",
-            nick_to_write, pass_to_write, name_to_write
-        );
+        let data_to_write = format!("{},{},{}\n", nick_to_write, pass_to_write, name_to_write);
         println!("Registred Client: {}", data_to_write);
         if let Ok(sender) = handler.db.sender.lock() {
             if let Err(err) = sender.send(Signal::DataToWrite(data_to_write)) {

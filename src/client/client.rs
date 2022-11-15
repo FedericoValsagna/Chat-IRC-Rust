@@ -2,7 +2,7 @@
 //! It reads lines from stdin and then it sends them via socket
 use krusty_krab::message::{Message, ServerMessage};
 use krusty_krab::parser::parser;
-use krusty_krab::utils::utils;
+use krusty_krab::utils::utility_functions;
 use std::env::args;
 use std::io::{self, BufRead, BufReader, Stdin};
 use std::net::TcpStream;
@@ -24,7 +24,7 @@ pub fn connect() -> Result<(), ()> {
     let mut socket = TcpStream::connect(address).unwrap();
     for line in stdin.lock().lines() {
         let l = line.unwrap();
-        let index = utils::get_space_index(&l);
+        let index = utility_functions::get_space_index(&l);
         run_client(index, l, &mut socket);
     }
     Ok(())
@@ -36,8 +36,8 @@ fn run_client(index: usize, l: String, socket: &mut TcpStream) {
     if index == 0 {
         command = l;
     } else {
-        command = utils::command_from_line(&l, index);
-        value = utils::value_from_line(&l, index);
+        command = utility_functions::command_from_line(&l, index);
+        value = utility_functions::value_from_line(&l, index);
     }
     client_run(&command, &value, socket).unwrap();
 }
@@ -51,43 +51,46 @@ fn client_run(command: &str, value: &str, socket: &mut TcpStream) -> std::io::Re
     match message {
         Ok(msg) => match msg {
             ServerMessage::Operator(msg) => {
-                msg.write_to(socket).unwrap();
+                write_to_socket(msg, socket);
             }
             ServerMessage::Nick(msg) => {
-                msg.write_to(socket).unwrap();
+                write_to_socket(msg, socket);
             }
             ServerMessage::Pass(msg) => {
-                msg.write_to(socket).unwrap();
+                write_to_socket(msg, socket);
             }
             ServerMessage::Quit(msg) => {
-                msg.write_to(socket).unwrap();
+                write_to_socket(msg, socket);
             }
             ServerMessage::PrivMsg(msg) => {
-                msg.write_to(socket).unwrap();
+                write_to_socket(msg, socket);
             }
             ServerMessage::User(msg) => {
-                msg.write_to(socket).unwrap();
+                write_to_socket(msg, socket);
             }
             ServerMessage::Join(msg) => {
-                msg.write_to(socket).unwrap();
+                write_to_socket(msg, socket);
             }
             ServerMessage::Notice(msg) => {
-                msg.write_to(socket).unwrap();
+                write_to_socket(msg, socket);
             }
             ServerMessage::Part(msg) => {
-                msg.write_to(socket).unwrap();
+                write_to_socket(msg, socket);
             }
             ServerMessage::Names(msg) => {
-                msg.write_to(socket).unwrap();
+                write_to_socket(msg, socket);
             }
             ServerMessage::List(msg) => {
-                msg.write_to(socket).unwrap();
+                write_to_socket(msg, socket);
             }
             ServerMessage::Invite(msg) => {
-                msg.write_to(socket).unwrap();
+                write_to_socket(msg, socket);
             }
             ServerMessage::Who(msg) => {
-                msg.write_to(socket).unwrap();
+                write_to_socket(msg, socket);
+            }
+            ServerMessage::WhoIs(msg) => {
+                write_to_socket(msg, socket);
             }
         },
         _ => {
@@ -100,6 +103,15 @@ fn client_run(command: &str, value: &str, socket: &mut TcpStream) -> std::io::Re
     listen_from(socket);
 
     Ok(())
+}
+
+fn write_to_socket<T>(msg: T, socket: &mut TcpStream)
+where
+    T: Message,
+{
+    if let Err(err) = msg.write_to(socket) {
+        println!("Error writing message to socket, {:?}", err);
+    }
 }
 
 pub fn listen_from(socket: &mut TcpStream) {

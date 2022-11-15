@@ -1,4 +1,7 @@
 use crate::threads::worker::{Job, Worker};
+use crate::{
+    client_handler::handler_client::Client,
+};
 use std::sync::{
     mpsc::{self, Sender},
     Arc, Mutex,
@@ -16,6 +19,7 @@ pub enum Signal {
     DataToWrite(String),
     IsRegisteredUser(String, Sender<bool>),
     AmountOfRecords(Sender<i32>),
+    GetClientData((Vec<String>, Sender<Vec<Client>>)),
     Terminate,
 }
 

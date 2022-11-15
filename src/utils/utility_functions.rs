@@ -18,7 +18,7 @@ pub fn value_from_line(line: &str, index: usize) -> String {
 
 #[cfg(test)]
 mod utils_tests {
-    use crate::utils::utils::{command_from_line, get_space_index, value_from_line};
+    use crate::utils::utility_functions::{command_from_line, get_space_index, value_from_line};
 
     #[test]
     fn space_index_from_stdin_line() {

@@ -9,7 +9,7 @@ use gtk::glib::{self, Receiver};
 use crate::{
     message::{Message, ServerMessage},
     parser::parser,
-    utils::utils,
+    utils::utility_functions,
 };
 
 pub struct InterfaceHandler {
@@ -17,6 +17,12 @@ pub struct InterfaceHandler {
     nickname: Option<String>,
     current_selected_chat: Option<String>,
     default_nicknames: Option<Vec<String>>,
+}
+
+impl Default for InterfaceHandler {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl InterfaceHandler {
@@ -98,9 +104,9 @@ impl InterfaceHandler {
     pub fn send_message(&mut self, line: &str) -> Result<Option<String>, std::io::Error> {
         match &mut self.socket {
             Some(socket) => {
-                let index = utils::get_space_index(line);
-                let command = &utils::command_from_line(line, index);
-                let value = &utils::value_from_line(line, index);
+                let index = utility_functions::get_space_index(line);
+                let command = &utility_functions::command_from_line(line, index);
+                let value = &utility_functions::value_from_line(line, index);
                 println!(
                     "The command is: {:?} and the value is: {:?}",
                     command, value
