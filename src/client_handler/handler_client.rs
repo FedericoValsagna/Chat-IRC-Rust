@@ -1,11 +1,12 @@
 use crate::channel::{Channel, ChannelMap};
 use crate::message::message::{
     InviteMessage, JoinMessage, ListMessage, NoticeMessage,
-    PartMessage, PrivateMessage, QuitMessage,
+    PartMessage, PrivateMessage,
 };
 use crate::message::user_connection::nick::NickMessage;
 use crate::message::user_connection::oper::OperatorMessage;
 use crate::message::user_connection::password::PasswordMessage;
+use crate::message::user_connection::quit::QuitMessage;
 use crate::message::user_connection::user::UserMessage;
 use crate::message::user_info::who::WhoQueryMessage;
 use crate::message::user_info::whois::WhoIsQueryMessage;

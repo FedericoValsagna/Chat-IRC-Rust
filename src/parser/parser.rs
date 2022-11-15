@@ -10,11 +10,11 @@ use std::{
 use crate::message::{
     message::{
         InviteMessage, JoinMessage, ListMessage, NamesMessage, NoticeMessage,
-        PartMessage, PrivateMessage, QuitMessage,
+        PartMessage, PrivateMessage,
     },
     user_info::who::WhoQueryMessage,
     user_info::whois::WhoIsQueryMessage,
-    ServerMessage, user_connection::{password::PasswordMessage, nick::NickMessage, user::UserMessage, oper::OperatorMessage},
+    ServerMessage, user_connection::{password::PasswordMessage, nick::NickMessage, user::UserMessage, oper::OperatorMessage, quit::QuitMessage},
 };
 use crate::parser::parser;
 
