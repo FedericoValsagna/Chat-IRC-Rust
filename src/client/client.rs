@@ -2,7 +2,7 @@
 //! It reads lines from stdin and then it sends them via socket
 use krusty_krab::message::{Message, ServerMessage};
 use krusty_krab::parser::parser;
-use krusty_krab::utils::utils;
+use krusty_krab::utils::utility_functions;
 use std::env::args;
 use std::io::{self, BufRead, BufReader, Stdin};
 use std::net::TcpStream;
@@ -24,7 +24,7 @@ pub fn connect() -> Result<(), ()> {
     let mut socket = TcpStream::connect(address).unwrap();
     for line in stdin.lock().lines() {
         let l = line.unwrap();
-        let index = utils::get_space_index(&l);
+        let index = utility_functions::get_space_index(&l);
         run_client(index, l, &mut socket);
     }
     Ok(())
@@ -36,8 +36,8 @@ fn run_client(index: usize, l: String, socket: &mut TcpStream) {
     if index == 0 {
         command = l;
     } else {
-        command = utils::command_from_line(&l, index);
-        value = utils::value_from_line(&l, index);
+        command = utility_functions::command_from_line(&l, index);
+        value = utility_functions::value_from_line(&l, index);
     }
     client_run(&command, &value, socket).unwrap();
 }

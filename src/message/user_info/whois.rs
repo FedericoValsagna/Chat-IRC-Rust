@@ -8,7 +8,7 @@ use std::{
     io::Write,
     sync::{
         mpsc,
-        mpsc::{Receiver, Sender},
+        mpsc::Sender,
         MutexGuard,
     },
 };
@@ -31,7 +31,7 @@ impl Message for WhoIsQueryMessage {
         &self,
         stream: &mut dyn Write,
         command: &Command,
-        data: &Vec<String>,
+        data: &[String],
     ) -> Result<(), std::io::Error> {
         let message = parser::message_to_write(command, data);
         stream.write_all(message.as_bytes())?;
@@ -65,7 +65,7 @@ impl WhoIsQueryMessage {
     pub fn build_client_response_from(data: Vec<Client>) -> String {
         let res: Vec<String> = data
             .iter()
-            .map(|client| Client::client_data_as_str(client))
+            .map(Client::client_data_as_str)
             .collect();
         res.join("\n")
     }

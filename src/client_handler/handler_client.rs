@@ -195,14 +195,14 @@ impl ClientHandler {
                             // to test this, send two JOIN messages, in the second
                             // one, the channel should exist
                             let mut handler_channels = self.channels.lock().unwrap();
-                            if let None = handler_channels.get("#foo") {
+                            if handler_channels.get("#foo").is_none() {
                                 handler_channels.insert(
                                     "#foo".to_string(),
                                     Some(Channel::new(None, "#foo".to_string(), false)),
                                 );
                                 println!("cree nuevo cannal #foo");
                             }
-                            if let None = handler_channels.get("#bar") {
+                            if handler_channels.get("#bar").is_none() {
                                 handler_channels.insert(
                                     "#bar".to_string(),
                                     Some(Channel::new(
@@ -311,13 +311,11 @@ impl ClientHandler {
                                             }
                                             let error = Self::response_from("ERR_NOTONCHANNEL");
                                             self.stream.write_all(error.as_bytes()).unwrap();
-                                            return;
                                         }
                                     }
                                 } else {
                                     let error = Self::response_from("ERR_NOSUCHCHANNEL");
                                     self.stream.write_all(error.as_bytes()).unwrap();
-                                    return;
                                 }
                             });
                         }

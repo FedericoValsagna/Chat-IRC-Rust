@@ -23,7 +23,7 @@ impl Message for WhoQueryMessage {
         &self,
         stream: &mut dyn Write,
         command: &Command,
-        data: &Vec<String>,
+        data: &[String],
     ) -> Result<(), std::io::Error> {
         let message = parser::message_to_write(command, data);
         stream.write_all(message.as_bytes())?;
