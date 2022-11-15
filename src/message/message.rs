@@ -524,23 +524,20 @@ impl UserMessage {
             if let Err(err) = sender.send(Signal::DataToWrite(data_to_write)) {
                 eprintln!("Error sending data to dbmanager: {err:?}");
             }
-            Self::create_oper_user(handler, &mut sender);
-        }
 
-    }
-
-    pub fn create_oper_user(handler: &mut ClientHandler, db_sender: &mut MutexGuard<Sender<Signal>>) {
-        // The line below will set as oper user to the first registered user.
-        if Self::is_registered_user(handler, &db_sender) {
-            if Self::amount_of_registered_users(&db_sender) == 1 {
-                handler.client_connection.is_operator = Some(true);
-                println!("Nuevo user como oper seteado");
+            // The line below will set as oper user to the first registered user.
+            let nick = handler.client_connection.nickname.as_ref().unwrap();
+            if Self::is_registered_user(nick.to_string(), &sender) {
+                if Self::amount_of_registered_users(&sender) == 1 {
+                    handler.client_connection.is_operator = Some(true);
+                    println!("New user set as operator");
+                }
             }
         }
+
     }
 
-    pub fn is_registered_user(handler: &mut ClientHandler, db_sender: &MutexGuard<Sender<Signal>>) -> bool {
-        let nick = handler.client_connection.nickname.as_ref().unwrap().to_string();
+    pub fn is_registered_user(nick: String, db_sender: &MutexGuard<Sender<Signal>>) -> bool {
         let (sender, receiver) = mpsc::channel();
         if let Err(err) = db_sender.send(Signal::IsRegisteredUser(nick, sender)) {
             println!("Error when requesting data from database {:?}", err);
