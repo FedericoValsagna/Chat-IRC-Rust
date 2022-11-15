@@ -524,38 +524,34 @@ impl UserMessage {
             if let Err(err) = sender.send(Signal::DataToWrite(data_to_write)) {
                 eprintln!("Error sending data to dbmanager: {err:?}");
             }
-
-            Self::create_oper_user(handler, sender);
+            Self::create_oper_user(handler, &mut sender);
         }
-        
-
-        
 
     }
 
-    pub fn create_oper_user(handler: &mut ClientHandler, db_sender: MutexGuard<Sender<Signal>>) {
+    pub fn create_oper_user(handler: &mut ClientHandler, db_sender: &mut MutexGuard<Sender<Signal>>) {
         // The line below will set as oper user to the first registered user.
-        if Self::is_registered_user(handler, db_sender) {
-            if Self::amount_of_registered_users(handler, db_sender) == 1 {
+        if Self::is_registered_user(handler, &db_sender) {
+            if Self::amount_of_registered_users(&db_sender) == 1 {
                 handler.client_connection.is_operator = Some(true);
                 println!("Nuevo user como oper seteado");
             }
         }
     }
 
-    pub fn is_registered_user(handler: &mut ClientHandler, db_sender: MutexGuard<Sender<Signal>>) -> bool {
+    pub fn is_registered_user(handler: &mut ClientHandler, db_sender: &MutexGuard<Sender<Signal>>) -> bool {
         let nick = handler.client_connection.nickname.as_ref().unwrap().to_string();
         let (sender, receiver) = mpsc::channel();
         if let Err(err) = db_sender.send(Signal::IsRegisteredUser(nick, sender)) {
             println!("Error when requesting data from database {:?}", err);
         }
-        if let Ok(isRegistered) = receiver.recv() {
-            return isRegistered;
+        if let Ok(is_registered) = receiver.recv() {
+            return is_registered;
         }
         return false
     }
 
-    pub fn amount_of_registered_users(handler: &mut ClientHandler, db_sender: MutexGuard<Sender<Signal>>) -> i32 {
+    pub fn amount_of_registered_users(db_sender: &MutexGuard<Sender<Signal>>) -> i32 {
         let (sender, receiver) = mpsc::channel();
         if let Err(err) = db_sender.send(Signal::AmountOfRecords(sender)) {
             println!("Error when requesting data from database {:?}", err);
