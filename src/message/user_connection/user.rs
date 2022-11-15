@@ -1,0 +1,91 @@
+use crate::{parser::{command::Command, parser}, message::Message, client_handler::handler_client::ClientHandler, threads::thread_pool::Signal};
+use std::sync::{mpsc, mpsc::Sender, MutexGuard};
+use std::io::Write;
+
+#[derive(PartialEq, Eq, Debug)]
+pub struct UserMessage {
+    pub command: Command,
+    pub username: String,
+    pub hostname: String,
+    pub servername: String,
+    pub realname: String,
+    pub params: Vec<String>,
+}
+
+impl Message for UserMessage {
+    fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
+        self.write_data(stream, &self.command, &self.params)?;
+        Ok(())
+    }
+
+    fn write_data(
+        &self,
+        stream: &mut dyn Write,
+        command: &Command,
+        data: &[String],
+    ) -> Result<(), std::io::Error> {
+        let message = parser::message_to_write(command, data);
+        stream.write_all(message.as_bytes())?;
+        Ok(())
+    }
+
+    fn validate_params_amount(params: Vec<String>) -> bool {
+        let params_needed = 4;
+        params.len() != params_needed
+    }
+}
+
+impl UserMessage {
+    pub fn save_user(handler: &mut ClientHandler) {
+        let mut nick_to_write = "";
+        let mut pass_to_write = "";
+        let mut name_to_write = "";
+        if let Some(nick) = &handler.client_connection.nickname {
+            nick_to_write = nick;
+        };
+        if let Some(pass) = &handler.client_connection.password {
+            pass_to_write = pass;
+        };
+        if let Some(name) = &handler.client_connection.realname {
+            name_to_write = name;
+        };
+        let data_to_write = format!("{},{},{}\n", nick_to_write, pass_to_write, name_to_write);
+        println!("Registred Client: {}", data_to_write);
+        if let Ok(sender) = handler.db.sender.lock() {
+            if let Err(err) = sender.send(Signal::DataToWrite(data_to_write)) {
+                eprintln!("Error sending data to dbmanager: {err:?}");
+            }
+
+            // The line below will set as oper user to the first registered user.
+            let nick = handler.client_connection.nickname.as_ref().unwrap();
+            if Self::is_registered_user(nick.to_string(), &sender) {
+                if Self::amount_of_registered_users(&sender) == 1 {
+                    handler.client_connection.is_operator = Some(true);
+                    println!("New user set as operator");
+                }
+            }
+        }
+    }
+
+    pub fn is_registered_user(nick: String, db_sender: &MutexGuard<Sender<Signal>>) -> bool {
+        let (sender, receiver) = mpsc::channel();
+        if let Err(err) = db_sender.send(Signal::IsRegisteredUser(nick, sender)) {
+            println!("Error when requesting data from database {:?}", err);
+        }
+        if let Ok(is_registered) = receiver.recv() {
+            return is_registered;
+        }
+        return false;
+    }
+
+    pub fn amount_of_registered_users(db_sender: &MutexGuard<Sender<Signal>>) -> i32 {
+        let (sender, receiver) = mpsc::channel();
+        if let Err(err) = db_sender.send(Signal::AmountOfRecords(sender)) {
+            println!("Error when requesting data from database {:?}", err);
+        }
+        if let Ok(amount_records) = receiver.recv() {
+            return amount_records;
+        }
+        return -1;
+    }
+}
