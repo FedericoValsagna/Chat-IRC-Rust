@@ -1,5 +1,8 @@
 use crate::threads::worker::{Job, Worker};
-use std::sync::{mpsc::{self, Sender}, Arc, Mutex};
+use std::sync::{
+    mpsc::{self, Sender},
+    Arc, Mutex,
+};
 
 pub struct ThreadPool {
     workers: Vec<Worker>,

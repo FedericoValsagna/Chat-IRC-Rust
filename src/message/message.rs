@@ -3,7 +3,11 @@ use crate::parser::command::Command;
 use crate::parser::parser;
 use crate::threads::thread_pool::Signal;
 use std::io::Write;
-use std::{sync::{mpsc, mpsc::{Sender, Receiver}, MutexGuard}};
+use std::sync::{
+    mpsc,
+    mpsc::{Sender},
+    MutexGuard,
+};
 use std::{collections::HashMap, net::TcpStream};
 
 use super::user_info::who::WhoQueryMessage;
@@ -534,7 +538,6 @@ impl UserMessage {
                 }
             }
         }
-
     }
 
     pub fn is_registered_user(nick: String, db_sender: &MutexGuard<Sender<Signal>>) -> bool {
@@ -545,7 +548,7 @@ impl UserMessage {
         if let Ok(is_registered) = receiver.recv() {
             return is_registered;
         }
-        return false
+        return false;
     }
 
     pub fn amount_of_registered_users(db_sender: &MutexGuard<Sender<Signal>>) -> i32 {
@@ -556,7 +559,7 @@ impl UserMessage {
         if let Ok(amount_records) = receiver.recv() {
             return amount_records;
         }
-        return -1
+        return -1;
     }
 }
 
