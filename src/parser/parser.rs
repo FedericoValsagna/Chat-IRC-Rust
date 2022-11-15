@@ -10,11 +10,11 @@ use std::{
 use crate::message::{
     message::{
         InviteMessage, JoinMessage, ListMessage, NamesMessage, NickMessage, NoticeMessage,
-        OperatorMessage, PartMessage, PasswordMessage, PrivateMessage, QuitMessage, UserMessage,
+        OperatorMessage, PartMessage, PrivateMessage, QuitMessage, UserMessage,
     },
     user_info::who::WhoQueryMessage,
     user_info::whois::WhoIsQueryMessage,
-    ServerMessage,
+    ServerMessage, user_connection::password::PasswordMessage,
 };
 use crate::parser::parser;
 
@@ -318,7 +318,7 @@ pub fn message_from_str(message: &str) -> Result<ServerMessage, Error> {
 #[cfg(test)]
 mod parser_tests {
     use crate::{
-        message::{message::PasswordMessage, ServerMessage},
+        message::{ServerMessage, user_connection::password::PasswordMessage},
         parser::{command, parser::message_to_write},
     };
 

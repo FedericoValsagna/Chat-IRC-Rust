@@ -1,20 +1,13 @@
-use crate::client_handler::handler_client::{Client, ClientHandler};
+use crate::client_handler::handler_client::ClientHandler;
 use crate::parser::command::Command;
 use crate::parser::parser;
 use crate::threads::thread_pool::Signal;
 use std::io::Write;
 use std::sync::{mpsc, mpsc::Sender, MutexGuard};
 use std::{collections::HashMap, net::TcpStream};
-
+use super::user_connection::password::PasswordMessage;
 use super::user_info::who::WhoQueryMessage;
 use super::user_info::whois::WhoIsQueryMessage;
-
-#[derive(PartialEq, Eq, Debug)]
-pub struct PasswordMessage {
-    pub command: Command,
-    pub password: String,
-    pub params: Vec<String>,
-}
 
 #[derive(PartialEq, Eq, Debug)]
 pub struct NickMessage {
@@ -225,29 +218,6 @@ impl Message for OperatorMessage {
 
     fn validate_params_amount(params: Vec<String>) -> bool {
         let params_needed = 2;
-        params.len() != params_needed
-    }
-}
-
-impl Message for PasswordMessage {
-    fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
-        self.write_data(stream, &self.command, &self.params)?;
-        Ok(())
-    }
-
-    fn write_data(
-        &self,
-        stream: &mut dyn Write,
-        command: &Command,
-        data: &[String],
-    ) -> Result<(), std::io::Error> {
-        let message = parser::message_to_write(command, data);
-        stream.write_all(message.as_bytes())?;
-        Ok(())
-    }
-
-    fn validate_params_amount(params: Vec<String>) -> bool {
-        let params_needed = 1;
         params.len() != params_needed
     }
 }
@@ -554,27 +524,6 @@ impl UserMessage {
             return amount_records;
         }
         return -1;
-    }
-}
-
-impl PasswordMessage {
-    pub fn process_password(
-        data: &mut Vec<String>,
-        stream: &mut dyn Write,
-        client: &mut Client,
-        message: &PasswordMessage,
-    ) {
-        if data.len() != 1 {
-            println!("ERR_NEEDMOREPARAMS");
-            return;
-        };
-
-        let pass = data.pop().unwrap();
-        client.password = Some(pass);
-
-        if message.write_to(stream).is_ok() {
-            println!("Todo OK!");
-        }
     }
 }
 
