@@ -524,13 +524,16 @@ impl UserMessage {
             if let Err(err) = sender.send(Signal::DataToWrite(data_to_write)) {
                 eprintln!("Error sending data to dbmanager: {err:?}");
             }
-        }
 
-        Self::create_oper_user(handler, handler.db.sender.lock());
+            Self::create_oper_user(handler, sender);
+        }
+        
+
+        
 
     }
 
-    pub fn create_oper_user(handler: &mut ClientHandler, db_sender: MutexGuard<Send<Signal>>) -> bool {
+    pub fn create_oper_user(handler: &mut ClientHandler, db_sender: MutexGuard<Sender<Signal>>) {
         // The line below will set as oper user to the first registered user.
         if Self::is_registered_user(handler, db_sender) {
             if Self::amount_of_registered_users(handler, db_sender) == 1 {
@@ -540,7 +543,7 @@ impl UserMessage {
         }
     }
 
-    pub fn is_registered_user(handler: &mut ClientHandler, db_sender: MutexGuard<Send<Signal>>) -> bool {
+    pub fn is_registered_user(handler: &mut ClientHandler, db_sender: MutexGuard<Sender<Signal>>) -> bool {
         let nick = handler.client_connection.nickname.as_ref().unwrap().to_string();
         let (sender, receiver) = mpsc::channel();
         if let Err(err) = db_sender.send(Signal::IsRegisteredUser(nick, sender)) {
@@ -552,7 +555,7 @@ impl UserMessage {
         return false
     }
 
-    pub fn amount_of_registered_users(handler: &mut ClientHandler, db_sender: MutexGuard<Send<Signal>>) -> i32 {
+    pub fn amount_of_registered_users(handler: &mut ClientHandler, db_sender: MutexGuard<Sender<Signal>>) -> i32 {
         let (sender, receiver) = mpsc::channel();
         if let Err(err) = db_sender.send(Signal::AmountOfRecords(sender)) {
             println!("Error when requesting data from database {:?}", err);
