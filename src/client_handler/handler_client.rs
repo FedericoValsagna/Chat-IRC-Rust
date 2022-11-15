@@ -4,12 +4,14 @@ use crate::message::message::{
     PartMessage, PasswordMessage, PrivateMessage, QuitMessage, UserMessage,
 };
 use crate::message::user_info::who::WhoQueryMessage;
+use crate::message::user_info::whois::WhoIsQueryMessage;
 use crate::message::{Message, ServerMessage};
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser::parser};
 use std::io::BufReader;
 use std::sync::{Arc, Mutex};
 use std::{collections::HashMap, io::Write, net::TcpStream};
 
+#[derive(Debug)]
 pub struct Client {
     pub nickname: Option<String>,
     pub hostname: Option<String>,
@@ -193,14 +195,14 @@ impl ClientHandler {
                             // to test this, send two JOIN messages, in the second
                             // one, the channel should exist
                             let mut handler_channels = self.channels.lock().unwrap();
-                            if let None = handler_channels.get("#foo") {
+                            if handler_channels.get("#foo").is_none() {
                                 handler_channels.insert(
                                     "#foo".to_string(),
                                     Some(Channel::new(None, "#foo".to_string(), false)),
                                 );
                                 println!("cree nuevo cannal #foo");
                             }
-                            if let None = handler_channels.get("#bar") {
+                            if handler_channels.get("#bar").is_none() {
                                 handler_channels.insert(
                                     "#bar".to_string(),
                                     Some(Channel::new(
@@ -309,13 +311,11 @@ impl ClientHandler {
                                             }
                                             let error = Self::response_from("ERR_NOTONCHANNEL");
                                             self.stream.write_all(error.as_bytes()).unwrap();
-                                            return;
                                         }
                                     }
                                 } else {
                                     let error = Self::response_from("ERR_NOSUCHCHANNEL");
                                     self.stream.write_all(error.as_bytes()).unwrap();
-                                    return;
                                 }
                             });
                         }
@@ -527,11 +527,44 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::Who(data) => {
-                            let users = WhoQueryMessage::get_users_from_query(&data.query, &clients);
+                            let users =
+                                WhoQueryMessage::get_users_from_query(&data.query, &clients);
                             let res = WhoQueryMessage::build_response(users);
                             let res = Self::response_from(&res);
                             if let Err(e) = self.stream.write_all(res.as_bytes()) {
                                 println!("Error writing to socket {:?}", e);
+                                continue;
+                            }
+                        }
+                        ServerMessage::WhoIs(data) => {
+                            if WhoIsQueryMessage::validate_params_amount(data.params) {
+                                let res = Self::response_from("ERR_NONICKNAMEGIVEN");
+                                if let Err(e) = self.stream.write_all(res.as_bytes()) {
+                                    println!("Error writing to socket {:?}", e);
+                                    continue;
+                                }
+                            }
+                            // TODO: add ERR_NOSUCHNICK & ERR_NOSUCHSERVER
+                            if let Some(nicks) = data.nickmasks {
+                                if let Ok(db_sender) = self.db.sender.lock() {
+                                    if let Some(res) =
+                                        WhoIsQueryMessage::get_info_from(nicks, db_sender)
+                                    {
+                                        let client_data =
+                                            WhoIsQueryMessage::build_client_response_from(res);
+                                        let res = Self::response_from(&client_data);
+                                        if let Err(err) = self.stream.write_all(res.as_bytes()) {
+                                            println!("Error while writing to socket {:?}", err);
+                                            continue;
+                                        }
+                                    } else {
+                                        let res = Self::response_from("ERR_NOSUCHNICK");
+                                        if let Err(e) = self.stream.write_all(res.as_bytes()) {
+                                            println!("Error writing to socket {:?}", e);
+                                            continue;
+                                        }
+                                    };
+                                }
                             }
                         }
                     }
@@ -574,5 +607,21 @@ impl ClientHandler {
             clients.remove(nick);
         }
         self.db.stop();
+    }
+}
+
+impl Client {
+    pub fn client_data_as_str(client: &Client) -> String {
+        // TODO: add more info to response (I don't think we should show a clients pass)
+        let mut res = String::from("");
+        if let Some(nick) = &client.nickname {
+            let nick = format!("NICK: {}", nick);
+            res.push_str(&nick);
+        }
+        if let Some(name) = &client.realname {
+            let name = format!("REALNAME: {}\n", name);
+            res.push_str(&name);
+        }
+        res
     }
 }

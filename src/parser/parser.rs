@@ -10,15 +10,16 @@ use std::{
 use crate::message::{
     message::{
         InviteMessage, JoinMessage, ListMessage, NamesMessage, NickMessage, NoticeMessage,
-        OperatorMessage, PartMessage, PasswordMessage, PrivateMessage, QuitMessage, UserMessage
+        OperatorMessage, PartMessage, PasswordMessage, PrivateMessage, QuitMessage, UserMessage,
     },
-    ServerMessage, user_info::who::WhoQueryMessage,
+    user_info::{who::WhoQueryMessage, whois::WhoIsQueryMessage},
+    ServerMessage,
 };
 use crate::parser::parser;
 
 use super::command::Command;
 
-pub fn message_to_write(command: &Command, data: &Vec<String>) -> String {
+pub fn message_to_write(command: &Command, data: &[String]) -> String {
     let mut line_to_write = format!("{} {}", command, data.join(" "));
     line_to_write.push('\0');
     line_to_write
@@ -36,7 +37,7 @@ pub fn message_from(reader: &mut BufReader<TcpStream>) -> Result<ServerMessage, 
             if data > 0 {
                 let mut m = str::from_utf8(&buf).unwrap().to_owned();
                 m.pop();
-                let split_message: Vec<&str> = m.split(" ").collect();
+                let split_message: Vec<&str> = m.split(' ').collect();
                 let cmd = split_message[0];
                 let params = split_message[1..].join(" ");
                 let message = self::new_message(cmd, &params);
@@ -48,7 +49,7 @@ pub fn message_from(reader: &mut BufReader<TcpStream>) -> Result<ServerMessage, 
         }
         Err(_) => return Err(Error {}),
     }
-    return Err(Error {});
+    Err(Error {})
 }
 
 pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
@@ -130,7 +131,7 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             };
             Ok(ServerMessage::Quit(QuitMessage {
                 command: parsed_command,
-                quit: quit_text.to_string(),
+                quit: quit_text,
                 params,
             }))
         }
@@ -225,7 +226,7 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             }))
         }
         Command::Names => {
-            if params.len() >= 1 {
+            if !params.is_empty() {
                 let channels: Vec<&str> = if params.is_empty() {
                     vec![]
                 } else {
@@ -253,21 +254,52 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                     command: parsed_command,
                     query: query.to_string(),
                     oper_flag,
-                    params
+                    params,
                 }))
             } else if params.len() == 1 {
                 Ok(ServerMessage::Who(WhoQueryMessage {
                     command: parsed_command,
                     query: params[0].to_string(),
                     oper_flag: false,
-                    params
+                    params,
                 }))
             } else {
                 Ok(ServerMessage::Who(WhoQueryMessage {
                     command: parsed_command,
                     query: "".to_string(),
                     oper_flag: false,
-                    params
+                    params,
+                }))
+            }
+        }
+        Command::WhoIs => {
+            if params.len() > 1 && params[0].contains('!') {
+                // If first param has an & then its a server, example: &server nickname1, nickname2
+                let nickmasks: Vec<&str> = params[1].split(',').collect();
+                let nickmasks: Vec<String> =
+                    nickmasks.iter().map(|param| param.to_string()).collect();
+                Ok(ServerMessage::WhoIs(WhoIsQueryMessage {
+                    command: parsed_command,
+                    server: Some(params[0].to_string()),
+                    nickmasks: Some(nickmasks),
+                    params,
+                }))
+            } else if !params.is_empty() {
+                let nickmasks: Vec<&str> = params[0].split(',').collect();
+                let nickmasks: Vec<String> =
+                    nickmasks.iter().map(|param| param.to_string()).collect();
+                Ok(ServerMessage::WhoIs(WhoIsQueryMessage {
+                    command: parsed_command,
+                    server: None,
+                    nickmasks: Some(nickmasks),
+                    params,
+                }))
+            } else {
+                Ok(ServerMessage::WhoIs(WhoIsQueryMessage {
+                    command: parsed_command,
+                    server: None,
+                    nickmasks: None,
+                    params,
                 }))
             }
         }

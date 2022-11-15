@@ -4,6 +4,7 @@ use std::sync::Mutex;
 use std::sync::{mpsc, Arc};
 use std::thread;
 
+use crate::client_handler::handler_client::Client;
 use crate::threads::thread_pool::Signal;
 
 /// Entity in charge of managing requests to the database
@@ -14,6 +15,12 @@ pub struct DatabaseManager {
     write_thread: Option<thread::JoinHandle<()>>,
     pub sender: Arc<Mutex<mpsc::Sender<Signal>>>,
     receiver: Arc<Mutex<mpsc::Receiver<Signal>>>,
+}
+
+impl Default for DatabaseManager {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl DatabaseManager {
@@ -69,6 +76,12 @@ impl DatabaseManager {
                             }
                         }
                     }
+                    Ok(Signal::GetClientData(data)) => {
+                        let clients = Self::get_clients_from(data.0);
+                        if let Err(err) = data.1.send(clients) {
+                            println!("Error when sending result from db query {:?}", err);
+                        }
+                    }
                     Ok(Signal::Terminate) => {
                         break;
                     }
@@ -121,5 +134,39 @@ impl DatabaseManager {
         }
 
         false
+    }
+
+    fn get_clients_from(query: Vec<String>) -> Vec<Client> {
+        let file = match File::open("users") {
+            Ok(file) => file,
+            Err(_) => {
+                return vec![];
+            }
+        };
+        let mut reader: BufReader<File> = BufReader::new(file);
+        let mut res = vec![];
+        let mut line = String::new();
+        while let Ok(is_eof) = reader.read_line(&mut line) {
+            if is_eof == 0 {
+                break;
+            }
+            let data: Vec<&str> = line.split(',').collect();
+            let nick = data[0];
+            if query.iter().any(|query_nick| query_nick == nick) {
+                res.push(Client {
+                    nickname: Some(data[0].to_string()),
+                    hostname: None,
+                    username: None,
+                    realname: Some(data[2].to_string()),
+                    server: None,
+                    password: Some(data[1].to_string()),
+                    socket: None,
+                    is_registered: None,
+                    is_operator: None,
+                });
+            }
+            line = String::new();
+        }
+        res
     }
 }

@@ -1,5 +1,11 @@
-use crate::threads::worker::{Job, Worker};
-use std::sync::{mpsc, Arc, Mutex};
+use crate::{
+    client_handler::handler_client::Client,
+    threads::worker::{Job, Worker},
+};
+use std::sync::{
+    mpsc::{self, Sender},
+    Arc, Mutex,
+};
 
 pub struct ThreadPool {
     workers: Vec<Worker>,
@@ -11,6 +17,7 @@ pub struct ThreadPool {
 pub enum Signal {
     Job(Job),
     DataToWrite(String),
+    GetClientData((Vec<String>, Sender<Vec<Client>>)),
     Terminate,
 }
 
