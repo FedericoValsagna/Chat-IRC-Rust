@@ -1,5 +1,5 @@
 use crate::threads::worker::{Job, Worker};
-use std::sync::{mpsc, Arc, Mutex};
+use std::sync::{mpsc::{self, Sender}, Arc, Mutex};
 
 pub struct ThreadPool {
     workers: Vec<Worker>,
@@ -11,6 +11,8 @@ pub struct ThreadPool {
 pub enum Signal {
     Job(Job),
     DataToWrite(String),
+    IsRegisteredUser(String, Sender<bool>),
+    AmountOfRecords(Sender<i32>),
     Terminate,
 }
 
