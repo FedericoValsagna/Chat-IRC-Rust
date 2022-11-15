@@ -1,6 +1,6 @@
 use gtk::glib::{self};
 use gtk::TreeView;
-use gtk::{gio, CellRendererText, ListStore, Orientation, TreeViewColumn};
+use gtk::{gio, CellRendererText, ListStore, TreeViewColumn};
 use krusty_krab::message::ServerMessage;
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -401,11 +401,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     channel_join_button.connect_clicked(move |_| {});
 
     list_users_button.connect_clicked(glib::clone!(@weak nicks_tree => move |_| {
-        let mut nicknames = Vec::<String>::new();
-        nicknames.push("Fede".to_string());
-        nicknames.push("Santi".to_string());
-        nicknames.push("Erne".to_string());
-        nicknames.push("Naza".to_string());
+        let nicknames = vec!["Fede".to_string(), "Santi".to_string(), "Erne".to_string(), "Naza".to_string()];
         let nicks_model = create_and_fill_model(&nicknames);
         nicks_tree.set_model(Some(&nicks_model));
 
@@ -627,7 +623,7 @@ fn windows_application_setup(
     login_register_window.show();
 }
 
-fn create_and_fill_model(entries: &Vec<String>) -> ListStore {
+fn create_and_fill_model(entries: &[String]) -> ListStore {
     // Creation of a model with two rows.
     let model = ListStore::new(&[u32::static_type(), String::static_type()]);
 
@@ -662,7 +658,7 @@ fn create_and_setup_view() -> TreeView {
     tree
 }
 
-fn get_channels_from_list_message(message: &String) -> Vec<String> {
+fn get_channels_from_list_message(message: &str) -> Vec<String> {
     let mut channel_names = Vec::<String>::new();
     let words = message.split('\\');
     for word in words {
@@ -676,11 +672,12 @@ fn get_channels_from_list_message(message: &String) -> Vec<String> {
 }
 
 fn default_nicknames() -> Vec<String> {
-    let mut nicknames = Vec::<String>::new();
-    nicknames.push("Fede".to_string());
-    nicknames.push("Santi".to_string());
-    nicknames.push("Erne".to_string());
-    nicknames.push("Naza".to_string());
+    let nicknames = vec![
+        "Fede".to_string(),
+        "Santi".to_string(),
+        "Erne".to_string(),
+        "Naza".to_string(),
+    ];
     nicknames
 }
 

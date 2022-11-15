@@ -12,7 +12,8 @@ use crate::message::{
         InviteMessage, JoinMessage, ListMessage, NamesMessage, NickMessage, NoticeMessage,
         OperatorMessage, PartMessage, PasswordMessage, PrivateMessage, QuitMessage, UserMessage,
     },
-    user_info::{who::WhoQueryMessage, whois::WhoIsQueryMessage},
+    user_info::who::WhoQueryMessage,
+    user_info::whois::WhoIsQueryMessage,
     ServerMessage,
 };
 use crate::parser::parser;

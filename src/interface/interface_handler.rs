@@ -56,8 +56,8 @@ impl InterfaceHandler {
         }
     }
 
-    pub fn set_default_nicknames(&mut self, default_nicknames: &Vec<String>) {
-        self.default_nicknames = Some(default_nicknames.clone());
+    pub fn set_default_nicknames(&mut self, default_nicknames: &[String]) {
+        self.default_nicknames = Some(default_nicknames.to_owned());
     }
     pub fn get_default_nicknames(&self) -> Option<&Vec<String>> {
         match self.default_nicknames.as_ref() {

@@ -3,6 +3,7 @@ use crate::parser::command::Command;
 use crate::parser::parser;
 use crate::threads::thread_pool::Signal;
 use std::io::Write;
+use std::sync::{mpsc, mpsc::Sender, MutexGuard};
 use std::{collections::HashMap, net::TcpStream};
 
 use super::user_info::who::WhoQueryMessage;
@@ -521,7 +522,38 @@ impl UserMessage {
             if let Err(err) = sender.send(Signal::DataToWrite(data_to_write)) {
                 eprintln!("Error sending data to dbmanager: {err:?}");
             }
+
+            // The line below will set as oper user to the first registered user.
+            let nick = handler.client_connection.nickname.as_ref().unwrap();
+            if Self::is_registered_user(nick.to_string(), &sender) {
+                if Self::amount_of_registered_users(&sender) == 1 {
+                    handler.client_connection.is_operator = Some(true);
+                    println!("New user set as operator");
+                }
+            }
         }
+    }
+
+    pub fn is_registered_user(nick: String, db_sender: &MutexGuard<Sender<Signal>>) -> bool {
+        let (sender, receiver) = mpsc::channel();
+        if let Err(err) = db_sender.send(Signal::IsRegisteredUser(nick, sender)) {
+            println!("Error when requesting data from database {:?}", err);
+        }
+        if let Ok(is_registered) = receiver.recv() {
+            return is_registered;
+        }
+        return false;
+    }
+
+    pub fn amount_of_registered_users(db_sender: &MutexGuard<Sender<Signal>>) -> i32 {
+        let (sender, receiver) = mpsc::channel();
+        if let Err(err) = db_sender.send(Signal::AmountOfRecords(sender)) {
+            println!("Error when requesting data from database {:?}", err);
+        }
+        if let Ok(amount_records) = receiver.recv() {
+            return amount_records;
+        }
+        return -1;
     }
 }
 
