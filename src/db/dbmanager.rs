@@ -17,6 +17,12 @@ pub struct DatabaseManager {
     receiver: Arc<Mutex<mpsc::Receiver<Signal>>>,
 }
 
+impl Default for DatabaseManager {
+    fn default() -> Self {
+         Self::new()
+    }
+}
+
 impl DatabaseManager {
     /// Create new instance of a Databasemanager
     pub fn new() -> Self {
@@ -137,30 +143,29 @@ impl DatabaseManager {
                 return vec![];
             }
         };
-        let reader: BufReader<File> = BufReader::new(file);
+        let mut reader: BufReader<File> = BufReader::new(file);
         let mut res = vec![];
-        println!("QUERY: {:?}", query);
-        for line in reader.lines() {
-            if let Ok(user_data) = line {
-                let data: Vec<&str> = user_data.split(',').collect();
-                let data: Vec<String> = data.iter().map(|data| data.to_string()).collect();
-                let nick = &data[0];
-                println!("NICK: {}", nick);
-                // FIXME: how can I compare these strings?
-                if query.iter().any(|query_nick| query_nick == nick) {
-                    res.push(Client {
-                        nickname: Some(data[0].to_string()),
-                        hostname: None,
-                        username: None,
-                        realname: Some(data[2].to_string()),
-                        server: None,
-                        password: Some(data[1].to_string()),
-                        socket: None,
-                        is_registered: None,
-                        is_operator: None,
-                    });
-                }
+        let mut line = String::new();
+        while let Ok(is_eof) = reader.read_line(&mut line) {
+            if is_eof == 0 {
+                break;
             }
+            let data: Vec<&str> = line.split(',').collect();
+            let nick = data[0];
+            if query.iter().any(|query_nick| query_nick == nick) {
+                res.push(Client {
+                    nickname: Some(data[0].to_string()),
+                    hostname: None,
+                    username: None,
+                    realname: Some(data[2].to_string()),
+                    server: None,
+                    password: Some(data[1].to_string()),
+                    socket: None,
+                    is_registered: None,
+                    is_operator: None,
+                });
+            }
+            line = String::new();
         }
         res
     }
