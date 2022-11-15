@@ -9,12 +9,12 @@ use std::{
 
 use crate::message::{
     message::{
-        InviteMessage, JoinMessage, ListMessage, NamesMessage, NickMessage, NoticeMessage,
+        InviteMessage, JoinMessage, ListMessage, NamesMessage, NoticeMessage,
         OperatorMessage, PartMessage, PrivateMessage, QuitMessage, UserMessage,
     },
     user_info::who::WhoQueryMessage,
     user_info::whois::WhoIsQueryMessage,
-    ServerMessage, user_connection::password::PasswordMessage,
+    ServerMessage, user_connection::{password::PasswordMessage, nick::NickMessage},
 };
 use crate::parser::parser;
 

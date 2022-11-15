@@ -5,17 +5,10 @@ use crate::threads::thread_pool::Signal;
 use std::io::Write;
 use std::sync::{mpsc, mpsc::Sender, MutexGuard};
 use std::{collections::HashMap, net::TcpStream};
+use super::user_connection::nick::NickMessage;
 use super::user_connection::password::PasswordMessage;
 use super::user_info::who::WhoQueryMessage;
 use super::user_info::whois::WhoIsQueryMessage;
-
-#[derive(PartialEq, Eq, Debug)]
-pub struct NickMessage {
-    pub command: Command,
-    pub nickname: String,
-    pub hopcount: i32,
-    pub params: Vec<String>,
-}
 
 #[derive(PartialEq, Eq, Debug)]
 pub struct UserMessage {
@@ -150,29 +143,6 @@ impl Message for QuitMessage {
 
     fn validate_params_amount(params: Vec<String>) -> bool {
         params.is_empty()
-    }
-}
-
-impl Message for NickMessage {
-    fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
-        self.write_data(stream, &self.command, &self.params)?;
-        Ok(())
-    }
-
-    fn write_data(
-        &self,
-        stream: &mut dyn Write,
-        command: &Command,
-        data: &[String],
-    ) -> Result<(), std::io::Error> {
-        let message = parser::message_to_write(command, data);
-        stream.write_all(message.as_bytes())?;
-        Ok(())
-    }
-
-    fn validate_params_amount(params: Vec<String>) -> bool {
-        let params_needed = 2;
-        params.len() != params_needed
     }
 }
 
