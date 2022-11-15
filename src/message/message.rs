@@ -3,6 +3,7 @@ use crate::parser::command::Command;
 use crate::parser::parser;
 use crate::threads::thread_pool::Signal;
 use std::io::Write;
+use std::{sync::{mpsc, mpsc::{Sender, Receiver}, MutexGuard}};
 use std::{collections::HashMap, net::TcpStream};
 
 use super::user_info::who::WhoQueryMessage;
@@ -524,6 +525,42 @@ impl UserMessage {
                 eprintln!("Error sending data to dbmanager: {err:?}");
             }
         }
+
+        Self::create_oper_user(handler, handler.db.sender.lock());
+
+    }
+
+    pub fn create_oper_user(handler: &mut ClientHandler, db_sender: MutexGuard<Send<Signal>>) -> bool {
+        // The line below will set as oper user to the first registered user.
+        if Self::is_registered_user(handler, db_sender) {
+            if Self::amount_of_registered_users(handler, db_sender) == 1 {
+                handler.client_connection.is_operator = Some(true);
+                println!("Nuevo user como oper seteado");
+            }
+        }
+    }
+
+    pub fn is_registered_user(handler: &mut ClientHandler, db_sender: MutexGuard<Send<Signal>>) -> bool {
+        let nick = handler.client_connection.nickname.as_ref().unwrap().to_string();
+        let (sender, receiver) = mpsc::channel();
+        if let Err(err) = db_sender.send(Signal::IsRegisteredUser(nick, sender)) {
+            println!("Error when requesting data from database {:?}", err);
+        }
+        if let Ok(isRegistered) = receiver.recv() {
+            return isRegistered;
+        }
+        return false
+    }
+
+    pub fn amount_of_registered_users(handler: &mut ClientHandler, db_sender: MutexGuard<Send<Signal>>) -> i32 {
+        let (sender, receiver) = mpsc::channel();
+        if let Err(err) = db_sender.send(Signal::AmountOfRecords(sender)) {
+            println!("Error when requesting data from database {:?}", err);
+        }
+        if let Ok(amount_records) = receiver.recv() {
+            return amount_records;
+        }
+        return -1
     }
 }
 
