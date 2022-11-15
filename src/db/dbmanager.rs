@@ -69,9 +69,9 @@ impl DatabaseManager {
                             }
                         }
                     }
-                    Ok(Signal::IsRegisteredUser(data)) => {
-                        let is_regstered = Self::client_is_registered(data.0);
-                        if let Err(err) = data.1.send(is_regstered) {
+                    Ok(Signal::IsRegisteredUser(nick, sender)) => {
+                        let is_regstered = Self::client_is_registered(nick);
+                        if let Err(err) = sender.send(is_regstered) {
                             println!("Error when sending result from db {:?}", err);
                         }
                     }
