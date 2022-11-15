@@ -6,11 +6,7 @@ use crate::{
 };
 use std::{
     io::Write,
-    sync::{
-        mpsc,
-        mpsc::Sender,
-        MutexGuard,
-    },
+    sync::{mpsc, mpsc::Sender, MutexGuard},
 };
 
 #[derive(PartialEq, Eq, Debug)]
@@ -63,10 +59,7 @@ impl WhoIsQueryMessage {
     }
 
     pub fn build_client_response_from(data: Vec<Client>) -> String {
-        let res: Vec<String> = data
-            .iter()
-            .map(Client::client_data_as_str)
-            .collect();
+        let res: Vec<String> = data.iter().map(Client::client_data_as_str).collect();
         res.join("\n")
     }
 }

@@ -19,7 +19,7 @@ pub struct DatabaseManager {
 
 impl Default for DatabaseManager {
     fn default() -> Self {
-         Self::new()
+        Self::new()
     }
 }
 
