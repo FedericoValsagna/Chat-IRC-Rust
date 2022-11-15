@@ -13,7 +13,7 @@ use crate::message::{
         OperatorMessage, PartMessage, PasswordMessage, PrivateMessage, QuitMessage, UserMessage,
     },
     user_info::who::WhoQueryMessage,
-    user_info::{whois::WhoIsQueryMessage},
+    user_info::whois::WhoIsQueryMessage,
     ServerMessage,
 };
 use crate::parser::parser;

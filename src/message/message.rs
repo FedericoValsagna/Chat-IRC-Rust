@@ -3,11 +3,7 @@ use crate::parser::command::Command;
 use crate::parser::parser;
 use crate::threads::thread_pool::Signal;
 use std::io::Write;
-use std::sync::{
-    mpsc,
-    mpsc::{Sender},
-    MutexGuard,
-};
+use std::sync::{mpsc, mpsc::Sender, MutexGuard};
 use std::{collections::HashMap, net::TcpStream};
 
 use super::user_info::who::WhoQueryMessage;

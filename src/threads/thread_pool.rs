@@ -1,7 +1,5 @@
+use crate::client_handler::handler_client::Client;
 use crate::threads::worker::{Job, Worker};
-use crate::{
-    client_handler::handler_client::Client,
-};
 use std::sync::{
     mpsc::{self, Sender},
     Arc, Mutex,

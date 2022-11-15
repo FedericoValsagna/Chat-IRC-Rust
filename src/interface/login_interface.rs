@@ -672,7 +672,12 @@ fn get_channels_from_list_message(message: &str) -> Vec<String> {
 }
 
 fn default_nicknames() -> Vec<String> {
-    let nicknames = vec!["Fede".to_string(), "Santi".to_string(), "Erne".to_string(), "Naza".to_string()];
+    let nicknames = vec![
+        "Fede".to_string(),
+        "Santi".to_string(),
+        "Erne".to_string(),
+        "Naza".to_string(),
+    ];
     nicknames
 }
 

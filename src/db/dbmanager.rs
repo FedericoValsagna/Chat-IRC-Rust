@@ -165,7 +165,7 @@ impl DatabaseManager {
 
         lines_count
     }
-    
+
     fn get_clients_from(query: Vec<String>) -> Vec<Client> {
         let file = match File::open("users") {
             Ok(file) => file,
