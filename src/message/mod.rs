@@ -1,8 +1,56 @@
-pub use message::Message;
-pub use message::ServerMessage;
-
 pub mod channels;
 pub mod communication;
 pub mod connection;
 pub mod info;
-pub mod message;
+
+use crate::parser::command::Command;
+use std::io::Write;
+
+use self::channels::invite::InviteMessage;
+use self::channels::join::JoinMessage;
+use self::channels::list::ListMessage;
+use self::channels::names::NamesMessage;
+use self::channels::part::PartMessage;
+use self::communication::notice_msg::NoticeMessage;
+use self::communication::priv_msg::PrivateMessage;
+use self::connection::nick::NickMessage;
+use self::connection::oper::OperatorMessage;
+use self::connection::password::PasswordMessage;
+use self::connection::quit::QuitMessage;
+use self::connection::user::UserMessage;
+use self::info::who::WhoQueryMessage;
+use self::info::whois::WhoIsQueryMessage;
+
+#[derive(PartialEq, Eq, Debug)]
+pub enum ServerMessage {
+    Pass(PasswordMessage),
+    Nick(NickMessage),
+    User(UserMessage),
+    Operator(OperatorMessage),
+    Quit(QuitMessage),
+    PrivMsg(PrivateMessage),
+    Join(JoinMessage),
+    Part(PartMessage),
+    Notice(NoticeMessage),
+    Invite(InviteMessage),
+    List(ListMessage),
+    Names(NamesMessage),
+    Who(WhoQueryMessage),
+    WhoIs(WhoIsQueryMessage),
+}
+
+#[derive(Debug)]
+pub struct MethodError;
+
+pub trait Message {
+    fn write_data(
+        &self,
+        stream: &mut dyn Write,
+        command: &Command,
+        data: &[String],
+    ) -> Result<(), std::io::Error>;
+
+    fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()>;
+
+    fn validate_params_amount(params: Vec<String>) -> bool;
+}
