@@ -2,6 +2,7 @@ use crate::parser::command::Command;
 use crate::parser::parser;
 use std::io::Write;
 use super::channels::join::JoinMessage;
+use super::channels::list::ListMessage;
 use super::channels::names::NamesMessage;
 use super::channels::part::PartMessage;
 use super::communication::notice_msg::NoticeMessage;
@@ -19,14 +20,6 @@ pub struct InviteMessage {
     pub command: Command,
     pub nickname: String,
     pub channel: String,
-    pub params: Vec<String>,
-}
-
-#[derive(PartialEq, Eq, Debug)]
-pub struct ListMessage {
-    pub command: Command,
-    pub channels: Option<Vec<String>>,
-    // pub server: Option<i32>, TODO: add when we have multiple servers
     pub params: Vec<String>,
 }
 
@@ -65,27 +58,6 @@ pub trait Message {
 }
 
 // IMPL TRAIT FOR MESSAGES
-
-impl Message for ListMessage {
-    fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
-        self.write_data(stream, &self.command, &self.params)?;
-        Ok(())
-    }
-
-    fn write_data(
-        &self,
-        stream: &mut dyn Write,
-        command: &Command,
-        data: &[String],
-    ) -> Result<(), std::io::Error> {
-        let message = parser::message_to_write(command, data);
-        stream.write_all(message.as_bytes())?;
-        Ok(())
-    }
-    fn validate_params_amount(_params: Vec<String>) -> bool {
-        false
-    }
-}
 
 impl Message for InviteMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
