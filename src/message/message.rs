@@ -1,6 +1,6 @@
 use crate::parser::command::Command;
-use crate::parser::parser;
 use std::io::Write;
+use super::channels::invite::InviteMessage;
 use super::channels::join::JoinMessage;
 use super::channels::list::ListMessage;
 use super::channels::names::NamesMessage;
@@ -15,13 +15,6 @@ use super::connection::user::UserMessage;
 use super::info::who::WhoQueryMessage;
 use super::info::whois::WhoIsQueryMessage;
 
-#[derive(PartialEq, Eq, Debug)]
-pub struct InviteMessage {
-    pub command: Command,
-    pub nickname: String,
-    pub channel: String,
-    pub params: Vec<String>,
-}
 
 #[derive(PartialEq, Eq, Debug)]
 pub enum ServerMessage {
@@ -56,32 +49,3 @@ pub trait Message {
 
     fn validate_params_amount(params: Vec<String>) -> bool;
 }
-
-// IMPL TRAIT FOR MESSAGES
-
-impl Message for InviteMessage {
-    fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
-        self.write_data(stream, &self.command, &self.params)?;
-        Ok(())
-    }
-
-    fn write_data(
-        &self,
-        stream: &mut dyn Write,
-        command: &Command,
-        data: &[String],
-    ) -> Result<(), std::io::Error> {
-        let message = parser::message_to_write(command, data);
-        stream.write_all(message.as_bytes())?;
-        Ok(())
-    }
-
-    fn validate_params_amount(params: Vec<String>) -> bool {
-        let params_needed = 2;
-        params.len() != params_needed
-    }
-}
-
-// IMPL MESSAGES
-
-

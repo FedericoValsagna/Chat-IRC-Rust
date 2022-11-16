@@ -7,10 +7,9 @@ use std::{
     str::FromStr,
 };
 use crate::message::{
-    message::{InviteMessage},
     info::who::WhoQueryMessage,
     info::whois::WhoIsQueryMessage,
-    ServerMessage, connection::{password::PasswordMessage, nick::NickMessage, user::UserMessage, oper::OperatorMessage, quit::QuitMessage}, communication::{priv_msg::PrivateMessage, notice_msg::NoticeMessage}, channels::{join::JoinMessage, part::PartMessage, names::NamesMessage, list::ListMessage},
+    ServerMessage, connection::{password::PasswordMessage, nick::NickMessage, user::UserMessage, oper::OperatorMessage, quit::QuitMessage}, communication::{priv_msg::PrivateMessage, notice_msg::NoticeMessage}, channels::{join::JoinMessage, part::PartMessage, names::NamesMessage, list::ListMessage, invite::InviteMessage},
 };
 use crate::parser::parser;
 use super::command::Command;
