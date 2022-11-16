@@ -80,7 +80,7 @@ impl UserMessage {
         if let Ok(is_registered) = receiver.recv() {
             return is_registered;
         }
-        return false;
+        false
     }
 
     pub fn amount_of_registered_users(db_sender: &MutexGuard<Sender<Signal>>) -> i32 {
@@ -91,6 +91,6 @@ impl UserMessage {
         if let Ok(amount_records) = receiver.recv() {
             return amount_records;
         }
-        return -1;
+        -1
     }
 }
