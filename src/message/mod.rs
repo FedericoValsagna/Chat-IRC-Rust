@@ -5,3 +5,4 @@ pub mod message;
 pub mod info;
 pub mod connection;
 pub mod communication;
+pub mod channels;
