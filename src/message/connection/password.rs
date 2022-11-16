@@ -1,4 +1,8 @@
-use crate::{parser::{command::Command, parser}, message::Message, client_handler::handler_client::Client};
+use crate::{
+    client_handler::handler_client::Client,
+    message::Message,
+    parser::{command::Command, parser},
+};
 use std::io::Write;
 
 #[derive(PartialEq, Eq, Debug)]

@@ -1,7 +1,7 @@
-use std::collections::HashMap;
 use crate::message::Message;
 use crate::parser::command::Command;
 use crate::parser::parser;
+use std::collections::HashMap;
 use std::io::Write;
 
 #[derive(PartialEq, Eq, Debug)]

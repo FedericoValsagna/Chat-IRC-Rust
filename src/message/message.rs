@@ -1,5 +1,3 @@
-use crate::parser::command::Command;
-use std::io::Write;
 use super::channels::invite::InviteMessage;
 use super::channels::join::JoinMessage;
 use super::channels::list::ListMessage;
@@ -14,7 +12,8 @@ use super::connection::quit::QuitMessage;
 use super::connection::user::UserMessage;
 use super::info::who::WhoQueryMessage;
 use super::info::whois::WhoIsQueryMessage;
-
+use crate::parser::command::Command;
+use std::io::Write;
 
 #[derive(PartialEq, Eq, Debug)]
 pub enum ServerMessage {

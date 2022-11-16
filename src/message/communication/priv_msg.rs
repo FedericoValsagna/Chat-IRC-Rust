@@ -1,7 +1,7 @@
-use crate::{parser::command::Command, message::Message};
-use std::{collections::HashMap, net::TcpStream};
 use crate::parser::parser;
+use crate::{message::Message, parser::command::Command};
 use std::io::Write;
+use std::{collections::HashMap, net::TcpStream};
 
 #[derive(PartialEq, Eq, Debug)]
 pub struct PrivateMessage {

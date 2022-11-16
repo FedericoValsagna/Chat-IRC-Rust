@@ -1,6 +1,11 @@
-use crate::{parser::{command::Command, parser}, message::Message, client_handler::handler_client::ClientHandler, threads::thread_pool::Signal};
-use std::sync::{mpsc, mpsc::Sender, MutexGuard};
+use crate::{
+    client_handler::handler_client::ClientHandler,
+    message::Message,
+    parser::{command::Command, parser},
+    threads::thread_pool::Signal,
+};
 use std::io::Write;
+use std::sync::{mpsc, mpsc::Sender, MutexGuard};
 
 #[derive(PartialEq, Eq, Debug)]
 pub struct UserMessage {

@@ -1,5 +1,5 @@
-pub mod password;
 pub mod nick;
-pub mod user;
 pub mod oper;
+pub mod password;
 pub mod quit;
+pub mod user;

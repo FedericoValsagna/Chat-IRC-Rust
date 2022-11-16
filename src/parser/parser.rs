@@ -1,3 +1,19 @@
+use super::command::Command;
+use crate::message::{
+    channels::{
+        invite::InviteMessage, join::JoinMessage, list::ListMessage, names::NamesMessage,
+        part::PartMessage,
+    },
+    communication::{notice_msg::NoticeMessage, priv_msg::PrivateMessage},
+    connection::{
+        nick::NickMessage, oper::OperatorMessage, password::PasswordMessage, quit::QuitMessage,
+        user::UserMessage,
+    },
+    info::who::WhoQueryMessage,
+    info::whois::WhoIsQueryMessage,
+    ServerMessage,
+};
+use crate::parser::parser;
 use std::{
     collections::HashMap,
     fmt::Error,
@@ -6,13 +22,6 @@ use std::{
     str,
     str::FromStr,
 };
-use crate::message::{
-    info::who::WhoQueryMessage,
-    info::whois::WhoIsQueryMessage,
-    ServerMessage, connection::{password::PasswordMessage, nick::NickMessage, user::UserMessage, oper::OperatorMessage, quit::QuitMessage}, communication::{priv_msg::PrivateMessage, notice_msg::NoticeMessage}, channels::{join::JoinMessage, part::PartMessage, names::NamesMessage, list::ListMessage, invite::InviteMessage},
-};
-use crate::parser::parser;
-use super::command::Command;
 
 pub fn message_to_write(command: &Command, data: &[String]) -> String {
     let mut line_to_write = format!("{} {}", command, data.join(" "));
@@ -312,7 +321,7 @@ pub fn message_from_str(message: &str) -> Result<ServerMessage, Error> {
 #[cfg(test)]
 mod parser_tests {
     use crate::{
-        message::{ServerMessage, connection::password::PasswordMessage},
+        message::{connection::password::PasswordMessage, ServerMessage},
         parser::{command, parser::message_to_write},
     };
 

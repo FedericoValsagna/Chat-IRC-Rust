@@ -1,4 +1,7 @@
-use crate::{parser::{command::Command, parser}, message::Message};
+use crate::{
+    message::Message,
+    parser::{command::Command, parser},
+};
 use std::io::Write;
 
 #[derive(PartialEq, Eq, Debug)]
@@ -31,5 +34,3 @@ impl Message for NickMessage {
         params.len() != params_needed
     }
 }
-
-
