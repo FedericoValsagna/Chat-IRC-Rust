@@ -6,18 +6,16 @@ use std::{
     str,
     str::FromStr,
 };
-
 use crate::message::{
     message::{
-        InviteMessage, JoinMessage, ListMessage, NamesMessage, NoticeMessage,
+        InviteMessage, JoinMessage, ListMessage, NamesMessage,
         PartMessage,
     },
     info::who::WhoQueryMessage,
     info::whois::WhoIsQueryMessage,
-    ServerMessage, connection::{password::PasswordMessage, nick::NickMessage, user::UserMessage, oper::OperatorMessage, quit::QuitMessage}, communication::priv_msg::PrivateMessage,
+    ServerMessage, connection::{password::PasswordMessage, nick::NickMessage, user::UserMessage, oper::OperatorMessage, quit::QuitMessage}, communication::{priv_msg::PrivateMessage, notice_msg::NoticeMessage},
 };
 use crate::parser::parser;
-
 use super::command::Command;
 
 pub fn message_to_write(command: &Command, data: &[String]) -> String {

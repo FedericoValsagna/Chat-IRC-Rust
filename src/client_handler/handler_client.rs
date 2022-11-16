@@ -1,7 +1,8 @@
 use crate::channel::{Channel, ChannelMap};
+use crate::message::communication::notice_msg::NoticeMessage;
 use crate::message::communication::priv_msg::PrivateMessage;
 use crate::message::message::{
-    InviteMessage, JoinMessage, ListMessage, NoticeMessage,
+    InviteMessage, JoinMessage, ListMessage,
     PartMessage,
 };
 use crate::message::connection::nick::NickMessage;
