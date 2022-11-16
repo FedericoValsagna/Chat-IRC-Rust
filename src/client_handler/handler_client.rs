@@ -1,10 +1,17 @@
 use crate::channel::{Channel, ChannelMap};
-use crate::message::message::{
-    InviteMessage, JoinMessage, ListMessage, NickMessage, NoticeMessage, OperatorMessage,
-    PartMessage, PasswordMessage, PrivateMessage, QuitMessage, UserMessage,
-};
-use crate::message::user_info::who::WhoQueryMessage;
-use crate::message::user_info::whois::WhoIsQueryMessage;
+use crate::message::channels::invite::InviteMessage;
+use crate::message::channels::join::JoinMessage;
+use crate::message::channels::list::ListMessage;
+use crate::message::channels::part::PartMessage;
+use crate::message::communication::notice_msg::NoticeMessage;
+use crate::message::communication::priv_msg::PrivateMessage;
+use crate::message::connection::nick::NickMessage;
+use crate::message::connection::oper::OperatorMessage;
+use crate::message::connection::password::PasswordMessage;
+use crate::message::connection::quit::QuitMessage;
+use crate::message::connection::user::UserMessage;
+use crate::message::info::who::WhoQueryMessage;
+use crate::message::info::whois::WhoIsQueryMessage;
 use crate::message::{Message, ServerMessage};
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser::parser};
 use std::io::BufReader;
