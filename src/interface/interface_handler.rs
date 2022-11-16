@@ -198,6 +198,7 @@ impl InterfaceHandler {
     pub fn login(
         &mut self,
         username: &String,
+        realname: &String,
         nickname: &String,
         password: &String,
         hostname: &String,
@@ -230,7 +231,7 @@ impl InterfaceHandler {
         // Send User message
         //
 
-        let message_parameters = format!("{} {} {} {}", username, hostname, server, username); //TODO: Aparentemente hay que poner un realname tmb (Ahora mismo estoy poniendo el username 2 veces)
+        let message_parameters = format!("{} {} {} {}", username, hostname, server, realname); //TODO: Aparentemente hay que poner un realname tmb (Ahora mismo estoy poniendo el username 2 veces)
         let command = format!("USER, {}", &message_parameters);
         match self.send_message(&command) {
             Ok(_) => {}
