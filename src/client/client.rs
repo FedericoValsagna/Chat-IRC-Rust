@@ -31,7 +31,7 @@ pub fn connect() -> Result<(), ()> {
 }
 
 fn run_client(index: usize, l: String, socket: &mut TcpStream) {
-    let mut command = "".to_string();
+    let command: String;
     let mut value = "".to_string();
     if index == 0 {
         command = l;
