@@ -13,7 +13,7 @@ use crate::message::{
     info::whois::WhoIsQueryMessage,
     ServerMessage,
 };
-use crate::parser::parser;
+use crate::parser::parser_file;
 use std::{
     collections::HashMap,
     fmt::Error,
@@ -61,7 +61,7 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
         Ok(command) => command,
         Err(_error) => return Err(Error {}),
     };
-    let mut params = parser::cmd_params_from(strparams);
+    let mut params = parser_file::cmd_params_from(strparams);
     if params.len() == 1 && params[0].is_empty() {
         params = vec![];
     }
@@ -322,7 +322,7 @@ pub fn message_from_str(message: &str) -> Result<ServerMessage, Error> {
 mod parser_tests {
     use crate::{
         message::{connection::password::PasswordMessage, ServerMessage},
-        parser::{command, parser::message_to_write},
+        parser::{command, parser_file::message_to_write},
     };
 
     use super::{cmd_params_from, new_message};

@@ -13,7 +13,7 @@ use crate::message::connection::user::UserMessage;
 use crate::message::info::who::WhoQueryMessage;
 use crate::message::info::whois::WhoIsQueryMessage;
 use crate::message::{Message, ServerMessage};
-use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser::parser};
+use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser::parser_file};
 use std::io::BufReader;
 use std::sync::{Arc, Mutex};
 use std::{collections::HashMap, io::Write, net::TcpStream};
@@ -67,7 +67,7 @@ impl ClientHandler {
         self.db.start_write();
         println!("channels: {:?}", self.channels.lock().unwrap().keys());
         loop {
-            let message = parser::message_from(&mut reader);
+            let message = parser_file::message_from(&mut reader);
             match message {
                 Ok(data) => {
                     println!("Está entrando un nuevo mensaje");

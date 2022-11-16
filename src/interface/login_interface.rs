@@ -7,7 +7,7 @@ use std::sync::Mutex;
 
 use gtk::prelude::*;
 use gtk::{self as gtk, ApplicationWindow, Button, Entry, Label, MenuBar, Viewport};
-use krusty_krab::parser::parser::{self, cmd_params_from};
+use krusty_krab::parser::parser_file::{self, cmd_params_from};
 
 use krusty_krab::interface::interface_handler::*;
 
@@ -281,7 +281,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                             }
 
 
-                            match parser::message_from_str(text.as_str()){
+                            match parser_file::message_from_str(text.as_str()){
                                 Ok(message) => match message {
                                     ServerMessage::PrivMsg(msg) => {
                                         {
@@ -338,7 +338,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         if !chat_to_send.is_empty() {
             {
                 let mut client_clone = client.lock().unwrap();
-                let splitted_chat = parser::cmd_params_from(chat_to_send);
+                let splitted_chat = parser_file::cmd_params_from(chat_to_send);
                 if splitted_chat[0] == "PRIVMSG" || splitted_chat[0] == "NOTICE" {
                     let mut message_to_send = splitted_chat[0].clone();
                     message_to_send += " ";

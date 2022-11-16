@@ -1,6 +1,6 @@
 use crate::message::Message;
 use crate::parser::command::Command;
-use crate::parser::parser;
+use crate::parser::parser_file;
 use std::collections::HashMap;
 use std::io::Write;
 
@@ -23,7 +23,7 @@ impl Message for JoinMessage {
         command: &Command,
         data: &[String],
     ) -> Result<(), std::io::Error> {
-        let message = parser::message_to_write(command, data);
+        let message = parser_file::message_to_write(command, data);
         stream.write_all(message.as_bytes())?;
         Ok(())
     }

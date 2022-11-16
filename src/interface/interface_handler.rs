@@ -8,7 +8,7 @@ use gtk::glib::{self, Receiver};
 
 use crate::{
     message::{Message, ServerMessage},
-    parser::parser,
+    parser::parser_file,
     utils::utility_functions,
 };
 
@@ -111,7 +111,7 @@ impl InterfaceHandler {
                     "The command is: {:?} and the value is: {:?}",
                     command, value
                 );
-                let message = parser::new_message(command, value);
+                let message = parser_file::new_message(command, value);
                 match message {
                     Ok(msg) => match msg {
                         ServerMessage::Operator(msg) => {
