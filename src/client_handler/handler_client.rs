@@ -403,26 +403,24 @@ impl ClientHandler {
 
                                     println!("Canales actuales: {:?}", channels_lock.keys());
 
-                                    if let Some(option_channel) =
+                                    if let Some(Some(channel)) =
                                         channels_lock.get_mut(&data.channel)
                                     {
-                                        if let Some(channel) = option_channel {
-                                            if let Some(nickname) = &self.client_connection.nickname
-                                            {
-                                                channel.add(nickname);
-                                            }
-                                            channel.add(&data.nickname);
-
-                                            println!(
-                                                "Usuarios del canal {:?}  => {:?}",
-                                                data.channel, channel.members
-                                            );
-
-                                            let res_msg = "RPL_INVITING";
-                                            let res = Self::response_from(res_msg);
-                                            self.stream.write_all(res.as_bytes()).unwrap();
-                                            continue;
+                                        if let Some(nickname) = &self.client_connection.nickname
+                                        {
+                                            channel.add(nickname);
                                         }
+                                        channel.add(&data.nickname);
+
+                                        println!(
+                                            "Usuarios del canal {:?}  => {:?}",
+                                            data.channel, channel.members
+                                        );
+
+                                        let res_msg = "RPL_INVITING";
+                                        let res = Self::response_from(res_msg);
+                                        self.stream.write_all(res.as_bytes()).unwrap();
+                                        continue;
                                     }
                                 }
                             } else {

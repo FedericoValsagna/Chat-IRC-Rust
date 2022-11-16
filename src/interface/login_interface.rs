@@ -133,7 +133,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         let server = register_server_input.text().to_string();
         let password = register_password_input.text().to_string();
         let hostname = register_hostname_input.text().to_string();
-        let address = server.to_string() + ":" + &register_port_input.text().to_string();
+        let address = server.to_string() + ":" + &register_port_input.text();
 
         println!("{}", address);
 
