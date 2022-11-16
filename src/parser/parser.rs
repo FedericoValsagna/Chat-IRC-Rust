@@ -9,11 +9,10 @@ use std::{
 use crate::message::{
     message::{
         InviteMessage, ListMessage, NamesMessage,
-        PartMessage,
     },
     info::who::WhoQueryMessage,
     info::whois::WhoIsQueryMessage,
-    ServerMessage, connection::{password::PasswordMessage, nick::NickMessage, user::UserMessage, oper::OperatorMessage, quit::QuitMessage}, communication::{priv_msg::PrivateMessage, notice_msg::NoticeMessage}, channels::join::JoinMessage,
+    ServerMessage, connection::{password::PasswordMessage, nick::NickMessage, user::UserMessage, oper::OperatorMessage, quit::QuitMessage}, communication::{priv_msg::PrivateMessage, notice_msg::NoticeMessage}, channels::{join::JoinMessage, part::PartMessage},
 };
 use crate::parser::parser;
 use super::command::Command;

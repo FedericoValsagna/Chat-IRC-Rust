@@ -2,6 +2,7 @@ use crate::parser::command::Command;
 use crate::parser::parser;
 use std::io::Write;
 use super::channels::join::JoinMessage;
+use super::channels::part::PartMessage;
 use super::communication::notice_msg::NoticeMessage;
 use super::communication::priv_msg::PrivateMessage;
 use super::connection::nick::NickMessage;
@@ -11,13 +12,6 @@ use super::connection::quit::QuitMessage;
 use super::connection::user::UserMessage;
 use super::info::who::WhoQueryMessage;
 use super::info::whois::WhoIsQueryMessage;
-
-#[derive(PartialEq, Eq, Debug)]
-pub struct PartMessage {
-    pub command: Command,
-    pub channels: Vec<String>,
-    pub params: Vec<String>,
-}
 
 #[derive(PartialEq, Eq, Debug)]
 pub struct InviteMessage {
@@ -80,28 +74,7 @@ pub trait Message {
 
 
 
-impl Message for PartMessage {
-    fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
-        self.write_data(stream, &self.command, &self.params)?;
-        Ok(())
-    }
 
-    fn write_data(
-        &self,
-        stream: &mut dyn Write,
-        command: &Command,
-        data: &[String],
-    ) -> Result<(), std::io::Error> {
-        let message = parser::message_to_write(command, data);
-        stream.write_all(message.as_bytes())?;
-        Ok(())
-    }
-
-    fn validate_params_amount(params: Vec<String>) -> bool {
-        let params_needed = 1;
-        params.len() < params_needed
-    }
-}
 
 impl Message for NamesMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
