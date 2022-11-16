@@ -3,13 +3,13 @@ use crate::message::message::{
     InviteMessage, JoinMessage, ListMessage, NoticeMessage,
     PartMessage, PrivateMessage,
 };
-use crate::message::user_connection::nick::NickMessage;
-use crate::message::user_connection::oper::OperatorMessage;
-use crate::message::user_connection::password::PasswordMessage;
-use crate::message::user_connection::quit::QuitMessage;
-use crate::message::user_connection::user::UserMessage;
-use crate::message::user_info::who::WhoQueryMessage;
-use crate::message::user_info::whois::WhoIsQueryMessage;
+use crate::message::connection::nick::NickMessage;
+use crate::message::connection::oper::OperatorMessage;
+use crate::message::connection::password::PasswordMessage;
+use crate::message::connection::quit::QuitMessage;
+use crate::message::connection::user::UserMessage;
+use crate::message::info::who::WhoQueryMessage;
+use crate::message::info::whois::WhoIsQueryMessage;
 use crate::message::{Message, ServerMessage};
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser::parser};
 use std::io::BufReader;

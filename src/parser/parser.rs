@@ -12,9 +12,9 @@ use crate::message::{
         InviteMessage, JoinMessage, ListMessage, NamesMessage, NoticeMessage,
         PartMessage, PrivateMessage,
     },
-    user_info::who::WhoQueryMessage,
-    user_info::whois::WhoIsQueryMessage,
-    ServerMessage, user_connection::{password::PasswordMessage, nick::NickMessage, user::UserMessage, oper::OperatorMessage, quit::QuitMessage},
+    info::who::WhoQueryMessage,
+    info::whois::WhoIsQueryMessage,
+    ServerMessage, connection::{password::PasswordMessage, nick::NickMessage, user::UserMessage, oper::OperatorMessage, quit::QuitMessage},
 };
 use crate::parser::parser;
 
@@ -318,7 +318,7 @@ pub fn message_from_str(message: &str) -> Result<ServerMessage, Error> {
 #[cfg(test)]
 mod parser_tests {
     use crate::{
-        message::{ServerMessage, user_connection::password::PasswordMessage},
+        message::{ServerMessage, connection::password::PasswordMessage},
         parser::{command, parser::message_to_write},
     };
 

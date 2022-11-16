@@ -2,13 +2,13 @@ use crate::parser::command::Command;
 use crate::parser::parser;
 use std::io::Write;
 use std::{collections::HashMap, net::TcpStream};
-use super::user_connection::nick::NickMessage;
-use super::user_connection::oper::OperatorMessage;
-use super::user_connection::password::PasswordMessage;
-use super::user_connection::quit::QuitMessage;
-use super::user_connection::user::UserMessage;
-use super::user_info::who::WhoQueryMessage;
-use super::user_info::whois::WhoIsQueryMessage;
+use super::connection::nick::NickMessage;
+use super::connection::oper::OperatorMessage;
+use super::connection::password::PasswordMessage;
+use super::connection::quit::QuitMessage;
+use super::connection::user::UserMessage;
+use super::info::who::WhoQueryMessage;
+use super::info::whois::WhoIsQueryMessage;
 
 #[derive(PartialEq, Eq, Debug)]
 pub struct PrivateMessage {
