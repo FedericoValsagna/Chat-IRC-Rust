@@ -6,14 +6,14 @@ pub fn handle_passmsg(handler: &mut ClientHandler, data: PasswordMessage) -> Opt
     if PasswordMessage::validate_params_amount(data.params.to_owned()) {
         let error = ClientHandler::response_from("ERR_NEEDMOREPARAMS");
         println!("{}", error);
-        ClientHandler::send_response(handler, error);
+        handler.send_response(error);
         return None;
     };
 
     if let Some(true) = handler.client_connection.is_registered {
         let error = ClientHandler::response_from("ERR_ALREADYREGISTRED");
         println!("{}", error);
-        ClientHandler::send_response(handler, error);
+        handler.send_response(error);
         return None;
     };
 

@@ -1,12 +1,11 @@
 use crate::channel::{Channel, ChannelMap};
-use crate::client_handler::message_handles::{nick_msg, notice_msg, pass_msg, priv_msg};
+use crate::client_handler::message_handles::{
+    nick_msg, notice_msg, operator_msg, pass_msg, priv_msg, quit_msg, user_msg,
+};
 use crate::message::channels::invite::InviteMessage;
 use crate::message::channels::join::JoinMessage;
 use crate::message::channels::list::ListMessage;
 use crate::message::channels::part::PartMessage;
-use crate::message::connection::oper::OperatorMessage;
-use crate::message::connection::quit::QuitMessage;
-use crate::message::connection::user::UserMessage;
 use crate::message::info::who::WhoQueryMessage;
 use crate::message::info::whois::WhoIsQueryMessage;
 use crate::message::{Message, ServerMessage};
@@ -92,64 +91,13 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::User(data) => {
-                            if let Some(true) = self.client_connection.is_registered {
-                                let error = Self::response_from("ERR_ALREADYREGISTRED");
-                                println!("{}", error);
-                                self.send_response(error);
+                            if !user_msg::handle_usermsg(self, data) {
                                 continue;
                             }
-                            if UserMessage::validate_params_amount(data.params.to_owned()) {
-                                let error = Self::response_from("ERR_NEEDMOREPARAMS");
-                                println!("{}", error);
-                                self.send_response(error);
-                                continue;
-                            }
-                            self.client_connection.username = Some(data.username);
-                            self.client_connection.hostname = Some(data.hostname);
-                            self.client_connection.realname = Some(data.realname);
-                            self.client_connection.server = Some(data.servername);
-                            UserMessage::save_user(self);
-                            self.client_connection.is_registered = Some(true);
                         }
                         ServerMessage::Operator(data) => {
-                            if OperatorMessage::validate_params_amount(data.params.to_owned()) {
-                                let error = Self::response_from("ERR_NEEDMOREPARAMS");
-                                println!("{}", error);
-                                self.send_response(error);
-                                continue;
-                            };
-                            if let Some(false) = self.client_connection.is_registered {
-                                let error = Self::response_from("ERR_NOOPERHOST");
-                                println!("{}", error);
-                                self.send_response(error);
-                                continue;
-                            }
-
-                            let user = data.user;
-                            let pass = data.password;
-
-                            if let Some(u) = self.client_connection.username.to_owned() {
-                                println!("usuario ingresado: {} - usuario registrado: {}", user, u);
-                                if user == u {
-                                    if Some(pass) != self.client_connection.password {
-                                        let error = Self::response_from("ERR_PASSWDMISMATCH");
-                                        println!("{}", error);
-                                        self.send_response(error);
-                                        continue;
-                                    } else {
-                                        self.client_connection.is_operator = Some(true);
-                                        let res = Self::response_from("RPL_YOUREOPER");
-                                        self.send_response(res);
-                                        println!("Nuevo user como oper seteado");
-                                        continue;
-                                    }
-                                }
-                            } else {
-                                let error = Self::response_from("ERR_NOOPERHOST");
-                                println!("{}", error);
-                                self.send_response(error);
-                                continue;
-                            }
+                            operator_msg::handle_opermsg(self, data);
+                            continue;
                         }
                         ServerMessage::Join(data) => {
                             // For testing: creates a new channel called #foo
@@ -437,14 +385,7 @@ impl ClientHandler {
                         }
                         // add new message from here
                         ServerMessage::Quit(data) => {
-                            let mut clients = clients.lock().unwrap();
-                            QuitMessage::send_message(
-                                &self.client_connection.nickname,
-                                data.quit,
-                                &clients,
-                            );
-                            println!("User has disconnected :(");
-                            self.kill_connection(&mut clients);
+                            quit_msg::handle_quitmsg(&clients, self, data);
                         }
                         ServerMessage::Names(data) => {
                             let channels = self.channels.lock().unwrap();

@@ -6,7 +6,7 @@ pub fn handle_nickmsg(clients: &ClientMap, handler: &mut ClientHandler, data: Ni
     if NickMessage::validate_params_amount(data.params.to_owned()) {
         let error = ClientHandler::response_from("ERR_NONICKNAMEGIVEN");
         println!("{}", error);
-        ClientHandler::send_response(handler, error);
+        handler.send_response(error);
         return false;
     };
 
@@ -27,7 +27,7 @@ pub fn handle_nickmsg(clients: &ClientMap, handler: &mut ClientHandler, data: Ni
     } else {
         let error = ClientHandler::response_from("ERR_PASSNEEDEDFIRST");
         println!("{}", error);
-        ClientHandler::send_response(handler, error);
+        handler.send_response(error);
         false
     }
 }
