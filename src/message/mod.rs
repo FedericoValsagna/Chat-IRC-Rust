@@ -18,6 +18,7 @@ use self::connection::oper::OperatorMessage;
 use self::connection::password::PasswordMessage;
 use self::connection::quit::QuitMessage;
 use self::connection::user::UserMessage;
+use self::info::nicknames::NicknamesMessage;
 use self::info::who::WhoQueryMessage;
 use self::info::whois::WhoIsQueryMessage;
 
@@ -37,6 +38,7 @@ pub enum ServerMessage {
     Names(NamesMessage),
     Who(WhoQueryMessage),
     WhoIs(WhoIsQueryMessage),
+    Nicknames(NicknamesMessage),
 }
 
 #[derive(Debug)]

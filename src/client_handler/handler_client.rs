@@ -406,8 +406,7 @@ impl ClientHandler {
                                     if let Some(Some(channel)) =
                                         channels_lock.get_mut(&data.channel)
                                     {
-                                        if let Some(nickname) = &self.client_connection.nickname
-                                        {
+                                        if let Some(nickname) = &self.client_connection.nickname {
                                             channel.add(nickname);
                                         }
                                         channel.add(&data.nickname);
@@ -569,6 +568,17 @@ impl ClientHandler {
                                     };
                                 }
                             }
+                        }
+                        ServerMessage::Nicknames(_data) => {
+                            let clients = clients.lock().unwrap();
+                            let mut nicknames_list: Vec<String> = vec![];
+                            nicknames_list.push(String::from("RPL_NICKNAMES"));
+                            clients.iter().for_each(|(nickname, _)| {
+                                nicknames_list.push(nickname.to_string());
+                            });
+                            let res = nicknames_list.join(" ");
+                            let res = Self::response_from(&res);
+                            self.stream.write_all(res.as_bytes()).unwrap();
                         }
                     }
                 }

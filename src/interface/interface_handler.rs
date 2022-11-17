@@ -180,6 +180,11 @@ impl InterfaceHandler {
                             msg.write_to(socket).unwrap();
                             Ok(None)
                         }
+                        ServerMessage::Nicknames(msg) => {
+                            println!("CHECKPOINT INTERFACE HANDLER");
+                            msg.write_to(socket).unwrap();
+                            Ok(None)
+                        }
                         _ => {
                             println!("Couldn't find message type");
                             Ok(Some("Couldn't find message type".to_string()))
@@ -230,7 +235,6 @@ impl InterfaceHandler {
         //
         // Send User message
         //
-
         let message_parameters = format!("{} {} {} {}", username, hostname, server, realname); //TODO: Aparentemente hay que poner un realname tmb (Ahora mismo estoy poniendo el username 2 veces)
         let command = format!("USER, {}", &message_parameters);
         match self.send_message(&command) {
