@@ -680,6 +680,7 @@ fn get_channels_from_list_message(message: &str) -> Vec<String> {
         let word_without_initial_quote = &word[1..]; // "#channel -> #channel
         channel_names.push(word_without_initial_quote.to_string());
     }
+    channel_names.sort();
     channel_names
 }
 
@@ -694,6 +695,7 @@ fn get_users_from_names_message(string_vector: &[String]) -> Vec<String> {
     for word in string_vector {
         users.push(word.to_string());
     }
+    users.sort();
     users
 }
 
@@ -703,5 +705,6 @@ fn get_users_from_nicknames_message(string_vector: &[String]) -> Vec<String> {
     for word in string_vector {
         users.push(word.to_string());
     }
+    users.sort();
     users
 }
