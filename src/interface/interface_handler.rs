@@ -181,7 +181,6 @@ impl InterfaceHandler {
                             Ok(None)
                         }
                         ServerMessage::Nicknames(msg) => {
-                            println!("CHECKPOINT INTERFACE HANDLER");
                             msg.write_to(socket).unwrap();
                             Ok(None)
                         }

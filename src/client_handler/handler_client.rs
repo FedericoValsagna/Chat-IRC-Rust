@@ -1,13 +1,10 @@
 use crate::channel::{Channel, ChannelMap};
+use crate::client_handler::message_handles::{nick_msg, notice_msg, pass_msg, priv_msg};
 use crate::message::channels::invite::InviteMessage;
 use crate::message::channels::join::JoinMessage;
 use crate::message::channels::list::ListMessage;
 use crate::message::channels::part::PartMessage;
-use crate::message::communication::notice_msg::NoticeMessage;
-use crate::message::communication::priv_msg::PrivateMessage;
-use crate::message::connection::nick::NickMessage;
 use crate::message::connection::oper::OperatorMessage;
-use crate::message::connection::password::PasswordMessage;
 use crate::message::connection::quit::QuitMessage;
 use crate::message::connection::user::UserMessage;
 use crate::message::info::who::WhoQueryMessage;
@@ -73,67 +70,24 @@ impl ClientHandler {
                     println!("Está entrando un nuevo mensaje");
                     match data {
                         ServerMessage::PrivMsg(data) => {
-                            let clients = clients.lock().unwrap();
-                            PrivateMessage::send_message(
-                                &self.client_connection.nickname,
-                                data.recievers,
-                                data.text,
-                                &clients,
-                            );
+                            priv_msg::handle_privmsg(&clients, self, data);
                         }
                         ServerMessage::Notice(data) => {
-                            let clients = clients.lock().unwrap();
-                            NoticeMessage::send_message(
-                                &self.client_connection.nickname,
-                                data.recievers,
-                                data.text,
-                                &clients,
-                            );
+                            notice_msg::handle_noticemsg(&clients, self, data);
                         }
                         ServerMessage::Pass(data) => {
-                            if PasswordMessage::validate_params_amount(data.params.to_owned()) {
-                                let error = Self::response_from("ERR_NEEDMOREPARAMS");
-                                println!("{}", error);
-                                self.send_response(error);
+                            if let Some(pass) = pass_msg::handle_passmsg(self, data) {
+                                self.client_connection.password = Some(pass);
+                                println!(
+                                    "Nueva pass seteada: {:?}",
+                                    self.client_connection.password
+                                );
+                            } else {
                                 continue;
-                            };
-
-                            if let Some(true) = self.client_connection.is_registered {
-                                let error = Self::response_from("ERR_ALREADYREGISTRED");
-                                println!("{}", error);
-                                self.send_response(error);
-                                continue;
-                            };
-
-                            let pass = data.password.to_owned();
-                            self.client_connection.password = Some(pass);
-                            println!("Nueva pass seteada: {:?}", &self.client_connection.password);
+                            }
                         }
                         ServerMessage::Nick(data) => {
-                            if NickMessage::validate_params_amount(data.params.to_owned()) {
-                                let error = Self::response_from("ERR_NONICKNAMEGIVEN");
-                                println!("{}", error);
-                                self.send_response(error);
-                                continue;
-                            };
-
-                            if let Some(_pass) = &self.client_connection.password {
-                                let nick = data.nickname.to_string();
-                                self.client_connection.nickname = Some(nick);
-                                println!(
-                                    "Nuevo nick seteado: {:?}",
-                                    &self.client_connection.nickname
-                                );
-                                let handle_nick = self.client_connection.nickname.to_owned();
-                                if let Some(nick) = handle_nick {
-                                    let socket = self.stream.try_clone().unwrap();
-                                    let mut clients = clients.lock().unwrap();
-                                    clients.insert(nick, socket);
-                                }
-                            } else {
-                                let error = Self::response_from("ERR_PASSNEEDEDFIRST");
-                                println!("{}", error);
-                                self.send_response(error);
+                            if !nick_msg::handle_nickmsg(&clients, self, data) {
                                 continue;
                             }
                         }
@@ -579,6 +533,7 @@ impl ClientHandler {
                             let res = nicknames_list.join(" ");
                             let res = Self::response_from(&res);
                             self.stream.write_all(res.as_bytes()).unwrap();
+                            continue;
                         }
                     }
                 }
@@ -590,17 +545,17 @@ impl ClientHandler {
         self.db.stop();
     }
 
-    fn send_response(&mut self, res: String) {
+    pub fn send_response(&mut self, res: String) {
         self.stream.write_all(res.as_bytes()).unwrap()
     }
 
-    fn response_from(text: &str) -> String {
+    pub fn response_from(text: &str) -> String {
         let mut res = String::from(text);
         res.push('\0');
         res
     }
 
-    fn new_connection_from(stream: TcpStream) -> Client {
+    pub fn new_connection_from(stream: TcpStream) -> Client {
         Client {
             nickname: None,
             hostname: None,
@@ -614,7 +569,7 @@ impl ClientHandler {
         }
     }
 
-    fn kill_connection(&mut self, clients: &mut HashMap<String, TcpStream>) {
+    pub fn kill_connection(&mut self, clients: &mut HashMap<String, TcpStream>) {
         let _stream_killed = self.stream.shutdown(std::net::Shutdown::Both);
         if let Some(nick) = &self.client_connection.nickname {
             clients.remove(nick);
