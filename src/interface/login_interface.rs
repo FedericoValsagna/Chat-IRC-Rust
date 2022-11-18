@@ -412,7 +412,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     list_users_button.connect_clicked(glib::clone!(@weak nicks_tree, @weak client => move |_| {
         {
             let mut client = client.lock().unwrap();
-            _ = client.send_message("NICKNAMES ");
+            _ = client.send_message("NICKNAMES  ");
         }
     }));
 
