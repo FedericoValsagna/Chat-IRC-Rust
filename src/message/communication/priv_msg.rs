@@ -1,4 +1,4 @@
-use crate::parser::parser;
+use crate::parser;
 use crate::{message::Message, parser::command::Command};
 use std::io::Write;
 use std::{collections::HashMap, net::TcpStream};

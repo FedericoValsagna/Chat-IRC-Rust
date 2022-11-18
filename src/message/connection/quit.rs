@@ -1,6 +1,6 @@
 use crate::message::Message;
+use crate::parser;
 use crate::parser::command::Command;
-use crate::parser::parser;
 use std::io::Write;
 use std::{collections::HashMap, net::TcpStream};
 

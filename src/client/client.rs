@@ -1,7 +1,7 @@
 //! The client gets connected through TCP to the address assigned by argv
 //! It reads lines from stdin and then it sends them via socket
 use krusty_krab::message::{Message, ServerMessage};
-use krusty_krab::parser::parser;
+use krusty_krab::parser;
 use krusty_krab::utils::utility_functions;
 use std::env::args;
 use std::io::{self, BufRead, BufReader, Stdin};
@@ -31,7 +31,7 @@ pub fn connect() -> Result<(), ()> {
 }
 
 fn run_client(index: usize, l: String, socket: &mut TcpStream) {
-    let mut command = "".to_string();
+    let command: String;
     let mut value = "".to_string();
     if index == 0 {
         command = l;

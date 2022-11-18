@@ -1,6 +1,6 @@
 use crate::{
     message::Message,
-    parser::{command::Command, parser},
+    parser::{self, command::Command},
 };
 use std::io::Write;
 

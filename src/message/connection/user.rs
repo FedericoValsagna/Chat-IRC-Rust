@@ -1,7 +1,7 @@
 use crate::{
     client_handler::handler_client::ClientHandler,
     message::Message,
-    parser::{command::Command, parser},
+    parser::{self, command::Command},
     threads::thread_pool::Signal,
 };
 use std::io::Write;
@@ -63,11 +63,11 @@ impl UserMessage {
 
             // The line below will set as oper user to the first registered user.
             let nick = handler.client_connection.nickname.as_ref().unwrap();
-            if Self::is_registered_user(nick.to_string(), &sender) {
-                if Self::amount_of_registered_users(&sender) == 1 {
-                    handler.client_connection.is_operator = Some(true);
-                    println!("New user set as operator");
-                }
+            if Self::is_registered_user(nick.to_string(), &sender)
+                && Self::amount_of_registered_users(&sender) == 1
+            {
+                handler.client_connection.is_operator = Some(true);
+                println!("New user set as operator");
             }
         }
     }

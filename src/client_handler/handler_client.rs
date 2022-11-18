@@ -13,7 +13,7 @@ use crate::message::connection::user::UserMessage;
 use crate::message::info::who::WhoQueryMessage;
 use crate::message::info::whois::WhoIsQueryMessage;
 use crate::message::{Message, ServerMessage};
-use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser::parser};
+use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser};
 use std::io::BufReader;
 use std::sync::{Arc, Mutex};
 use std::{collections::HashMap, io::Write, net::TcpStream};
@@ -403,40 +403,9 @@ impl ClientHandler {
 
                                     println!("Canales actuales: {:?}", channels_lock.keys());
 
-                                    if let Some(option_channel) =
+                                    if let Some(Some(channel)) =
                                         channels_lock.get_mut(&data.channel)
                                     {
-                                        if let Some(channel) = option_channel {
-                                            if let Some(nickname) = &self.client_connection.nickname
-                                            {
-                                                channel.add(nickname);
-                                            }
-                                            channel.add(&data.nickname);
-
-                                            println!(
-                                                "Usuarios del canal {:?}  => {:?}",
-                                                data.channel, channel.members
-                                            );
-
-                                            let res_msg = "RPL_INVITING";
-                                            let res = Self::response_from(res_msg);
-                                            self.stream.write_all(res.as_bytes()).unwrap();
-                                            continue;
-                                        }
-                                    }
-                                }
-                            } else {
-                                println!("ESTA CREANDO EL CHANNEL XQ NO EXISTE 2");
-
-                                channels_lock.insert(
-                                    data.channel.clone(),
-                                    Some(Channel::new(None, data.channel.clone(), false)),
-                                );
-
-                                println!("Canales actuales: {:?}", channels_lock.keys());
-
-                                if let Some(option_channel) = channels_lock.get_mut(&data.channel) {
-                                    if let Some(channel) = option_channel {
                                         if let Some(nickname) = &self.client_connection.nickname {
                                             channel.add(nickname);
                                         }
@@ -452,6 +421,32 @@ impl ClientHandler {
                                         self.stream.write_all(res.as_bytes()).unwrap();
                                         continue;
                                     }
+                                }
+                            } else {
+                                println!("ESTA CREANDO EL CHANNEL XQ NO EXISTE 2");
+
+                                channels_lock.insert(
+                                    data.channel.clone(),
+                                    Some(Channel::new(None, data.channel.clone(), false)),
+                                );
+
+                                println!("Canales actuales: {:?}", channels_lock.keys());
+
+                                if let Some(Some(channel)) = channels_lock.get_mut(&data.channel) {
+                                    if let Some(nickname) = &self.client_connection.nickname {
+                                        channel.add(nickname);
+                                    }
+                                    channel.add(&data.nickname);
+
+                                    println!(
+                                        "Usuarios del canal {:?}  => {:?}",
+                                        data.channel, channel.members
+                                    );
+
+                                    let res_msg = "RPL_INVITING";
+                                    let res = Self::response_from(res_msg);
+                                    self.stream.write_all(res.as_bytes()).unwrap();
+                                    continue;
                                 }
                             }
                         }

@@ -7,7 +7,7 @@ use std::sync::Mutex;
 
 use gtk::prelude::*;
 use gtk::{self as gtk, ApplicationWindow, Button, Entry, Label, MenuBar, Viewport};
-use krusty_krab::parser::parser::{self, cmd_params_from};
+use krusty_krab::parser::{self, cmd_params_from};
 
 use krusty_krab::interface::interface_handler::*;
 
@@ -40,8 +40,10 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     let (
         register_nickname_input,
         register_username_input,
+        register_realname_input,
         register_hostname_input,
         register_server_input,
+        register_port_input,
         register_password_input,
         submit_register_button,
     ) = main_register_window_widgets(&builder);
@@ -127,10 +129,11 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     submit_register_button.connect_clicked(glib::clone!(@weak client ,@weak main_chatroom_window, @weak main_error_window, @weak error_explaination_label, @weak register_hostname_input, @weak chat_history_label, @weak channels_tree, @weak nicks_tree => move |_| {
         let nickname = register_nickname_input.text().to_string();
         let username = register_username_input.text().to_string();
+        let realname = register_realname_input.text().to_string();
         let server = register_server_input.text().to_string();
         let password = register_password_input.text().to_string();
         let hostname = register_hostname_input.text().to_string();
-        let address = server.to_string() + ":8080";
+        let address = server.to_string() + ":" + &register_port_input.text();
 
         if nickname.is_empty() || username.is_empty() || server.is_empty()|| password.is_empty() || !is_a_valid_nickname(&nickname) || !is_valid_ip_v4(&server) ||  !is_valid_ip_v4(&hostname) {
             error_explaination_label.set_label("Check out there aren't any empty fields, the IP is valid and Nick has less than 9 characters");
@@ -140,7 +143,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                 let mut client_lock = client.lock().unwrap();
                 match client_lock.client_run(&address){
                     Ok(receiver) => {
-                        match client_lock.login(&username, &nickname, &password, &hostname, &server){
+                        match client_lock.login(&username, &realname, &nickname, &password, &hostname, &server){
                             Ok(()) => {
                                 client_lock.set_nickname(&nickname);
                                 _ = client_lock.send_message("LIST  ");
@@ -534,19 +537,23 @@ fn login_register_window_widgets(builder: &gtk::Builder) -> Button {
 
 fn main_register_window_widgets(
     builder: &gtk::Builder,
-) -> (Entry, Entry, Entry, Entry, Entry, Button) {
+) -> (Entry, Entry, Entry, Entry, Entry, Entry, Entry, Button) {
     let register_nickname_input: Entry = builder.object("register_nickname_input").unwrap();
     let register_username_input: Entry = builder.object("register_username_input").unwrap();
+    let register_realname_input: Entry = builder.object("register_realname_input").unwrap();
     let register_hostname_input: Entry = builder.object("register_hostname_input").unwrap();
     let register_server_input: Entry = builder.object("register_server_input").unwrap();
+    let register_port_input: Entry = builder.object("register_port_input").unwrap();
     let register_password_input: Entry = builder.object("register_password_input").unwrap();
     let submit_register_button: Button = builder.object("submit_register_button").unwrap();
 
     (
         register_nickname_input,
         register_username_input,
+        register_realname_input,
         register_hostname_input,
         register_server_input,
+        register_port_input,
         register_password_input,
         submit_register_button,
     )
