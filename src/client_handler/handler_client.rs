@@ -9,6 +9,7 @@ use crate::message::connection::{
     nick::NickMessage, oper::OperatorMessage, password::PasswordMessage, quit::QuitMessage,
     user::UserMessage,
 };
+use crate::message::info::nicknames::NicknamesMessage;
 use crate::message::info::who::WhoQueryMessage;
 use crate::message::info::whois::WhoIsQueryMessage;
 use crate::message::{Message, ServerMessage};
@@ -235,15 +236,7 @@ impl ClientHandler {
                             continue;
                         }
                         ServerMessage::Nicknames(_data) => {
-                            let clients = clients.lock().unwrap();
-                            let mut nicknames_list: Vec<String> = vec![];
-                            nicknames_list.push(String::from("RPL_NICKNAMES"));
-                            clients.iter().for_each(|(nickname, _)| {
-                                nicknames_list.push(nickname.to_string());
-                            });
-                            let res = nicknames_list.join(" ");
-                            let res = Self::response_from(&res);
-                            self.stream.write_all(res.as_bytes()).unwrap();
+                            NicknamesMessage::handle_nicknamesmsg(&clients, self);
                             continue;
                         }
                     }
