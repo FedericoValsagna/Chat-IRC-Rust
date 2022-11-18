@@ -1,3 +1,4 @@
+use crate::client_handler::handler_client::{ClientHandler, ClientMap};
 use crate::message::Message;
 use crate::parser::command::Command;
 use crate::parser::parser_file;
@@ -53,5 +54,16 @@ impl QuitMessage {
         let mut res = format!("QUIT {} {}", sender, quit);
         res.push('\0');
         res
+    }
+
+    pub fn handle_quitmsg(clients: &ClientMap, handler: &mut ClientHandler, data: QuitMessage) {
+        let mut clients = clients.lock().unwrap();
+        QuitMessage::send_message(&handler.client_connection.nickname, data.quit, &clients);
+        println!("User has disconnected :(");
+        let _stream_killed = handler.stream.shutdown(std::net::Shutdown::Both);
+        if let Some(nick) = &handler.client_connection.nickname {
+            clients.remove(nick);
+        }
+        handler.db.stop();
     }
 }

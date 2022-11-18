@@ -1,3 +1,4 @@
+use crate::client_handler::handler_client::{ClientHandler, ClientMap};
 use crate::message::Message;
 use crate::parser::command::Command;
 use crate::parser::parser_file;
@@ -76,5 +77,15 @@ impl NoticeMessage {
         let mut res = format!("NOTICE {} {}", sender, text);
         res.push('\0');
         res
+    }
+
+    pub fn handle_noticemsg(clients: &ClientMap, handler: &ClientHandler, data: NoticeMessage) {
+        let clients = clients.lock().unwrap();
+        NoticeMessage::send_message(
+            &handler.client_connection.nickname,
+            data.recievers,
+            data.text,
+            &clients,
+        );
     }
 }

@@ -1,3 +1,4 @@
+use crate::client_handler::handler_client::ClientHandler;
 use crate::{
     client_handler::handler_client::ClientMap,
     message::Message,
@@ -61,5 +62,14 @@ impl WhoQueryMessage {
         let mut res = res.join(" ");
         res.push_str(" RPL_ENDOFWHO");
         res
+    }
+
+    pub fn handle_whomsg(clients: &ClientMap, handler: &mut ClientHandler, data: WhoQueryMessage) {
+        let users = WhoQueryMessage::get_users_from_query(&data.query, clients);
+        let res = WhoQueryMessage::build_response(users);
+        let res = ClientHandler::response_from(&res);
+        if let Err(e) = handler.stream.write_all(res.as_bytes()) {
+            println!("Error writing to socket {:?}", e);
+        }
     }
 }

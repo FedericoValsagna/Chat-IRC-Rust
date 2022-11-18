@@ -1,3 +1,4 @@
+use crate::client_handler::handler_client::ClientHandler;
 use crate::{
     client_handler::handler_client::Client,
     message::Message,
@@ -53,5 +54,23 @@ impl PasswordMessage {
         if message.write_to(stream).is_ok() {
             println!("Todo OK!");
         }
+    }
+
+    pub fn handle_passmsg(handler: &mut ClientHandler, data: PasswordMessage) -> Option<String> {
+        if PasswordMessage::validate_params_amount(data.params.to_owned()) {
+            let error = ClientHandler::response_from("ERR_NEEDMOREPARAMS");
+            println!("{}", error);
+            handler.send_response(error);
+            return None;
+        };
+
+        if let Some(true) = handler.client_connection.is_registered {
+            let error = ClientHandler::response_from("ERR_ALREADYREGISTRED");
+            println!("{}", error);
+            handler.send_response(error);
+            return None;
+        };
+
+        Some(data.password)
     }
 }

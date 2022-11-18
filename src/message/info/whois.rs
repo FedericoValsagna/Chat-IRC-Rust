@@ -1,3 +1,4 @@
+use crate::client_handler::handler_client::ClientHandler;
 use crate::{
     client_handler::handler_client::Client,
     message::Message,
@@ -61,5 +62,31 @@ impl WhoIsQueryMessage {
     pub fn build_client_response_from(data: Vec<Client>) -> String {
         let res: Vec<String> = data.iter().map(Client::client_data_as_str).collect();
         res.join("\n")
+    }
+
+    pub fn handle_whoismsg(handler: &mut ClientHandler, data: WhoIsQueryMessage) {
+        if WhoIsQueryMessage::validate_params_amount(data.params) {
+            let res = ClientHandler::response_from("ERR_NONICKNAMEGIVEN");
+            if let Err(e) = handler.stream.write_all(res.as_bytes()) {
+                println!("Error writing to socket {:?}", e);
+            }
+        }
+        // TODO: add ERR_NOSUCHNICK & ERR_NOSUCHSERVER
+        if let Some(nicks) = data.nickmasks {
+            if let Ok(db_sender) = handler.db.sender.lock() {
+                if let Some(res) = WhoIsQueryMessage::get_info_from(nicks, db_sender) {
+                    let client_data = WhoIsQueryMessage::build_client_response_from(res);
+                    let res = ClientHandler::response_from(&client_data);
+                    if let Err(err) = handler.stream.write_all(res.as_bytes()) {
+                        println!("Error while writing to socket {:?}", err);
+                    }
+                } else {
+                    let res = ClientHandler::response_from("ERR_NOSUCHNICK");
+                    if let Err(e) = handler.stream.write_all(res.as_bytes()) {
+                        println!("Error writing to socket {:?}", e);
+                    }
+                };
+            }
+        }
     }
 }

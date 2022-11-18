@@ -4,6 +4,8 @@ use crate::{
 };
 use std::io::Write;
 
+use crate::client_handler::handler_client::{ClientHandler, ClientMap};
+
 #[derive(PartialEq, Eq, Debug)]
 pub struct NickMessage {
     pub command: Command,
@@ -32,5 +34,34 @@ impl Message for NickMessage {
     fn validate_params_amount(params: Vec<String>) -> bool {
         let params_needed = 2;
         params.len() != params_needed
+    }
+}
+
+impl NickMessage {
+    pub fn handle_nickmsg(clients: &ClientMap, handler: &mut ClientHandler, data: NickMessage) {
+        if NickMessage::validate_params_amount(data.params.to_owned()) {
+            let error = ClientHandler::response_from("ERR_NONICKNAMEGIVEN");
+            println!("{}", error);
+            handler.send_response(error);
+        };
+
+        if let Some(_pass) = &handler.client_connection.password {
+            let nick = data.nickname;
+            handler.client_connection.nickname = Some(nick);
+            println!(
+                "Nuevo nick seteado: {:?}",
+                &handler.client_connection.nickname
+            );
+            let handle_nick = handler.client_connection.nickname.to_owned();
+            if let Some(nick) = handle_nick {
+                let socket = handler.stream.try_clone().unwrap();
+                let mut clients = clients.lock().unwrap();
+                clients.insert(nick, socket);
+            }
+        } else {
+            let error = ClientHandler::response_from("ERR_PASSNEEDEDFIRST");
+            println!("{}", error);
+            handler.send_response(error);
+        }
     }
 }

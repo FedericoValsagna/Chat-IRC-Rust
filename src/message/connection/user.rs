@@ -93,4 +93,23 @@ impl UserMessage {
         }
         -1
     }
+
+    pub fn handle_usermsg(handler: &mut ClientHandler, data: UserMessage) {
+        if let Some(true) = handler.client_connection.is_registered {
+            let error = ClientHandler::response_from("ERR_ALREADYREGISTRED");
+            println!("{}", error);
+            handler.send_response(error);
+        }
+        if UserMessage::validate_params_amount(data.params.to_owned()) {
+            let error = ClientHandler::response_from("ERR_NEEDMOREPARAMS");
+            println!("{}", error);
+            handler.send_response(error);
+        }
+        handler.client_connection.username = Some(data.username);
+        handler.client_connection.hostname = Some(data.hostname);
+        handler.client_connection.realname = Some(data.realname);
+        handler.client_connection.server = Some(data.servername);
+        UserMessage::save_user(handler);
+        handler.client_connection.is_registered = Some(true);
+    }
 }
