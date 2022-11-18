@@ -1,7 +1,5 @@
 pub mod command;
-
 use self::command::Command;
-
 use crate::message::{
     channels::{
         invite::InviteMessage, join::JoinMessage, list::ListMessage, names::NamesMessage,
