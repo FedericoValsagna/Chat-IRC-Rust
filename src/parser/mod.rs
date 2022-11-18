@@ -11,7 +11,7 @@ use crate::message::{
         user::UserMessage,
     },
     info::who::WhoQueryMessage,
-    info::{whois::WhoIsQueryMessage, nicknames::NicknamesMessage},
+    info::{nicknames::NicknamesMessage, whois::WhoIsQueryMessage},
     ServerMessage,
 };
 
@@ -307,7 +307,7 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                     params,
                 }))
             }
-        },
+        }
         Command::Nicknames => Ok(ServerMessage::Nicknames(NicknamesMessage {
             command: parsed_command,
             params,
