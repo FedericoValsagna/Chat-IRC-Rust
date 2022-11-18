@@ -1,6 +1,6 @@
 use crate::{
     message::Message,
-    parser::{command::Command, parser_file},
+    parser::{self, command::Command},
 };
 use std::io::Write;
 
@@ -24,7 +24,7 @@ impl Message for NickMessage {
         command: &Command,
         data: &[String],
     ) -> Result<(), std::io::Error> {
-        let message = parser_file::message_to_write(command, data);
+        let message = parser::message_to_write(command, data);
         stream.write_all(message.as_bytes())?;
         Ok(())
     }
