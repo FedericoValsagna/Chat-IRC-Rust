@@ -3,12 +3,11 @@
 use krusty_krab::channel::ChannelMap;
 use krusty_krab::client_handler::handler_client::{ClientHandler, ClientMap};
 use krusty_krab::errors::error::Error;
-use krusty_krab::threads::thread_pool::ThreadPool;
 use std::collections::HashMap;
 use std::env::args;
 use std::net::{TcpListener, TcpStream};
-use std::str;
 use std::sync::{Arc, Mutex};
+use std::{str, thread};
 
 static SERVER_ARGS: usize = 2;
 
@@ -37,7 +36,6 @@ pub fn start() -> Result<(), Error> {
 
 fn server_run(address: &str) -> std::io::Result<()> {
     let listener = TcpListener::bind(address)?;
-    let pool = ThreadPool::new(10);
     let map: ClientMap = Arc::new(Mutex::new(HashMap::new()));
     let channels: ChannelMap = Arc::new(Mutex::new(HashMap::new()));
     for stream in listener.incoming() {
@@ -48,8 +46,8 @@ fn server_run(address: &str) -> std::io::Result<()> {
             Ok(handler) => {
                 let map = Arc::clone(&map);
                 let mut handler = handler;
-                pool.execute(move || {
-                    handler.handle(map);
+                thread::spawn(move || loop {
+                    handler.handle(&map);
                 });
             }
             Err(error) => {

@@ -1,7 +1,8 @@
 use crate::client_handler::handler_client::{ClientHandler, ClientMap};
 use crate::parser::command::Command;
-use crate::parser::parser_file;
+use crate::parser;
 use crate::{channel::Channel, message::Message};
+use crate::message::Message;
 use std::io::Write;
 
 #[derive(PartialEq, Eq, Debug)]
@@ -24,7 +25,7 @@ impl Message for InviteMessage {
         command: &Command,
         data: &[String],
     ) -> Result<(), std::io::Error> {
-        let message = parser_file::message_to_write(command, data);
+        let message = parser::message_to_write(command, data);
         stream.write_all(message.as_bytes())?;
         Ok(())
     }

@@ -2,8 +2,8 @@ use crate::client_handler::handler_client::ClientHandler;
 use crate::{
     client_handler::handler_client::Client,
     message::Message,
-    parser::{command::Command, parser_file},
-    threads::thread_pool::Signal,
+    parser::{self, command::Command},
+    threads::signals::Signal,
 };
 use std::{
     io::Write,
@@ -30,7 +30,7 @@ impl Message for WhoIsQueryMessage {
         command: &Command,
         data: &[String],
     ) -> Result<(), std::io::Error> {
-        let message = parser_file::message_to_write(command, data);
+        let message = parser::message_to_write(command, data);
         stream.write_all(message.as_bytes())?;
         Ok(())
     }

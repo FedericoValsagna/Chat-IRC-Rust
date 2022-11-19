@@ -1,8 +1,8 @@
 use crate::{
     client_handler::handler_client::ClientHandler,
     message::Message,
-    parser::{command::Command, parser_file},
-    threads::thread_pool::Signal,
+    parser::{self, command::Command},
+    threads::signals::Signal,
 };
 use std::io::Write;
 use std::sync::{mpsc, mpsc::Sender, MutexGuard};
@@ -29,7 +29,7 @@ impl Message for UserMessage {
         command: &Command,
         data: &[String],
     ) -> Result<(), std::io::Error> {
-        let message = parser_file::message_to_write(command, data);
+        let message = parser::message_to_write(command, data);
         stream.write_all(message.as_bytes())?;
         Ok(())
     }
