@@ -1,7 +1,5 @@
 pub mod command;
-
 use self::command::Command;
-
 use crate::{
     message::{
         channels::{
@@ -313,6 +311,10 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                 }))
             }
         }
+        Command::Nicknames => Ok(ServerMessage::Nicknames(NicknamesMessage {
+            command: parsed_command,
+            params,
+        })),
         _ => Err(Error {}),
     }
 }

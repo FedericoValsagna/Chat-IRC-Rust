@@ -147,6 +147,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                             Ok(()) => {
                                 client_lock.set_nickname(&nickname);
                                 _ = client_lock.send_message("LIST  ");
+                                _ = client_lock.send_message("NICKNAMES  ");
                                 main_chatroom_window.show_all();
                                 main_register_window.hide();
                             }
@@ -157,7 +158,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
 
                         let client_clone = client.clone();
                         receiver.attach(None, move |text| {
-                            println!("Está llegando el siguiente texto del server al client: {:?}", text);
+                            println!("Getting new text from server to client: {:?}", text);
                             if text_is_an_error(&text){
                                 let error = text.as_str();
                                     println!("SERVER ERROR REPLY: {:?}", error);
@@ -241,7 +242,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
 
                                     }
                                 }
-                                println!("Lo siguiente es un error, y es: {:?}", text);
+                                println!("Error given, it's: {:?}", text);
                                 return glib::Continue(true);
                             }
 
@@ -270,6 +271,11 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                     }
                                     "RPL_NAMREPLY" => {
                                         let users_list = get_users_from_names_message(&reply[2..reply.len() - 1]);
+                                        let nicks_model = create_and_fill_model(&users_list);
+                                        nicks_tree.set_model(Some(&nicks_model));
+                                    }
+                                    "RPL_NICKNAMES" => {
+                                        let users_list = get_users_from_nicknames_message(&reply[1..]);
                                         let nicks_model = create_and_fill_model(&users_list);
                                         nicks_tree.set_model(Some(&nicks_model));
                                     }
@@ -313,7 +319,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                     }
                                 },
                                 Err(error) => {
-                                    println!("Está ocurriendo el siguiente error:  {:?}", error);
+                                    println!("Encountered this error:  {:?}", error);
                                 }
                             }
                             glib::Continue(true)
@@ -403,12 +409,11 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
 
     channel_join_button.connect_clicked(move |_| {});
 
-    list_users_button.connect_clicked(glib::clone!(@weak nicks_tree => move |_| {
-        let nicknames = vec!["Fede".to_string(), "Santi".to_string(), "Erne".to_string(), "Naza".to_string()];
-        let nicks_model = create_and_fill_model(&nicknames);
-        nicks_tree.set_model(Some(&nicks_model));
-
-
+    list_users_button.connect_clicked(glib::clone!(@weak nicks_tree, @weak client => move |_| {
+        {
+            let mut client = client.lock().unwrap();
+            _ = client.send_message("NICKNAMES  ");
+        }
     }));
 
     //
@@ -675,16 +680,12 @@ fn get_channels_from_list_message(message: &str) -> Vec<String> {
         let word_without_initial_quote = &word[1..]; // "#channel -> #channel
         channel_names.push(word_without_initial_quote.to_string());
     }
+    channel_names.sort();
     channel_names
 }
 
 fn default_nicknames() -> Vec<String> {
-    let nicknames = vec![
-        "Fede".to_string(),
-        "Santi".to_string(),
-        "Erne".to_string(),
-        "Naza".to_string(),
-    ];
+    let nicknames = vec![];
     nicknames
 }
 
@@ -694,5 +695,16 @@ fn get_users_from_names_message(string_vector: &[String]) -> Vec<String> {
     for word in string_vector {
         users.push(word.to_string());
     }
+    users.sort();
+    users
+}
+
+fn get_users_from_nicknames_message(string_vector: &[String]) -> Vec<String> {
+    let mut users = Vec::<String>::new();
+
+    for word in string_vector {
+        users.push(word.to_string());
+    }
+    users.sort();
     users
 }

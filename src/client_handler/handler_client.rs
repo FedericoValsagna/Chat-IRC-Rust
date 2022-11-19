@@ -54,11 +54,11 @@ impl ClientHandler {
         })
     }
 
-    pub fn handle(&mut self, clients: ClientMap) {
-        println!("Contraseña actual: {:?}", self.client_connection.password);
-        println!("Nickname actual: {:?}", self.client_connection.nickname);
+    pub fn handle(&mut self, clients: &ClientMap) {
+        println!("Current password: {:?}", self.client_connection.password);
+        println!("Current nickname: {:?}", self.client_connection.nickname);
         println!(
-            "User actual: {:?}, {:?}, {:?}, {:?}",
+            "Current user: {:?}, {:?}, {:?}, {:?}",
             self.client_connection.realname,
             self.client_connection.hostname,
             self.client_connection.server,
@@ -71,7 +71,7 @@ impl ClientHandler {
             let message = parser::message_from(&mut reader);
             match message {
                 Ok(data) => {
-                    println!("Está entrando un nuevo mensaje");
+                    println!("New message incoming");
                     match data {
                         ServerMessage::PrivMsg(data) => {
                             let clients = clients.lock().unwrap();
@@ -108,7 +108,7 @@ impl ClientHandler {
 
                             let pass = data.password.to_owned();
                             self.client_connection.password = Some(pass);
-                            println!("Nueva pass seteada: {:?}", &self.client_connection.password);
+                            println!("New password set: {:?}", &self.client_connection.password);
                         }
                         ServerMessage::Nick(data) => {
                             if NickMessage::validate_params_amount(data.params.to_owned()) {
@@ -121,10 +121,7 @@ impl ClientHandler {
                             if let Some(_pass) = &self.client_connection.password {
                                 let nick = data.nickname.to_string();
                                 self.client_connection.nickname = Some(nick);
-                                println!(
-                                    "Nuevo nick seteado: {:?}",
-                                    &self.client_connection.nickname
-                                );
+                                println!("New nick set: {:?}", &self.client_connection.nickname);
                                 let handle_nick = self.client_connection.nickname.to_owned();
                                 if let Some(nick) = handle_nick {
                                     let socket = self.stream.try_clone().unwrap();
@@ -176,7 +173,7 @@ impl ClientHandler {
                             let pass = data.password;
 
                             if let Some(u) = self.client_connection.username.to_owned() {
-                                println!("usuario ingresado: {} - usuario registrado: {}", user, u);
+                                println!("user entered: {} - user registered: {}", user, u);
                                 if user == u {
                                     if Some(pass) != self.client_connection.password {
                                         let error = Self::response_from("ERR_PASSWDMISMATCH");
@@ -187,7 +184,7 @@ impl ClientHandler {
                                         self.client_connection.is_operator = Some(true);
                                         let res = Self::response_from("RPL_YOUREOPER");
                                         self.send_response(res);
-                                        println!("Nuevo user como oper seteado");
+                                        println!("New user set as oper");
                                         continue;
                                     }
                                 }
@@ -208,7 +205,7 @@ impl ClientHandler {
                                     "#foo".to_string(),
                                     Some(Channel::new(None, "#foo".to_string(), false)),
                                 );
-                                println!("cree nuevo cannal #foo");
+                                println!("New channel created #foo");
                             }
                             if handler_channels.get("#bar").is_none() {
                                 handler_channels.insert(
@@ -219,7 +216,7 @@ impl ClientHandler {
                                         true,
                                     )),
                                 );
-                                println!("cree nuevo cannal #bar");
+                                println!("New channel created #bar");
                             }
                             if JoinMessage::validate_params_amount(data.params.to_owned()) {
                                 let error = Self::response_from("ERR_NEEDMOREPARAMS");
@@ -328,7 +325,6 @@ impl ClientHandler {
                             });
                         }
                         ServerMessage::Invite(data) => {
-                            println!("Está entrando en handlerclientinvite");
                             let mut channels_lock = self.channels.lock().unwrap();
 
                             if InviteMessage::validate_params_amount(data.params.to_owned()) {
@@ -357,8 +353,6 @@ impl ClientHandler {
                                 continue;
                             }
                             if let Some(option_channel) = channels_lock.get_mut(&data.channel) {
-                                println!("ESTÁ ENTRANDO A UN CHANNEL EXISTENTE EL INVITE");
-
                                 if let Some(channel) = option_channel {
                                     println!("CHANNEL: {:?}", channel.members);
                                     if let Some(client_inviter_nickname) =
@@ -387,7 +381,7 @@ impl ClientHandler {
                                         continue;
                                     }
 
-                                    println!("ESTA AGREGANDO AL CHANNEL EXISTENTE");
+                                    println!("ADDING TO EXISTING CHANNELS");
 
                                     channel.add(&data.nickname);
                                     let res_msg = "RPL_INVITING";
@@ -395,14 +389,14 @@ impl ClientHandler {
                                     self.stream.write_all(res.as_bytes()).unwrap();
                                     continue;
                                 } else {
-                                    println!("ESTA CREANDO EL CHANNEL XQ NO EXISTE");
+                                    println!("CREATING NONEXISTANT CHANNEL");
 
                                     channels_lock.insert(
                                         data.channel.clone(),
                                         Some(Channel::new(None, data.channel.clone(), false)),
                                     );
 
-                                    println!("Canales actuales: {:?}", channels_lock.keys());
+                                    println!("Current channels: {:?}", channels_lock.keys());
 
                                     if let Some(Some(channel)) =
                                         channels_lock.get_mut(&data.channel)
@@ -413,7 +407,7 @@ impl ClientHandler {
                                         channel.add(&data.nickname);
 
                                         println!(
-                                            "Usuarios del canal {:?}  => {:?}",
+                                            "Users from channel {:?}  => {:?}",
                                             data.channel, channel.members
                                         );
 
@@ -424,14 +418,14 @@ impl ClientHandler {
                                     }
                                 }
                             } else {
-                                println!("ESTA CREANDO EL CHANNEL XQ NO EXISTE 2");
+                                println!("Creating channel because it does not exist 2");
 
                                 channels_lock.insert(
                                     data.channel.clone(),
                                     Some(Channel::new(None, data.channel.clone(), false)),
                                 );
 
-                                println!("Canales actuales: {:?}", channels_lock.keys());
+                                println!("current channels: {:?}", channels_lock.keys());
 
                                 if let Some(Some(channel)) = channels_lock.get_mut(&data.channel) {
                                     if let Some(nickname) = &self.client_connection.nickname {
@@ -440,7 +434,7 @@ impl ClientHandler {
                                     channel.add(&data.nickname);
 
                                     println!(
-                                        "Usuarios del canal {:?}  => {:?}",
+                                        "users from channel {:?}  => {:?}",
                                         data.channel, channel.members
                                     );
 
@@ -569,6 +563,17 @@ impl ClientHandler {
                                     };
                                 }
                             }
+                        }
+                        ServerMessage::Nicknames(_data) => {
+                            let clients = clients.lock().unwrap();
+                            let mut nicknames_list: Vec<String> = vec![];
+                            nicknames_list.push(String::from("RPL_NICKNAMES"));
+                            clients.iter().for_each(|(nickname, _)| {
+                                nicknames_list.push(nickname.to_string());
+                            });
+                            let res = nicknames_list.join(" ");
+                            let res = Self::response_from(&res);
+                            self.stream.write_all(res.as_bytes()).unwrap();
                         }
                     }
                 }

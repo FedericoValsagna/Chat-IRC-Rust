@@ -2,7 +2,7 @@ use crate::{
     client_handler::handler_client::Client,
     message::Message,
     parser::{self, command::Command},
-    threads::thread_pool::Signal,
+    threads::signals::Signal,
 };
 use std::{
     io::Write,
