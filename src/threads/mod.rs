@@ -1,2 +1,2 @@
-pub mod thread_pool;
+pub mod signals;
 pub mod worker;

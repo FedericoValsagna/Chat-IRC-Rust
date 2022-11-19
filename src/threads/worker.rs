@@ -1,7 +1,7 @@
 use std::sync::{mpsc, Arc, Mutex};
 use std::thread;
 
-use super::thread_pool::Signal;
+use super::signals::Signal;
 
 pub struct Worker {
     pub thread: Option<thread::JoinHandle<()>>,
