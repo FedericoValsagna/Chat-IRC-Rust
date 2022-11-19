@@ -92,6 +92,9 @@ fn client_run(command: &str, value: &str, socket: &mut TcpStream) -> std::io::Re
             ServerMessage::WhoIs(msg) => {
                 write_to_socket(msg, socket);
             }
+            ServerMessage::Nicknames(msg) => {
+                write_to_socket(msg, socket);
+            }
         },
         _ => {
             println!("error");
@@ -128,7 +131,7 @@ pub fn listen_from(socket: &mut TcpStream) {
                 if m > 0 {
                     let mut msg = str::from_utf8(&buf).unwrap().to_owned();
                     msg.pop();
-                    println!("recibi {:?}", msg);
+                    println!("recieved {:?}", msg);
                 } else {
                     // the server was closed, therefor to socket is broken
                     // println!("Connection to the server lost");

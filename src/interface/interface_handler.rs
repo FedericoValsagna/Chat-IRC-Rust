@@ -86,7 +86,7 @@ impl InterfaceHandler {
                         let mut msg = str::from_utf8(&buf).unwrap().to_owned();
                         msg.pop();
 
-                        println!("recibi {:?}", msg);
+                        println!("recieved {:?}", msg);
                         sender.send(msg).unwrap();
                     } else {
                         // the server was closed, therefore the socket is broken
@@ -147,7 +147,7 @@ impl InterfaceHandler {
                                 msg.params[0],
                                 msg.params[1..msg.params.len()].join(" ")
                             );
-                            println!("Estoy en privmsg");
+                            println!("privmsg");
                             Ok(Some(line_to_write))
                         }
                         ServerMessage::Notice(msg) => {
@@ -158,7 +158,7 @@ impl InterfaceHandler {
                                 msg.params[0],
                                 msg.params[1..msg.params.len()].join(" ")
                             );
-                            println!("Estoy en notice");
+                            println!("notice");
                             Ok(Some(line_to_write))
                         }
                         ServerMessage::Join(msg) => {
@@ -177,6 +177,10 @@ impl InterfaceHandler {
                             Ok(None)
                         }
                         ServerMessage::Names(msg) => {
+                            msg.write_to(socket).unwrap();
+                            Ok(None)
+                        }
+                        ServerMessage::Nicknames(msg) => {
                             msg.write_to(socket).unwrap();
                             Ok(None)
                         }
@@ -230,8 +234,7 @@ impl InterfaceHandler {
         //
         // Send User message
         //
-
-        let message_parameters = format!("{} {} {} {}", username, hostname, server, realname); //TODO: Aparentemente hay que poner un realname tmb (Ahora mismo estoy poniendo el username 2 veces)
+        let message_parameters = format!("{} {} {} {}", username, hostname, server, realname);
         let command = format!("USER, {}", &message_parameters);
         match self.send_message(&command) {
             Ok(_) => {}

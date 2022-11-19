@@ -1,7 +1,5 @@
 pub mod command;
-
 use self::command::Command;
-
 use crate::message::{
     channels::{
         invite::InviteMessage, join::JoinMessage, list::ListMessage, names::NamesMessage,
@@ -13,7 +11,7 @@ use crate::message::{
         user::UserMessage,
     },
     info::who::WhoQueryMessage,
-    info::whois::WhoIsQueryMessage,
+    info::{nicknames::NicknamesMessage, whois::WhoIsQueryMessage},
     ServerMessage,
 };
 
@@ -310,6 +308,10 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                 }))
             }
         }
+        Command::Nicknames => Ok(ServerMessage::Nicknames(NicknamesMessage {
+            command: parsed_command,
+            params,
+        })),
         _ => Err(Error {}),
     }
 }
