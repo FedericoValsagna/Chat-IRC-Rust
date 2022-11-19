@@ -5,7 +5,7 @@ use std::sync::{mpsc, Arc};
 use std::thread;
 
 use crate::client_handler::handler_client::Client;
-use crate::threads::thread_pool::Signal;
+use crate::threads::signals::Signal;
 
 /// Entity in charge of managing requests to the database
 /// `write_thread`: thread dedicated to writing to the database
