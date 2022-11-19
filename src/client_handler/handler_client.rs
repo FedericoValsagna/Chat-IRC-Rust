@@ -53,7 +53,7 @@ impl ClientHandler {
         })
     }
 
-    pub fn handle(&mut self, clients: ClientMap) {
+    pub fn handle(&mut self, clients: &ClientMap) {
         println!("Current password: {:?}", self.client_connection.password);
         println!("Current nickname: {:?}", self.client_connection.nickname);
         println!(
