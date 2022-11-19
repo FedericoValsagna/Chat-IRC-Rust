@@ -621,15 +621,16 @@ impl ClientHandler {
 impl Client {
     pub fn client_data_as_str(client: &Client) -> String {
         // TODO: add more info to response (I don't think we should show a clients pass)
-        let mut res = String::from("");
+        let mut res = String::new();
         if let Some(nick) = &client.nickname {
-            let nick = format!("NICK: {}", nick);
+            let nick = format!("NICK: {},", nick);
             res.push_str(&nick);
         }
         if let Some(name) = &client.realname {
-            let name = format!("REALNAME: {}\n", name);
+            let name = format!("REALNAME: {}", name);
             res.push_str(&name);
         }
+        res.pop(); // get rid of new line that breaks reading res
         res
     }
 }
