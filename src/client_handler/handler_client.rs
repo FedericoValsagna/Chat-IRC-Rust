@@ -525,7 +525,7 @@ impl ClientHandler {
                         }
                         ServerMessage::Who(data) => {
                             let users =
-                                WhoQueryMessage::get_users_from_query(&data.query, &clients);
+                                WhoQueryMessage::get_users_from_query(&data.query, clients);
                             let res = WhoQueryMessage::build_response(users);
                             let res = Self::response_from(&res);
                             if let Err(e) = self.stream.write_all(res.as_bytes()) {

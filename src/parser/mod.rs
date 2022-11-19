@@ -12,7 +12,7 @@ use crate::{
             user::UserMessage,
         },
         info::who::WhoQueryMessage,
-        info::whois::WhoIsQueryMessage,
+        info::{whois::WhoIsQueryMessage, nicknames::NicknamesMessage},
         ServerMessage,
     },
     utils::{constants::CRLF, utility_functions::line_ends_with_crlf},
