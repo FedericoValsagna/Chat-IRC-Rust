@@ -158,7 +158,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
 
                         let client_clone = client.clone();
                         receiver.attach(None, move |text| {
-                            println!("Está llegando el siguiente texto del server al client: {:?}", text);
+                            println!("Getting new text from server to client: {:?}", text);
                             if text_is_an_error(&text){
                                 let error = text.as_str();
                                     println!("SERVER ERROR REPLY: {:?}", error);
@@ -242,7 +242,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
 
                                     }
                                 }
-                                println!("Lo siguiente es un error, y es: {:?}", text);
+                                println!("Error given, it's: {:?}", text);
                                 return glib::Continue(true);
                             }
 
@@ -319,7 +319,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                     }
                                 },
                                 Err(error) => {
-                                    println!("Está ocurriendo el siguiente error:  {:?}", error);
+                                    println!("Encountered this error:  {:?}", error);
                                 }
                             }
                             glib::Continue(true)

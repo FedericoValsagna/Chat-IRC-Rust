@@ -131,7 +131,7 @@ pub fn listen_from(socket: &mut TcpStream) {
                 if m > 0 {
                     let mut msg = str::from_utf8(&buf).unwrap().to_owned();
                     msg.pop();
-                    println!("recibi {:?}", msg);
+                    println!("recieved {:?}", msg);
                 } else {
                     // the server was closed, therefor to socket is broken
                     // println!("Connection to the server lost");
