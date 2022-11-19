@@ -1,4 +1,5 @@
 use crate::parser;
+use crate::utils::constants::CRLF;
 use crate::{message::Message, parser::command::Command};
 use std::io::Write;
 use std::{collections::HashMap, net::TcpStream};
@@ -44,7 +45,6 @@ impl PrivateMessage {
         text: String,
         clients: &HashMap<String, TcpStream>,
     ) {
-        println!("HashMap {:?}", clients);
         let recievers: Vec<Option<&TcpStream>> = recievers
             .iter()
             .map(|nick| match clients.get(nick) {
@@ -55,7 +55,6 @@ impl PrivateMessage {
                 }
             })
             .collect();
-        println!("recievers {:?}", recievers);
         recievers.iter().for_each(move |client| match client {
             Some(receiver) => {
                 let mut receiver = receiver.try_clone().unwrap();
@@ -75,7 +74,7 @@ impl PrivateMessage {
 
     fn create_response(sender: &str, text: &str) -> String {
         let mut res = format!("PRIVMSG {} {}", sender, text);
-        res.push('\0');
+        res.push_str(CRLF);
         res
     }
 }

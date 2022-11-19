@@ -13,6 +13,7 @@ use crate::message::connection::user::UserMessage;
 use crate::message::info::who::WhoQueryMessage;
 use crate::message::info::whois::WhoIsQueryMessage;
 use crate::message::{Message, ServerMessage};
+use crate::utils::constants::CRLF;
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser};
 use std::io::BufReader;
 use std::sync::{Arc, Mutex};
@@ -585,7 +586,7 @@ impl ClientHandler {
 
     fn response_from(text: &str) -> String {
         let mut res = String::from(text);
-        res.push('\0');
+        res.push_str(CRLF);
         res
     }
 
