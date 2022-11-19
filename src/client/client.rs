@@ -2,7 +2,7 @@
 //! It reads lines from stdin and then it sends them via socket
 use krusty_krab::message::{Message, ServerMessage};
 use krusty_krab::parser;
-use krusty_krab::utils::utility_functions;
+use krusty_krab::utils::utility_functions::{self, line_ends_with_crlf};
 use std::env::args;
 use std::io::{self, BufRead, BufReader, Stdin};
 use std::net::TcpStream;
@@ -10,13 +10,13 @@ use std::str;
 
 static CLIENT_ARGS: usize = 3;
 
-pub fn connect() -> Result<(), ()> {
+pub fn connect() {
     let argv = args().collect::<Vec<String>>();
     if argv.len() != CLIENT_ARGS {
         println!("Invalid amount of arguments!");
         let app_name = &argv[0];
         println!("{:?} <host> <port>", app_name);
-        return Err(());
+        return;
     }
     let address = argv[1].clone() + ":" + &argv[2];
     println!("Connecting to {:?}", address);
@@ -27,7 +27,6 @@ pub fn connect() -> Result<(), ()> {
         let index = utility_functions::get_space_index(&l);
         run_client(index, l, &mut socket);
     }
-    Ok(())
 }
 
 fn run_client(index: usize, l: String, socket: &mut TcpStream) {
@@ -117,21 +116,20 @@ where
 pub fn listen_from(socket: &mut TcpStream) {
     let mut reader = BufReader::new(socket.try_clone().unwrap());
     std::thread::spawn(move || loop {
-        let mut buf = Vec::new();
-        match reader.read_until(b'\0', &mut buf) {
+        let mut buf = String::new();
+        match reader.read_line(&mut buf) {
             Err(e) => {
                 println!("Error while reading from socket!: {}", e);
                 break;
             }
             Ok(m) => {
                 // if m > 0 i have something to read from the socket
-                if m > 0 {
-                    let mut msg = str::from_utf8(&buf).unwrap().to_owned();
-                    msg.pop();
-                    println!("recibi {:?}", msg);
+                if m > 0 && line_ends_with_crlf(buf.as_bytes()) {
+                    buf.pop();
+                    buf.pop();
+                    println!("recibi {:?}", buf);
                 } else {
-                    // the server was closed, therefor to socket is broken
-                    // println!("Connection to the server lost");
+                    // the server was closed, therefore the socket is broken
                     continue;
                 }
             }
@@ -140,12 +138,5 @@ pub fn listen_from(socket: &mut TcpStream) {
 }
 
 fn main() {
-    match connect() {
-        Ok(_) => {
-            println!("Connected to server!");
-        }
-        _ => {
-            println!("Error connecting!");
-        }
-    }
+    connect();
 }
