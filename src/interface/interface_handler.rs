@@ -147,7 +147,7 @@ impl InterfaceHandler {
                                 msg.params[0],
                                 msg.params[1..msg.params.len()].join(" ")
                             );
-                            println!("Estoy en privmsg");
+                            println!("privmsg");
                             Ok(Some(line_to_write))
                         }
                         ServerMessage::Notice(msg) => {
@@ -158,7 +158,7 @@ impl InterfaceHandler {
                                 msg.params[0],
                                 msg.params[1..msg.params.len()].join(" ")
                             );
-                            println!("Estoy en notice");
+                            println!("notice");
                             Ok(Some(line_to_write))
                         }
                         ServerMessage::Join(msg) => {

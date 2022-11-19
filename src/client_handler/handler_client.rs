@@ -54,10 +54,10 @@ impl ClientHandler {
     }
 
     pub fn handle(&mut self, clients: ClientMap) {
-        println!("Contraseña actual: {:?}", self.client_connection.password);
-        println!("Nickname actual: {:?}", self.client_connection.nickname);
+        println!("Current password: {:?}", self.client_connection.password);
+        println!("Current nickname: {:?}", self.client_connection.nickname);
         println!(
-            "User actual: {:?}, {:?}, {:?}, {:?}",
+            "Current user: {:?}, {:?}, {:?}, {:?}",
             self.client_connection.realname,
             self.client_connection.hostname,
             self.client_connection.server,
@@ -70,7 +70,7 @@ impl ClientHandler {
             let message = parser_file::message_from(&mut reader);
             match message {
                 Ok(data) => {
-                    println!("Está entrando un nuevo mensaje");
+                    println!("New message incoming");
                     match data {
                         ServerMessage::PrivMsg(data) => {
                             PrivateMessage::handle_privmsg(&clients, self, data);
@@ -84,7 +84,7 @@ impl ClientHandler {
                             if let Some(pass) = PasswordMessage::handle_passmsg(self, data) {
                                 self.client_connection.password = Some(pass);
                                 println!(
-                                    "Nueva pass seteada: {:?}",
+                                    "New password set: {:?}",
                                     self.client_connection.password
                                 );
                             } else {
@@ -113,7 +113,7 @@ impl ClientHandler {
                                     "#foo".to_string(),
                                     Some(Channel::new(None, "#foo".to_string(), false)),
                                 );
-                                println!("cree nuevo cannal #foo");
+                                println!("New channel created #foo");
                             }
                             if handler_channels.get("#bar").is_none() {
                                 handler_channels.insert(
@@ -124,7 +124,7 @@ impl ClientHandler {
                                         true,
                                     )),
                                 );
-                                println!("cree nuevo cannal #bar");
+                                println!("New channel created #bar");
                             }
                             if JoinMessage::validate_params_amount(data.params.to_owned()) {
                                 let error = Self::response_from("ERR_NEEDMOREPARAMS");

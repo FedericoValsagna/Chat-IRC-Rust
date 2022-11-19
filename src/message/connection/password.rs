@@ -52,7 +52,7 @@ impl PasswordMessage {
         client.password = Some(pass);
 
         if message.write_to(stream).is_ok() {
-            println!("Todo OK!");
+            println!("ALL OK!");
         }
     }
 

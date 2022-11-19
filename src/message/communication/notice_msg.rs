@@ -50,7 +50,7 @@ impl NoticeMessage {
             .map(|nick| match clients.get(nick) {
                 Some(client) => Some(client),
                 None => {
-                    println!("entre al none en el primer match");
+                    println!("None on first match");
                     None
                 }
             })
