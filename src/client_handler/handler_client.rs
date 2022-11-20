@@ -54,7 +54,6 @@ impl ClientHandler {
     }
 
     pub fn handle(&mut self, clients: &ClientMap) {
-        // TODO: add channel creation when channel doesnt exist
         println!("Current password: {:?}", self.client_connection.password);
         println!("Current nickname: {:?}", self.client_connection.nickname);
         println!(

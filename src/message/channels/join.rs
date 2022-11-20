@@ -56,6 +56,7 @@ impl JoinMessage {
         // For testing: creates a new channel called #foo
         // to test this, send two JOIN messages, in the second
         // one, the channel should exist
+        // TODO: add channel creation when channel doesnt exist
         let mut handler_channels = channels.lock().unwrap();
         if handler_channels.get("#foo").is_none() {
             handler_channels.insert(
