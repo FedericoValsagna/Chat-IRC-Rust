@@ -92,7 +92,7 @@ impl Logger {
         }
         if let Some(thread) = self.log_thread.take() {
             if let Err(error) = thread.join() {
-                println!("Error while stopping db manager: {:?}", error);
+                println!("Error while stopping logger: {:?}", error);
             }
         }
         println!("stopped thread");
