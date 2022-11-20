@@ -37,7 +37,7 @@ impl DatabaseManager {
     /// Spawns a new thread and writes the data to a file
     /// while the thread is still running
     pub fn start_write(&mut self) {
-        println!("Started writing thread");
+        println!("Started writing db thread");
         let receiver = Arc::clone(&self.receiver);
         self.write_thread = Some(thread::spawn(move || loop {
             if let Ok(receiver) = receiver.lock() {
@@ -103,6 +103,59 @@ impl DatabaseManager {
                     }
                     _ => {
                         println!("Can't write data to database");
+                    }
+                }
+            }
+        }));
+    }
+
+    pub fn start_logging(&mut self) {
+        println!("Started writing log thread");
+        let receiver = Arc::clone(&self.receiver);
+        self.write_thread = Some(thread::spawn(move || loop {
+            if let Ok(receiver) = receiver.lock() {
+                match receiver.recv() {
+                    Ok(Signal::DataToLog(data)) => {
+                        println!("data log: {}", data);
+                        match File::options().create_new(true).append(true).open("logs") {
+                            Ok(file) => {
+                                let mut file = file;
+                                if let Err(error) = file.write_all(data.as_bytes()) {
+                                    println!("Error while writing logs: {:?}", error);
+                                    break;
+                                }
+                            }
+                            Err(e) => {
+                                if e.kind() == ErrorKind::AlreadyExists {
+                                    match File::options().append(true).open("logs") {
+                                        Ok(file) => {
+                                            let mut file = file;
+                                            if let Err(error) = file.write_all(data.as_bytes()) {
+                                                println!("Error while writing logs: {:?}", error);
+                                                break;
+                                            }
+                                        }
+                                        Err(error) => {
+                                            println!(
+                                                "Error while opening file to write: {:?}",
+                                                error
+                                            );
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Ok(Signal::Terminate) => {
+                        break;
+                    }
+                    Err(e) => {
+                        println!("Error while writing logs to the database: {:?}", e);
+                        break;
+                    }
+                    _ => {
+                        println!("Can't write logs to database");
                     }
                 }
             }
