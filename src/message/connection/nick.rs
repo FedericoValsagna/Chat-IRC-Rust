@@ -38,11 +38,16 @@ impl Message for NickMessage {
 }
 
 impl NickMessage {
-    pub fn handle_nickmsg(clients: &ClientMap, handler: &mut ClientHandler, data: NickMessage) {
+    pub fn handle_nickmsg(
+        clients: &ClientMap,
+        handler: &mut ClientHandler,
+        data: NickMessage,
+    ) -> bool {
         if NickMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from("ERR_NONICKNAMEGIVEN");
             println!("{}", error);
             handler.send_response(error);
+            return false;
         };
 
         if let Some(_pass) = &handler.client_connection.password {
@@ -58,10 +63,12 @@ impl NickMessage {
                 let mut clients = clients.lock().unwrap();
                 clients.insert(nick, socket);
             }
+            true
         } else {
             let error = ClientHandler::response_from("ERR_PASSNEEDEDFIRST");
             println!("{}", error);
             handler.send_response(error);
+            false
         }
     }
 }

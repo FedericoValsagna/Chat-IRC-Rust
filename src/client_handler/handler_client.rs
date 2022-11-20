@@ -1,4 +1,4 @@
-use crate::channel::{Channel, ChannelMap};
+use crate::channel::ChannelMap;
 use crate::message::channels::invite::InviteMessage;
 use crate::message::channels::join::JoinMessage;
 use crate::message::channels::list::ListMessage;
@@ -12,7 +12,7 @@ use crate::message::connection::{
 use crate::message::info::nicknames::NicknamesMessage;
 use crate::message::info::who::WhoQueryMessage;
 use crate::message::info::whois::WhoIsQueryMessage;
-use crate::message::{Message, ServerMessage};
+use crate::message::ServerMessage;
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser};
 use std::io::BufReader;
 use std::sync::{Arc, Mutex};
@@ -74,150 +74,51 @@ impl ClientHandler {
                     match data {
                         ServerMessage::PrivMsg(data) => {
                             PrivateMessage::handle_privmsg(&clients, self, data);
-                            continue;
                         }
                         ServerMessage::Notice(data) => {
                             NoticeMessage::handle_noticemsg(&clients, self, data);
-                            continue;
                         }
                         ServerMessage::Pass(data) => {
                             if let Some(pass) = PasswordMessage::handle_passmsg(self, data) {
                                 self.client_connection.password = Some(pass);
-                                println!(
-                                    "New password set: {:?}",
-                                    self.client_connection.password
-                                );
+                                println!("New password set: {:?}", self.client_connection.password);
                             } else {
                                 continue;
                             }
                         }
                         ServerMessage::Nick(data) => {
-                            NickMessage::handle_nickmsg(&clients, self, data);
-                            continue;
+                            if !NickMessage::handle_nickmsg(&clients, self, data) {
+                                continue;
+                            }
                         }
                         ServerMessage::User(data) => {
-                            UserMessage::handle_usermsg(self, data);
-                            continue;
+                            if !UserMessage::handle_usermsg(self, data) {
+                                continue;
+                            }
                         }
                         ServerMessage::Operator(data) => {
                             OperatorMessage::handle_opermsg(self, data);
                             continue;
                         }
                         ServerMessage::Join(data) => {
-                            // For testing: creates a new channel called #foo
-                            // to test this, send two JOIN messages, in the second
-                            // one, the channel should exist
-                            let mut handler_channels = self.channels.lock().unwrap();
-                            if handler_channels.get("#foo").is_none() {
-                                handler_channels.insert(
-                                    "#foo".to_string(),
-                                    Some(Channel::new(None, "#foo".to_string(), false)),
-                                );
-                                println!("New channel created #foo");
-                            }
-                            if handler_channels.get("#bar").is_none() {
-                                handler_channels.insert(
-                                    "#bar".to_string(),
-                                    Some(Channel::new(
-                                        Some("test".to_owned()),
-                                        "#foo".to_string(),
-                                        true,
-                                    )),
-                                );
-                                println!("New channel created #bar");
-                            }
-                            if JoinMessage::validate_params_amount(data.params.to_owned()) {
-                                let error = Self::response_from("ERR_NEEDMOREPARAMS");
-                                println!("{}", error);
-                                self.stream.write_all(error.as_bytes()).unwrap();
+                            if !JoinMessage::handle_joinmsg(self, data) {
                                 break;
                             }
-                            // TODO: fix can't use send_message
-                            data.channels.iter().for_each(|(key, value)| {
-                                if let Some(c) = handler_channels.get_mut(key) {
-                                    if let Some(channel) = c {
-                                        if channel.is_invite_only {
-                                            let error = Self::response_from("ERR_INVITEONLYCHAN");
-                                            self.stream.write_all(error.as_bytes()).unwrap();
-                                            return;
-                                        }
-                                        match &channel.key {
-                                            Some(k) => {
-                                                // if channel has a key, check if the passed key is correct
-                                                // if its correct, add the client to the channel, otherwise send error
-                                                if let Some(received_value) = value {
-                                                    if k == received_value {
-                                                        if let Some(nick) =
-                                                            &self.client_connection.nickname
-                                                        {
-                                                            if channel.members.contains(nick) {
-                                                                return;
-                                                            }
-                                                            channel.add(nick);
-                                                            let res_msg = format!(
-                                                                "RPL_TOPIC {}",
-                                                                channel.topic
-                                                            );
-                                                            let res = Self::response_from(&res_msg);
-                                                            self.stream
-                                                                .write_all(res.as_bytes())
-                                                                .unwrap();
-                                                        }
-                                                    } else {
-                                                        let error = Self::response_from(
-                                                            "ERR_BADCHANNELKEY",
-                                                        );
-                                                        self.stream
-                                                            .write_all(error.as_bytes())
-                                                            .unwrap();
-                                                    }
-                                                } else {
-                                                    // If no key was provided, we'll send bad channel key error as well
-                                                    let error =
-                                                        Self::response_from("ERR_BADCHANNELKEY");
-                                                    self.stream
-                                                        .write_all(error.as_bytes())
-                                                        .unwrap();
-                                                }
-                                                println!("channel members: {:?}", channel.members);
-                                            }
-                                            None => {
-                                                // Channel has no key
-                                                if let Some(nick) = &self.client_connection.nickname
-                                                {
-                                                    if channel.members.contains(nick) {
-                                                        return;
-                                                    }
-                                                    channel.add(nick);
-                                                    println!(
-                                                        "members after add: {:?}",
-                                                        channel.members
-                                                    );
-                                                    let res_msg =
-                                                        format!("RPL_TOPIC {}", channel.topic);
-                                                    let res = Self::response_from(&res_msg);
-                                                    self.stream.write_all(res.as_bytes()).unwrap();
-                                                }
-                                            }
-                                        }
-                                    }
-                                } else {
-                                    let error = Self::response_from("ERR_NOSUCHCHANNEL");
-                                    self.stream.write_all(error.as_bytes()).unwrap();
-                                }
-                            });
                         }
                         ServerMessage::Part(data) => {
-                            PartMessage::handle_partmsg(self, data);
-                            continue;
+                            if !PartMessage::handle_partmsg(self, data) {
+                                continue;
+                            }
                         }
                         ServerMessage::Invite(data) => {
-                            InviteMessage::handle_invitemsg(&clients, self, data);
-                            continue;
+                            if !InviteMessage::handle_invitemsg(&clients, self, data) {
+                                continue;
+                            }
                         }
                         ServerMessage::List(data) => {
-                            ListMessage::handle_listmsg(self, data);
-                            continue;
+                            if !ListMessage::handle_listmsg(self, data) {
+                                continue;
+                            }
                         }
                         // add new message from here
                         ServerMessage::Quit(data) => {
@@ -225,19 +126,19 @@ impl ClientHandler {
                         }
                         ServerMessage::Names(data) => {
                             NamesMessage::handle_namesmsg(self, data);
-                            continue;
                         }
                         ServerMessage::Who(data) => {
-                            WhoQueryMessage::handle_whomsg(&clients, self, data);
-                            continue;
+                            if !WhoQueryMessage::handle_whomsg(&clients, self, data) {
+                                continue;
+                            }
                         }
                         ServerMessage::WhoIs(data) => {
-                            WhoIsQueryMessage::handle_whoismsg(self, data);
-                            continue;
+                            if !WhoIsQueryMessage::handle_whoismsg(self, data) {
+                                continue;
+                            }
                         }
                         ServerMessage::Nicknames(_data) => {
                             NicknamesMessage::handle_nicknamesmsg(&clients, self);
-                            continue;
                         }
                     }
                 }

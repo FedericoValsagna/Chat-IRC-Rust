@@ -64,14 +64,15 @@ impl WhoIsQueryMessage {
         res.join("\n")
     }
 
-    pub fn handle_whoismsg(handler: &mut ClientHandler, data: WhoIsQueryMessage) {
+    pub fn handle_whoismsg(handler: &mut ClientHandler, data: WhoIsQueryMessage) -> bool {
         if WhoIsQueryMessage::validate_params_amount(data.params) {
             let res = ClientHandler::response_from("ERR_NONICKNAMEGIVEN");
             if let Err(e) = handler.stream.write_all(res.as_bytes()) {
                 println!("Error writing to socket {:?}", e);
+                return false;
             }
         }
-        // TODO: add ERR_NOSUCHNICK & ERR_NOSUCHSERVER
+        // TODO: add ERR_NOSUCHSERVER
         if let Some(nicks) = data.nickmasks {
             if let Ok(db_sender) = handler.db.sender.lock() {
                 if let Some(res) = WhoIsQueryMessage::get_info_from(nicks, db_sender) {
@@ -79,14 +80,17 @@ impl WhoIsQueryMessage {
                     let res = ClientHandler::response_from(&client_data);
                     if let Err(err) = handler.stream.write_all(res.as_bytes()) {
                         println!("Error while writing to socket {:?}", err);
+                        return false;
                     }
                 } else {
                     let res = ClientHandler::response_from("ERR_NOSUCHNICK");
                     if let Err(e) = handler.stream.write_all(res.as_bytes()) {
                         println!("Error writing to socket {:?}", e);
+                        return false;
                     }
                 };
             }
         }
+        true
     }
 }
