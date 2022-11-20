@@ -99,26 +99,30 @@ impl ClientHandler {
                             if PasswordMessage::validate_params_amount(data.params.to_owned()) {
                                 let error = Self::response_from("ERR_NEEDMOREPARAMS");
                                 self.send_response(&error);
-                                self.logger.error_log(error, "Logged ERROR in pasword input".to_string());
+                                self.logger
+                                    .error_log(error, "Logged ERROR in pasword input".to_string());
                                 continue;
                             };
 
                             if let Some(true) = self.client_connection.is_registered {
                                 let error = Self::response_from("ERR_ALREADYREGISTRED");
                                 self.send_response(&error);
-                                self.logger.error_log(error, "Logged ERROR in pasword input".to_string());
+                                self.logger
+                                    .error_log(error, "Logged ERROR in pasword input".to_string());
                                 continue;
                             };
 
                             let pass = data.password.to_owned();
                             self.client_connection.password = Some(pass);
-                            self.logger.info_log("Logged INFO for pasword input".to_string());
+                            self.logger
+                                .info_log("Logged INFO for pasword input".to_string());
                         }
                         ServerMessage::Nick(data) => {
                             if NickMessage::validate_params_amount(data.params.to_owned()) {
                                 let error = Self::response_from("ERR_NONICKNAMEGIVEN");
                                 self.send_response(&error);
-                                self.logger.error_log(error, "Logged ERROR in nick input".to_string());
+                                self.logger
+                                    .error_log(error, "Logged ERROR in nick input".to_string());
                                 continue;
                             };
 
@@ -130,12 +134,14 @@ impl ClientHandler {
                                     let socket = self.stream.try_clone().unwrap();
                                     let mut clients = clients.lock().unwrap();
                                     clients.insert(nick, socket);
-                                    self.logger.info_log("Logged INFO for nick input".to_string());
+                                    self.logger
+                                        .info_log("Logged INFO for nick input".to_string());
                                 }
                             } else {
                                 let error = Self::response_from("ERR_PASSNEEDEDFIRST");
                                 self.send_response(&error);
-                                self.logger.error_log(error, "Logged ERROR for nick input".to_string());
+                                self.logger
+                                    .error_log(error, "Logged ERROR for nick input".to_string());
                                 continue;
                             }
                         }
@@ -143,13 +149,15 @@ impl ClientHandler {
                             if let Some(true) = self.client_connection.is_registered {
                                 let error = Self::response_from("ERR_ALREADYREGISTRED");
                                 self.send_response(&error);
-                                self.logger.error_log(error, "Logged ERROR for user input".to_string());
+                                self.logger
+                                    .error_log(error, "Logged ERROR for user input".to_string());
                                 continue;
                             }
                             if UserMessage::validate_params_amount(data.params.to_owned()) {
                                 let error = Self::response_from("ERR_NEEDMOREPARAMS");
                                 self.send_response(&error);
-                                self.logger.error_log(error, "Logged ERROR for user input".to_string());
+                                self.logger
+                                    .error_log(error, "Logged ERROR for user input".to_string());
                                 continue;
                             }
                             self.client_connection.username = Some(data.username);
@@ -158,19 +166,26 @@ impl ClientHandler {
                             self.client_connection.server = Some(data.servername);
                             UserMessage::save_user(self);
                             self.client_connection.is_registered = Some(true);
-                            self.logger.info_log("Logged INFO in user input".to_string());
+                            self.logger
+                                .info_log("Logged INFO for user input".to_string());
                         }
                         ServerMessage::Operator(data) => {
                             if OperatorMessage::validate_params_amount(data.params.to_owned()) {
                                 let error = Self::response_from("ERR_NEEDMOREPARAMS");
                                 self.send_response(&error);
-                                self.logger.error_log(error, "Logged ERROR for operator input".to_string());
+                                self.logger.error_log(
+                                    error,
+                                    "Logged ERROR for operator input".to_string(),
+                                );
                                 continue;
                             };
                             if let Some(false) = self.client_connection.is_registered {
                                 let error = Self::response_from("ERR_NOOPERHOST");
                                 self.send_response(&error);
-                                self.logger.error_log(error, "Logged ERROR for operator input".to_string());
+                                self.logger.error_log(
+                                    error,
+                                    "Logged ERROR for operator input".to_string(),
+                                );
                                 continue;
                             }
 
@@ -182,20 +197,27 @@ impl ClientHandler {
                                     if Some(pass) != self.client_connection.password {
                                         let error = Self::response_from("ERR_PASSWDMISMATCH");
                                         self.send_response(&error);
-                                        self.logger.error_log(error, "Logged ERROR for operator input".to_string());
+                                        self.logger.error_log(
+                                            error,
+                                            "Logged ERROR for operator input".to_string(),
+                                        );
                                         continue;
                                     } else {
                                         self.client_connection.is_operator = Some(true);
                                         let res = Self::response_from("RPL_YOUREOPER");
                                         self.send_response(&res);
-                                        self.logger.info_log( "Logged INFO for operator input".to_string());
+                                        self.logger
+                                            .info_log("Logged INFO for operator input".to_string());
                                         continue;
                                     }
                                 }
                             } else {
                                 let error = Self::response_from("ERR_NOOPERHOST");
                                 self.send_response(&error);
-                                self.logger.error_log(error,  "Logged ERROR for operator input".to_string());
+                                self.logger.error_log(
+                                    error,
+                                    "Logged ERROR for operator input".to_string(),
+                                );
                                 continue;
                             }
                         }
@@ -225,7 +247,8 @@ impl ClientHandler {
                             if JoinMessage::validate_params_amount(data.params.to_owned()) {
                                 let error = Self::response_from("ERR_NEEDMOREPARAMS");
                                 self.stream.write_all(error.as_bytes()).unwrap();
-                                self.logger.error_log(error, "Logged ERROR for join input".to_string());
+                                self.logger
+                                    .error_log(error, "Logged ERROR for join input".to_string());
                                 break;
                             }
                             // TODO: fix can't use send_message
@@ -235,7 +258,10 @@ impl ClientHandler {
                                         if channel.is_invite_only {
                                             let error = Self::response_from("ERR_INVITEONLYCHAN");
                                             self.stream.write_all(error.as_bytes()).unwrap();
-                                            self.logger.error_log(error, "Logged ERROR for join input".to_string());
+                                            self.logger.error_log(
+                                                error,
+                                                "Logged ERROR for join input".to_string(),
+                                            );
                                             return;
                                         }
                                         match &channel.key {
@@ -259,7 +285,10 @@ impl ClientHandler {
                                                             self.stream
                                                                 .write_all(res.as_bytes())
                                                                 .unwrap();
-                                                            self.logger.info_log("Logged INFO for join input".to_string());
+                                                            self.logger.info_log(
+                                                                "Logged INFO for join input"
+                                                                    .to_string(),
+                                                            );
                                                         }
                                                     } else {
                                                         let error = Self::response_from(
@@ -268,7 +297,11 @@ impl ClientHandler {
                                                         self.stream
                                                             .write_all(error.as_bytes())
                                                             .unwrap();
-                                                        self.logger.error_log(error, "Logged ERROR for join input".to_string());
+                                                        self.logger.error_log(
+                                                            error,
+                                                            "Logged ERROR for join input"
+                                                                .to_string(),
+                                                        );
                                                     }
                                                 } else {
                                                     // If no key was provided, we'll send bad channel key error as well
@@ -277,7 +310,10 @@ impl ClientHandler {
                                                     self.stream
                                                         .write_all(error.as_bytes())
                                                         .unwrap();
-                                                    self.logger.error_log(error, "Logged ERROR for join input".to_string());
+                                                    self.logger.error_log(
+                                                        error,
+                                                        "Logged ERROR for join input".to_string(),
+                                                    );
                                                 }
                                                 println!("channel members: {:?}", channel.members);
                                             }
@@ -297,7 +333,9 @@ impl ClientHandler {
                                                         format!("RPL_TOPIC {}", channel.topic);
                                                     let res = Self::response_from(&res_msg);
                                                     self.stream.write_all(res.as_bytes()).unwrap();
-                                                    self.logger.info_log("Logged INFO for join input".to_string());
+                                                    self.logger.info_log(
+                                                        "Logged INFO for join input".to_string(),
+                                                    );
                                                 }
                                             }
                                         }
@@ -305,7 +343,10 @@ impl ClientHandler {
                                 } else {
                                     let error = Self::response_from("ERR_NOSUCHCHANNEL");
                                     self.stream.write_all(error.as_bytes()).unwrap();
-                                    self.logger.error_log(error, "Logged ERROR for join input".to_string());
+                                    self.logger.error_log(
+                                        error,
+                                        "Logged ERROR for join input".to_string(),
+                                    );
                                 }
                             });
                         }
@@ -314,7 +355,8 @@ impl ClientHandler {
                             if PartMessage::validate_params_amount(data.params.to_owned()) {
                                 let error = Self::response_from("ERR_NEEDMOREPARAMS");
                                 self.stream.write_all(error.as_bytes()).unwrap();
-                                self.logger.error_log(error, "Logged ERROR for part input".to_string());
+                                self.logger
+                                    .error_log(error, "Logged ERROR for part input".to_string());
                                 continue;
                             }
                             data.channels.iter().for_each(|name| {
@@ -323,18 +365,26 @@ impl ClientHandler {
                                         if let Some(nick) = &self.client_connection.nickname {
                                             if channel.members.contains(nick) {
                                                 channel.remove(nick);
-                                                self.logger.info_log("Logged INFO for part input".to_string());
+                                                self.logger.info_log(
+                                                    "Logged INFO for part input".to_string(),
+                                                );
                                                 return;
                                             }
                                             let error = Self::response_from("ERR_NOTONCHANNEL");
                                             self.stream.write_all(error.as_bytes()).unwrap();
-                                            self.logger.error_log(error, "Logged ERROR for part input".to_string());
+                                            self.logger.error_log(
+                                                error,
+                                                "Logged ERROR for part input".to_string(),
+                                            );
                                         }
                                     }
                                 } else {
                                     let error = Self::response_from("ERR_NOSUCHCHANNEL");
                                     self.stream.write_all(error.as_bytes()).unwrap();
-                                    self.logger.error_log(error, "Logged ERROR for part input".to_string());
+                                    self.logger.error_log(
+                                        error,
+                                        "Logged ERROR for part input".to_string(),
+                                    );
                                 }
                             });
                         }
@@ -344,7 +394,8 @@ impl ClientHandler {
                             if InviteMessage::validate_params_amount(data.params.to_owned()) {
                                 let error = Self::response_from("ERR_NEEDMOREPARAMS");
                                 self.stream.write_all(error.as_bytes()).unwrap();
-                                self.logger.error_log(error, "Logged ERROR for invite input".to_string());
+                                self.logger
+                                    .error_log(error, "Logged ERROR for invite input".to_string());
                                 continue;
                             }
                             let clients_lock = clients.lock().unwrap();
@@ -353,19 +404,24 @@ impl ClientHandler {
                                 if !clients_lock.contains_key(client_inviter_nickname) {
                                     let error = Self::response_from("ERR_NOSUCHNICK");
                                     self.stream.write_all(error.as_bytes()).unwrap();
-                                    self.logger.error_log(error, "Logged ERROR for invite input".to_string());
+                                    self.logger.error_log(
+                                        error,
+                                        "Logged ERROR for invite input".to_string(),
+                                    );
                                     continue;
                                 }
                             } else {
                                 let error = Self::response_from("ERR_NOSUCHNICK");
                                 self.stream.write_all(error.as_bytes()).unwrap();
-                                self.logger.error_log(error, "Logged ERROR for invite input".to_string());
+                                self.logger
+                                    .error_log(error, "Logged ERROR for invite input".to_string());
                                 continue;
                             }
                             if !clients_lock.contains_key(&data.nickname) {
                                 let error = Self::response_from("ERR_NOSUCHNICK");
                                 self.stream.write_all(error.as_bytes()).unwrap();
-                                self.logger.error_log(error, "Logged ERROR for invite input".to_string());
+                                self.logger
+                                    .error_log(error, "Logged ERROR for invite input".to_string());
                                 continue;
                             }
                             if let Some(option_channel) = channels_lock.get_mut(&data.channel) {
@@ -377,27 +433,39 @@ impl ClientHandler {
                                         if !channel.members.contains(client_inviter_nickname) {
                                             let error = Self::response_from("ERR_NOTONCHANNEL");
                                             self.stream.write_all(error.as_bytes()).unwrap();
-                                            self.logger.error_log(error, "Logged ERROR for invite input".to_string());
+                                            self.logger.error_log(
+                                                error,
+                                                "Logged ERROR for invite input".to_string(),
+                                            );
                                             continue;
                                         }
                                     } else {
                                         let error = Self::response_from("ERR_NOSUCHNICK");
                                         self.stream.write_all(error.as_bytes()).unwrap();
-                                        self.logger.error_log(error, "Logged ERROR for invite input".to_string());
+                                        self.logger.error_log(
+                                            error,
+                                            "Logged ERROR for invite input".to_string(),
+                                        );
                                         continue;
                                     }
                                     if channel.is_invite_only {
                                         if let Some(false) = self.client_connection.is_operator {
                                             let error = Self::response_from("ERR_CHANOPRIVSNEEDED");
                                             self.stream.write_all(error.as_bytes()).unwrap();
-                                            self.logger.error_log(error, "Logged ERROR for invite input".to_string());
+                                            self.logger.error_log(
+                                                error,
+                                                "Logged ERROR for invite input".to_string(),
+                                            );
                                             continue;
                                         }
                                     }
                                     if channel.members.contains(&data.nickname) {
                                         let error = Self::response_from("ERR_USERONCHANNEL");
                                         self.stream.write_all(error.as_bytes()).unwrap();
-                                        self.logger.error_log(error, "Logged ERROR for invite input".to_string());
+                                        self.logger.error_log(
+                                            error,
+                                            "Logged ERROR for invite input".to_string(),
+                                        );
                                         continue;
                                     }
 
@@ -407,7 +475,8 @@ impl ClientHandler {
                                     let res_msg = "RPL_INVITING";
                                     let res = Self::response_from(res_msg);
                                     self.stream.write_all(res.as_bytes()).unwrap();
-                                    self.logger.info_log("Logged INFO for invite input".to_string());
+                                    self.logger
+                                        .info_log("Logged INFO for invite input".to_string());
                                     continue;
                                 } else {
                                     println!("CREATING NONEXISTANT CHANNEL");
@@ -428,7 +497,8 @@ impl ClientHandler {
                                         let res_msg = "RPL_INVITING";
                                         let res = Self::response_from(res_msg);
                                         self.stream.write_all(res.as_bytes()).unwrap();
-                                        self.logger.info_log("Logged INFO for invite input".to_string());
+                                        self.logger
+                                            .info_log("Logged INFO for invite input".to_string());
                                         continue;
                                     }
                                 }
@@ -447,7 +517,8 @@ impl ClientHandler {
                                     let res_msg = "RPL_INVITING";
                                     let res = Self::response_from(res_msg);
                                     self.stream.write_all(res.as_bytes()).unwrap();
-                                    self.logger.info_log("Logged INFO for invite input".to_string());
+                                    self.logger
+                                        .info_log("Logged INFO for invite input".to_string());
                                     continue;
                                 }
                             }
@@ -456,7 +527,8 @@ impl ClientHandler {
                             if ListMessage::validate_params_amount(data.params.to_owned()) {
                                 let error = Self::response_from("ERR_NEEDMOREPARAMS");
                                 self.stream.write_all(error.as_bytes()).unwrap();
-                                self.logger.error_log(error, "Logged ERROR for list input".to_string());
+                                self.logger
+                                    .error_log(error, "Logged ERROR for list input".to_string());
                                 continue;
                             }
 
@@ -469,7 +541,8 @@ impl ClientHandler {
                                     let res = Self::response_from(&res_msg);
                                     self.stream.write_all(res.as_bytes()).unwrap();
                                     println!("Listing all channels: {:?}", c);
-                                    self.logger.info_log("Logged INFO for list input".to_string());
+                                    self.logger
+                                        .info_log("Logged INFO for list input".to_string());
                                     continue;
                                 }
                                 let mut channels_to_list = Vec::<String>::new();
@@ -481,7 +554,8 @@ impl ClientHandler {
                                 let res_msg = format!("RPL_LISTEND {:?}", channels_to_list);
                                 let res = Self::response_from(&res_msg);
                                 self.stream.write_all(res.as_bytes()).unwrap();
-                                self.logger.info_log("Logged INFO for list input".to_string());
+                                self.logger
+                                    .info_log("Logged INFO for list input".to_string());
                                 continue;
                             }
                         }
@@ -494,7 +568,8 @@ impl ClientHandler {
                                 &clients,
                             );
                             self.kill_connection(&mut clients);
-                            self.logger.info_log("Logged INFO for quit input".to_string());
+                            self.logger
+                                .info_log("Logged INFO for quit input".to_string());
                         }
                         ServerMessage::Names(data) => {
                             let channels = self.channels.lock().unwrap();
@@ -515,7 +590,8 @@ impl ClientHandler {
                                 let res = chanmem_to_list.join(" ");
                                 let res = Self::response_from(&res);
                                 self.stream.write_all(res.as_bytes()).unwrap();
-                                self.logger.info_log("Logged INFO for names input".to_string());
+                                self.logger
+                                    .info_log("Logged INFO for names input".to_string());
                             } else {
                                 let mut chan_members: Vec<String> = vec![];
                                 chan_members.push(String::from("RPL_NAMREPLY "));
@@ -531,7 +607,8 @@ impl ClientHandler {
                                 let res = chan_members.join(" ");
                                 let res = Self::response_from(&res);
                                 self.stream.write_all(res.as_bytes()).unwrap();
-                                self.logger.info_log("Logged names for quit input".to_string());
+                                self.logger
+                                    .info_log("Logged names for quit input".to_string());
                             }
                         }
                         ServerMessage::Who(data) => {
@@ -540,7 +617,10 @@ impl ClientHandler {
                             let res = WhoQueryMessage::build_response(users);
                             let res = Self::response_from(&res);
                             if let Err(e) = self.stream.write_all(res.as_bytes()) {
-                                self.logger.error_log(e.to_string(), "Logged INFO for who input".to_string());
+                                self.logger.error_log(
+                                    e.to_string(),
+                                    "Logged INFO for who input".to_string(),
+                                );
                                 continue;
                             }
                         }
@@ -548,7 +628,10 @@ impl ClientHandler {
                             if WhoIsQueryMessage::validate_params_amount(data.params) {
                                 let res = Self::response_from("ERR_NONICKNAMEGIVEN");
                                 if let Err(e) = self.stream.write_all(res.as_bytes()) {
-                                    self.logger.error_log(e.to_string(), "Logged INFO for who input".to_string());
+                                    self.logger.error_log(
+                                        e.to_string(),
+                                        "Logged INFO for who input".to_string(),
+                                    );
                                     continue;
                                 }
                             }
@@ -562,13 +645,19 @@ impl ClientHandler {
                                             WhoIsQueryMessage::build_client_response_from(res);
                                         let res = Self::response_from(&client_data);
                                         if let Err(err) = self.stream.write_all(res.as_bytes()) {
-                                            self.logger.error_log(err.to_string(), "Logged INFO for who input".to_string());
+                                            self.logger.error_log(
+                                                err.to_string(),
+                                                "Logged INFO for who input".to_string(),
+                                            );
                                             continue;
                                         }
                                     } else {
                                         let res = Self::response_from("ERR_NOSUCHNICK");
                                         if let Err(e) = self.stream.write_all(res.as_bytes()) {
-                                            self.logger.error_log(e.to_string(), "Logged INFO for who input".to_string());
+                                            self.logger.error_log(
+                                                e.to_string(),
+                                                "Logged INFO for who input".to_string(),
+                                            );
                                             continue;
                                         }
                                     };
@@ -585,7 +674,8 @@ impl ClientHandler {
                             let res = nicknames_list.join(" ");
                             let res = Self::response_from(&res);
                             self.stream.write_all(res.as_bytes()).unwrap();
-                            self.logger.info_log("Logged INFO for nicknames input".to_string());
+                            self.logger
+                                .info_log("Logged INFO for nicknames input".to_string());
                         }
                     }
                 }
