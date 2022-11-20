@@ -103,7 +103,7 @@ impl Logger {
         let log_to_write = format!("ERROR: {}\n", error_msg);
         if let Ok(sender) = self.sender.lock() {
             match sender.send(Signal::DataToLog(log_to_write)) {
-                Ok(_) => println!("{}", log_msg.to_owned()),
+                Ok(_) => println!("{}", log_msg),
                 Err(_) => println!("Error when registring log to db"),
             }
         }
@@ -114,17 +114,17 @@ impl Logger {
         let log_to_write = format!("WARN: {}\n", error_msg);
         if let Ok(sender) = self.sender.lock() {
             match sender.send(Signal::DataToLog(log_to_write)) {
-                Ok(_) => println!("{}", log_msg.to_owned()),
+                Ok(_) => println!("{}", log_msg),
                 Err(_) => println!("Error when registring log to db"),
             }
         }
     }
 
     pub fn info_log(&mut self, log_msg: String) {
-        let log_to_write = format!("INFO: OK_REPLY\n");
+        let log_to_write = "INFO: OK_REPLY\n".to_string();
         if let Ok(sender) = self.sender.lock() {
             match sender.send(Signal::DataToLog(log_to_write)) {
-                Ok(_) => println!("{}", log_msg.to_owned()),
+                Ok(_) => println!("{}", log_msg),
                 Err(_) => println!("Error when registring log to db"),
             }
         }

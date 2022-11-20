@@ -1,5 +1,5 @@
 use crate::channel::{Channel, ChannelMap};
-use crate::logger::logger::Logger;
+use crate::logger::logger_tracker::Logger;
 use crate::message::channels::invite::InviteMessage;
 use crate::message::channels::join::JoinMessage;
 use crate::message::channels::list::ListMessage;
@@ -613,7 +613,7 @@ impl ClientHandler {
                         }
                         ServerMessage::Who(data) => {
                             let users =
-                                WhoQueryMessage::get_users_from_query(&data.query, &clients);
+                                WhoQueryMessage::get_users_from_query(&data.query, clients);
                             let res = WhoQueryMessage::build_response(users);
                             let res = Self::response_from(&res);
                             if let Err(e) = self.stream.write_all(res.as_bytes()) {
