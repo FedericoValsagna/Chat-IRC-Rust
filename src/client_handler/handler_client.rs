@@ -13,6 +13,7 @@ use crate::message::connection::user::UserMessage;
 use crate::message::info::who::WhoQueryMessage;
 use crate::message::info::whois::WhoIsQueryMessage;
 use crate::message::{Message, ServerMessage};
+use crate::threads::signals::Signal;
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser};
 use std::io::BufReader;
 use std::sync::{Arc, Mutex};
@@ -65,6 +66,7 @@ impl ClientHandler {
         );
         let mut reader = BufReader::new(self.stream.try_clone().unwrap());
         self.db.start_write();
+        self.db.start_logging();
         println!("channels: {:?}", self.channels.lock().unwrap().keys());
         loop {
             let message = parser::message_from(&mut reader);
@@ -93,27 +95,43 @@ impl ClientHandler {
                         ServerMessage::Pass(data) => {
                             if PasswordMessage::validate_params_amount(data.params.to_owned()) {
                                 let error = Self::response_from("ERR_NEEDMOREPARAMS");
-                                println!("{}", error);
-                                self.send_response(error);
+                                self.send_response(&error);
+                                self.registry_log(
+                                    "ERROR".to_string(),
+                                    "ERR_NEEDMOREPARAMS".to_string(),
+                                    "Logged ERROR in pasword input".to_string(),
+                                );
                                 continue;
                             };
 
                             if let Some(true) = self.client_connection.is_registered {
                                 let error = Self::response_from("ERR_ALREADYREGISTRED");
-                                println!("{}", error);
-                                self.send_response(error);
+                                self.send_response(&error);
+                                self.registry_log(
+                                    "ERROR".to_string(),
+                                    error,
+                                    "Logged ERROR in pasword input".to_string(),
+                                );
                                 continue;
                             };
 
                             let pass = data.password.to_owned();
                             self.client_connection.password = Some(pass);
-                            println!("New password set: {:?}", &self.client_connection.password);
+                            self.registry_log(
+                                "INFO".to_string(),
+                                "OK_REPLY".to_string(),
+                                "Logged INFO for pasword input".to_string(),
+                            );
                         }
                         ServerMessage::Nick(data) => {
                             if NickMessage::validate_params_amount(data.params.to_owned()) {
                                 let error = Self::response_from("ERR_NONICKNAMEGIVEN");
-                                println!("{}", error);
-                                self.send_response(error);
+                                self.send_response(&error);
+                                self.registry_log(
+                                    "ERROR".to_string(),
+                                    error,
+                                    "Logged ERROR in nick input".to_string(),
+                                );
                                 continue;
                             };
 
@@ -126,25 +144,42 @@ impl ClientHandler {
                                     let socket = self.stream.try_clone().unwrap();
                                     let mut clients = clients.lock().unwrap();
                                     clients.insert(nick, socket);
+                                    self.registry_log(
+                                        "INFO".to_string(),
+                                        "Logged INFO for nick input".to_string(),
+                                        "Logged ERRROR in nick input".to_string(),
+                                    );
                                 }
                             } else {
                                 let error = Self::response_from("ERR_PASSNEEDEDFIRST");
-                                println!("{}", error);
-                                self.send_response(error);
+                                self.send_response(&error);
+                                self.registry_log(
+                                    "ERROR".to_string(),
+                                    error,
+                                    "Logged ERROR for nick input".to_string(),
+                                );
                                 continue;
                             }
                         }
                         ServerMessage::User(data) => {
                             if let Some(true) = self.client_connection.is_registered {
                                 let error = Self::response_from("ERR_ALREADYREGISTRED");
-                                println!("{}", error);
-                                self.send_response(error);
+                                self.send_response(&error);
+                                self.registry_log(
+                                    "ERROR".to_string(),
+                                    error,
+                                    "Logged ERROR for user input".to_string(),
+                                );
                                 continue;
                             }
                             if UserMessage::validate_params_amount(data.params.to_owned()) {
                                 let error = Self::response_from("ERR_NEEDMOREPARAMS");
-                                println!("{}", error);
-                                self.send_response(error);
+                                self.send_response(&error);
+                                self.registry_log(
+                                    "ERROR".to_string(),
+                                    error,
+                                    "Logged ERROR for user input".to_string(),
+                                );
                                 continue;
                             }
                             self.client_connection.username = Some(data.username);
@@ -153,18 +188,31 @@ impl ClientHandler {
                             self.client_connection.server = Some(data.servername);
                             UserMessage::save_user(self);
                             self.client_connection.is_registered = Some(true);
+                            self.registry_log(
+                                "INFO".to_string(),
+                                "OK_REPLY".to_string(),
+                                "Logged INFO in user input".to_string(),
+                            );
                         }
                         ServerMessage::Operator(data) => {
                             if OperatorMessage::validate_params_amount(data.params.to_owned()) {
                                 let error = Self::response_from("ERR_NEEDMOREPARAMS");
-                                println!("{}", error);
-                                self.send_response(error);
+                                self.send_response(&error);
+                                self.registry_log(
+                                    "ERROR".to_string(),
+                                    error,
+                                    "Logged ERROR for operator input".to_string(),
+                                );
                                 continue;
                             };
                             if let Some(false) = self.client_connection.is_registered {
                                 let error = Self::response_from("ERR_NOOPERHOST");
-                                println!("{}", error);
-                                self.send_response(error);
+                                self.send_response(&error);
+                                self.registry_log(
+                                    "ERROR".to_string(),
+                                    error,
+                                    "Logged ERROR for operator input".to_string(),
+                                );
                                 continue;
                             }
 
@@ -172,25 +220,36 @@ impl ClientHandler {
                             let pass = data.password;
 
                             if let Some(u) = self.client_connection.username.to_owned() {
-                                println!("user entered: {} - user registered: {}", user, u);
                                 if user == u {
                                     if Some(pass) != self.client_connection.password {
                                         let error = Self::response_from("ERR_PASSWDMISMATCH");
-                                        println!("{}", error);
-                                        self.send_response(error);
+                                        self.send_response(&error);
+                                        self.registry_log(
+                                            "ERROR".to_string(),
+                                            error,
+                                            "Logged ERROR for operator input".to_string(),
+                                        );
                                         continue;
                                     } else {
                                         self.client_connection.is_operator = Some(true);
                                         let res = Self::response_from("RPL_YOUREOPER");
-                                        self.send_response(res);
-                                        println!("New user set as oper");
+                                        self.send_response(&res);
+                                        self.registry_log(
+                                            "INFO".to_string(),
+                                            "OK_REPLY".to_string(),
+                                            "Logged INFO for operator input".to_string(),
+                                        );
                                         continue;
                                     }
                                 }
                             } else {
                                 let error = Self::response_from("ERR_NOOPERHOST");
-                                println!("{}", error);
-                                self.send_response(error);
+                                self.send_response(&error);
+                                self.registry_log(
+                                    "ERROR".to_string(),
+                                    error,
+                                    "Logged ERROR for operator input".to_string(),
+                                );
                                 continue;
                             }
                         }
@@ -219,7 +278,6 @@ impl ClientHandler {
                             }
                             if JoinMessage::validate_params_amount(data.params.to_owned()) {
                                 let error = Self::response_from("ERR_NEEDMOREPARAMS");
-                                println!("{}", error);
                                 self.stream.write_all(error.as_bytes()).unwrap();
                                 break;
                             }
@@ -448,6 +506,11 @@ impl ClientHandler {
                             if ListMessage::validate_params_amount(data.params.to_owned()) {
                                 let error = Self::response_from("ERR_NEEDMOREPARAMS");
                                 self.stream.write_all(error.as_bytes()).unwrap();
+                                self.registry_log(
+                                    "ERROR".to_string(),
+                                    error,
+                                    "Logged ERROR for list input".to_string(),
+                                );
                                 continue;
                             }
 
@@ -485,6 +548,11 @@ impl ClientHandler {
                             );
                             println!("User has disconnected :(");
                             self.kill_connection(&mut clients);
+                            self.registry_log(
+                                "INFO".to_string(),
+                                "OK_REPLY".to_string(),
+                                "Logged INFO for quit input".to_string(),
+                            );
                         }
                         ServerMessage::Names(data) => {
                             let channels = self.channels.lock().unwrap();
@@ -584,7 +652,18 @@ impl ClientHandler {
         self.db.stop();
     }
 
-    fn send_response(&mut self, res: String) {
+    fn registry_log(&mut self, type_of_log: String, error_msg: String, log_msg: String) {
+        let log_to_write = format!("{}: {}\n", type_of_log, error_msg);
+        if let Ok(sender) = self.db.sender.lock() {
+            println!("log to write: {}", log_to_write);
+            match sender.send(Signal::DataToLog(log_to_write)) {
+                Ok(_) => println!("{}", log_msg.to_owned()),
+                Err(_) => println!("Error when registring log to db"),
+            }
+        }
+    }
+
+    fn send_response(&mut self, res: &str) {
         self.stream.write_all(res.as_bytes()).unwrap()
     }
 
