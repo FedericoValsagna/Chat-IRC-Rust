@@ -1,6 +1,6 @@
 use crate::client_handler::handler_client::{ClientHandler, ClientMap};
-use crate::parser::command::Command;
 use crate::parser;
+use crate::parser::command::Command;
 use crate::{channel::Channel, message::Message};
 use std::io::Write;
 
@@ -36,7 +36,6 @@ impl Message for InviteMessage {
 }
 
 impl InviteMessage {
-    
     //can't replace the message replies due to difficulties with handler ownership
     //
     //pub fn compose_error_msg(msg_to_send: usize, handler: &mut ClientHandler) {

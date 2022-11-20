@@ -1,6 +1,6 @@
 use crate::client_handler::handler_client::ClientHandler;
-use crate::parser::command::Command;
 use crate::parser;
+use crate::parser::command::Command;
 use crate::{channel::Channel, message::Message};
 use std::collections::HashMap;
 use std::io::Write;

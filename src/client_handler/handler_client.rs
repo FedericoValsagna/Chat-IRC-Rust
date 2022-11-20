@@ -73,10 +73,10 @@ impl ClientHandler {
                     println!("New message incoming");
                     match data {
                         ServerMessage::PrivMsg(data) => {
-                            PrivateMessage::handle_privmsg(&clients, self, data);
+                            PrivateMessage::handle_privmsg(clients, self, data);
                         }
                         ServerMessage::Notice(data) => {
-                            NoticeMessage::handle_noticemsg(&clients, self, data);
+                            NoticeMessage::handle_noticemsg(clients, self, data);
                         }
                         ServerMessage::Pass(data) => {
                             if let Some(pass) = PasswordMessage::handle_passmsg(self, data) {
@@ -87,7 +87,7 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::Nick(data) => {
-                            if !NickMessage::handle_nickmsg(&clients, self, data) {
+                            if !NickMessage::handle_nickmsg(clients, self, data) {
                                 continue;
                             }
                         }
@@ -111,7 +111,7 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::Invite(data) => {
-                            if !InviteMessage::handle_invitemsg(&clients, self, data) {
+                            if !InviteMessage::handle_invitemsg(clients, self, data) {
                                 continue;
                             }
                         }
@@ -122,13 +122,13 @@ impl ClientHandler {
                         }
                         // add new message from here
                         ServerMessage::Quit(data) => {
-                            QuitMessage::handle_quitmsg(&clients, self, data);
+                            QuitMessage::handle_quitmsg(clients, self, data);
                         }
                         ServerMessage::Names(data) => {
                             NamesMessage::handle_namesmsg(self, data);
                         }
                         ServerMessage::Who(data) => {
-                            if !WhoQueryMessage::handle_whomsg(&clients, self, data) {
+                            if !WhoQueryMessage::handle_whomsg(clients, self, data) {
                                 continue;
                             }
                         }
@@ -138,7 +138,7 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::Nicknames(_data) => {
-                            NicknamesMessage::handle_nicknamesmsg(&clients, self);
+                            NicknamesMessage::handle_nicknamesmsg(clients, self);
                         }
                     }
                 }
