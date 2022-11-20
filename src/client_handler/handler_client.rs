@@ -70,7 +70,7 @@ impl ClientHandler {
         );
         let mut reader = BufReader::new(self.stream.try_clone().unwrap());
         self.logger.start_logging();
-        self.db.start_write().unwrap();
+        self.db.start_write();
         println!("channels: {:?}", self.channels.lock().unwrap().keys());
         loop {
             let message = parser::message_from(&mut reader);

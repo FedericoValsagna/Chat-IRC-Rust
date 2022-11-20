@@ -5,7 +5,6 @@ use std::sync::{mpsc, Arc};
 use std::thread;
 
 use crate::client_handler::handler_client::Client;
-use crate::errors::error::Error;
 use crate::logger::LoggerSender;
 use crate::threads::signals::Signal;
 
@@ -34,9 +33,9 @@ impl DatabaseManager {
 
     /// Spawns a new thread and writes the data to a file
     /// while the thread is still running
-    pub fn start_write(&mut self) -> Result<(), Error> {
+    pub fn start_write(&mut self) {
         let logger = self.sender_logger.lock().unwrap();
-        logger.send(Signal::DataToLog("INFO: Started writing db thread\n".to_string())).unwrap();
+        logger.send(Signal::DataToLog("Started writing db thread".to_string()));
         let receiver = Arc::clone(&self.receiver);
         let logger = Arc::clone(&self.sender_logger);
         self.write_thread = Some(thread::spawn(move || loop {
@@ -47,10 +46,11 @@ impl DatabaseManager {
                         match File::options().create_new(true).append(true).open("users") {
                             Ok(file) => {
                                 let mut file = file;
-                                if let Err(_error) = file.write_all(data.as_bytes()) {
+                                if let Err(error) = file.write_all(data.as_bytes()) {
+                                    // self.logger.error_log(error.to_string(), "Error while writing to database".to_string());
                                     logger_sender.send(Signal::DataToLog(
-                                        "ERROR: Error while writing to database\n".to_string(),
-                                    )).unwrap();
+                                        "Error while writing to database".to_string(),
+                                    ));
                                     break;
                                 }
                             }
@@ -59,17 +59,19 @@ impl DatabaseManager {
                                     match File::options().append(true).open("users") {
                                         Ok(file) => {
                                             let mut file = file;
-                                            if let Err(_error) = file.write_all(data.as_bytes()) {
-                                                logger_sender.send(Signal::DataToLog(
-                                                    "ERROR: Error while writing to database\n".to_string(),
-                                                )).unwrap();
+                                            if let Err(error) = file.write_all(data.as_bytes()) {
+                                                println!(
+                                                    "Error while writing to database: {:?}",
+                                                    error
+                                                );
                                                 break;
                                             }
                                         }
-                                        Err(_error) => {
-                                            logger_sender.send(Signal::DataToLog(
-                                                "ERROR: Error while opening file to write\n".to_string(),
-                                            )).unwrap();
+                                        Err(error) => {
+                                            println!(
+                                                "Error while opening file to write: {:?}",
+                                                error
+                                            );
                                             break;
                                         }
                                     }
@@ -79,70 +81,51 @@ impl DatabaseManager {
                     }
                     Ok(Signal::IsRegisteredUser(nick, sender)) => {
                         let is_regstered = Self::client_is_registered(nick);
-                        if let Err(_err) = sender.send(is_regstered) {
-                            logger_sender.send(Signal::DataToLog(
-                                "ERROR: Error when sending result from db\n".to_string(),
-                            )).unwrap();
+                        if let Err(err) = sender.send(is_regstered) {
+                            println!("Error when sending result from db {:?}", err);
                         }
                     }
                     Ok(Signal::AmountOfRecords(sender)) => {
                         let amount_of_records = Self::amount_of_registries();
-                        if let Err(_err) = sender.send(amount_of_records) {
-                            logger_sender.send(Signal::DataToLog(
-                                "ERROR: Error when sending result from db\n".to_string(),
-                            )).unwrap();
+                        if let Err(err) = sender.send(amount_of_records) {
+                            println!("Error when sending result from db {:?}", err);
                         }
                     }
                     Ok(Signal::GetClientData(data)) => {
                         let clients = Self::get_clients_from(data.0);
-                        if let Err(_err) = data.1.send(clients) {
-                            logger_sender.send(Signal::DataToLog(
-                                "ERROR: Error when sending result from db query\n".to_string(),
-                            )).unwrap();
+                        if let Err(err) = data.1.send(clients) {
+                            println!("Error when sending result from db query {:?}", err);
                         }
                     }
                     Ok(Signal::Terminate) => {
                         break;
                     }
-                    Err(_e) => {
-                        logger_sender.send(Signal::DataToLog(
-                            "ERROR: Error while writing to the database\n".to_string(),
-                        )).unwrap();
+                    Err(e) => {
+                        println!("Error while writing to the database: {:?}", e);
                         break;
                     }
                     _ => {
-                        logger_sender.send(Signal::DataToLog(
-                            "ERROR: Can't write data to database\n".to_string(),
-                        )).unwrap();
+                        println!("Can't write data to database");
                     }
                 }
             }
         }));
-        Ok(())
     }
 
     /// Send Terminate signal to stop the loop inside the thread
     /// then shutsdown the thread.
     pub fn stop(&mut self) {
-        let logger = Arc::clone(&self.sender_logger);
-        let logger_sender = logger.lock().unwrap();
         if let Ok(sender) = self.sender.lock() {
             if let Err(_error) = sender.send(Signal::Terminate) {
-                logger_sender.send(Signal::DataToLog(
-                    "ERROR: Error while sending terminate signal to db manager\n".to_string(),
-                )).unwrap();
+                //self.logger.error_log("error".to_string(), "Error while sending terminate signal to db manager".to_string());
             }
         }
         if let Some(thread) = self.write_thread.take() {
             if let Err(_error) = thread.join() {
-                logger_sender.send(Signal::DataToLog(
-                    "ERROR: Error while stopping db manager\n".to_string(),
-                )).unwrap();
+                //self.logger.error_log("error".to_string(), "Error while stopping db manager".to_string());
             }
         }
-        logger_sender.send(Signal::DataToLog(
-            "ERROR: Stopped db thread\n".to_string(),
-        )).unwrap();
+        //self.logger.info_log("stopped db thread".to_string());
     }
 
     pub fn client_is_registered(nick: String) -> bool {
