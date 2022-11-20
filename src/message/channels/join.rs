@@ -37,21 +37,6 @@ impl Message for JoinMessage {
 }
 
 impl JoinMessage {
-    //repeated code that I can't figure out how to pull due to the error:
-    //closure requires unique access to `*handler` but it is already borrowed
-    //
-    //pub fn structure_res_msg(handler: &mut ClientHandler, channel: &mut Channel) {
-    //    if let Some(nick) = &handler.client_connection.nickname {
-    //        if channel.members.contains(nick) {
-    //            return;
-    //        }
-    //        channel.add(nick);
-    //        let res_msg = format!("RPL_TOPIC {}", channel.topic);
-    //        let res = ClientHandler::response_from(&res_msg);
-    //        handler.stream.write_all(res.as_bytes()).unwrap();
-    //    }
-    //}
-
     pub fn handle_joinmsg(channels: &mut ChannelMap, client_nick: &Option<String>, data: JoinMessage) -> Option<String> {
         // For testing: creates a new channel called #foo
         // to test this, send two JOIN messages, in the second
@@ -82,7 +67,6 @@ impl JoinMessage {
             return Some(error);
         }
         let mut response = Some(String::new());
-        // TODO: fix can't use send_message
         data.channels.iter().for_each(|(key, value)| {
             if let Some(Some(channel)) = handler_channels.get_mut(key) {
                 if channel.is_invite_only {
