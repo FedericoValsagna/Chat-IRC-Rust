@@ -101,7 +101,9 @@ impl ClientHandler {
                             continue;
                         }
                         ServerMessage::Join(data) => {
-                            if !JoinMessage::handle_joinmsg(self, data) {
+                            if let Some(res) = JoinMessage::handle_joinmsg(&mut self.channels, &self.client_connection.nickname, data) {
+                                self.send_response(res);
+                            } else {
                                 break;
                             }
                         }
