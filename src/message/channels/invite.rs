@@ -36,6 +36,23 @@ impl Message for InviteMessage {
 }
 
 impl InviteMessage {
+    
+    //can't replace the message replies due to difficulties with handler ownership
+    //
+    //pub fn compose_error_msg(msg_to_send: usize, handler: &mut ClientHandler) {
+    //    let response;
+    //    match msg_to_send {
+    //        0 => response = ClientHandler::response_from("RPL_INVITING"),
+    //        1 => response = ClientHandler::response_from("ERR_NEEDMOREPARAMS"),
+    //        2 => response = ClientHandler::response_from("ERR_NOSUCHNICK"),
+    //        3 => response = ClientHandler::response_from("ERR_NOTONCHANNEL"),
+    //        4 => response = ClientHandler::response_from("ERR_CHANOPRIVSNEEDED"),
+    //        5 => response = ClientHandler::response_from("ERR_USERONCHANNEL"),
+    //        _ => response = ClientHandler::response_from("MISSING_ERR")
+    //    }
+    //    handler.stream.write_all(response.as_bytes()).unwrap();
+    //}
+
     pub fn handle_invitemsg(
         clients: &ClientMap,
         handler: &mut ClientHandler,
