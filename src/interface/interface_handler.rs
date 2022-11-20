@@ -9,7 +9,7 @@ use gtk::glib::{self, Receiver};
 use crate::{
     message::{Message, ServerMessage},
     parser,
-    utils::utility_functions,
+    utils::utility_functions::{self, line_ends_with_crlf},
 };
 
 pub struct InterfaceHandler {
@@ -74,20 +74,19 @@ impl InterfaceHandler {
 
         let (sender, receiver) = glib::MainContext::channel(glib::PRIORITY_DEFAULT);
         std::thread::spawn(move || loop {
-            let mut buf = Vec::new();
-            match reader.read_until(b'\0', &mut buf) {
+            let mut buf = String::new();
+            match reader.read_line(&mut buf) {
                 Err(e) => {
                     println!("Error while reading from socket!: {}", e);
                     break;
                 }
                 Ok(m) => {
                     // if m > 0 i have something to read from the socket
-                    if m > 0 {
-                        let mut msg = str::from_utf8(&buf).unwrap().to_owned();
-                        msg.pop();
-
-                        println!("recieved {:?}", msg);
-                        sender.send(msg).unwrap();
+                    if m > 0 && line_ends_with_crlf(buf.as_bytes()) {
+                        buf.pop();
+                        buf.pop();
+                        println!("recibi {:?}", buf);
+                        sender.send(buf).unwrap();
                     } else {
                         // the server was closed, therefore the socket is broken
                         sender.send("ERR_SERVERCLOSED".to_string()).unwrap();

@@ -13,6 +13,7 @@ use crate::message::connection::user::UserMessage;
 use crate::message::info::who::WhoQueryMessage;
 use crate::message::info::whois::WhoIsQueryMessage;
 use crate::message::{Message, ServerMessage};
+use crate::utils::constants::CRLF;
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser};
 use std::io::BufReader;
 use std::sync::{Arc, Mutex};
@@ -523,8 +524,7 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::Who(data) => {
-                            let users =
-                                WhoQueryMessage::get_users_from_query(&data.query, &clients);
+                            let users = WhoQueryMessage::get_users_from_query(&data.query, clients);
                             let res = WhoQueryMessage::build_response(users);
                             let res = Self::response_from(&res);
                             if let Err(e) = self.stream.write_all(res.as_bytes()) {
@@ -590,7 +590,7 @@ impl ClientHandler {
 
     fn response_from(text: &str) -> String {
         let mut res = String::from(text);
-        res.push('\0');
+        res.push_str(CRLF);
         res
     }
 
@@ -620,15 +620,16 @@ impl ClientHandler {
 impl Client {
     pub fn client_data_as_str(client: &Client) -> String {
         // TODO: add more info to response (I don't think we should show a clients pass)
-        let mut res = String::from("");
+        let mut res = String::new();
         if let Some(nick) = &client.nickname {
-            let nick = format!("NICK: {}", nick);
+            let nick = format!("NICK: {},", nick);
             res.push_str(&nick);
         }
         if let Some(name) = &client.realname {
-            let name = format!("REALNAME: {}\n", name);
+            let name = format!("REALNAME: {}", name);
             res.push_str(&name);
         }
+        res.pop(); // get rid of new line that breaks reading res
         res
     }
 }

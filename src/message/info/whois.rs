@@ -60,6 +60,6 @@ impl WhoIsQueryMessage {
 
     pub fn build_client_response_from(data: Vec<Client>) -> String {
         let res: Vec<String> = data.iter().map(Client::client_data_as_str).collect();
-        res.join("\n")
+        res.join(";")
     }
 }
