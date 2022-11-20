@@ -37,8 +37,10 @@ impl DatabaseManager {
         let logger = self.sender_logger.lock().unwrap();
         logger.send(Signal::DataToLog("Started writing db thread".to_string()));
         let receiver = Arc::clone(&self.receiver);
+        let logger = Arc::clone(&self.sender_logger);
         self.write_thread = Some(thread::spawn(move || loop {
             if let Ok(receiver) = receiver.lock() {
+                let logger_sender = logger.lock().unwrap();
                 match receiver.recv() {
                     Ok(Signal::DataToWrite(data)) => {
                         match File::options().create_new(true).append(true).open("users") {
@@ -46,7 +48,7 @@ impl DatabaseManager {
                                 let mut file = file;
                                 if let Err(error) = file.write_all(data.as_bytes()) {
                                     // self.logger.error_log(error.to_string(), "Error while writing to database".to_string());
-                                    logger.send(Signal::DataToLog(
+                                    logger_sender.send(Signal::DataToLog(
                                         "Error while writing to database".to_string(),
                                     ));
                                     break;
