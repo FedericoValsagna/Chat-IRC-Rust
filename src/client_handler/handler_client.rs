@@ -1,5 +1,5 @@
 use crate::channel::{Channel, ChannelMap};
-use crate::logger::logger_tracker::Logger;
+use crate::logger::Logger;
 use crate::message::channels::invite::InviteMessage;
 use crate::message::channels::join::JoinMessage;
 use crate::message::channels::list::ListMessage;
