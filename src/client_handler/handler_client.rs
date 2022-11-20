@@ -595,6 +595,7 @@ impl ClientHandler {
             }
         }
         self.db.stop();
+        self.logger.stop();
     }
 
     fn send_response(&mut self, res: &str) {
