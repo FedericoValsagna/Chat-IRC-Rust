@@ -5,6 +5,7 @@ use std::sync::{mpsc, Arc};
 use std::thread;
 
 use crate::client_handler::handler_client::Client;
+use crate::logger::LoggerSender;
 use crate::threads::signals::Signal;
 
 /// Entity in charge of managing requests to the database
@@ -15,29 +16,26 @@ pub struct DatabaseManager {
     write_thread: Option<thread::JoinHandle<()>>,
     pub sender: Arc<Mutex<mpsc::Sender<Signal>>>,
     receiver: Arc<Mutex<mpsc::Receiver<Signal>>>,
-}
-
-impl Default for DatabaseManager {
-    fn default() -> Self {
-        Self::new()
-    }
+    pub sender_logger: Arc<Mutex<mpsc::Sender<Signal>>>,
 }
 
 impl DatabaseManager {
     /// Create new instance of a Databasemanager
-    pub fn new() -> Self {
+    pub fn new(sender_logger: LoggerSender) -> Self {
         let (sender, receiver) = mpsc::channel();
         Self {
             write_thread: None,
             sender: Arc::new(Mutex::new(sender)),
             receiver: Arc::new(Mutex::new(receiver)),
+            sender_logger,
         }
     }
 
     /// Spawns a new thread and writes the data to a file
     /// while the thread is still running
     pub fn start_write(&mut self) {
-        println!("Started writing db thread");
+        let logger = self.sender_logger.lock().unwrap();
+        logger.send(Signal::DataToLog("Started writing db thread".to_string()));
         let receiver = Arc::clone(&self.receiver);
         self.write_thread = Some(thread::spawn(move || loop {
             if let Ok(receiver) = receiver.lock() {
@@ -47,7 +45,10 @@ impl DatabaseManager {
                             Ok(file) => {
                                 let mut file = file;
                                 if let Err(error) = file.write_all(data.as_bytes()) {
-                                    println!("Error while writing to database: {:?}", error);
+                                    // self.logger.error_log(error.to_string(), "Error while writing to database".to_string());
+                                    logger.send(Signal::DataToLog(
+                                        "Error while writing to database".to_string(),
+                                    ));
                                     break;
                                 }
                             }
@@ -113,19 +114,16 @@ impl DatabaseManager {
     /// then shutsdown the thread.
     pub fn stop(&mut self) {
         if let Ok(sender) = self.sender.lock() {
-            if let Err(error) = sender.send(Signal::Terminate) {
-                println!(
-                    "Error while sending terminate signal to db manager: {:?}",
-                    error
-                );
+            if let Err(_error) = sender.send(Signal::Terminate) {
+                //self.logger.error_log("error".to_string(), "Error while sending terminate signal to db manager".to_string());
             }
         }
         if let Some(thread) = self.write_thread.take() {
-            if let Err(error) = thread.join() {
-                println!("Error while stopping db manager: {:?}", error);
+            if let Err(_error) = thread.join() {
+                //self.logger.error_log("error".to_string(), "Error while stopping db manager".to_string());
             }
         }
-        println!("stopped thread");
+        //self.logger.info_log("stopped db thread".to_string());
     }
 
     pub fn client_is_registered(nick: String) -> bool {
