@@ -1,5 +1,5 @@
 use crate::channel::{Channel, ChannelMap};
-use crate::logger::Logger;
+use crate::logger::logger_tracker::Logger;
 use crate::message::channels::invite::InviteMessage;
 use crate::message::channels::join::JoinMessage;
 use crate::message::channels::list::ListMessage;
@@ -44,10 +44,9 @@ pub type ClientMap = Arc<Mutex<HashMap<String, TcpStream>>>;
 
 impl ClientHandler {
     pub fn new(stream: TcpStream, channels: ChannelMap) -> Result<Self, Error> {
-        let logger = Logger::new();
-        let logger_sender = Arc::clone(&logger.sender);
         let client_connection = Self::new_connection_from(stream.try_clone().unwrap());
-        let db = DatabaseManager::new(logger_sender);
+        let db = DatabaseManager::new();
+        let logger = Logger::new();
 
         Ok(Self {
             db,
@@ -69,8 +68,8 @@ impl ClientHandler {
             self.client_connection.username
         );
         let mut reader = BufReader::new(self.stream.try_clone().unwrap());
-        self.logger.start_logging();
         self.db.start_write();
+        self.logger.start_logging();
         println!("channels: {:?}", self.channels.lock().unwrap().keys());
         loop {
             let message = parser::message_from(&mut reader);
