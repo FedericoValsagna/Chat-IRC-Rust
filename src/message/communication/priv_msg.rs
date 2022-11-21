@@ -1,3 +1,4 @@
+use crate::client_handler::handler_client::{ClientHandler, ClientMap};
 use crate::parser;
 use crate::utils::constants::CRLF;
 use crate::{message::Message, parser::command::Command};
@@ -76,5 +77,15 @@ impl PrivateMessage {
         let mut res = format!("PRIVMSG {} {}", sender, text);
         res.push_str(CRLF);
         res
+    }
+
+    pub fn handle_privmsg(clients: &ClientMap, handler: &ClientHandler, data: PrivateMessage) {
+        let clients = clients.lock().unwrap();
+        PrivateMessage::send_message(
+            &handler.client_connection.nickname,
+            data.recievers,
+            data.text,
+            &clients,
+        );
     }
 }

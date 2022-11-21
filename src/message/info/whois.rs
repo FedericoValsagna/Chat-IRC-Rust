@@ -1,3 +1,4 @@
+use crate::client_handler::handler_client::ClientHandler;
 use crate::{
     client_handler::handler_client::Client,
     message::Message,
@@ -61,5 +62,41 @@ impl WhoIsQueryMessage {
     pub fn build_client_response_from(data: Vec<Client>) -> String {
         let res: Vec<String> = data.iter().map(Client::client_data_as_str).collect();
         res.join(";")
+    }
+
+    pub fn handle_whoismsg(handler: &mut ClientHandler, data: WhoIsQueryMessage) -> bool {
+        if WhoIsQueryMessage::validate_params_amount(data.params) {
+            let res = ClientHandler::response_from("ERR_NONICKNAMEGIVEN");
+            if let Err(e) = handler.stream.write_all(res.as_bytes()) {
+                handler
+                    .logger
+                    .error_log(&e.to_string(), "Logged ERROR for whois input".to_string());
+                return false;
+            }
+        }
+        // TODO: add ERR_NOSUCHSERVER
+        if let Some(nicks) = data.nickmasks {
+            if let Ok(db_sender) = handler.db.sender.lock() {
+                if let Some(res) = WhoIsQueryMessage::get_info_from(nicks, db_sender) {
+                    let client_data = WhoIsQueryMessage::build_client_response_from(res);
+                    let res = ClientHandler::response_from(&client_data);
+                    if let Err(e) = handler.stream.write_all(res.as_bytes()) {
+                        handler
+                            .logger
+                            .error_log(&e.to_string(), "Logged ERROR for whois input".to_string());
+                        return false;
+                    }
+                } else {
+                    let res = ClientHandler::response_from("ERR_NOSUCHNICK");
+                    if let Err(e) = handler.stream.write_all(res.as_bytes()) {
+                        handler
+                            .logger
+                            .error_log(&e.to_string(), "Logged ERROR for whois input".to_string());
+                        return false;
+                    }
+                };
+            }
+        }
+        true
     }
 }

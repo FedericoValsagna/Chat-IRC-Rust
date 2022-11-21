@@ -55,7 +55,6 @@ impl UserMessage {
             name_to_write = name;
         };
         let data_to_write = format!("{},{},{}\n", nick_to_write, pass_to_write, name_to_write);
-        println!("Registred Client: {}", data_to_write);
         if let Ok(sender) = handler.db.sender.lock() {
             if let Err(err) = sender.send(Signal::DataToWrite(data_to_write)) {
                 eprintln!("Error sending data to dbmanager: {err:?}");
@@ -67,16 +66,21 @@ impl UserMessage {
                 && Self::amount_of_registered_users(&sender) == 1
             {
                 handler.client_connection.is_operator = Some(true);
-                println!("New user set as operator");
+                handler
+                    .logger
+                    .info_log("New user set as operator".to_string());
+            } else {
+                handler.logger.error_log(
+                    "Error when requesting data from database",
+                    "Logged ERROR for user input".to_string(),
+                );
             }
         }
     }
 
     pub fn is_registered_user(nick: String, db_sender: &MutexGuard<Sender<Signal>>) -> bool {
         let (sender, receiver) = mpsc::channel();
-        if let Err(err) = db_sender.send(Signal::IsRegisteredUser(nick, sender)) {
-            println!("Error when requesting data from database {:?}", err);
-        }
+        if let Err(_err) = db_sender.send(Signal::IsRegisteredUser(nick, sender)) {}
         if let Ok(is_registered) = receiver.recv() {
             return is_registered;
         }
@@ -85,12 +89,39 @@ impl UserMessage {
 
     pub fn amount_of_registered_users(db_sender: &MutexGuard<Sender<Signal>>) -> i32 {
         let (sender, receiver) = mpsc::channel();
-        if let Err(err) = db_sender.send(Signal::AmountOfRecords(sender)) {
-            println!("Error when requesting data from database {:?}", err);
-        }
+        if let Err(_err) = db_sender.send(Signal::AmountOfRecords(sender)) {}
         if let Ok(amount_records) = receiver.recv() {
             return amount_records;
         }
         -1
+    }
+
+    pub fn handle_usermsg(handler: &mut ClientHandler, data: UserMessage) -> bool {
+        if let Some(true) = handler.client_connection.is_registered {
+            let error = ClientHandler::response_from("ERR_ALREADYREGISTRED");
+            handler
+                .logger
+                .error_log(&error, "Logged ERROR for user input".to_string());
+            handler.send_response(error);
+            return false;
+        }
+        if UserMessage::validate_params_amount(data.params.to_owned()) {
+            let error = ClientHandler::response_from("ERR_NEEDMOREPARAMS");
+            handler
+                .logger
+                .error_log(&error, "Logged ERROR for user input".to_string());
+            handler.send_response(error);
+            return false;
+        }
+        handler.client_connection.username = Some(data.username);
+        handler.client_connection.hostname = Some(data.hostname);
+        handler.client_connection.realname = Some(data.realname);
+        handler.client_connection.server = Some(data.servername);
+        UserMessage::save_user(handler);
+        handler.client_connection.is_registered = Some(true);
+        handler
+            .logger
+            .info_log("Logged INFO for user input".to_string());
+        true
     }
 }

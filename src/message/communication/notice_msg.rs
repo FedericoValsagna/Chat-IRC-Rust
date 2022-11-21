@@ -1,3 +1,4 @@
+use crate::client_handler::handler_client::{ClientHandler, ClientMap};
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
@@ -48,13 +49,9 @@ impl NoticeMessage {
             .iter()
             .map(|nick| match clients.get(nick) {
                 Some(client) => Some(client),
-                None => {
-                    println!("None on first match");
-                    None
-                }
+                None => None,
             })
             .collect();
-        println!("recievers {:?}", recievers);
         recievers.iter().for_each(move |client| match client {
             Some(receiver) => {
                 let mut receiver = receiver.try_clone().unwrap();
@@ -76,5 +73,15 @@ impl NoticeMessage {
         let mut res = format!("NOTICE {} {}", sender, text);
         res.push('\0');
         res
+    }
+
+    pub fn handle_noticemsg(clients: &ClientMap, handler: &ClientHandler, data: NoticeMessage) {
+        let clients = clients.lock().unwrap();
+        NoticeMessage::send_message(
+            &handler.client_connection.nickname,
+            data.recievers,
+            data.text,
+            &clients,
+        );
     }
 }
