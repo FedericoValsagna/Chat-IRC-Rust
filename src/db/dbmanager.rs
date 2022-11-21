@@ -37,7 +37,7 @@ impl DatabaseManager {
     /// Spawns a new thread and writes the data to a file
     /// while the thread is still running
     pub fn start_write(&mut self) {
-        println!("Started writing thread");
+        println!("Started writing db thread");
         let receiver = Arc::clone(&self.receiver);
         self.write_thread = Some(thread::spawn(move || loop {
             if let Ok(receiver) = receiver.lock() {
