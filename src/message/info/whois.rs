@@ -68,7 +68,9 @@ impl WhoIsQueryMessage {
         if WhoIsQueryMessage::validate_params_amount(data.params) {
             let res = ClientHandler::response_from("ERR_NONICKNAMEGIVEN");
             if let Err(e) = handler.stream.write_all(res.as_bytes()) {
-                handler.logger.error_log(&e.to_string(), "Logged ERROR for whois input".to_string());
+                handler
+                    .logger
+                    .error_log(&e.to_string(), "Logged ERROR for whois input".to_string());
                 return false;
             }
         }
@@ -79,13 +81,17 @@ impl WhoIsQueryMessage {
                     let client_data = WhoIsQueryMessage::build_client_response_from(res);
                     let res = ClientHandler::response_from(&client_data);
                     if let Err(e) = handler.stream.write_all(res.as_bytes()) {
-                        handler.logger.error_log(&e.to_string(), "Logged ERROR for whois input".to_string());
+                        handler
+                            .logger
+                            .error_log(&e.to_string(), "Logged ERROR for whois input".to_string());
                         return false;
                     }
                 } else {
                     let res = ClientHandler::response_from("ERR_NOSUCHNICK");
                     if let Err(e) = handler.stream.write_all(res.as_bytes()) {
-                        handler.logger.error_log(&e.to_string(), "Logged ERROR for whois input".to_string());
+                        handler
+                            .logger
+                            .error_log(&e.to_string(), "Logged ERROR for whois input".to_string());
                         return false;
                     }
                 };

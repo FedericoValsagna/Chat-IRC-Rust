@@ -100,8 +100,8 @@ impl Logger {
         println!("stopped thread");
     }
 
-    pub fn error_log(&mut self, error_msg: &String, log_msg: String) {
-        let mut error_msg = error_msg.clone();
+    pub fn error_log(&mut self, error_msg: &str, log_msg: String) {
+        let mut error_msg = error_msg.to_owned();
         error_msg.pop(); // need to remove the /0 char
         let log_to_write = format!("ERROR: {}\n", error_msg);
         if let Ok(sender) = self.sender.lock() {

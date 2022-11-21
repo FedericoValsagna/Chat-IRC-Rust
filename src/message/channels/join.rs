@@ -37,7 +37,11 @@ impl Message for JoinMessage {
 }
 
 impl JoinMessage {
-    pub fn handle_joinmsg(channels: &mut ChannelMap, client_nick: &Option<String>, data: JoinMessage) -> Option<String> {
+    pub fn handle_joinmsg(
+        channels: &mut ChannelMap,
+        client_nick: &Option<String>,
+        data: JoinMessage,
+    ) -> Option<String> {
         // For testing: creates a new channel called #foo
         // to test this, send two JOIN messages, in the second
         // one, the channel should exist

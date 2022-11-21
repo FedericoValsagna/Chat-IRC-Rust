@@ -64,6 +64,8 @@ impl QuitMessage {
             clients.remove(nick);
         }
         handler.db.stop();
-        handler.logger.info_log("Logged INFO for quit input".to_string());
+        handler
+            .logger
+            .info_log("Logged INFO for quit input".to_string());
     }
 }

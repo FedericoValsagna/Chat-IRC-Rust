@@ -39,7 +39,9 @@ impl PartMessage {
         let mut handler_channels = handler.channels.lock().unwrap();
         if PartMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from("ERR_NEEDMOREPARAMS");
-            handler.logger.error_log(&error, "Logged ERROR for part input".to_string());
+            handler
+                .logger
+                .error_log(&error, "Logged ERROR for part input".to_string());
             handler.stream.write_all(error.as_bytes()).unwrap();
             return false;
         }
@@ -48,16 +50,22 @@ impl PartMessage {
                 if let Some(nick) = &handler.client_connection.nickname {
                     if channel.members.contains(nick) {
                         channel.remove(nick);
-                        handler.logger.info_log("Logged INFO for part input".to_string());
+                        handler
+                            .logger
+                            .info_log("Logged INFO for part input".to_string());
                         return;
                     }
                     let error = ClientHandler::response_from("ERR_NOTONCHANNEL");
-                    handler.logger.error_log(&error, "Logged ERROR for part input".to_string());
+                    handler
+                        .logger
+                        .error_log(&error, "Logged ERROR for part input".to_string());
                     handler.stream.write_all(error.as_bytes()).unwrap();
                 }
             } else {
                 let error = ClientHandler::response_from("ERR_NOSUCHCHANNEL");
-                handler.logger.error_log(&error, "Logged ERROR for part input".to_string());
+                handler
+                    .logger
+                    .error_log(&error, "Logged ERROR for part input".to_string());
                 handler.stream.write_all(error.as_bytes()).unwrap();
             }
         });

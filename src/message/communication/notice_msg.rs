@@ -49,9 +49,7 @@ impl NoticeMessage {
             .iter()
             .map(|nick| match clients.get(nick) {
                 Some(client) => Some(client),
-                None => {
-                    None
-                }
+                None => None,
             })
             .collect();
         recievers.iter().for_each(move |client| match client {

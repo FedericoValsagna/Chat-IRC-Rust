@@ -73,7 +73,9 @@ impl WhoQueryMessage {
         let res = WhoQueryMessage::build_response(users);
         let res = ClientHandler::response_from(&res);
         if let Err(e) = handler.stream.write_all(res.as_bytes()) {
-            handler.logger.error_log(&e.to_string(), "Logged INFO for who input".to_string());
+            handler
+                .logger
+                .error_log(&e.to_string(), "Logged INFO for who input".to_string());
             return false;
         }
         true

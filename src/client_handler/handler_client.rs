@@ -1,4 +1,4 @@
-use crate::channel::{ChannelMap};
+use crate::channel::ChannelMap;
 use crate::logger::Logger;
 use crate::message::channels::invite::InviteMessage;
 use crate::message::channels::join::JoinMessage;
@@ -13,7 +13,7 @@ use crate::message::connection::{
 use crate::message::info::nicknames::NicknamesMessage;
 use crate::message::info::who::WhoQueryMessage;
 use crate::message::info::whois::WhoIsQueryMessage;
-use crate::message::{ServerMessage};
+use crate::message::ServerMessage;
 use crate::utils::constants::CRLF;
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser};
 use std::io::BufReader;
@@ -87,7 +87,8 @@ impl ClientHandler {
                         ServerMessage::Pass(data) => {
                             if let Some(pass) = PasswordMessage::handle_passmsg(self, data) {
                                 self.client_connection.password = Some(pass);
-                                self.logger.info_log("Logged INFO for pasword input".to_string());
+                                self.logger
+                                    .info_log("Logged INFO for pasword input".to_string());
                             } else {
                                 continue;
                             }
@@ -107,9 +108,14 @@ impl ClientHandler {
                             continue;
                         }
                         ServerMessage::Join(data) => {
-                            if let Some(res) = JoinMessage::handle_joinmsg(&mut self.channels, &self.client_connection.nickname, data) {
+                            if let Some(res) = JoinMessage::handle_joinmsg(
+                                &mut self.channels,
+                                &self.client_connection.nickname,
+                                data,
+                            ) {
                                 self.send_response(res);
-                                self.logger.info_log("Logged INFO for join input".to_string());
+                                self.logger
+                                    .info_log("Logged INFO for join input".to_string());
                             } else {
                                 break;
                             }

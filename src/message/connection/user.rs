@@ -66,9 +66,14 @@ impl UserMessage {
                 && Self::amount_of_registered_users(&sender) == 1
             {
                 handler.client_connection.is_operator = Some(true);
-                handler.logger.info_log("New user set as operator".to_string());
+                handler
+                    .logger
+                    .info_log("New user set as operator".to_string());
             } else {
-                handler.logger.error_log(&"Error when requesting data from database".to_string(), "Logged ERROR for user input".to_string());
+                handler.logger.error_log(
+                    "Error when requesting data from database",
+                    "Logged ERROR for user input".to_string(),
+                );
             }
         }
     }
@@ -84,7 +89,7 @@ impl UserMessage {
 
     pub fn amount_of_registered_users(db_sender: &MutexGuard<Sender<Signal>>) -> i32 {
         let (sender, receiver) = mpsc::channel();
-        if let Err(_err) = db_sender.send(Signal::AmountOfRecords(sender)){}
+        if let Err(_err) = db_sender.send(Signal::AmountOfRecords(sender)) {}
         if let Ok(amount_records) = receiver.recv() {
             return amount_records;
         }
@@ -94,13 +99,17 @@ impl UserMessage {
     pub fn handle_usermsg(handler: &mut ClientHandler, data: UserMessage) -> bool {
         if let Some(true) = handler.client_connection.is_registered {
             let error = ClientHandler::response_from("ERR_ALREADYREGISTRED");
-            handler.logger.error_log(&error, "Logged ERROR for user input".to_string());
+            handler
+                .logger
+                .error_log(&error, "Logged ERROR for user input".to_string());
             handler.send_response(error);
             return false;
         }
         if UserMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from("ERR_NEEDMOREPARAMS");
-            handler.logger.error_log(&error, "Logged ERROR for user input".to_string());
+            handler
+                .logger
+                .error_log(&error, "Logged ERROR for user input".to_string());
             handler.send_response(error);
             return false;
         }
@@ -110,7 +119,9 @@ impl UserMessage {
         handler.client_connection.server = Some(data.servername);
         UserMessage::save_user(handler);
         handler.client_connection.is_registered = Some(true);
-        handler.logger.info_log("Logged INFO for user input".to_string());
+        handler
+            .logger
+            .info_log("Logged INFO for user input".to_string());
         true
     }
 }
