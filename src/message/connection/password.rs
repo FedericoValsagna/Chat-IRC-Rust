@@ -59,14 +59,14 @@ impl PasswordMessage {
     pub fn handle_passmsg(handler: &mut ClientHandler, data: PasswordMessage) -> Option<String> {
         if PasswordMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from("ERR_NEEDMOREPARAMS");
-            println!("{}", error);
+            handler.logger.error_log(&error, "Logged ERROR in pasword input".to_string());
             handler.send_response(error);
             return None;
         };
 
         if let Some(true) = handler.client_connection.is_registered {
             let error = ClientHandler::response_from("ERR_ALREADYREGISTRED");
-            println!("{}", error);
+            handler.logger.error_log(&error, "Logged ERROR in pasword input".to_string());
             handler.send_response(error);
             return None;
         };

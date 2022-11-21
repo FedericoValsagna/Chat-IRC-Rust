@@ -45,7 +45,7 @@ impl NickMessage {
     ) -> bool {
         if NickMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from("ERR_NONICKNAMEGIVEN");
-            println!("{}", error);
+            handler.logger.error_log(&error, "Logged ERROR in nick input".to_string());
             handler.send_response(error);
             return false;
         };
@@ -62,11 +62,12 @@ impl NickMessage {
                 let socket = handler.stream.try_clone().unwrap();
                 let mut clients = clients.lock().unwrap();
                 clients.insert(nick, socket);
+                handler.logger.info_log("Logged INFO for nick input".to_string());
             }
             true
         } else {
             let error = ClientHandler::response_from("ERR_PASSNEEDEDFIRST");
-            println!("{}", error);
+            handler.logger.error_log(&error, "Logged ERROR for nick input".to_string());
             handler.send_response(error);
             false
         }

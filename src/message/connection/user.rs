@@ -97,13 +97,13 @@ impl UserMessage {
     pub fn handle_usermsg(handler: &mut ClientHandler, data: UserMessage) -> bool {
         if let Some(true) = handler.client_connection.is_registered {
             let error = ClientHandler::response_from("ERR_ALREADYREGISTRED");
-            println!("{}", error);
+            handler.logger.error_log(&error, "Logged ERROR for user input".to_string());
             handler.send_response(error);
             return false;
         }
         if UserMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from("ERR_NEEDMOREPARAMS");
-            println!("{}", error);
+            handler.logger.error_log(&error, "Logged ERROR for user input".to_string());
             handler.send_response(error);
             return false;
         }
@@ -113,6 +113,7 @@ impl UserMessage {
         handler.client_connection.server = Some(data.servername);
         UserMessage::save_user(handler);
         handler.client_connection.is_registered = Some(true);
+        handler.logger.info_log("Logged INFO for user input".to_string());
         true
     }
 }

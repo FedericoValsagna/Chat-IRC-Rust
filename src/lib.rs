@@ -3,6 +3,7 @@ pub mod client_handler;
 pub mod db;
 pub mod errors;
 pub mod interface;
+pub mod logger;
 pub mod message;
 pub mod parser;
 pub mod threads;

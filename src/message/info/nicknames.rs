@@ -45,5 +45,6 @@ impl NicknamesMessage {
         let res = nicknames_list.join(" ");
         let res = ClientHandler::response_from(&res);
         handler.stream.write_all(res.as_bytes()).unwrap();
+        handler.logger.info_log("Logged INFO for nicknames input".to_string());
     }
 }

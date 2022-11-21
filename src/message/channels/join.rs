@@ -48,7 +48,7 @@ impl JoinMessage {
                 "#foo".to_string(),
                 Some(Channel::new(None, "#foo".to_string(), false)),
             );
-            println!("cree nuevo cannal #foo");
+            println!("New channel created #foo");
         }
         if handler_channels.get("#bar").is_none() {
             handler_channels.insert(
@@ -59,11 +59,10 @@ impl JoinMessage {
                     true,
                 )),
             );
-            println!("cree nuevo cannal #bar");
+            println!("New channel created #bar");
         }
         if JoinMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from("ERR_NEEDMOREPARAMS");
-            println!("{}", error);
             return Some(error);
         }
         let mut response = Some(String::new());

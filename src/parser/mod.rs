@@ -1,18 +1,21 @@
 pub mod command;
 use self::command::Command;
-use crate::message::{
-    channels::{
-        invite::InviteMessage, join::JoinMessage, list::ListMessage, names::NamesMessage,
-        part::PartMessage,
+use crate::{
+    message::{
+        channels::{
+            invite::InviteMessage, join::JoinMessage, list::ListMessage, names::NamesMessage,
+            part::PartMessage,
+        },
+        communication::{notice_msg::NoticeMessage, priv_msg::PrivateMessage},
+        connection::{
+            nick::NickMessage, oper::OperatorMessage, password::PasswordMessage, quit::QuitMessage,
+            user::UserMessage,
+        },
+        info::who::WhoQueryMessage,
+        info::{nicknames::NicknamesMessage, whois::WhoIsQueryMessage},
+        ServerMessage,
     },
-    communication::{notice_msg::NoticeMessage, priv_msg::PrivateMessage},
-    connection::{
-        nick::NickMessage, oper::OperatorMessage, password::PasswordMessage, quit::QuitMessage,
-        user::UserMessage,
-    },
-    info::who::WhoQueryMessage,
-    info::{nicknames::NicknamesMessage, whois::WhoIsQueryMessage},
-    ServerMessage,
+    utils::{constants::CRLF, utility_functions::line_ends_with_crlf},
 };
 
 use std::{
@@ -26,7 +29,7 @@ use std::{
 
 pub fn message_to_write(command: &Command, data: &[String]) -> String {
     let mut line_to_write = format!("{} {}", command, data.join(" "));
-    line_to_write.push('\0');
+    line_to_write.push_str(CRLF);
     line_to_write
 }
 
@@ -36,13 +39,13 @@ pub fn cmd_params_from(params: &str) -> Vec<String> {
 }
 
 pub fn message_from(reader: &mut BufReader<TcpStream>) -> Result<ServerMessage, Error> {
-    let mut buf = Vec::<u8>::new();
-    match reader.read_until(b'\0', &mut buf) {
+    let mut buf = String::new();
+    match reader.read_line(&mut buf) {
         Ok(data) => {
-            if data > 0 {
-                let mut m = str::from_utf8(&buf).unwrap().to_owned();
-                m.pop();
-                let split_message: Vec<&str> = m.split(' ').collect();
+            if data > 0 && line_ends_with_crlf(buf.as_bytes()) {
+                buf.pop(); // remove CR
+                buf.pop(); // remove LF
+                let split_message: Vec<&str> = buf.split(' ').collect();
                 let cmd = split_message[0];
                 let params = split_message[1..].join(" ");
                 let message = self::new_message(cmd, &params);
@@ -326,7 +329,7 @@ pub fn message_from_str(message: &str) -> Result<ServerMessage, Error> {
 #[cfg(test)]
 mod parser_tests {
     use crate::message::{connection::password::PasswordMessage, ServerMessage};
-    use crate::parser::{command, message_to_write};
+    use crate::parser::{command, message_to_write, CRLF};
 
     use super::{cmd_params_from, new_message};
 
@@ -337,8 +340,10 @@ mod parser_tests {
         params.push("secret_password".to_string());
 
         let str_message = message_to_write(&cmd, &params);
+        let mut expected_msg = String::from("PASS secret_password");
+        expected_msg.push_str(CRLF);
 
-        assert_eq!(str_message, "PASS secret_password\0");
+        assert_eq!(str_message, expected_msg);
     }
 
     #[test]

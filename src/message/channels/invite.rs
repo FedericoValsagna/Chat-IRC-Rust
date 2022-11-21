@@ -36,21 +36,6 @@ impl Message for InviteMessage {
 }
 
 impl InviteMessage {
-    //can't replace the message replies due to difficulties with handler ownership
-    //
-    //pub fn compose_error_msg(msg_to_send: usize, handler: &mut ClientHandler) {
-    //    let response;
-    //    match msg_to_send {
-    //        0 => response = ClientHandler::response_from("RPL_INVITING"),
-    //        1 => response = ClientHandler::response_from("ERR_NEEDMOREPARAMS"),
-    //        2 => response = ClientHandler::response_from("ERR_NOSUCHNICK"),
-    //        3 => response = ClientHandler::response_from("ERR_NOTONCHANNEL"),
-    //        4 => response = ClientHandler::response_from("ERR_CHANOPRIVSNEEDED"),
-    //        5 => response = ClientHandler::response_from("ERR_USERONCHANNEL"),
-    //        _ => response = ClientHandler::response_from("MISSING_ERR")
-    //    }
-    //    handler.stream.write_all(response.as_bytes()).unwrap();
-    //}
 
     pub fn handle_invitemsg(
         clients: &ClientMap,
@@ -61,6 +46,7 @@ impl InviteMessage {
 
         if InviteMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from("ERR_NEEDMOREPARAMS");
+            handler.logger.error_log(&error, "Logged ERROR for invite input".to_string());
             handler.stream.write_all(error.as_bytes()).unwrap();
             return false;
         }
@@ -70,16 +56,19 @@ impl InviteMessage {
         if let Some(client_inviter_nickname) = &handler.client_connection.nickname {
             if !clients_lock.contains_key(client_inviter_nickname) {
                 let error = ClientHandler::response_from("ERR_NOSUCHNICK");
+                handler.logger.error_log(&error, "Logged ERROR for invite input".to_string());
                 handler.stream.write_all(error.as_bytes()).unwrap();
                 return false;
             }
         } else {
             let error = ClientHandler::response_from("ERR_NOSUCHNICK");
+            handler.logger.error_log(&error, "Logged ERROR for invite input".to_string());
             handler.stream.write_all(error.as_bytes()).unwrap();
             return false;
         }
         if !clients_lock.contains_key(&data.nickname) {
             let error = ClientHandler::response_from("ERR_NOSUCHNICK");
+            handler.logger.error_log(&error, "Logged ERROR for invite input".to_string());
             handler.stream.write_all(error.as_bytes()).unwrap();
             return false;
         }
@@ -89,23 +78,27 @@ impl InviteMessage {
                 if let Some(client_inviter_nickname) = &handler.client_connection.nickname {
                     if !channel.members.contains(client_inviter_nickname) {
                         let error = ClientHandler::response_from("ERR_NOTONCHANNEL");
+                        handler.logger.error_log(&error, "Logged ERROR for invite input".to_string());
                         handler.stream.write_all(error.as_bytes()).unwrap();
                         return false;
                     }
                 } else {
                     let error = ClientHandler::response_from("ERR_NOSUCHNICK");
+                    handler.logger.error_log(&error, "Logged ERROR for invite input".to_string());
                     handler.stream.write_all(error.as_bytes()).unwrap();
                     return false;
                 }
                 if channel.is_invite_only {
                     if let Some(false) = handler.client_connection.is_operator {
                         let error = ClientHandler::response_from("ERR_CHANOPRIVSNEEDED");
+                        handler.logger.error_log(&error, "Logged ERROR for invite input".to_string());
                         handler.stream.write_all(error.as_bytes()).unwrap();
                         return false;
                     }
                 }
                 if channel.members.contains(&data.nickname) {
                     let error = ClientHandler::response_from("ERR_USERONCHANNEL");
+                    handler.logger.error_log(&error, "Logged ERROR for invite input".to_string());
                     handler.stream.write_all(error.as_bytes()).unwrap();
                     return false;
                 }
@@ -116,6 +109,7 @@ impl InviteMessage {
                 let res_msg = "RPL_INVITING";
                 let res = ClientHandler::response_from(res_msg);
                 handler.stream.write_all(res.as_bytes()).unwrap();
+                handler.logger.info_log("Logged INFO for invite input".to_string());
                 return false;
             } else {
                 println!("CREATING NONEXISTANT CHANNEL");
@@ -124,8 +118,6 @@ impl InviteMessage {
                     data.channel.clone(),
                     Some(Channel::new(None, data.channel.clone(), false)),
                 );
-
-                println!("Current channels: {:?}", channels_lock.keys());
 
                 if let Some(Some(channel)) = channels_lock.get_mut(&data.channel) {
                     if let Some(nickname) = &handler.client_connection.nickname {
@@ -141,18 +133,15 @@ impl InviteMessage {
                     let res_msg = "RPL_INVITING";
                     let res = ClientHandler::response_from(res_msg);
                     handler.stream.write_all(res.as_bytes()).unwrap();
+                    handler.logger.info_log("Logged INFO for invite input".to_string());
                     return false;
                 }
             }
         } else {
-            println!("Creating channel because it does not exist 2");
-
             channels_lock.insert(
                 data.channel.clone(),
                 Some(Channel::new(None, data.channel.clone(), false)),
             );
-
-            println!("Canales actuales: {:?}", channels_lock.keys());
 
             if let Some(Some(channel)) = channels_lock.get_mut(&data.channel) {
                 if let Some(nickname) = &handler.client_connection.nickname {
@@ -160,14 +149,10 @@ impl InviteMessage {
                 }
                 channel.add(&data.nickname);
 
-                println!(
-                    "Usuarios del canal {:?}  => {:?}",
-                    data.channel, channel.members
-                );
-
                 let res_msg = "RPL_INVITING";
                 let res = ClientHandler::response_from(res_msg);
                 handler.stream.write_all(res.as_bytes()).unwrap();
+                handler.logger.info_log("Logged INFO for invite input".to_string());
                 return false;
             }
         }

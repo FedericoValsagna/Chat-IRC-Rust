@@ -37,6 +37,7 @@ impl ListMessage {
     pub fn handle_listmsg(handler: &mut ClientHandler, data: ListMessage) -> bool {
         if ListMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from("ERR_NEEDMOREPARAMS");
+            handler.logger.error_log(&error, "Logged ERROR for list input".to_string());
             handler.stream.write_all(error.as_bytes()).unwrap();
             return false;
         }
@@ -50,6 +51,7 @@ impl ListMessage {
                 let res = ClientHandler::response_from(&res_msg);
                 handler.stream.write_all(res.as_bytes()).unwrap();
                 println!("Listing all channels: {:?}", c);
+                handler.logger.info_log("Logged INFO for list input".to_string());
                 return false;
             }
             let mut channels_to_list = Vec::<String>::new();
@@ -61,7 +63,7 @@ impl ListMessage {
             let res_msg = format!("RPL_LISTEND {:?}", channels_to_list);
             let res = ClientHandler::response_from(&res_msg);
             handler.stream.write_all(res.as_bytes()).unwrap();
-            println!("Listing specific channels: {:?}", channels_to_list);
+            handler.logger.info_log("Logged INFO for list input".to_string());
             return false;
         }
         true

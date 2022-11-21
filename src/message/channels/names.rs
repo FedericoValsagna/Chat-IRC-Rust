@@ -68,5 +68,6 @@ impl NamesMessage {
         }
         let res = ClientHandler::response_from(&res);
         handler.stream.write_all(res.as_bytes()).unwrap();
+        handler.logger.info_log("Logged INFO for names input".to_string());
     }
 }

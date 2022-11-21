@@ -1,4 +1,5 @@
-use crate::channel::ChannelMap;
+use crate::channel::{ChannelMap};
+use crate::logger::Logger;
 use crate::message::channels::invite::InviteMessage;
 use crate::message::channels::join::JoinMessage;
 use crate::message::channels::list::ListMessage;
@@ -12,7 +13,8 @@ use crate::message::connection::{
 use crate::message::info::nicknames::NicknamesMessage;
 use crate::message::info::who::WhoQueryMessage;
 use crate::message::info::whois::WhoIsQueryMessage;
-use crate::message::ServerMessage;
+use crate::message::{ServerMessage};
+use crate::utils::constants::CRLF;
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser};
 use std::io::BufReader;
 use std::sync::{Arc, Mutex};
@@ -33,6 +35,7 @@ pub struct Client {
 
 pub struct ClientHandler {
     pub db: DatabaseManager,
+    pub logger: Logger,
     pub stream: TcpStream,
     pub client_connection: Client,
     pub channels: ChannelMap,
@@ -44,9 +47,11 @@ impl ClientHandler {
     pub fn new(stream: TcpStream, channels: ChannelMap) -> Result<Self, Error> {
         let client_connection = Self::new_connection_from(stream.try_clone().unwrap());
         let db = DatabaseManager::new();
+        let logger = Logger::new();
 
         Ok(Self {
             db,
+            logger,
             stream,
             client_connection,
             channels,
@@ -65,6 +70,7 @@ impl ClientHandler {
         );
         let mut reader = BufReader::new(self.stream.try_clone().unwrap());
         self.db.start_write();
+        self.logger.start_logging();
         println!("channels: {:?}", self.channels.lock().unwrap().keys());
         loop {
             let message = parser::message_from(&mut reader);
@@ -81,7 +87,7 @@ impl ClientHandler {
                         ServerMessage::Pass(data) => {
                             if let Some(pass) = PasswordMessage::handle_passmsg(self, data) {
                                 self.client_connection.password = Some(pass);
-                                println!("New password set: {:?}", self.client_connection.password);
+                                self.logger.info_log("Logged INFO for pasword input".to_string());
                             } else {
                                 continue;
                             }
@@ -103,6 +109,7 @@ impl ClientHandler {
                         ServerMessage::Join(data) => {
                             if let Some(res) = JoinMessage::handle_joinmsg(&mut self.channels, &self.client_connection.nickname, data) {
                                 self.send_response(res);
+                                self.logger.info_log("Logged INFO for join input".to_string());
                             } else {
                                 break;
                             }
@@ -150,6 +157,7 @@ impl ClientHandler {
             }
         }
         self.db.stop();
+        self.logger.stop();
     }
 
     pub fn send_response(&mut self, res: String) {
@@ -158,7 +166,7 @@ impl ClientHandler {
 
     pub fn response_from(text: &str) -> String {
         let mut res = String::from(text);
-        res.push('\0');
+        res.push_str(CRLF);
         res
     }
 
@@ -180,15 +188,16 @@ impl ClientHandler {
 impl Client {
     pub fn client_data_as_str(client: &Client) -> String {
         // TODO: add more info to response (I don't think we should show a clients pass)
-        let mut res = String::from("");
+        let mut res = String::new();
         if let Some(nick) = &client.nickname {
-            let nick = format!("NICK: {}", nick);
+            let nick = format!("NICK: {},", nick);
             res.push_str(&nick);
         }
         if let Some(name) = &client.realname {
-            let name = format!("REALNAME: {}\n", name);
+            let name = format!("REALNAME: {}", name);
             res.push_str(&name);
         }
+        res.pop(); // get rid of new line that breaks reading res
         res
     }
 }

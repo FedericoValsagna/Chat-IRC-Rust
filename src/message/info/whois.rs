@@ -61,14 +61,14 @@ impl WhoIsQueryMessage {
 
     pub fn build_client_response_from(data: Vec<Client>) -> String {
         let res: Vec<String> = data.iter().map(Client::client_data_as_str).collect();
-        res.join("\n")
+        res.join(";")
     }
 
     pub fn handle_whoismsg(handler: &mut ClientHandler, data: WhoIsQueryMessage) -> bool {
         if WhoIsQueryMessage::validate_params_amount(data.params) {
             let res = ClientHandler::response_from("ERR_NONICKNAMEGIVEN");
             if let Err(e) = handler.stream.write_all(res.as_bytes()) {
-                println!("Error writing to socket {:?}", e);
+                handler.logger.error_log(&e.to_string(), "Logged ERROR for whois input".to_string());
                 return false;
             }
         }
@@ -78,14 +78,14 @@ impl WhoIsQueryMessage {
                 if let Some(res) = WhoIsQueryMessage::get_info_from(nicks, db_sender) {
                     let client_data = WhoIsQueryMessage::build_client_response_from(res);
                     let res = ClientHandler::response_from(&client_data);
-                    if let Err(err) = handler.stream.write_all(res.as_bytes()) {
-                        println!("Error while writing to socket {:?}", err);
+                    if let Err(e) = handler.stream.write_all(res.as_bytes()) {
+                        handler.logger.error_log(&e.to_string(), "Logged ERROR for whois input".to_string());
                         return false;
                     }
                 } else {
                     let res = ClientHandler::response_from("ERR_NOSUCHNICK");
                     if let Err(e) = handler.stream.write_all(res.as_bytes()) {
-                        println!("Error writing to socket {:?}", e);
+                        handler.logger.error_log(&e.to_string(), "Logged ERROR for whois input".to_string());
                         return false;
                     }
                 };
