@@ -58,8 +58,7 @@ impl QuitMessage {
 
     pub fn handle_quitmsg(clients: &ClientMap, handler: &mut ClientHandler, data: QuitMessage) {
         let mut clients = clients.lock().unwrap();
-        QuitMessage::send_message(&handler.client_connection.nickname, data.quit, &clients);
-        println!("User has disconnected :(");
+        Self::send_message(&handler.client_connection.nickname, data.quit, &clients);
         let _stream_killed = handler.stream.shutdown(std::net::Shutdown::Both);
         if let Some(nick) = &handler.client_connection.nickname {
             clients.remove(nick);

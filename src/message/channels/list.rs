@@ -50,7 +50,6 @@ impl ListMessage {
                 let res_msg = format!("RPL_LIST {:?}", c);
                 let res = ClientHandler::response_from(&res_msg);
                 handler.stream.write_all(res.as_bytes()).unwrap();
-                println!("Listing all channels: {:?}", c);
                 handler.logger.info_log("Logged INFO for list input".to_string());
                 return false;
             }

@@ -1,6 +1,5 @@
 use crate::client_handler::handler_client::ClientHandler;
 use crate::{
-    client_handler::handler_client::Client,
     message::Message,
     parser::{self, command::Command},
 };
@@ -37,24 +36,24 @@ impl Message for PasswordMessage {
 }
 
 impl PasswordMessage {
-    pub fn process_password(
-        data: &mut Vec<String>,
-        stream: &mut dyn Write,
-        client: &mut Client,
-        message: &PasswordMessage,
-    ) {
-        if data.len() != 1 {
-            println!("ERR_NEEDMOREPARAMS");
-            return;
-        };
-
-        let pass = data.pop().unwrap();
-        client.password = Some(pass);
-
-        if message.write_to(stream).is_ok() {
-            println!("ALL OK!");
-        }
-    }
+    //pub fn process_password(
+    //    data: &mut Vec<String>,
+    //    stream: &mut dyn Write,
+    //    client: &mut Client,
+    //    message: &PasswordMessage,
+    //) {
+    //    if data.len() != 1 {
+    //        println!("ERR_NEEDMOREPARAMS");
+    //        return;
+    //    };
+    //
+    //    let pass = data.pop().unwrap();
+    //    client.password = Some(pass);
+    //
+    //    if message.write_to(stream).is_ok() {
+    //        println!("ALL OK!");
+    //    }
+    //}
 
     pub fn handle_passmsg(handler: &mut ClientHandler, data: PasswordMessage) -> Option<String> {
         if PasswordMessage::validate_params_amount(data.params.to_owned()) {

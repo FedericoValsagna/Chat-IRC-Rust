@@ -53,10 +53,6 @@ impl NickMessage {
         if let Some(_pass) = &handler.client_connection.password {
             let nick = data.nickname;
             handler.client_connection.nickname = Some(nick);
-            println!(
-                "Nuevo nick seteado: {:?}",
-                &handler.client_connection.nickname
-            );
             let handle_nick = handler.client_connection.nickname.to_owned();
             if let Some(nick) = handle_nick {
                 let socket = handler.stream.try_clone().unwrap();

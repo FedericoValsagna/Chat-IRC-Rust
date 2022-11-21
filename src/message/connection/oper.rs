@@ -51,7 +51,6 @@ impl OperatorMessage {
         let pass = data.password;
 
         if let Some(u) = handler.client_connection.username.to_owned() {
-            println!("User entered: {} - user registered: {}", user, u);
             if user == u && Some(pass) != handler.client_connection.password {
                 let error = ClientHandler::response_from("ERR_PASSWDMISMATCH");
                 handler.logger.error_log(&error, "Logged ERROR for operator input".to_string());

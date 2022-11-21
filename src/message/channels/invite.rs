@@ -51,8 +51,7 @@ impl InviteMessage {
             return false;
         }
         let clients_lock = clients.lock().unwrap();
-
-        println!("Client's list is : {:?}", clients_lock.keys());
+        
         if let Some(client_inviter_nickname) = &handler.client_connection.nickname {
             if !clients_lock.contains_key(client_inviter_nickname) {
                 let error = ClientHandler::response_from("ERR_NOSUCHNICK");
@@ -74,7 +73,6 @@ impl InviteMessage {
         }
         if let Some(option_channel) = channels_lock.get_mut(&data.channel) {
             if let Some(channel) = option_channel {
-                println!("CHANNEL: {:?}", channel.members);
                 if let Some(client_inviter_nickname) = &handler.client_connection.nickname {
                     if !channel.members.contains(client_inviter_nickname) {
                         let error = ClientHandler::response_from("ERR_NOTONCHANNEL");
@@ -103,7 +101,7 @@ impl InviteMessage {
                     return false;
                 }
 
-                println!("ADDING TO EXISTING CHANNELS");
+                handler.logger.info_log("ADDING TO EXISTING CHANNELS".to_string());
 
                 channel.add(&data.nickname);
                 let res_msg = "RPL_INVITING";
@@ -112,7 +110,7 @@ impl InviteMessage {
                 handler.logger.info_log("Logged INFO for invite input".to_string());
                 return false;
             } else {
-                println!("CREATING NONEXISTANT CHANNEL");
+                handler.logger.info_log("CREATING NONEXISTANT CHANNEL".to_string());
 
                 channels_lock.insert(
                     data.channel.clone(),
@@ -124,11 +122,6 @@ impl InviteMessage {
                         channel.add(nickname);
                     }
                     channel.add(&data.nickname);
-
-                    println!(
-                        "Usuarios del canal {:?}  => {:?}",
-                        data.channel, channel.members
-                    );
 
                     let res_msg = "RPL_INVITING";
                     let res = ClientHandler::response_from(res_msg);

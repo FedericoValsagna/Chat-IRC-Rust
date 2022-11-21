@@ -86,7 +86,6 @@ impl JoinMessage {
                             // If no key was provided, we'll send bad channel key error as well
                             response = Some(ClientHandler::response_from("ERR_BADCHANNELKEY"));
                         }
-                        println!("channel members: {:?}", channel.members);
                     }
                     None => {
                         // Channel has no key

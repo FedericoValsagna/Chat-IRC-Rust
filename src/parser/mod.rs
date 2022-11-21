@@ -195,7 +195,6 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
         Command::Part => {
             let channels: Vec<&str> = params[0].split(',').collect();
             let channels: Vec<String> = channels.iter().map(|param| param.to_string()).collect();
-            println!("channels parser: {:?}", channels);
             Ok(ServerMessage::Part(PartMessage {
                 command: parsed_command,
                 channels,

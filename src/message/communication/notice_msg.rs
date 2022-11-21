@@ -50,12 +50,10 @@ impl NoticeMessage {
             .map(|nick| match clients.get(nick) {
                 Some(client) => Some(client),
                 None => {
-                    println!("None on first match");
                     None
                 }
             })
             .collect();
-        println!("recievers {:?}", recievers);
         recievers.iter().for_each(move |client| match client {
             Some(receiver) => {
                 let mut receiver = receiver.try_clone().unwrap();

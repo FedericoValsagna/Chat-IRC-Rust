@@ -55,7 +55,6 @@ impl UserMessage {
             name_to_write = name;
         };
         let data_to_write = format!("{},{},{}\n", nick_to_write, pass_to_write, name_to_write);
-        println!("Registred Client: {}", data_to_write);
         if let Ok(sender) = handler.db.sender.lock() {
             if let Err(err) = sender.send(Signal::DataToWrite(data_to_write)) {
                 eprintln!("Error sending data to dbmanager: {err:?}");
@@ -67,7 +66,7 @@ impl UserMessage {
                 && Self::amount_of_registered_users(&sender) == 1
             {
                 handler.client_connection.is_operator = Some(true);
-                println!("New user set as operator");
+                handler.logger.info_log("New user set as operator".to_string());
             }
         }
     }
