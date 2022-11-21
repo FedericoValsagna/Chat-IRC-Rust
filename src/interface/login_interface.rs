@@ -2,6 +2,7 @@ use gtk::glib::{self};
 use gtk::TreeView;
 use gtk::{gio, CellRendererText, ListStore, TreeViewColumn};
 use krusty_krab::message::ServerMessage;
+use std::collections::{HashSet, HashMap};
 use std::sync::Arc;
 use std::sync::Mutex;
 
@@ -126,7 +127,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     //
     // main_register_window buttons
     //
-    submit_register_button.connect_clicked(glib::clone!(@weak client ,@weak main_chatroom_window, @weak main_error_window, @weak error_explaination_label, @weak register_hostname_input, @weak chat_history_label, @weak channels_tree, @weak nicks_tree => move |_| {
+    submit_register_button.connect_clicked(glib::clone!(@weak client ,@weak main_chatroom_window, @weak main_error_window, @weak error_explaination_label, @weak register_hostname_input, @weak chat_history_label, @weak channels_tree, @weak nicks_tree, @weak channel_join_button => move |_| {
         let nickname = register_nickname_input.text().to_string();
         let username = register_username_input.text().to_string();
         let realname = register_realname_input.text().to_string();
@@ -270,9 +271,22 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                         channels_tree.set_model(Some(&channels_model));
                                     }
                                     "RPL_NAMREPLY" => {
-                                        let users_list = get_users_from_names_message(&reply[2..reply.len() - 1]);
-                                        let nicks_model = create_and_fill_model(&users_list);
-                                        nicks_tree.set_model(Some(&nicks_model));
+                                        if let Some(button_label) = channel_join_button.label() {
+                                            let button_label = button_label.as_str();
+                                            match button_label {
+                                                "Join?" => {
+                                                    let users_list = get_users_from_names_message(&reply[2..reply.len() - 1]);
+                                                    let nicks_model = create_and_fill_model(&users_list);
+                                                    nicks_tree.set_model(Some(&nicks_model));
+                                                }
+                                                "<-" => {
+                                                    let channels_list = client_is_member_channels(reply[2..reply.len()].join(" ") ,&client_clone);
+                                                    let channels_model = create_and_fill_model(&channels_list);
+                                                    channels_tree.set_model(Some(&channels_model));
+                                                }
+                                                _ => {}
+                                            }
+                                        }
                                     }
                                     "RPL_NICKNAMES" => {
                                         let users_list = get_users_from_nicknames_message(&reply[1..]);
@@ -407,7 +421,22 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         }),
     );
 
-    channel_join_button.connect_clicked(move |_| {});
+    channel_join_button.connect_clicked(glib::clone!(@weak client => move |button| {
+        if let Some(button_label) = button.label() {
+            let button_label = button_label.as_str();
+            match button_label {
+                "Join?" => {
+                    let mut client_lock = client.lock().unwrap();
+                    _ = client_lock.send_message("LIST  ");
+                    button.set_label("<-");
+                }
+                "<-" => {
+                    button.set_label("Join?");
+                }
+                _ => {}
+            }
+        }
+    }));
 
     list_users_button.connect_clicked(glib::clone!(@weak nicks_tree, @weak client => move |_| {
         {
@@ -707,4 +736,33 @@ fn get_users_from_nicknames_message(string_vector: &[String]) -> Vec<String> {
     }
     users.sort();
     users
+}
+
+
+
+fn client_is_member_channels(message:String, client: &Arc<Mutex<InterfaceHandler>>)-> Vec<String>{
+
+    let client_nickname = get_client_nickname(client);
+    let client_nickname = client_nickname.as_str(); 
+    let mut channels = HashSet::new();
+    
+    let channels_info = message.split("|");
+
+    for channel_info in channels_info {
+        let parameters = channel_info.split(" ").collect::<Vec<&str>>();
+        let channel_name = parameters[0];
+        let nicks = &parameters[1..];
+
+        for nick in nicks{
+            if nick == &client_nickname{
+                channels.insert(channel_name.to_string());
+            }
+        }
+    }
+
+    channels.drain().collect::<Vec<String>>()
+}
+
+fn get_client_nickname(client: &Arc<Mutex<InterfaceHandler>>) -> String{
+    return client.lock().unwrap().get_nickname().unwrap().to_string();
 }
