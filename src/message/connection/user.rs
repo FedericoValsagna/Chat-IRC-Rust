@@ -67,15 +67,15 @@ impl UserMessage {
             {
                 handler.client_connection.is_operator = Some(true);
                 handler.logger.info_log("New user set as operator".to_string());
+            } else {
+                handler.logger.error_log(&"Error when requesting data from database".to_string(), "Logged ERROR for user input".to_string());
             }
         }
     }
 
     pub fn is_registered_user(nick: String, db_sender: &MutexGuard<Sender<Signal>>) -> bool {
         let (sender, receiver) = mpsc::channel();
-        if let Err(err) = db_sender.send(Signal::IsRegisteredUser(nick, sender)) {
-            println!("Error when requesting data from database {:?}", err);
-        }
+        if let Err(_err) = db_sender.send(Signal::IsRegisteredUser(nick, sender)) {}
         if let Ok(is_registered) = receiver.recv() {
             return is_registered;
         }
@@ -84,9 +84,7 @@ impl UserMessage {
 
     pub fn amount_of_registered_users(db_sender: &MutexGuard<Sender<Signal>>) -> i32 {
         let (sender, receiver) = mpsc::channel();
-        if let Err(err) = db_sender.send(Signal::AmountOfRecords(sender)) {
-            println!("Error when requesting data from database {:?}", err);
-        }
+        if let Err(_err) = db_sender.send(Signal::AmountOfRecords(sender)){}
         if let Ok(amount_records) = receiver.recv() {
             return amount_records;
         }
