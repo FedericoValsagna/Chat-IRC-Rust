@@ -3,6 +3,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
+#[derive(Debug)]
 pub struct Channel {
     pub members: Vec<String>,
     pub key: Option<String>,
