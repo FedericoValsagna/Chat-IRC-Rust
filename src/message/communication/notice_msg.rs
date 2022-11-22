@@ -46,10 +46,8 @@ impl NoticeMessage {
         clients: &HashMap<String, TcpStream>,
     ) {
         println!("HashMap {:?}", clients);
-        let recievers: Vec<Option<&TcpStream>> = recievers
-            .iter()
-            .map(|nick| clients.get(nick))
-            .collect();
+        let recievers: Vec<Option<&TcpStream>> =
+            recievers.iter().map(|nick| clients.get(nick)).collect();
         recievers.iter().for_each(move |client| match client {
             Some(receiver) => {
                 let mut receiver = receiver.try_clone().unwrap();
