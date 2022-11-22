@@ -135,7 +135,6 @@ impl ClientHandler {
                                 continue;
                             }
                         }
-                        // add new message from here
                         ServerMessage::Quit(data) => {
                             QuitMessage::handle_quitmsg(clients, self, data);
                         }
