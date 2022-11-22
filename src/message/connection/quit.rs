@@ -2,6 +2,7 @@ use crate::client_handler::handler_client::{ClientHandler, ClientMap};
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
+use crate::utils::constants::CRLF;
 use std::io::Write;
 use std::{collections::HashMap, net::TcpStream};
 
@@ -52,7 +53,7 @@ impl QuitMessage {
 
     fn create_response(sender: &str, quit: &str) -> String {
         let mut res = format!("QUIT {} {}", sender, quit);
-        res.push('\0');
+        res.push_str(CRLF);
         res
     }
 
