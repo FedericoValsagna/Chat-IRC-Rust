@@ -2,7 +2,9 @@ use crate::client_handler::handler_client::{ClientHandler, ClientMap};
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
+use crate::threads::signals::Signal;
 use std::io::Write;
+use std::sync::mpsc;
 
 #[derive(PartialEq, Eq, Debug)]
 pub struct KickMessage {
@@ -37,8 +39,8 @@ impl Message for KickMessage {
 }
 
 impl KickMessage {
-    pub fn handle_kickmsg(handler: &mut ClientHandler, data: KickMessage, clients: &ClientMap) -> bool {
-        let handler_channels = handler.channels.lock().unwrap();
+    pub fn handle_kickmsg(handler: &mut ClientHandler, data: KickMessage) -> bool {
+        let mut handler_channels = handler.channels.lock().unwrap();
         if KickMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from("ERR_NEEDMOREPARAMS");
             handler
@@ -55,19 +57,38 @@ impl KickMessage {
             handler.stream.write_all(error.as_bytes()).unwrap();
             return false;
         }
-        let clients = clients.lock().unwrap();
-        for (_key, _val) in clients.iter() {
-            // necesito un metodo que diga: handler.is_oper(user)
-            // ERR_CHANOPRIVSNEEDED
+        let (sender, receiver) = mpsc::channel();
+        let db_sender = handler.db.sender.lock().unwrap();
+        let mut v = Vec::new();
+        let u = data.user.clone();
+        v.push(u);
+        if let Err(err) = db_sender.send(Signal::GetClientData((v, sender))) {
+            println!("Error when requesting data from database {:?}", err);
         }
-        for (_key, val) in handler_channels.iter() {
-            // println!("key: {:?} val: {:?}", key, val.as_ref().unwrap());
-            let channel = val.as_ref().unwrap();
+        if let Ok(result) = receiver.recv() {
+            if result.is_empty() {
+                println!("No client info");
+                return false;
+            }
+            let is_oper = result[0].is_operator.unwrap();
+            if !is_oper {
+                let error = ClientHandler::response_from("ERR_CHANOPRIVSNEEDED");
+                handler
+                    .logger
+                    .error_log(&error, "Logged ERROR for kick input".to_string());
+                handler.stream.write_all(error.as_bytes()).unwrap();
+                return false;
+            }
+        }
+
+        for (_key, val) in handler_channels.iter_mut() {
+            // TODO: Refactor this whole function
+            let channel = val.as_mut().unwrap();
             if channel.members.contains(&data.user) {
-                let index = channel.members.iter().position(|u| u.to_string() == data.user).unwrap();
-                channel.members.remove(index);
+                channel.remove(&data.user);
                 return true;
-            } else {
+            }
+            else {
                 let error = ClientHandler::response_from("ERR_NOSUCHCHANNEL");
                 handler
                     .logger
