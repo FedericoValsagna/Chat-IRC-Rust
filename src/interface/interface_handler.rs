@@ -7,6 +7,7 @@ use std::{
 use gtk::glib::{self, Receiver};
 
 use crate::{
+    interface::display_modes::NamesDisplayMode,
     message::{Message, ServerMessage},
     parser,
     utils::utility_functions::{self, line_ends_with_crlf},
@@ -17,6 +18,7 @@ pub struct InterfaceHandler {
     nickname: Option<String>,
     current_selected_chat: Option<String>,
     default_nicknames: Option<Vec<String>>,
+    names_display_modes: Option<NamesDisplayMode>,
 }
 
 impl Default for InterfaceHandler {
@@ -32,6 +34,7 @@ impl InterfaceHandler {
             nickname: None,
             current_selected_chat: None,
             default_nicknames: None,
+            names_display_modes: Some(NamesDisplayMode::InNicknamesList),
         }
     }
     pub fn set_nickname(&mut self, nickname: &String) {
@@ -59,9 +62,21 @@ impl InterfaceHandler {
     pub fn set_default_nicknames(&mut self, default_nicknames: &[String]) {
         self.default_nicknames = Some(default_nicknames.to_owned());
     }
+
     pub fn get_default_nicknames(&self) -> Option<&Vec<String>> {
         match self.default_nicknames.as_ref() {
             Some(default_nicknames) => Some(default_nicknames),
+            None => None,
+        }
+    }
+
+    pub fn set_names_display_modes(&mut self, names_display_modes: &NamesDisplayMode) {
+        self.names_display_modes = Some(names_display_modes.clone());
+    }
+
+    pub fn get_names_display_modes(&self) -> Option<&NamesDisplayMode> {
+        match self.names_display_modes.as_ref() {
+            Some(names_display_mode) => Some(names_display_mode),
             None => None,
         }
     }
