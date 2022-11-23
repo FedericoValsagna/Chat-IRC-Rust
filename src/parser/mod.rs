@@ -149,11 +149,21 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             } else {
                 params[0].split(',').collect()
             };
-            let recievers: Vec<String> = recievers.iter().map(|param| param.to_string()).collect();
+            let mut channels = vec![];
+            let mut nicknames = vec![];
+            recievers.iter().for_each(|param| {
+                let param = param.to_string();
+                if param.contains("#") {
+                    channels.push(param);
+                } else {
+                    nicknames.push(param);
+                }
+            });
             let text = &params[1..].join(" ");
             Ok(ServerMessage::PrivMsg(PrivateMessage {
                 command: parsed_command,
-                recievers,
+                recievers: nicknames,
+                channel_receivers: channels,
                 text: text.to_string(),
                 params,
             }))
