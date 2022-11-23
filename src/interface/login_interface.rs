@@ -684,7 +684,6 @@ fn joinable_channels(message: String, client_nickname: &str) -> Vec<String> {
     }
 
     channels.drain().collect::<Vec<String>>()
-
 }
 
 fn clear_empty_parameters(parameters: &Vec<&str>) -> Vec<String> {
