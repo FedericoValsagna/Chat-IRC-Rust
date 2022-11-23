@@ -149,7 +149,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                         match client_lock.login(&username, &realname, &nickname, &password, &hostname, &server){
                             Ok(()) => {
                                 client_lock.set_nickname(&nickname);
-                                client_lock.set_names_display_modes(&NamesDisplayMode::InChannelList);
+                                client_lock.set_names_display_modes(&NamesDisplayMode::JoinedChannels);
                                 _ = client_lock.send_message("NAMES ");
                                 _ = client_lock.send_message("NICKNAMES  ");
                                 main_chatroom_window.show_all();
@@ -257,7 +257,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                         update_chat(&chat_history_label, &String::from("You succesfully joined the channel"));
                                         {
                                             let mut client_clone_lock = client_clone.lock().unwrap();
-                                            client_clone_lock.set_names_display_modes(&NamesDisplayMode::InChannelList);
+                                            client_clone_lock.set_names_display_modes(&NamesDisplayMode::JoinedChannels);
                                             _ = client_clone_lock.send_message("NAMES ");
                                         }
                                     }
@@ -273,27 +273,31 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                         let channels_list = get_channels_from_list_message(&channels_list);
                                         let channels_model = create_and_fill_model(&channels_list);
                                         channels_tree.set_model(Some(&channels_model));
-                                        channel_join_button.set_label("<-");
                                     }
                                     "RPL_NAMREPLY" => {
                                         {
                                             let client_clone_lock = client_clone.lock().unwrap();
                                             let names_display_mode = client_clone_lock.get_names_display_modes().unwrap();
                                             match &names_display_mode {
-                                                NamesDisplayMode::InNicknamesList => {
+                                                NamesDisplayMode::NicksOfChannels => {
                                                     if reply.len() > 2{
                                                         let users_list = get_users_from_names_message(&reply[2..reply.len() - 1]);
                                                         let nicks_model = create_and_fill_model(&users_list);
                                                         nicks_tree.set_model(Some(&nicks_model));
                                                     }
                                                 }
-                                                NamesDisplayMode::InChannelList => {
+                                                NamesDisplayMode::JoinedChannels => {
                                                     if reply.len() > 2 {
-                                                        println!("Se le envia a la funcion: {:?}",&reply[2..reply.len() - 1].join(" "));
                                                         let channels_list = client_is_member_channels(reply[2..reply.len()].join(" ") , client_clone_lock.get_nickname().unwrap());
                                                         let channels_model = create_and_fill_model(&channels_list);
                                                         channels_tree.set_model(Some(&channels_model));
-                                                        channel_join_button.set_label("Join?");
+                                                    }
+                                                }
+                                                NamesDisplayMode::AvailableChannels => {
+                                                    if reply.len() > 2 {
+                                                        let channels_list = joinable_channels(reply[2..reply.len()].join(" ") , client_clone_lock.get_nickname().unwrap());
+                                                        let channels_model = create_and_fill_model(&channels_list);
+                                                        channels_tree.set_model(Some(&channels_model));
                                                     }
                                                 }
                                             }
@@ -406,7 +410,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                 {
                     let mut client_lock = client.lock().unwrap();
                     client_lock.set_current_selected_chat(&selected_channel);
-                    client_lock.set_names_display_modes(&NamesDisplayMode::InNicknamesList);
+                    client_lock.set_names_display_modes(&NamesDisplayMode::NicksOfChannels);
                     let line_to_send = format!("NAMES {}", &selected_channel);
                     _ = client_lock.send_message(&line_to_send);
                 }
@@ -440,10 +444,14 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                 Ok(mut client_lock) => {
                     match button_label {
                         "Join?" => {
-                            client_lock.send_message("LIST  ").unwrap();
+                            client_lock.set_names_display_modes(&NamesDisplayMode::AvailableChannels);
+                            client_lock.send_message("NAMES ").unwrap();
+                            button.set_label("<-");
                         }
                         "<-" => {
+                            client_lock.set_names_display_modes(&NamesDisplayMode::JoinedChannels);
                             client_lock.send_message("NAMES ").unwrap();
+                            button.set_label("Join?");
                         }
                         _ => {}
                     }
@@ -633,7 +641,6 @@ fn client_is_member_channels(message: String, client_nickname: &str) -> Vec<Stri
     let mut channels = HashSet::new();
     let channels_info = message.split('|').collect::<Vec<&str>>();
 
-    println!("Channels info is: {:?}", channels_info);
     for channel_info in channels_info {
         let parameters = channel_info.split(' ').collect::<Vec<&str>>();
         let parameters = clear_empty_parameters(&parameters);
@@ -651,6 +658,33 @@ fn client_is_member_channels(message: String, client_nickname: &str) -> Vec<Stri
     }
 
     channels.drain().collect::<Vec<String>>()
+}
+
+fn joinable_channels(message: String, client_nickname: &str) -> Vec<String> {
+    // Todo: Filter private channels
+
+    let mut channels = HashSet::new();
+    let channels_info = message.split('|').collect::<Vec<&str>>();
+
+    for channel_info in channels_info {
+        let parameters = channel_info.split(' ').collect::<Vec<&str>>();
+        let parameters = clear_empty_parameters(&parameters);
+        if parameters.is_empty() {
+            continue;
+        }
+
+        let channel_name = &parameters[0];
+        if parameters.len() < 2 {
+            channels.insert(channel_name.to_string());
+        }
+        let nicks = &parameters[1..];
+        if !nicks.contains(&client_nickname.to_string()) {
+            channels.insert(channel_name.to_string());
+        }
+    }
+
+    channels.drain().collect::<Vec<String>>()
+
 }
 
 fn clear_empty_parameters(parameters: &Vec<&str>) -> Vec<String> {

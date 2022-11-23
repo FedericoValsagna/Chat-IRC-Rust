@@ -34,7 +34,7 @@ impl InterfaceHandler {
             nickname: None,
             current_selected_chat: None,
             default_nicknames: None,
-            names_display_modes: Some(NamesDisplayMode::InNicknamesList),
+            names_display_modes: Some(NamesDisplayMode::NicksOfChannels),
         }
     }
     pub fn set_nickname(&mut self, nickname: &String) {
