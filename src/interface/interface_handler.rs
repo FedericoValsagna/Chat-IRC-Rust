@@ -17,7 +17,6 @@ pub struct InterfaceHandler {
     pub socket: Option<TcpStream>,
     nickname: Option<String>,
     current_selected_chat: Option<String>,
-    default_nicknames: Option<Vec<String>>,
     names_display_modes: Option<NamesDisplayMode>,
 }
 
@@ -28,19 +27,22 @@ impl Default for InterfaceHandler {
 }
 
 impl InterfaceHandler {
+    /// Creates a new instance of Interface Handler
     pub fn new() -> Self {
         Self {
             socket: None,
             nickname: None,
             current_selected_chat: None,
-            default_nicknames: None,
             names_display_modes: Some(NamesDisplayMode::NicksOfChannels),
         }
     }
+
+    /// Sets the client associated nickname
     pub fn set_nickname(&mut self, nickname: &String) {
         self.nickname = Some(nickname.to_string());
     }
 
+    /// Gets the client associated nickname
     pub fn get_nickname(&self) -> Option<&String> {
         match self.nickname.as_ref() {
             Some(nickname) => Some(nickname),
@@ -48,10 +50,12 @@ impl InterfaceHandler {
         }
     }
 
+    /// Sets the chat to be shown in the display
     pub fn set_current_selected_chat(&mut self, nickname: &String) {
         self.current_selected_chat = Some(nickname.to_string());
     }
 
+    /// Gets the chat to be shown at the display
     pub fn get_current_selected_chat(&self) -> Option<&String> {
         match self.current_selected_chat.as_ref() {
             Some(current_selected_nickname) => Some(current_selected_nickname),
@@ -59,21 +63,12 @@ impl InterfaceHandler {
         }
     }
 
-    pub fn set_default_nicknames(&mut self, default_nicknames: &[String]) {
-        self.default_nicknames = Some(default_nicknames.to_owned());
-    }
-
-    pub fn get_default_nicknames(&self) -> Option<&Vec<String>> {
-        match self.default_nicknames.as_ref() {
-            Some(default_nicknames) => Some(default_nicknames),
-            None => None,
-        }
-    }
-
+    /// Sets the mode in which is to be used the Names message
     pub fn set_names_display_modes(&mut self, names_display_modes: &NamesDisplayMode) {
         self.names_display_modes = Some(names_display_modes.clone());
     }
 
+    /// Gets the mode in which is to be used the Names message
     pub fn get_names_display_modes(&self) -> Option<&NamesDisplayMode> {
         match self.names_display_modes.as_ref() {
             Some(names_display_mode) => Some(names_display_mode),
@@ -81,6 +76,8 @@ impl InterfaceHandler {
         }
     }
 
+    /// Creates a connection with the address provided by parameter. Returns a channel receiver in which the messages sent by the server
+    /// are received.
     pub fn client_run(&mut self, address: &String) -> Result<Receiver<String>, std::io::Error> {
         let socket = TcpStream::connect(address)?;
         // Reads constantly from buffer until connection to server is lost
@@ -115,6 +112,8 @@ impl InterfaceHandler {
         Ok(receiver)
     }
 
+
+    /// Sends to the server the message associated with the string passed by parameter. If the given message has a client side response is returned in this function.
     pub fn send_message(&mut self, line: &str) -> Result<Option<String>, std::io::Error> {
         match &mut self.socket {
             Some(socket) => {
@@ -213,6 +212,7 @@ impl InterfaceHandler {
         }
     }
 
+    /// Sends the PASS, NICK and USER message to the server with the values passed in the function parameters.
     pub fn login(
         &mut self,
         username: &String,

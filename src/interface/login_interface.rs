@@ -92,7 +92,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     // Nicks listview
 
     let nicks_tree = create_and_setup_view();
-    let nicks_model = create_and_fill_model(&default_nicknames());
+    let nicks_model = create_and_fill_model(&vec![]);
     nicks_tree.set_model(Some(&nicks_model));
 
     nicks_box.add(&nicks_tree);
@@ -610,11 +610,6 @@ fn get_channels_from_list_message(message: &str) -> Vec<String> {
     }
     channel_names.sort();
     channel_names
-}
-
-fn default_nicknames() -> Vec<String> {
-    let nicknames = vec![];
-    nicknames
 }
 
 fn get_users_from_names_message(string_vector: &[String]) -> Vec<String> {
