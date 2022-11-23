@@ -2,7 +2,7 @@ use gtk::glib::{self};
 use gtk::TreeView;
 use gtk::{gio, CellRendererText, ListStore, TreeViewColumn};
 use krusty_krab::message::ServerMessage;
-use std::collections::{HashSet, HashMap};
+use std::collections::{HashSet};
 use std::sync::Arc;
 use std::sync::Mutex;
 
@@ -269,6 +269,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                         let channels_list = get_channels_from_list_message(&channels_list);
                                         let channels_model = create_and_fill_model(&channels_list);
                                         channels_tree.set_model(Some(&channels_model));
+                                        channel_join_button.set_label("<-");
                                     }
                                     "RPL_NAMREPLY" => {
                                         if let Some(button_label) = channel_join_button.label() {
@@ -281,8 +282,10 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                                 }
                                                 "<-" => {
                                                     let channels_list = client_is_member_channels(reply[2..reply.len()].join(" ") ,&client_clone);
+                                                    println!("LA LISTA DE CANALES QUE SE MUESTRA ES: {:?}", channels_list);
                                                     let channels_model = create_and_fill_model(&channels_list);
                                                     channels_tree.set_model(Some(&channels_model));
+                                                    channel_join_button.set_label("Join?");
                                                 }
                                                 _ => {}
                                             }
@@ -427,11 +430,11 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             match button_label {
                 "Join?" => {
                     let mut client_lock = client.lock().unwrap();
-                    _ = client_lock.send_message("LIST  ");
-                    button.set_label("<-");
+                    client_lock.send_message("LIST  ").unwrap();
                 }
                 "<-" => {
-                    button.set_label("Join?");
+                    let mut client_lock = client.lock().unwrap();
+                    client_lock.send_message("NAMES ").unwrap();
                 }
                 _ => {}
             }
@@ -738,23 +741,27 @@ fn get_users_from_nicknames_message(string_vector: &[String]) -> Vec<String> {
     users
 }
 
-
-
-fn client_is_member_channels(message:String, client: &Arc<Mutex<InterfaceHandler>>)-> Vec<String>{
-
+fn client_is_member_channels(
+    message: String,
+    client: &Arc<Mutex<InterfaceHandler>>,
+) -> Vec<String> {
     let client_nickname = get_client_nickname(client);
-    let client_nickname = client_nickname.as_str(); 
+    let client_nickname = client_nickname.as_str();
     let mut channels = HashSet::new();
-    
-    let channels_info = message.split("|");
+
+    let channels_info = message.split('|').collect::<Vec<&str>>();
 
     for channel_info in channels_info {
-        let parameters = channel_info.split(" ").collect::<Vec<&str>>();
-        let channel_name = parameters[0];
-        let nicks = &parameters[1..];
+        let parameters = channel_info.split(' ').collect::<Vec<&str>>();
+        let parameters = clear_empty_parameters(&parameters);
+        if parameters.is_empty() {
+            continue;
+        }
 
-        for nick in nicks{
-            if nick == &client_nickname{
+        let channel_name = &parameters[0];
+        let nicks = &parameters[1..];
+        for nick in nicks {
+            if nick == client_nickname {
                 channels.insert(channel_name.to_string());
             }
         }
@@ -763,6 +770,17 @@ fn client_is_member_channels(message:String, client: &Arc<Mutex<InterfaceHandler
     channels.drain().collect::<Vec<String>>()
 }
 
-fn get_client_nickname(client: &Arc<Mutex<InterfaceHandler>>) -> String{
+fn get_client_nickname(client: &Arc<Mutex<InterfaceHandler>>) -> String {
     return client.lock().unwrap().get_nickname().unwrap().to_string();
+}
+
+fn clear_empty_parameters(parameters: &Vec<&str>) -> Vec<String> {
+    let mut filtered_parameters = Vec::<String>::new();
+    for parameter in parameters {
+        if parameter != &"" {
+            filtered_parameters.push(parameter.to_string());
+        }
+    }
+
+    filtered_parameters
 }
