@@ -79,7 +79,8 @@ impl ClientHandler {
                     println!("New message incoming");
                     match data {
                         ServerMessage::PrivMsg(data) => {
-                            if let Err(error) = PrivateMessage::handle_privmsg(clients, self, data) {
+                            if let Err(error) = PrivateMessage::handle_privmsg(clients, self, data)
+                            {
                                 self.logger.error_log(&error.name, error.message)
                             } else {
                                 self.logger.info_log("OK_PRIVMSG".to_string());

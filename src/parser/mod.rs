@@ -153,7 +153,7 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             let mut nicknames = vec![];
             recievers.iter().for_each(|param| {
                 let param = param.to_string();
-                if param.contains("#") {
+                if param.contains('#') {
                     channels.push(param);
                 } else {
                     nicknames.push(param);

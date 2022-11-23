@@ -48,7 +48,11 @@ impl Message for PrivateMessage {
 
 impl PrivateMessage {
     /// Handles the private message and calls send_message method
-    pub fn handle_privmsg(clients: &ClientMap, handler: &mut ClientHandler, data: PrivateMessage) -> Result<(), Error> {
+    pub fn handle_privmsg(
+        clients: &ClientMap,
+        handler: &mut ClientHandler,
+        data: PrivateMessage,
+    ) -> Result<(), Error> {
         if let (Ok(clients), Ok(channels)) = (clients.lock(), handler.channels.lock()) {
             if let Some(sender_nick) = &handler.client_connection.nickname {
                 let sender = (sender_nick, &handler.stream);
@@ -58,7 +62,7 @@ impl PrivateMessage {
                     data.channel_receivers,
                     data.text,
                     &clients,
-                    &channels
+                    &channels,
                 )?;
             }
         }
@@ -90,14 +94,14 @@ impl PrivateMessage {
         Self::send_response(&mut err_msg, sender)?;
         Err(Error {
             name: "ERR_NOTEXTTOSEND".to_string(),
-            message: "No message was sent in private message".to_string()
+            message: "No message was sent in private message".to_string(),
         })
     }
 
     fn send_message_to_clients(
         receivers: Vec<(String, Option<&TcpStream>)>,
         msg: &mut String,
-        sender: (&String, &TcpStream)
+        sender: (&String, &TcpStream),
     ) -> Result<(), Error> {
         for client in receivers.iter() {
             let (name, stream) = client;
@@ -122,7 +126,7 @@ impl PrivateMessage {
         channel_receivers: Vec<String>,
         clients: &HashMap<String, TcpStream>,
         msg: &mut String,
-        sender: (&String, &TcpStream) 
+        sender: (&String, &TcpStream),
     ) -> Result<(), Error> {
         let (sender_nick, sender_stream) = sender;
         for channel_name in channel_receivers.iter() {
@@ -130,7 +134,8 @@ impl PrivateMessage {
                 if let Some(channel) = channel {
                     for client in channel.members.iter() {
                         if let Some(receiver_stream) = clients.get(client) {
-                            let mut msg = format!("PRIVMSG {} {} {}", channel_name, sender_nick, msg);
+                            let mut msg =
+                                format!("PRIVMSG {} {} {}", channel_name, sender_nick, msg);
                             Self::send_response(&mut msg, receiver_stream)?;
                             println!("mande el mensaje al channel");
                         } else {
@@ -145,7 +150,7 @@ impl PrivateMessage {
                 let mut msg = format!("ERR_CANNOTSENDTOCHAN {}", channel_name);
                 Self::send_response(&mut msg, sender_stream)?;
             }
-        };
+        }
         Ok(())
     }
 
@@ -156,7 +161,7 @@ impl PrivateMessage {
         if let Err(err) = receiver.write_all(text.as_bytes()) {
             return Err(Error {
                 name: "SEND_RES_ERR".to_string(),
-                message: err.to_string()
+                message: err.to_string(),
             });
         }
         println!("Sending response...");
@@ -176,12 +181,12 @@ impl PrivateMessage {
             match clients.get(nick) {
                 Some(client) => {
                     map.push((nick.to_owned(), Some(client)));
-                },
+                }
                 None => {
                     let mut error_msg = format!("ERR_NOSUCHNICK: {}", nick);
                     Self::send_response(&mut error_msg, sender)?;
                     map.push((nick.to_owned(), None));
-                }               
+                }
             }
         }
         Ok(map.to_owned())
