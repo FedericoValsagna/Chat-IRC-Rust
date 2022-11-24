@@ -86,6 +86,8 @@ impl PrivateMessage {
         Ok(())
     }
 
+    /// Receives a message and checks if its empty. If its empty it
+    /// will send the ERR_NOTEXTTOSEND error to sending client
     fn validate_msg_to_send(msg: &String, sender: &TcpStream) -> Result<(), Error> {
         if !msg.is_empty() {
             return Ok(());
@@ -98,6 +100,7 @@ impl PrivateMessage {
         })
     }
 
+    /// Receives a list of clients and sends the message to each of them
     fn send_message_to_clients(
         receivers: Vec<(String, Option<&TcpStream>)>,
         msg: &mut String,
@@ -168,7 +171,7 @@ impl PrivateMessage {
         Ok(())
     }
 
-    /// Gets a list of client streams from a vector of client nicknames.  
+    /// Gets a list of client streams and nicknames from a vector of client nicknames.  
     /// If a given nickname doesn't exist, the ERR_NOSUCHNICK error will
     /// be sent to the sending client.
     fn get_receivers<'a>(
@@ -190,5 +193,19 @@ impl PrivateMessage {
             }
         }
         Ok(map.to_owned())
+    }
+}
+
+#[cfg(test)]
+mod privmsg_tests {
+    use super::*;
+    use crate::mocks::MockTcpStream;
+
+    #[test]
+    fn send_response_is_ok() {
+        let mut msg = String::from("PRIVMSG erne hola!");
+        let mock = MockTcpStream::new();
+        let res = PrivateMessage::send_response(&mut msg, mock);
+        assert!(res.is_ok());
     }
 }
