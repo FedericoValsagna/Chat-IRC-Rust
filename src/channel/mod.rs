@@ -3,6 +3,12 @@ use std::{
     sync::{Arc, Mutex},
 };
 
+/// This sturct models a channel in our server.  
+/// `members`: a list of nicknames of clients who ar part of the channel  
+/// `key`: a password used to join a channel. It is option for channels to have keys.  
+/// `topic`: the subject of the channel.  
+/// `is_invite_only`: flag to set that the only way to join the channel is through and invitation.  
+/// `banned_clients`: list of clients who where banned from the channel.  
 pub struct Channel {
     pub members: Vec<String>,
     pub key: Option<String>,
@@ -11,9 +17,11 @@ pub struct Channel {
     pub banned_clients: Vec<String>,
 }
 
+/// Type used to pass a channel map to the Client Handler
 pub type ChannelMap = Arc<Mutex<HashMap<String, Option<Channel>>>>;
 
 impl Channel {
+    /// Creates an instance of a channel
     pub fn new(key: Option<String>, topic: String, is_invite_only: bool) -> Channel {
         let members = Vec::new();
         let banned_clients = Vec::new();
@@ -26,16 +34,66 @@ impl Channel {
         }
     }
 
+    /// Removes a member from a channel
     pub fn remove(&mut self, nick: &str) {
         self.members.retain(|member| member != nick);
     }
 
+    /// Adds a new member to the channel
     pub fn add(&mut self, nick: &str) {
         self.members.push(nick.to_string());
     }
 
+    /// Removes member from channel and adds it to the banned list
     pub fn ban(&mut self, nick: &str) {
         self.remove(nick);
         self.banned_clients.push(nick.to_string());
+    }
+}
+
+#[cfg(test)]
+mod channel_tests {
+    use super::*;
+
+    #[test]
+    fn create_empty_channel() {
+        let new_channel = Channel::new(None, "#test_channel".to_string(), false);
+        assert!(new_channel.members.is_empty());
+        assert_eq!("#test_channel".to_string(), new_channel.topic);
+        assert_eq!(None, new_channel.key);
+        assert!(!new_channel.is_invite_only);
+    }
+
+    #[test]
+    fn add_member_to_channel() {
+        let mut new_channel = Channel::new(None, "#test_channel".to_string(), false);
+        let member = "test_member";
+        new_channel.add(member);
+        assert!(new_channel.members.len() == 1);
+        assert_eq!(member, new_channel.members[0]);
+    }
+
+    #[test]
+    fn remove_member_from_channel() {
+        let mut new_channel = Channel::new(None, "#test_channel".to_string(), false);
+        let member = "test_member";
+        new_channel.add(member);
+        assert!(new_channel.members.len() == 1);
+        assert_eq!(member, new_channel.members[0]);
+        new_channel.remove(member);
+        assert!(new_channel.members.len() == 0);
+    }
+
+    #[test]
+    fn ban_member_from_channel() {
+        let mut new_channel = Channel::new(None, "#test_channel".to_string(), false);
+        let member = "test_member";
+        new_channel.add(member);
+        assert!(new_channel.members.len() == 1);
+        assert_eq!(member, new_channel.members[0]);
+        new_channel.ban(member);
+        assert!(new_channel.members.len() == 0);
+        assert!(new_channel.banned_clients.len() == 1);
+        assert_eq!(member, new_channel.banned_clients[0]);
     }
 }

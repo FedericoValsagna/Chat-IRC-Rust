@@ -79,7 +79,12 @@ impl ClientHandler {
                     println!("New message incoming");
                     match data {
                         ServerMessage::PrivMsg(data) => {
-                            PrivateMessage::handle_privmsg(clients, self, data);
+                            if let Err(error) = PrivateMessage::handle_privmsg(clients, self, data)
+                            {
+                                self.logger.error_log(&error.name, error.message)
+                            } else {
+                                self.logger.info_log("OK_PRIVMSG".to_string());
+                            }
                         }
                         ServerMessage::Notice(data) => {
                             NoticeMessage::handle_noticemsg(clients, self, data);
@@ -135,7 +140,6 @@ impl ClientHandler {
                                 continue;
                             }
                         }
-                        // add new message from here
                         ServerMessage::Quit(data) => {
                             QuitMessage::handle_quitmsg(clients, self, data);
                         }
