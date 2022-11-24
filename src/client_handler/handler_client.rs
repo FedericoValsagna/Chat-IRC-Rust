@@ -114,7 +114,8 @@ impl ClientHandler {
                                 &self.client_connection.nickname,
                                 data,
                             ) {
-                                self.logger.neutral_log(&res, "Logged INFO for join input".to_string());
+                                self.logger
+                                    .neutral_log(&res, "Logged INFO for join input".to_string());
                                 self.send_response(res);
                             } else {
                                 break;
@@ -154,7 +155,8 @@ impl ClientHandler {
                         }
                         ServerMessage::Topic(data) => {
                             if let Some(res) = TopicMessage::handle_topicmsg(self, data) {
-                                self.logger.neutral_log(&res, "Logged INFO for join input".to_string());
+                                self.logger
+                                    .neutral_log(&res, "Logged INFO for join input".to_string());
                                 self.send_response(res);
                             } else {
                                 continue;

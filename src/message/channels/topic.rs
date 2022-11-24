@@ -4,7 +4,6 @@ use crate::parser;
 use crate::parser::command::Command;
 use std::io::Write;
 
-
 #[derive(PartialEq, Eq, Debug)]
 
 pub struct TopicMessage {
@@ -38,13 +37,12 @@ impl Message for TopicMessage {
 }
 
 impl TopicMessage {
-
     pub fn check_member(handler: &mut ClientHandler, data: &TopicMessage) -> bool {
         let mut channels = handler.channels.lock().unwrap();
         if let Some(Some(chan_called)) = &mut channels.get_mut(&data.channel) {
             if let Some(member_check) = &mut handler.client_connection.nickname {
-                if !chan_called.members.contains(&member_check) {
-                    return false
+                if !chan_called.members.contains(member_check) {
+                    return false;
                 }
             }
         }
@@ -57,36 +55,31 @@ impl TopicMessage {
             if let Some(new_topic) = data.topic {
                 if let Some(oper_check) = handler.client_connection.is_operator {
                     if !oper_check {
-                        return ClientHandler::response_from("ERR_CHANOPRIVSNEEDED")
+                        return ClientHandler::response_from("ERR_CHANOPRIVSNEEDED");
                     }
                 }
                 let res_msg = format!("RPL_TOPIC {}", &new_topic);
                 chan_called.topic = new_topic;
-                return ClientHandler::response_from(&res_msg)
+                return ClientHandler::response_from(&res_msg);
+            } else if chan_called.topic.is_empty() {
+                return ClientHandler::response_from("RPL_NOTOPIC");
             } else {
-                if chan_called.topic.is_empty() {
-                    let res_msg = format!("RPL_NOTOPIC");
-                    return ClientHandler::response_from(&res_msg)
-                } else {
-                    let res_msg = format!("RPL_TOPIC {}", chan_called.topic);
-                    return ClientHandler::response_from(&res_msg)
-                }
+                let res_msg = format!("RPL_TOPIC {}", chan_called.topic);
+                return ClientHandler::response_from(&res_msg);
             }
         }
-        let res_msg = format!("ERR_NOTONCHANNEL");
-        return ClientHandler::response_from(&res_msg)
+        ClientHandler::response_from("ERR_NOTONCHANNEL")
     }
-    
-    pub fn handle_topicmsg(handler: &mut ClientHandler, data: TopicMessage) -> Option<String> {
 
+    pub fn handle_topicmsg(handler: &mut ClientHandler, data: TopicMessage) -> Option<String> {
         if Self::validate_params_amount(data.params.to_owned()) {
-            return Some(ClientHandler::response_from("ERR_NEEDMOREPARAMS"))
+            return Some(ClientHandler::response_from("ERR_NEEDMOREPARAMS"));
         }
-        
+
         if !Self::check_member(handler, &data) {
-            return Some(ClientHandler::response_from("ERR_NOTONCHANNEL"))
+            return Some(ClientHandler::response_from("ERR_NOTONCHANNEL"));
         }
-        
-        return Some(Self::set_topic(handler, data));
+
+        Some(Self::set_topic(handler, data))
     }
 }
