@@ -1,6 +1,8 @@
+use crate::client_handler::handler_client::{ClientHandler, ClientMap};
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
+use crate::utils::constants::CRLF;
 use std::io::Write;
 use std::{collections::HashMap, net::TcpStream};
 
@@ -44,17 +46,8 @@ impl NoticeMessage {
         clients: &HashMap<String, TcpStream>,
     ) {
         println!("HashMap {:?}", clients);
-        let recievers: Vec<Option<&TcpStream>> = recievers
-            .iter()
-            .map(|nick| match clients.get(nick) {
-                Some(client) => Some(client),
-                None => {
-                    println!("None on first match");
-                    None
-                }
-            })
-            .collect();
-        println!("recievers {:?}", recievers);
+        let recievers: Vec<Option<&TcpStream>> =
+            recievers.iter().map(|nick| clients.get(nick)).collect();
         recievers.iter().for_each(move |client| match client {
             Some(receiver) => {
                 let mut receiver = receiver.try_clone().unwrap();
@@ -74,7 +67,17 @@ impl NoticeMessage {
 
     fn create_response(sender: &str, text: &str) -> String {
         let mut res = format!("NOTICE {} {}", sender, text);
-        res.push('\0');
+        res.push_str(CRLF);
         res
+    }
+
+    pub fn handle_noticemsg(clients: &ClientMap, handler: &ClientHandler, data: NoticeMessage) {
+        let clients = clients.lock().unwrap();
+        NoticeMessage::send_message(
+            &handler.client_connection.nickname,
+            data.recievers,
+            data.text,
+            &clients,
+        );
     }
 }

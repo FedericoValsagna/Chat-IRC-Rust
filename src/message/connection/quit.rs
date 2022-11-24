@@ -1,6 +1,8 @@
+use crate::client_handler::handler_client::{ClientHandler, ClientMap};
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
+use crate::utils::constants::CRLF;
 use std::io::Write;
 use std::{collections::HashMap, net::TcpStream};
 
@@ -51,7 +53,20 @@ impl QuitMessage {
 
     fn create_response(sender: &str, quit: &str) -> String {
         let mut res = format!("QUIT {} {}", sender, quit);
-        res.push('\0');
+        res.push_str(CRLF);
         res
+    }
+
+    pub fn handle_quitmsg(clients: &ClientMap, handler: &mut ClientHandler, data: QuitMessage) {
+        let mut clients = clients.lock().unwrap();
+        Self::send_message(&handler.client_connection.nickname, data.quit, &clients);
+        let _stream_killed = handler.stream.shutdown(std::net::Shutdown::Both);
+        if let Some(nick) = &handler.client_connection.nickname {
+            clients.remove(nick);
+        }
+        handler.db.stop();
+        handler
+            .logger
+            .info_log("Logged INFO for quit input".to_string());
     }
 }

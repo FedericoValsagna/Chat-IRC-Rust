@@ -5,7 +5,7 @@ use std::{
     thread,
 };
 
-use crate::threads::signals::Signal;
+use crate::{threads::signals::Signal, utils::constants::CRLF};
 
 pub struct Logger {
     log_thread: Option<thread::JoinHandle<()>>,
@@ -100,8 +100,12 @@ impl Logger {
         println!("stopped thread");
     }
 
-    pub fn error_log(&mut self, mut error_msg: String, log_msg: String) {
-        error_msg.pop(); // need to remove the /0 char
+    pub fn error_log(&mut self, error_msg: &str, log_msg: String) {
+        let mut error_msg = error_msg.to_owned();
+        if error_msg.ends_with(CRLF) {
+            error_msg.pop(); // remove CR
+            error_msg.pop(); // remove LF
+        }
         let log_to_write = format!("ERROR: {}\n", error_msg);
         if let Ok(sender) = self.sender.lock() {
             match sender.send(Signal::DataToLog(log_to_write)) {
