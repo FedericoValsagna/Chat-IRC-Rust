@@ -9,11 +9,11 @@ use std::{collections::HashMap, net::TcpStream};
 
 /// This struct models a Private Message inside our server.
 /// Params:  
-/// `command`: message type
-/// `receivers`: list of nicknames who will receive the message
-/// `channel_receivers`: list of channels who will receive the message
-/// `text`: message sent
-/// `params`: list of all of the params sent in the message
+/// `command`: message type  
+/// `receivers`: list of nicknames who will receive the message  
+/// `channel_receivers`: list of channels who will receive the message  
+/// `text`: message sent  
+/// `params`: list of all of the params sent in the message  
 #[derive(PartialEq, Eq, Debug)]
 pub struct PrivateMessage {
     pub command: Command,
