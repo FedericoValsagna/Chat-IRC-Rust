@@ -5,6 +5,7 @@ use crate::message::channels::join::JoinMessage;
 use crate::message::channels::list::ListMessage;
 use crate::message::channels::names::NamesMessage;
 use crate::message::channels::part::PartMessage;
+use crate::message::channels::topic::TopicMessage;
 use crate::message::communication::{notice_msg::NoticeMessage, priv_msg::PrivateMessage};
 use crate::message::connection::{
     nick::NickMessage, oper::OperatorMessage, password::PasswordMessage, quit::QuitMessage,
@@ -113,9 +114,8 @@ impl ClientHandler {
                                 &self.client_connection.nickname,
                                 data,
                             ) {
+                                self.logger.neutral_log(&res, "Logged INFO for join input".to_string());
                                 self.send_response(res);
-                                self.logger
-                                    .info_log("Logged INFO for join input".to_string());
                             } else {
                                 break;
                             }
@@ -149,6 +149,14 @@ impl ClientHandler {
                         }
                         ServerMessage::WhoIs(data) => {
                             if !WhoIsQueryMessage::handle_whoismsg(self, data) {
+                                continue;
+                            }
+                        }
+                        ServerMessage::Topic(data) => {
+                            if let Some(res) = TopicMessage::handle_topicmsg(self, data) {
+                                self.logger.neutral_log(&res, "Logged INFO for join input".to_string());
+                                self.send_response(res);
+                            } else {
                                 continue;
                             }
                         }

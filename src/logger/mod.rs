@@ -132,4 +132,16 @@ impl Logger {
             }
         }
     }
+
+    pub fn neutral_log(&mut self, msg: &str, log_msg: String) {
+        let mut msg = msg.to_owned();
+        msg.pop();
+        let log_to_write = format!("INFO: {}\n", msg);
+        if let Ok(sender) = self.sender.lock() {
+            match sender.send(Signal::DataToLog(log_to_write)) {
+                Ok(_) => println!("{}", log_msg),
+                Err(_) => println!("Error when registring log to db"),
+            }
+        }
+    }
 }

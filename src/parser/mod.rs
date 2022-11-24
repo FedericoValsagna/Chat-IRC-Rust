@@ -310,6 +310,12 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                 }))
             }
         }
+        //Command::Topic => Ok(ServerMessage::Topic(TopicMessage {
+        //    command = parsed_command,
+        //    channel = params[0],
+        //    topic = params[1],
+        //    params,
+        //})),
         Command::Nicknames => Ok(ServerMessage::Nicknames(NicknamesMessage {
             command: parsed_command,
             params,
