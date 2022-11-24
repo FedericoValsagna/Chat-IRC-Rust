@@ -1,5 +1,7 @@
 use gtk::prelude::*;
 use gtk::{ApplicationWindow, Button, Entry, Label, MenuBar, Viewport};
+
+/// Returns all the ApplicationWindows of the application
 pub fn create_windows(
     builder: &gtk::Builder,
 ) -> (
@@ -25,12 +27,16 @@ pub fn create_windows(
     )
 }
 
+
+/// Returns all the widgets of the login_register_window
 pub fn login_register_window_widgets(builder: &gtk::Builder) -> Button {
     let register_button: Button = builder.object("register_button").unwrap();
 
     register_button
 }
 
+
+/// Returns all the widgets of the main_register_window
 pub fn main_register_window_widgets(
     builder: &gtk::Builder,
 ) -> (Entry, Entry, Entry, Entry, Entry, Entry, Entry, Button) {
@@ -55,6 +61,7 @@ pub fn main_register_window_widgets(
     )
 }
 
+/// Returns all the widgets of the main_error_window
 pub fn main_error_window_widgets(builder: &gtk::Builder) -> (Label, Button) {
     let error_explaination_label: Label = builder.object("error_explanation_label").unwrap();
     let close_error_button: Button = builder.object("close_error_button").unwrap();
@@ -62,6 +69,7 @@ pub fn main_error_window_widgets(builder: &gtk::Builder) -> (Label, Button) {
     (error_explaination_label, close_error_button)
 }
 
+/// Returns all the widgets of the main_chatroom_window
 pub fn main_chatroom_window_widgets(
     builder: &gtk::Builder,
 ) -> (
@@ -103,6 +111,7 @@ pub fn main_chatroom_window_widgets(
     )
 }
 
+/// Returns all the widgets of the nickname_collision_window
 pub fn nickname_collision_window_widgets(builder: &gtk::Builder) -> (Entry, Button) {
     let nickname_collision_input: Entry = builder.object("nickname_collision_input").unwrap();
     let nickname_collision_button: Button = builder.object("nickname_collision_button").unwrap();
@@ -110,6 +119,8 @@ pub fn nickname_collision_window_widgets(builder: &gtk::Builder) -> (Entry, Butt
     (nickname_collision_input, nickname_collision_button)
 }
 
+
+/// Sets the application for all the windows of the application
 pub fn windows_application_setup(
     application: &gtk::Application,
     login_register_window: &gtk::ApplicationWindow,

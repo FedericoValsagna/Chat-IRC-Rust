@@ -598,6 +598,9 @@ fn create_and_setup_view() -> TreeView {
     tree
 }
 
+
+
+/// Receives a string which contains the LIST reply without the reply keyword and returns a vector of strings with the names of the channels 
 fn get_channels_from_list_message(message: &str) -> Vec<String> {
     let mut channel_names = Vec::<String>::new();
     let words = message.split('\\');
@@ -612,6 +615,10 @@ fn get_channels_from_list_message(message: &str) -> Vec<String> {
     channel_names
 }
 
+
+/// Receives a vector of strings which contains the NAMES reply, used when NAMES is given a channel and doesn't list all available channels.
+/// Splitted by spacebar without the reply keyword and returns the nicknames of the 
+/// members of the channel sorted alphabetically.
 fn get_users_from_names_message(string_vector: &[String]) -> Vec<String> {
     let mut users = Vec::<String>::new();
 
@@ -622,6 +629,9 @@ fn get_users_from_names_message(string_vector: &[String]) -> Vec<String> {
     users
 }
 
+
+/// Receives a vector of strings which contains the NICKNAMES reply, splitted by spacebar without the reply keyword.
+/// Returns the list of nicknames sorted alphabetically
 fn get_users_from_nicknames_message(string_vector: &[String]) -> Vec<String> {
     let mut users = Vec::<String>::new();
 
@@ -632,6 +642,8 @@ fn get_users_from_nicknames_message(string_vector: &[String]) -> Vec<String> {
     users
 }
 
+
+/// Receives a string which contains the NAMES reply without the reply keyword and returns a vector of strings with the channels in which the user is a part of. 
 fn client_is_member_channels(message: String, client_nickname: &str) -> Vec<String> {
     let mut channels = HashSet::new();
     let channels_info = message.split('|').collect::<Vec<&str>>();
@@ -655,6 +667,9 @@ fn client_is_member_channels(message: String, client_nickname: &str) -> Vec<Stri
     channels.drain().collect::<Vec<String>>()
 }
 
+
+
+/// Receives a string which contains the NAMES reply without the reply keyword and returns a vector of strings with the channels that the client isn't part of and they are joinable
 fn joinable_channels(message: String, client_nickname: &str) -> Vec<String> {
     // Todo: Filter private channels
 
@@ -681,6 +696,9 @@ fn joinable_channels(message: String, client_nickname: &str) -> Vec<String> {
     channels.drain().collect::<Vec<String>>()
 }
 
+
+
+/// Receives a vector of strings and returns a new vector which contains the same values without the empty strings.
 fn clear_empty_parameters(parameters: &Vec<&str>) -> Vec<String> {
     let mut filtered_parameters = Vec::<String>::new();
     for parameter in parameters {
