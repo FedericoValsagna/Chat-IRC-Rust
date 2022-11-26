@@ -46,7 +46,9 @@ impl DatabaseManager {
                         match File::options().create_new(true).append(true).open("users") {
                             Ok(file) => {
                                 let mut file = file;
-                                if let Err(error) = file.write_all(data.as_bytes()) {
+                                let mut headers = "nick,host,user,real name,server,pass,is registred,is oper\n".to_string();
+                                headers = headers + &data.to_string();
+                                if let Err(error) = file.write_all(headers.as_bytes()) {
                                     println!("Error while writing to database: {:?}", error);
                                     break;
                                 }
@@ -182,17 +184,27 @@ impl DatabaseManager {
             }
             let data: Vec<&str> = line.split(',').collect();
             let nick = data[0];
+            let registry: bool = match data[6] {
+                "true" => true,
+                "false" => false,
+                _ => false
+            };
+            let oper: bool = match data[7] {
+                "true" => true,
+                "false" => false,
+                _ => false
+            };
             if query.iter().any(|query_nick| query_nick == nick) {
                 res.push(Client {
                     nickname: Some(data[0].to_string()),
-                    hostname: None,
-                    username: None,
-                    realname: Some(data[2].to_string()),
-                    server: None,
-                    password: Some(data[1].to_string()),
+                    hostname: Some(data[1].to_string()),
+                    username: Some(data[2].to_string()),
+                    realname: Some(data[3].to_string()),
+                    server: Some(data[4].to_string()),
+                    password: Some(data[5].to_string()),
                     socket: None,
-                    is_registered: None,
-                    is_operator: None,
+                    is_registered: Some(registry),
+                    is_operator: Some(oper),
                 });
             }
             line = String::new();
