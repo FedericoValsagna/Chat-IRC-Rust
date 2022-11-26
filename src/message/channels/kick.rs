@@ -61,7 +61,7 @@ impl KickMessage {
             let error = ClientHandler::response_from("ERR_CHANOPRIVSNEEDED");
             handler
                 .logger
-                    .error_log(&error, "Logged ERROR for kick input".to_string());
+                .error_log(&error, "Logged ERROR for kick input".to_string());
             handler.stream.write_all(error.as_bytes()).unwrap();
             return false;
         }
@@ -73,8 +73,7 @@ impl KickMessage {
                 channel.remove(&data.user);
                 println!("Canales post: {:?}", handler_channels);
                 return true;
-            }
-            else {
+            } else {
                 let error = ClientHandler::response_from("ERR_NOSUCHCHANNEL");
                 handler
                     .logger
@@ -89,12 +88,21 @@ impl KickMessage {
 
 #[cfg(test)]
 mod kick_tests {
-    use std::{sync::{Arc, Mutex}, collections::HashMap, net::{TcpListener, TcpStream}};
+    use std::{
+        collections::HashMap,
+        net::{TcpListener, TcpStream},
+        sync::{Arc, Mutex},
+    };
 
-    use crate::{parser::command, client_handler::handler_client::{ClientHandler, Client, self}, db::dbmanager::DatabaseManager, logger::Logger, message::ServerMessage};
+    use crate::{
+        client_handler::handler_client::{self, Client, ClientHandler},
+        db::dbmanager::DatabaseManager,
+        logger::Logger,
+        message::ServerMessage,
+        parser::command,
+    };
 
     use super::KickMessage;
-
 
     #[test]
     fn test01() {
@@ -141,8 +149,7 @@ mod kick_tests {
         };
 
         let is_valid = KickMessage::handle_kickmsg(&mut client_handler, k);
-        
-        assert_eq!(is_valid, false);
 
+        assert_eq!(is_valid, false);
     }
 }

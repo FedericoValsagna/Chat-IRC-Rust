@@ -23,7 +23,7 @@ pub enum Command {
     Who,
     WhoIs,
     Nicknames,
-    Kick
+    Kick,
 }
 
 impl FromStr for Command {

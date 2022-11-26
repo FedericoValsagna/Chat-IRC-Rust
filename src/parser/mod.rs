@@ -3,8 +3,8 @@ use self::command::Command;
 use crate::{
     message::{
         channels::{
-            invite::InviteMessage, join::JoinMessage, list::ListMessage, names::NamesMessage,
-            part::PartMessage, kick::KickMessage,
+            invite::InviteMessage, join::JoinMessage, kick::KickMessage, list::ListMessage,
+            names::NamesMessage, part::PartMessage,
         },
         communication::{notice_msg::NoticeMessage, priv_msg::PrivateMessage},
         connection::{

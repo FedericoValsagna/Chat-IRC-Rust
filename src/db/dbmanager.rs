@@ -46,7 +46,9 @@ impl DatabaseManager {
                         match File::options().create_new(true).append(true).open("users") {
                             Ok(file) => {
                                 let mut file = file;
-                                let mut headers = "nick,host,user,real name,server,pass,is registred,is oper\n".to_string();
+                                let mut headers =
+                                    "nick,host,user,real name,server,pass,is registred,is oper\n"
+                                        .to_string();
                                 headers = headers + &data.to_string();
                                 if let Err(error) = file.write_all(headers.as_bytes()) {
                                     println!("Error while writing to database: {:?}", error);
@@ -182,7 +184,7 @@ impl DatabaseManager {
         while let Ok(is_eof) = reader.read_line(&mut line) {
             let v_line: Vec<&str> = line.split("\n").collect();
             if headers == v_line[0] {
-                continue
+                continue;
             }
             if is_eof == 0 {
                 break;
@@ -193,12 +195,12 @@ impl DatabaseManager {
             let registry: bool = match data[6] {
                 "true" => true,
                 "false" => false,
-                _ => false
+                _ => false,
             };
             let oper: bool = match data[7] {
                 "true" => true,
                 "false" => false,
-                _ => false
+                _ => false,
             };
             if query.iter().any(|query_nick| query_nick == nick) {
                 res.push(Client {

@@ -50,7 +50,7 @@ impl UserMessage {
         let mut pass_to_write = "";
         let mut is_registred_to_write = "";
         let mut is_oper_to_write = "";
-    
+
         if let Some(nick) = &handler.client_connection.nickname {
             nick_to_write = nick;
         };
@@ -83,7 +83,17 @@ impl UserMessage {
             };
             is_oper_to_write = oper;
         };
-        let data_to_write = format!("{},{},{},{},{},{},{},{}\n", nick_to_write, host_to_write, user_to_write, realname_to_write, server_to_write, pass_to_write, is_registred_to_write, is_oper_to_write);
+        let data_to_write = format!(
+            "{},{},{},{},{},{},{},{}\n",
+            nick_to_write,
+            host_to_write,
+            user_to_write,
+            realname_to_write,
+            server_to_write,
+            pass_to_write,
+            is_registred_to_write,
+            is_oper_to_write
+        );
         if let Ok(sender) = handler.db.sender.lock() {
             if let Err(err) = sender.send(Signal::DataToWrite(data_to_write)) {
                 eprintln!("Error sending data to dbmanager: {err:?}");
@@ -117,21 +127,24 @@ impl UserMessage {
             return value;
         }
 
-                // The line below will set as oper user to the first registered user.
-                if let Ok(sender) = handler.db.sender.lock() {
-                    println!("usuarios registrados: {}", Self::amount_of_registered_users(&sender));
-                    if Self::amount_of_registered_users(&sender) == 1 {
-                        handler.client_connection.is_operator = Some(true);
-                        handler
-                        .logger
-                        .info_log("New user set as operator".to_string());
-                    } else {
-                        handler.logger.error_log(
-                        "Error when requesting data from database",
-                        "Logged ERROR for user input".to_string(),
-                        );
-                    }
-                }
+        // The line below will set as oper user to the first registered user.
+        if let Ok(sender) = handler.db.sender.lock() {
+            println!(
+                "usuarios registrados: {}",
+                Self::amount_of_registered_users(&sender)
+            );
+            if Self::amount_of_registered_users(&sender) == 1 {
+                handler.client_connection.is_operator = Some(true);
+                handler
+                    .logger
+                    .info_log("New user set as operator".to_string());
+            } else {
+                handler.logger.error_log(
+                    "Error when requesting data from database",
+                    "Logged ERROR for user input".to_string(),
+                );
+            }
+        }
 
         handler.client_connection.username = Some(data.username);
         handler.client_connection.hostname = Some(data.hostname);
@@ -169,5 +182,4 @@ impl UserMessage {
         }
         None
     }
-    
 }
