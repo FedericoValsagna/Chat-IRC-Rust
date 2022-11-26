@@ -185,8 +185,7 @@ impl InterfaceHandler {
                         }
                         ServerMessage::Topic(msg) => {
                             msg.write_to(socket).unwrap();
-                            let line_to_write =
-                                format!("TOPIC:: {}'s topic: {}", msg.params[0], msg.params[1]);
+                            let line_to_write = format!("TOPIC:: {}'s topic is:", msg.params[0]);
                             Ok(Some(line_to_write))
                         }
                         _ => {

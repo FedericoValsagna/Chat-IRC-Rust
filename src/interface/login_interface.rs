@@ -250,7 +250,8 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                 let reply = cmd_params_from(&text);
                                 match reply[0].as_str() {
                                     "RPL_TOPIC" => {
-                                        update_chat(&chat_history_label, &String::from("You succesfully joined the channel"));
+                                        let chan_topic = reply[1..].join(" ");
+                                        update_chat(&chat_history_label, &chan_topic);
                                         {
                                             let mut client_clone_lock = client_clone.lock().unwrap();
                                             _ = client_clone_lock.send_message("LIST  ");

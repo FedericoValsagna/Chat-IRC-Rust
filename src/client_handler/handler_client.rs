@@ -75,7 +75,6 @@ impl ClientHandler {
         println!("channels: {:?}", self.channels.lock().unwrap().keys());
         loop {
             let message = parser::message_from(&mut reader);
-            println!("message: {:?}", message);
             match message {
                 Ok(data) => {
                     println!("New message incoming");
