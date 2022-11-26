@@ -43,18 +43,47 @@ impl Message for UserMessage {
 impl UserMessage {
     pub fn save_user(handler: &mut ClientHandler) {
         let mut nick_to_write = "";
+        let mut host_to_write = "";
+        let mut user_to_write = "";
+        let mut realname_to_write = "";
+        let mut server_to_write = "";
         let mut pass_to_write = "";
-        let mut name_to_write = "";
+        let mut is_registred_to_write = "";
+        let mut is_oper_to_write = "";
+    
         if let Some(nick) = &handler.client_connection.nickname {
             nick_to_write = nick;
         };
         if let Some(pass) = &handler.client_connection.password {
             pass_to_write = pass;
         };
-        if let Some(name) = &handler.client_connection.realname {
-            name_to_write = name;
+        if let Some(name) = &handler.client_connection.username {
+            user_to_write = name;
         };
-        let data_to_write = format!("{},{},{}\n", nick_to_write, pass_to_write, name_to_write);
+        if let Some(name) = &handler.client_connection.realname {
+            realname_to_write = name;
+        };
+        if let Some(name) = &handler.client_connection.hostname {
+            host_to_write = name;
+        };
+        if let Some(name) = &handler.client_connection.server {
+            server_to_write = name;
+        };
+        if let Some(name) = &handler.client_connection.is_registered {
+            let registry: &str = match name {
+                true => "true",
+                false => "false",
+            };
+            is_registred_to_write = registry;
+        };
+        if let Some(name) = &handler.client_connection.is_operator {
+            let oper: &str = match name {
+                true => "true",
+                false => "false",
+            };
+            is_oper_to_write = oper;
+        };
+        let data_to_write = format!("{},{},{},{},{},{},{},{}\n", nick_to_write, host_to_write, user_to_write, realname_to_write, server_to_write, pass_to_write, is_registred_to_write, is_oper_to_write);
         if let Ok(sender) = handler.db.sender.lock() {
             if let Err(err) = sender.send(Signal::DataToWrite(data_to_write)) {
                 eprintln!("Error sending data to dbmanager: {err:?}");
@@ -97,31 +126,47 @@ impl UserMessage {
     }
 
     pub fn handle_usermsg(handler: &mut ClientHandler, data: UserMessage) -> bool {
+        if let Some(value) = Self::handle_already_registred(handler) {
+            return value;
+        }
+        if let Some(value) = Self::handle_params(&data, handler) {
+            return value;
+        }
+        handler.client_connection.username = Some(data.username);
+        handler.client_connection.hostname = Some(data.hostname);
+        handler.client_connection.realname = Some(data.realname);
+        handler.client_connection.server = Some(data.servername);
+        handler.client_connection.is_registered = Some(true);
+        UserMessage::save_user(handler);
+        println!("handler client: {:?}", handler.client_connection);
+        handler
+            .logger
+            .info_log("Logged INFO for user input".to_string());
+        true
+    }
+
+    fn handle_already_registred(handler: &mut ClientHandler) -> Option<bool> {
         if let Some(true) = handler.client_connection.is_registered {
             let error = ClientHandler::response_from("ERR_ALREADYREGISTRED");
             handler
                 .logger
                 .error_log(&error, "Logged ERROR for user input".to_string());
             handler.send_response(error);
-            return false;
+            return Some(false);
         }
+        None
+    }
+
+    fn handle_params(data: &UserMessage, handler: &mut ClientHandler) -> Option<bool> {
         if UserMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from("ERR_NEEDMOREPARAMS");
             handler
                 .logger
                 .error_log(&error, "Logged ERROR for user input".to_string());
             handler.send_response(error);
-            return false;
+            return Some(false);
         }
-        handler.client_connection.username = Some(data.username);
-        handler.client_connection.hostname = Some(data.hostname);
-        handler.client_connection.realname = Some(data.realname);
-        handler.client_connection.server = Some(data.servername);
-        UserMessage::save_user(handler);
-        handler.client_connection.is_registered = Some(true);
-        handler
-            .logger
-            .info_log("Logged INFO for user input".to_string());
-        true
+        None
     }
+    
 }
