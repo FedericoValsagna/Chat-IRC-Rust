@@ -1,10 +1,16 @@
-use crate::client_handler::handler_client::ClientHandler;
+use crate::channel::Channel;
+use crate::client_handler::handler_client::{ClientHandler, self};
+use crate::errors::error::Error;
+use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
 use crate::threads::signals::Signal;
+use std::collections::HashMap;
+use std::collections::hash_map::RandomState;
 use std::io::Write;
-use std::sync::mpsc;
+use std::sync::mpsc::Sender;
+use std::sync::{mpsc, MutexGuard};
 
 #[derive(PartialEq, Eq, Debug)]
 pub struct KickMessage {
@@ -42,33 +48,61 @@ impl KickMessage {
     pub fn handle_kickmsg(handler: &mut ClientHandler, data: KickMessage) -> bool {
         let mut handler_channels = handler.channels.lock().unwrap();
         println!("Canales pre: {:?}", handler_channels);
+        if let Err(error) = Self::handle_params(&data, &mut handler.logger) {
+            handler.stream.write_all(error.message.as_bytes()).unwrap();
+        };
+        if let Err(error) = Self::handle_no_such_channel(&data, &mut handler.logger, &handler_channels) {
+            handler.stream.write_all(error.message.as_bytes()).unwrap();
+        };
+        let is_oper = handler.client_connection.is_operator.unwrap();
+        if let Err(error) = Self::handle_oper_priviligies_needed(&mut handler.logger, is_oper) {
+            handler.stream.write_all(error.message.as_bytes()).unwrap();
+        };
+        let db_sender = handler.db.sender.lock().unwrap();
+        if let Err(error) = Self::handle_no_such(data, &mut handler.logger, &mut handler_channels, db_sender) {
+            handler.stream.write_all(error.message.as_bytes()).unwrap();
+        };
+        true
+    }
+
+    fn handle_params(data: &KickMessage, logger: &mut Logger) -> Result<(), Error> {
         if KickMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from("ERR_NEEDMOREPARAMS");
-            handler
-                .logger
-                .error_log(&error, "Logged ERROR for kick input".to_string());
-            handler.stream.write_all(error.as_bytes()).unwrap();
-            return false;
+            logger.error_log(&error, "Logged ERROR for kick input".to_string());
+            return Err(Error {
+                name: error,
+                message: "".to_string(),
+            });
         }
+        Ok(())
+    }
+
+    fn handle_no_such_channel(data: &KickMessage, logger: &mut Logger, handler_channels: &MutexGuard<HashMap<String, Option<Channel>, RandomState>>) -> Result<(), Error> {
         if !handler_channels.contains_key(&data.channel) {
             let error = ClientHandler::response_from("ERR_NOSUCHCHANNEL");
-            handler
-                .logger
-                .error_log(&error, "Logged ERROR for kick input".to_string());
-            handler.stream.write_all(error.as_bytes()).unwrap();
-            return false;
+            logger.error_log(&error, "Logged ERROR for kick input".to_string());
+            return Err(Error {
+                name: error,
+                message: "".to_string(),
+            });
         }
-        let is_oper = handler.client_connection.is_operator.unwrap();
+        Ok(())
+    }
+
+    fn handle_oper_priviligies_needed(logger: &mut Logger, is_oper: bool) -> Result<(), Error> {
         if !is_oper {
             let error = ClientHandler::response_from("ERR_CHANOPRIVSNEEDED");
-            handler
-                .logger
-                .error_log(&error, "Logged ERROR for kick input".to_string());
-            handler.stream.write_all(error.as_bytes()).unwrap();
-            return false;
+            logger.error_log(&error, "Logged ERROR for kick input".to_string());
+            return Err(Error {
+                name: error,
+                message: "".to_string(),
+            });
         }
+        Ok(())
+    }
+
+    fn handle_no_such(data: KickMessage, logger: &mut Logger, handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>, RandomState>>, db_sender: MutexGuard<Sender<Signal>>) -> Result<(), Error> {
         let (sender, receiver) = mpsc::channel();
-        let db_sender = handler.db.sender.lock().unwrap();
         let mut v = Vec::new();
         let u = data.user.clone();
         v.push(u);
@@ -77,31 +111,34 @@ impl KickMessage {
         }
         if let Ok(result) = receiver.recv() {
             if result.is_empty() {
-                println!("No client info");
-                return false;
+                let error = ClientHandler::response_from("ERR_NOSUCHCHANNEL");
+                logger.error_log(&error, "Logged ERROR for kick input".to_string());
+                return Err(Error {
+                    name: error,
+                    message: "".to_string(),
+                });
             }
             let nick = result[0].nickname.as_ref().unwrap();
             let mut is_nick_found = false;
             for (_key, val) in handler_channels.iter_mut() {
-                // TODO: Refactor this whole function
                 let channel = val.as_mut().unwrap();
                 if channel.members.contains(nick) {
                     channel.remove(nick);
                     println!("Canales post: {:?}", handler_channels);
                     is_nick_found = true;
-                    return true;
+                    return Ok(())
                 }
             }
             if !is_nick_found {
                 let error = ClientHandler::response_from("ERR_NOSUCHCHANNEL");
-                handler
-                    .logger
-                    .error_log(&error, "Logged ERROR for kick input".to_string());
-                handler.stream.write_all(error.as_bytes()).unwrap();
-                return false;
+                logger.error_log(&error, "Logged ERROR for kick input".to_string());
+                return Err(Error {
+                    name: error,
+                    message: "".to_string(),
+                });
             }
         }
-        true
+        Ok(())
     }
 }
 
@@ -117,7 +154,6 @@ mod kick_tests {
         client_handler::handler_client::{self, Client, ClientHandler},
         db::dbmanager::DatabaseManager,
         logger::Logger,
-        message::ServerMessage,
         parser::command,
     };
 
