@@ -157,7 +157,9 @@ impl ClientHandler {
                             NicknamesMessage::handle_nicknamesmsg(clients, self);
                         }
                         ServerMessage::Kick(data) => {
-                            KickMessage::handle_kickmsg(self, data);
+                            if !KickMessage::handle_kickmsg(self, data) {
+                                continue;
+                            }
                         }
                     }
                 }
