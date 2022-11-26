@@ -59,7 +59,7 @@ impl KickMessage {
             handler.stream.write_all(error.message.as_bytes()).unwrap();
         };
         let db_sender = handler.db.sender.lock().unwrap();
-        if let Err(error) = Self::handle_no_such(data, &mut handler.logger, &mut handler_channels, db_sender) {
+        if let Err(error) = Self::handle_not_on_channel(data, &mut handler.logger, &mut handler_channels, db_sender) {
             handler.stream.write_all(error.message.as_bytes()).unwrap();
         };
         true
@@ -101,7 +101,7 @@ impl KickMessage {
         Ok(())
     }
 
-    fn handle_no_such(data: KickMessage, logger: &mut Logger, handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>, RandomState>>, db_sender: MutexGuard<Sender<Signal>>) -> Result<(), Error> {
+    fn handle_not_on_channel(data: KickMessage, logger: &mut Logger, handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>, RandomState>>, db_sender: MutexGuard<Sender<Signal>>) -> Result<(), Error> {
         let (sender, receiver) = mpsc::channel();
         let mut v = Vec::new();
         let u = data.user.clone();
@@ -111,7 +111,7 @@ impl KickMessage {
         }
         if let Ok(result) = receiver.recv() {
             if result.is_empty() {
-                let error = ClientHandler::response_from("ERR_NOSUCHCHANNEL");
+                let error = ClientHandler::response_from("ERR_NOTONCHANNEL");
                 logger.error_log(&error, "Logged ERROR for kick input".to_string());
                 return Err(Error {
                     name: error,
@@ -130,7 +130,7 @@ impl KickMessage {
                 }
             }
             if !is_nick_found {
-                let error = ClientHandler::response_from("ERR_NOSUCHCHANNEL");
+                let error = ClientHandler::response_from("ERR_NOTONCHANNEL");
                 logger.error_log(&error, "Logged ERROR for kick input".to_string());
                 return Err(Error {
                     name: error,
