@@ -2,7 +2,9 @@ use crate::client_handler::handler_client::ClientHandler;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
+use crate::threads::signals::Signal;
 use std::io::Write;
+use std::sync::mpsc;
 
 #[derive(PartialEq, Eq, Debug)]
 pub struct KickMessage {
@@ -65,15 +67,32 @@ impl KickMessage {
             handler.stream.write_all(error.as_bytes()).unwrap();
             return false;
         }
-
-        for (_key, val) in handler_channels.iter_mut() {
-            // TODO: Refactor this whole function
-            let channel = val.as_mut().unwrap();
-            if channel.members.contains(&data.user) {
-                channel.remove(&data.user);
-                println!("Canales post: {:?}", handler_channels);
-                return true;
-            } else {
+        let (sender, receiver) = mpsc::channel();
+        let db_sender = handler.db.sender.lock().unwrap();
+        let mut v = Vec::new();
+        let u = data.user.clone();
+        v.push(u);
+        if let Err(err) = db_sender.send(Signal::GetClientData((v, sender))) {
+            println!("Error when requesting data from database {:?}", err);
+        }
+        if let Ok(result) = receiver.recv() {
+            if result.is_empty() {
+                println!("No client info");
+                return false;
+            }
+            let nick = result[0].nickname.as_ref().unwrap();
+            let mut is_nick_found = false;
+            for (_key, val) in handler_channels.iter_mut() {
+                // TODO: Refactor this whole function
+                let channel = val.as_mut().unwrap();
+                if channel.members.contains(nick) {
+                    channel.remove(nick);
+                    println!("Canales post: {:?}", handler_channels);
+                    is_nick_found = true;
+                    return true;
+                }
+            }
+            if !is_nick_found {
                 let error = ClientHandler::response_from("ERR_NOSUCHCHANNEL");
                 handler
                     .logger
