@@ -4,7 +4,7 @@ use crate::{
     message::{
         channels::{
             invite::InviteMessage, join::JoinMessage, list::ListMessage, names::NamesMessage,
-            part::PartMessage,
+            part::PartMessage, topic::TopicMessage,
         },
         communication::{notice_msg::NoticeMessage, priv_msg::PrivateMessage},
         connection::{
@@ -310,12 +310,25 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                 }))
             }
         }
-        //Command::Topic => Ok(ServerMessage::Topic(TopicMessage {
-        //    command = parsed_command,
-        //    channel = params[0],
-        //    topic = params[1],
-        //    params,
-        //})),
+        Command::Topic => {
+            println!("Ampunt of topic params: {:?}", params.len());
+            if params.len() == 1 {
+                Ok(ServerMessage::Topic(TopicMessage {
+                    command: parsed_command,
+                    channel: params[0].to_string(),
+                    topic: None,
+                    params,
+                }))
+            } else {
+                let topic = &params[1..].join(" ");
+                Ok(ServerMessage::Topic(TopicMessage {
+                    command: parsed_command,
+                    channel: params[0].to_string(),
+                    topic: Some(topic.to_string()),
+                    params,
+                }))
+            }
+        }
         Command::Nicknames => Ok(ServerMessage::Nicknames(NicknamesMessage {
             command: parsed_command,
             params,

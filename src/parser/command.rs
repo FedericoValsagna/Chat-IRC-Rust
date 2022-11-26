@@ -71,7 +71,7 @@ impl Display for Command {
             Self::Names => "NAMES".to_string(),
             Self::Who => "WHO".to_string(),
             Self::WhoIs => "WHOIS".to_string(),
-            Self::Topic => "Topic".to_string(),
+            Self::Topic => "TOPIC".to_string(),
             Self::Nicknames => "NICKNAMES".to_string(),
         };
         write!(f, "{}", symbol)?;

@@ -31,8 +31,10 @@ impl Message for TopicMessage {
     }
 
     fn validate_params_amount(params: Vec<String>) -> bool {
-        let params_needed = 1;
-        params.len() != params_needed
+        if params.is_empty() {
+            return true;
+        }
+        false
     }
 }
 

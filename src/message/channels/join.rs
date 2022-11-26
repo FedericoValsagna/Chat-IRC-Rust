@@ -50,7 +50,11 @@ impl JoinMessage {
         if handler_channels.get("#foo").is_none() {
             handler_channels.insert(
                 "#foo".to_string(),
-                Some(Channel::new(None, "#foo".to_string(), false)),
+                Some(Channel::new(
+                    None,
+                    "Este es el topic de foo".to_string(),
+                    false,
+                )),
             );
             println!("New channel created #foo");
         }
@@ -59,7 +63,7 @@ impl JoinMessage {
                 "#bar".to_string(),
                 Some(Channel::new(
                     Some("test".to_owned()),
-                    "#foo".to_string(),
+                    "Este es el topic de bar".to_string(),
                     true,
                 )),
             );
