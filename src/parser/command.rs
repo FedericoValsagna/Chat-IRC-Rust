@@ -23,6 +23,7 @@ pub enum Command {
     Who,
     WhoIs,
     Nicknames,
+    Mode,
 }
 
 impl FromStr for Command {
@@ -46,6 +47,7 @@ impl FromStr for Command {
             "WHO" => Ok(Self::Who),
             "WHOIS" => Ok(Self::WhoIs),
             "NICKNAMES" => Ok(Self::Nicknames),
+            "MODE" => Ok(Self::Mode),
             _ => Err(MethodError),
         }
     }
@@ -70,6 +72,7 @@ impl Display for Command {
             Self::Who => "WHO".to_string(),
             Self::WhoIs => "WHOIS".to_string(),
             Self::Nicknames => "NICKNAMES".to_string(),
+            Self::Mode => "MODE".to_string(),
         };
         write!(f, "{}", symbol)?;
         Ok(())
