@@ -154,7 +154,7 @@ impl DatabaseManager {
         let file = match File::open("users") {
             Ok(file) => file,
             Err(_) => {
-                return -1;
+                return 1; // cuando llego aca es porque el archivo todavia no estaba creado
             }
         };
 
@@ -178,10 +178,16 @@ impl DatabaseManager {
         let mut reader: BufReader<File> = BufReader::new(file);
         let mut res = vec![];
         let mut line = String::new();
+        let headers = "nick,host,user,real name,server,pass,is registred,is oper\n".to_string();
         while let Ok(is_eof) = reader.read_line(&mut line) {
+            let v_line: Vec<&str> = line.split("\n").collect();
+            if headers == v_line[0] {
+                continue
+            }
             if is_eof == 0 {
                 break;
             }
+            line.pop();
             let data: Vec<&str> = line.split(',').collect();
             let nick = data[0];
             let registry: bool = match data[6] {
