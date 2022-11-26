@@ -88,22 +88,6 @@ impl UserMessage {
             if let Err(err) = sender.send(Signal::DataToWrite(data_to_write)) {
                 eprintln!("Error sending data to dbmanager: {err:?}");
             }
-
-            // The line below will set as oper user to the first registered user.
-            let nick = handler.client_connection.nickname.as_ref().unwrap();
-            if Self::is_registered_user(nick.to_string(), &sender)
-                && Self::amount_of_registered_users(&sender) == 1
-            {
-                handler.client_connection.is_operator = Some(true);
-                handler
-                    .logger
-                    .info_log("New user set as operator".to_string());
-            } else {
-                handler.logger.error_log(
-                    "Error when requesting data from database",
-                    "Logged ERROR for user input".to_string(),
-                );
-            }
         }
     }
 
@@ -132,6 +116,23 @@ impl UserMessage {
         if let Some(value) = Self::handle_params(&data, handler) {
             return value;
         }
+
+                // The line below will set as oper user to the first registered user.
+                if let Ok(sender) = handler.db.sender.lock() {
+                    println!("usuarios registrados: {}", Self::amount_of_registered_users(&sender));
+                    if Self::amount_of_registered_users(&sender) == 1 {
+                        handler.client_connection.is_operator = Some(true);
+                        handler
+                        .logger
+                        .info_log("New user set as operator".to_string());
+                    } else {
+                        handler.logger.error_log(
+                        "Error when requesting data from database",
+                        "Logged ERROR for user input".to_string(),
+                        );
+                    }
+                }
+
         handler.client_connection.username = Some(data.username);
         handler.client_connection.hostname = Some(data.hostname);
         handler.client_connection.realname = Some(data.realname);
