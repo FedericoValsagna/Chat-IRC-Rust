@@ -40,15 +40,14 @@ impl Message for ModeMessage {
 impl ModeMessage {
     pub fn handle_modemsg(handler: &mut ClientHandler, data: ModeMessage) {
         if let Some(channel_identifier_character) = data.name.chars().next() {
-            if channel_identifier_character == '#' {
+            if channel_identifier_character == '#' || channel_identifier_character == '&' {
                 if let Ok(mut channels) = handler.channels.lock() {
                     if let Some(Some(channel)) = channels.get_mut(&data.name) {
                         if let Some(nickname) = &handler.client_connection.nickname {
                             if channel.operators.contains(nickname) {
                                 let response = ModeMessage::channel_mode(&data, channel);
                                 if let Some(response) = response {
-                                    let response =
-                                        ClientHandler::response_from(response.as_str());
+                                    let response = ClientHandler::response_from(response.as_str());
                                     match handler.stream.write_all(response.as_bytes()) {
                                         Ok(_) => {}
                                         Err(e) => {
@@ -57,8 +56,7 @@ impl ModeMessage {
                                     }
                                 }
                             } else {
-                                let response =
-                                    ClientHandler::response_from("ERR_CHANOPRIVSNEEDED");
+                                let response = ClientHandler::response_from("ERR_CHANOPRIVSNEEDED");
                                 match handler.stream.write_all(response.as_bytes()) {
                                     Ok(_) => {}
                                     Err(e) => {
@@ -77,8 +75,6 @@ impl ModeMessage {
                         }
                     }
                 }
-            } else if channel_identifier_character == '&' {
-                // ??!?
             } else {
                 if let Some(nickname) = &handler.client_connection.nickname {
                     if nickname != &data.name {
@@ -127,7 +123,6 @@ impl ModeMessage {
     fn user_mode(handler: &mut ClientHandler, data: &ModeMessage) -> Option<String> {
         if let Some(plus_minus_character) = data.sub_commands.chars().next() {
             if !(plus_minus_character == '+' || plus_minus_character == '-') {
-                // Mensaje invalido
                 return Some("ERR_UNKNOWNMODE".to_string());
             }
 
@@ -169,12 +164,17 @@ impl ModeMessage {
             for character_command in character_commands.chars() {
                 match character_command {
                     'o' => {
-                        if let Some(additional_keyword) = data.additional_keyword.clone() {
-                            if toggle_option {
-                                channel.operators.insert(additional_keyword.to_string());
-                            } else {
-                                channel.operators.remove(&additional_keyword);
+                        if let Some(nickname) = data.additional_keyword.clone() {
+                            if !channel.members.contains(&nickname) {
+                                return Some("ERR_NOTONCHANNEL".to_string());
                             }
+                            if toggle_option {
+                                channel.operators.insert(nickname.to_string());
+                            } else {
+                                channel.operators.remove(&nickname);
+                            }
+                        } else {
+                            return Some("ERR_NEEDMOREPARAMS".to_string());
                         }
                     }
                     'p' => {
@@ -193,51 +193,45 @@ impl ModeMessage {
                         channel.is_moderated = toggle_option;
                     }
                     'l' => {
-                        if let Some(additional_keyword) = data.additional_keyword.clone() {
-                            if let Ok(user_limit) = additional_keyword.parse::<i32>() {
+                        if let Some(user_limit) = data.additional_keyword.clone() {
+                            if let Ok(user_limit) = user_limit.parse::<i32>() {
                                 // Check if new limit is below current user count
+                                if (channel.members.len() as i32) > user_limit {
+                                    return Some("ERR_INVALIDUSERLIMIT".to_string());
+                                }
                                 channel.user_limit = user_limit;
-                            }
-                        }
-                    }
-                    'b' => {
-                        if let Some(additional_keyword) = data.additional_keyword.clone() {
-                            if toggle_option {
-                                channel.ban_masks.insert(additional_keyword.to_string());
                             } else {
-                                channel.ban_masks.remove(&additional_keyword);
+                                return Some("ERR_NEEDMOREPARAMS".to_string());
                             }
-                        } else {
-                            // List all banmasks
                         }
                     }
                     'v' => {
-                        if let Some(additional_keyword) = data.additional_keyword.clone() {
+                        if let Some(nickname) = data.additional_keyword.clone() {
+                            if !channel.members.contains(&nickname) {
+                                return Some("ERR_NOTONCHANNEL".to_string());
+                            }
                             if toggle_option {
                                 channel
-                                    .moderated_speak_permision_clients
-                                    .insert(additional_keyword.to_string());
+                                    .moderated_speak_permission_clients
+                                    .insert(nickname.to_string());
                             } else {
-                                channel
-                                    .moderated_speak_permision_clients
-                                    .remove(&additional_keyword);
+                                channel.moderated_speak_permission_clients.remove(&nickname);
                             }
+                        } else {
+                            return Some("ERR_NEEDMOREPARAMS".to_string());
                         }
                     }
                     'k' => {
-                        if let Some(additional_keyword) = data.additional_keyword.clone() {
-                            // Also check if there are restrictions on keys
-                            channel.key = Some(additional_keyword.to_string());
+                        if let Some(new_password) = data.additional_keyword.clone() {
+                            channel.key = Some(new_password.to_string());
                         }
                     }
                     _ => {
-                        // Mensaje invalido
                         return Some("ERR_UNKNOWNMODE".to_string());
                     }
                 }
             }
         }
-        // Error on parameter of commands
         Some("ERR_UNKNOWNMODE".to_string())
     }
 }

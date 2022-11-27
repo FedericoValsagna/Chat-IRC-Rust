@@ -78,34 +78,25 @@ impl InviteMessage {
             handler.stream.write_all(error.as_bytes()).unwrap();
             return false;
         }
-        if let Some(option_channel) = channels_lock.get_mut(&data.channel) {
-            if let Some(channel) = option_channel {
-                if let Some(client_inviter_nickname) = &handler.client_connection.nickname {
-                    if !channel.members.contains(client_inviter_nickname) {
-                        let error = ClientHandler::response_from("ERR_NOTONCHANNEL");
-                        handler
-                            .logger
-                            .error_log(&error, "Logged ERROR for invite input".to_string());
-                        handler.stream.write_all(error.as_bytes()).unwrap();
-                        return false;
-                    }
-                } else {
-                    let error = ClientHandler::response_from("ERR_NOSUCHNICK");
+        if let Some(Some(channel)) = channels_lock.get_mut(&data.channel) {
+            // YA EXISTE EL CANAL
+            if let Some(client_inviter_nickname) = &handler.client_connection.nickname {
+                if !channel.members.contains(client_inviter_nickname) {
+                    let error = ClientHandler::response_from("ERR_NOTONCHANNEL");
                     handler
                         .logger
                         .error_log(&error, "Logged ERROR for invite input".to_string());
                     handler.stream.write_all(error.as_bytes()).unwrap();
                     return false;
                 }
-                if channel.is_invite_only {
-                    if let Some(false) = handler.client_connection.is_operator {
-                        let error = ClientHandler::response_from("ERR_CHANOPRIVSNEEDED");
-                        handler
-                            .logger
-                            .error_log(&error, "Logged ERROR for invite input".to_string());
-                        handler.stream.write_all(error.as_bytes()).unwrap();
-                        return false;
-                    }
+
+                if channel.is_invite_only && !channel.operators.contains(client_inviter_nickname){
+                    let error = ClientHandler::response_from("ERR_CHANOPRIVSNEEDED");
+                    handler
+                        .logger
+                        .error_log(&error, "Logged ERROR for invite input".to_string());
+                    handler.stream.write_all(error.as_bytes()).unwrap();
+                    return false;
                 }
                 if channel.members.contains(&data.nickname) {
                     let error = ClientHandler::response_from("ERR_USERONCHANNEL");
@@ -120,7 +111,9 @@ impl InviteMessage {
                     .logger
                     .info_log("ADDING TO EXISTING CHANNELS".to_string());
 
-                channel.add(&data.nickname);
+                channel
+                    .pending_invited_members
+                    .insert(data.nickname.to_string());
                 let res_msg = "RPL_INVITING";
                 let res = ClientHandler::response_from(res_msg);
                 handler.stream.write_all(res.as_bytes()).unwrap();
@@ -129,41 +122,25 @@ impl InviteMessage {
                     .info_log("Logged INFO for invite input".to_string());
                 return false;
             } else {
+                let error = ClientHandler::response_from("ERR_NOSUCHNICK");
                 handler
                     .logger
-                    .info_log("CREATING NONEXISTANT CHANNEL".to_string());
-
-                channels_lock.insert(
-                    data.channel.clone(),
-                    Some(Channel::new(None, data.channel.clone(), false)),
-                );
-
-                if let Some(Some(channel)) = channels_lock.get_mut(&data.channel) {
-                    if let Some(nickname) = &handler.client_connection.nickname {
-                        channel.add(nickname);
-                    }
-                    channel.add(&data.nickname);
-
-                    let res_msg = "RPL_INVITING";
-                    let res = ClientHandler::response_from(res_msg);
-                    handler.stream.write_all(res.as_bytes()).unwrap();
-                    handler
-                        .logger
-                        .info_log("Logged INFO for invite input".to_string());
-                    return false;
-                }
+                    .error_log(&error, "Logged ERROR for invite input".to_string());
+                handler.stream.write_all(error.as_bytes()).unwrap();
+                return false;
             }
         } else {
-            channels_lock.insert(
-                data.channel.clone(),
-                Some(Channel::new(None, data.channel.clone(), false)),
-            );
+            // If channel doesn't exists first it creates it. Particularly with the invite only tag
+            let mut new_channel = Channel::new(None, &data.nickname);
+            new_channel.is_invite_only = true;
 
+            channels_lock.insert(data.channel.clone(), Some(new_channel));
+
+            // Then it invites the person to it.
             if let Some(Some(channel)) = channels_lock.get_mut(&data.channel) {
-                if let Some(nickname) = &handler.client_connection.nickname {
-                    channel.add(nickname);
-                }
-                channel.add(&data.nickname);
+                channel
+                    .pending_invited_members
+                    .insert(data.nickname.to_string());
 
                 let res_msg = "RPL_INVITING";
                 let res = ClientHandler::response_from(res_msg);

@@ -20,9 +20,9 @@ pub struct Channel {
     pub is_moderated: bool,
     pub user_limit: i32,
     pub banned_clients: Vec<String>,
-    pub ban_masks: HashSet<String>,
     pub operators: HashSet<String>,
-    pub moderated_speak_permision_clients: HashSet<String>,
+    pub moderated_speak_permission_clients: HashSet<String>,
+    pub pending_invited_members: HashSet<String>,
 }
 
 /// Type used to pass a channel map to the Client Handler
@@ -30,23 +30,31 @@ pub type ChannelMap = Arc<Mutex<HashMap<String, Option<Channel>>>>;
 
 impl Channel {
     /// Creates an instance of a channel
-    pub fn new(key: Option<String>, topic: String, is_invite_only: bool) -> Channel {
-        let members = Vec::new();
+    pub fn new(key: Option<String>, initial_member: &String) -> Channel {
+        let mut members = Vec::new();
+        let mut operators = HashSet::<String>::new();
+        let topic = "".to_string();
         let banned_clients = Vec::new();
+        let moderated_speak_permission_clients = HashSet::<String>::new();
+        let pending_invited_members = HashSet::<String>::new();
+
+        members.push(initial_member.to_string());
+        operators.insert(initial_member.to_string());
+
         Self {
             members,
             key,
             topic,
-            is_invite_only,
+            is_invite_only: false,
             is_private: false,
             is_secret: false,
             is_topic_settable_only_for_opers: false,
             is_moderated: false,
             user_limit: 10,
             banned_clients,
-            ban_masks: HashSet::<String>::new(),
-            operators: HashSet::<String>::new(),
-            moderated_speak_permision_clients: HashSet::<String>::new(),
+            operators,
+            moderated_speak_permission_clients,
+            pending_invited_members,
         }
     }
 
@@ -71,45 +79,53 @@ impl Channel {
 mod channel_tests {
     use super::*;
 
-    #[test]
-    fn create_empty_channel() {
-        let new_channel = Channel::new(None, "#test_channel".to_string(), false);
-        assert!(new_channel.members.is_empty());
-        assert_eq!("#test_channel".to_string(), new_channel.topic);
-        assert_eq!(None, new_channel.key);
-        assert!(!new_channel.is_invite_only);
-    }
+    // There can't be an empty channel because a channel is creates when the first member joins
+
+    // #[test]
+    // fn create_empty_channel() {
+    //     let new_channel = Channel::new(None, "#test_channel".to_string(), false);
+    //     assert!(new_channel.members.is_empty());
+    //     assert_eq!("#test_channel".to_string(), new_channel.topic);
+    //     assert_eq!(None, new_channel.key);
+    //     assert!(!new_channel.is_invite_only);
+    // }
 
     #[test]
     fn add_member_to_channel() {
-        let mut new_channel = Channel::new(None, "#test_channel".to_string(), false);
-        let member = "test_member";
-        new_channel.add(member);
-        assert!(new_channel.members.len() == 1);
-        assert_eq!(member, new_channel.members[0]);
+        let member1 = "test_member".to_string();
+        let mut new_channel = Channel::new(None, &member1);
+        let member2 = "test_member_2";
+        new_channel.add(member2);
+        assert!(new_channel.members.len() == 2);
+        assert_eq!(member1, new_channel.members[0]);
+        assert_eq!(member2, new_channel.members[1]);
     }
 
     #[test]
     fn remove_member_from_channel() {
-        let mut new_channel = Channel::new(None, "#test_channel".to_string(), false);
-        let member = "test_member";
-        new_channel.add(member);
+        let member1 = "test_member".to_string();
+        let mut new_channel = Channel::new(None, &member1);
+        let member2 = "test_member_2";
+        new_channel.add(member2);
+        assert!(new_channel.members.len() == 2);
+        assert_eq!(member1, new_channel.members[0]);
+        assert_eq!(member2, new_channel.members[1]);
+        new_channel.remove(member2);
         assert!(new_channel.members.len() == 1);
-        assert_eq!(member, new_channel.members[0]);
-        new_channel.remove(member);
-        assert!(new_channel.members.len() == 0);
     }
 
     #[test]
     fn ban_member_from_channel() {
-        let mut new_channel = Channel::new(None, "#test_channel".to_string(), false);
-        let member = "test_member";
-        new_channel.add(member);
+        let member1 = "test_member".to_string();
+        let mut new_channel = Channel::new(None, &member1);
+        let member2 = "test_member_2";
+        new_channel.add(member2);
+        assert!(new_channel.members.len() == 2);
+        assert_eq!(member1, new_channel.members[0]);
+        assert_eq!(member2, new_channel.members[1]);
+        new_channel.ban(member2);
         assert!(new_channel.members.len() == 1);
-        assert_eq!(member, new_channel.members[0]);
-        new_channel.ban(member);
-        assert!(new_channel.members.len() == 0);
         assert!(new_channel.banned_clients.len() == 1);
-        assert_eq!(member, new_channel.banned_clients[0]);
+        assert_eq!(member2, new_channel.banned_clients[0]);
     }
 }
