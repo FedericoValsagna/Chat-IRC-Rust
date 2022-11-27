@@ -5,6 +5,10 @@ use crate::{
 };
 use std::io::Write;
 
+/// This struct models a password message in our server.  
+/// `command`: a command representing the action to be performed.  
+/// `password`: the password to be registred.  
+/// `params`: the params of the given message.  
 #[derive(PartialEq, Eq, Debug)]
 pub struct PasswordMessage {
     pub command: Command,
@@ -12,6 +16,7 @@ pub struct PasswordMessage {
     pub params: Vec<String>,
 }
 
+/// This is the common trait for Password Message.  
 impl Message for PasswordMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
         self.write_data(stream, &self.command, &self.params)?;
@@ -36,25 +41,7 @@ impl Message for PasswordMessage {
 }
 
 impl PasswordMessage {
-    //pub fn process_password(
-    //    data: &mut Vec<String>,
-    //    stream: &mut dyn Write,
-    //    client: &mut Client,
-    //    message: &PasswordMessage,
-    //) {
-    //    if data.len() != 1 {
-    //        println!("ERR_NEEDMOREPARAMS");
-    //        return;
-    //    };
-    //
-    //    let pass = data.pop().unwrap();
-    //    client.password = Some(pass);
-    //
-    //    if message.write_to(stream).is_ok() {
-    //        println!("ALL OK!");
-    //    }
-    //}
-
+    /// This function is in charge of processing the password message with returning a response.  
     pub fn handle_passmsg(handler: &mut ClientHandler, data: PasswordMessage) -> Option<String> {
         if PasswordMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from("ERR_NEEDMOREPARAMS");

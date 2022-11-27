@@ -8,6 +8,7 @@ use std::io::Write;
 
 use self::channels::invite::InviteMessage;
 use self::channels::join::JoinMessage;
+use self::channels::kick::KickMessage;
 use self::channels::list::ListMessage;
 use self::channels::names::NamesMessage;
 use self::channels::part::PartMessage;
@@ -41,6 +42,7 @@ pub enum ServerMessage {
     WhoIs(WhoIsQueryMessage),
     Nicknames(NicknamesMessage),
     Topic(TopicMessage),
+    Kick(KickMessage),
 }
 
 #[derive(Debug)]

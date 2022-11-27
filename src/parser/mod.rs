@@ -3,8 +3,8 @@ use self::command::Command;
 use crate::{
     message::{
         channels::{
-            invite::InviteMessage, join::JoinMessage, list::ListMessage, names::NamesMessage,
-            part::PartMessage, topic::TopicMessage,
+            invite::InviteMessage, join::JoinMessage, kick::KickMessage, list::ListMessage,
+            names::NamesMessage, part::PartMessage, topic::TopicMessage,
         },
         communication::{notice_msg::NoticeMessage, priv_msg::PrivateMessage},
         connection::{
@@ -149,11 +149,21 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             } else {
                 params[0].split(',').collect()
             };
-            let recievers: Vec<String> = recievers.iter().map(|param| param.to_string()).collect();
+            let mut channels = vec![];
+            let mut nicknames = vec![];
+            recievers.iter().for_each(|param| {
+                let param = param.to_string();
+                if param.contains('#') {
+                    channels.push(param);
+                } else {
+                    nicknames.push(param);
+                }
+            });
             let text = &params[1..].join(" ");
             Ok(ServerMessage::PrivMsg(PrivateMessage {
                 command: parsed_command,
-                recievers,
+                recievers: nicknames,
+                channel_receivers: channels,
                 text: text.to_string(),
                 params,
             }))
@@ -330,6 +340,12 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
         }
         Command::Nicknames => Ok(ServerMessage::Nicknames(NicknamesMessage {
             command: parsed_command,
+            params,
+        })),
+        Command::Kick => Ok(ServerMessage::Kick(KickMessage {
+            command: parsed_command,
+            channel: params[0].to_string(),
+            user: params[1].to_string(),
             params,
         })),
         _ => Err(Error {}),

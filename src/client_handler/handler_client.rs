@@ -2,6 +2,7 @@ use crate::channel::ChannelMap;
 use crate::logger::Logger;
 use crate::message::channels::invite::InviteMessage;
 use crate::message::channels::join::JoinMessage;
+use crate::message::channels::kick::KickMessage;
 use crate::message::channels::list::ListMessage;
 use crate::message::channels::names::NamesMessage;
 use crate::message::channels::part::PartMessage;
@@ -80,7 +81,12 @@ impl ClientHandler {
                     println!("New message incoming");
                     match data {
                         ServerMessage::PrivMsg(data) => {
-                            PrivateMessage::handle_privmsg(clients, self, data);
+                            if let Err(error) = PrivateMessage::handle_privmsg(clients, self, data)
+                            {
+                                self.logger.error_log(&error.name, error.message)
+                            } else {
+                                self.logger.info_log("OK_PRIVMSG".to_string());
+                            }
                         }
                         ServerMessage::Notice(data) => {
                             NoticeMessage::handle_noticemsg(clients, self, data);
@@ -134,7 +140,6 @@ impl ClientHandler {
                                 continue;
                             }
                         }
-                        // add new message from here
                         ServerMessage::Quit(data) => {
                             QuitMessage::handle_quitmsg(clients, self, data);
                         }
@@ -170,6 +175,9 @@ impl ClientHandler {
                         }
                         ServerMessage::Nicknames(_data) => {
                             NicknamesMessage::handle_nicknamesmsg(clients, self);
+                        }
+                        ServerMessage::Kick(data) => {
+                            KickMessage::handle_kickmsg(self, data);
                         }
                     }
                 }

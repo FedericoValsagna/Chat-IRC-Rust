@@ -6,6 +6,11 @@ use std::io::Write;
 
 use crate::client_handler::handler_client::{ClientHandler, ClientMap};
 
+/// This struct models a nick message in our server.  
+/// `command`: a command representing the action to be performed.  
+/// `nickname`: the nickname to be registred.  
+/// `hopcount`: number to indicate how far away a nick is from it's home server.  
+/// `params`: the params of the given message.  
 #[derive(PartialEq, Eq, Debug)]
 pub struct NickMessage {
     pub command: Command,
@@ -14,6 +19,7 @@ pub struct NickMessage {
     pub params: Vec<String>,
 }
 
+/// This is the common trait for Nick Message.  
 impl Message for NickMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
         self.write_data(stream, &self.command, &self.params)?;
@@ -38,6 +44,7 @@ impl Message for NickMessage {
 }
 
 impl NickMessage {
+    /// This function is in charge of processing the nick message with returning a response.  
     pub fn handle_nickmsg(
         clients: &ClientMap,
         handler: &mut ClientHandler,
