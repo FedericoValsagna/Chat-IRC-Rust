@@ -48,9 +48,12 @@ impl Message for TopicMessage {
 }
 
 impl TopicMessage {
-
     /// Checks if the user is a member of the channel mentioned in the message
-    pub fn check_member(channels: &mut HashMap<String, Option<Channel>>, nickname: &Option<String>, channel: &String) -> bool {
+    pub fn check_member(
+        channels: &mut HashMap<String, Option<Channel>>,
+        nickname: &Option<String>,
+        channel: &String,
+    ) -> bool {
         if let Some(Some(chan_called)) = &mut channels.get_mut(channel) {
             println!("Check 2");
             if let Some(nickname) = nickname {
@@ -65,99 +68,120 @@ impl TopicMessage {
     }
 
     /// Sets or reads the topic, depending on the existance or  lack thereof the topic param.  
-    /// If the topic is to be replaced, then the user must be an oper to be able to do so, 
+    /// If the topic is to be replaced, then the user must be an oper to be able to do so,
     /// otherwise wee need to send an error.
-    pub fn set_topic(channels: &mut HashMap<String, Option<Channel>>, oper_check: bool, topic: Option<String>, channel: &String) -> Result<String, Error> {
+    pub fn set_topic(
+        channels: &mut HashMap<String, Option<Channel>>,
+        oper_check: bool,
+        topic: Option<String>,
+        channel: &String,
+    ) -> Result<String, Error> {
         if let Some(Some(chan_called)) = channels.get_mut(channel) {
             if let Some(new_topic) = topic {
                 if !oper_check {
-                    return Err(Error {name: "ERR_CHANOPRIVSNEEDED".to_string(), message: "Topic message failed: needs oper priviligies".to_string()});
+                    return Err(Error {
+                        name: "ERR_CHANOPRIVSNEEDED".to_string(),
+                        message: "Topic message failed: needs oper priviligies".to_string(),
+                    });
                 }
                 let res_msg = format!("RPL_TOPIC {}", &new_topic);
                 chan_called.topic = new_topic;
-                return Ok(res_msg)
+                return Ok(res_msg);
             } else if chan_called.topic.is_empty() {
                 return Ok("RPL_NOTOPIC".to_string());
             } else {
                 let res_msg = format!("RPL_TOPIC {}", chan_called.topic);
-                return Ok(res_msg)
+                return Ok(res_msg);
             }
         }
-        return Err(Error {name: "ERR_NOTONCHANNEL".to_string(), message: "Topic message failed: user not on channel".to_string()});
+        Err(Error {
+            name: "ERR_NOTONCHANNEL".to_string(),
+            message: "Topic message failed: user not on channel".to_string(),
+        })
     }
 
     /// Handles the flow when the topic message is called.
-    pub fn handle_topicmsg(handler: &mut ClientHandler, data: TopicMessage) -> Result<String, Error> {
+    pub fn handle_topicmsg(
+        handler: &mut ClientHandler,
+        data: TopicMessage,
+    ) -> Result<String, Error> {
         if Self::validate_params_amount(data.params.to_owned()) {
-            return Err(Error {name: "ERR_NEEDMOREPARAMS".to_string(), message: "Topic message failed: needs more params".to_string()});
+            return Err(Error {
+                name: "ERR_NEEDMOREPARAMS".to_string(),
+                message: "Topic message failed: needs more params".to_string(),
+            });
         }
 
         let nick = &handler.client_connection.nickname;
         let mut channels = handler.channels.lock().unwrap();
-        
+
         if !Self::check_member(&mut channels, nick, &data.channel) {
-            return Err(Error {name: "ERR_NOTONCHANNEL".to_string(), message: "Topic message failed: not on channel".to_string()});
+            return Err(Error {
+                name: "ERR_NOTONCHANNEL".to_string(),
+                message: "Topic message failed: not on channel".to_string(),
+            });
         }
 
         let oper_check = handler.client_connection.is_operator.unwrap();
 
         match Self::set_topic(&mut channels, oper_check, data.topic, &data.channel) {
-            Err(error) => {
-                Err(error)
-            }
-            Ok(res) => {
-                Ok(res)
-            }
+            Err(error) => Err(error),
+            Ok(res) => Ok(res),
         }
     }
 }
 
-
 #[cfg(test)]
 mod topic_tests {
 
-    use std::{
-        sync::{Arc, Mutex},
-    };
+    use std::sync::{Arc, Mutex};
 
-    use crate::channel::ChannelMap;
     use super::*;
     use crate::channel::Channel;
-
+    use crate::channel::ChannelMap;
 
     #[test]
     fn test_check_member() {
-
         let mut foo = Channel::new(None, "this is a topic".to_string(), false);
         foo.members.push("bob".to_string());
 
-        let channels: ChannelMap = Arc::new(Mutex::new(HashMap::from([("#foo".to_string(), Some(foo)); 1])));
+        let channels: ChannelMap = Arc::new(Mutex::new(HashMap::from(
+            [("#foo".to_string(), Some(foo)); 1],
+        )));
         let mut channels = channels.lock().unwrap();
 
         let bob: Option<String> = Some("bob".to_string());
 
-        assert_eq!(TopicMessage::check_member(&mut channels, &bob, &"#foo".to_string()), true);
+        assert_eq!(
+            TopicMessage::check_member(&mut channels, &bob, &"#foo".to_string()),
+            true
+        );
     }
 
     #[test]
     fn test_check_not_member() {
-
         let bar = Channel::new(None, "this is a topic".to_string(), false);
 
-        let channels: ChannelMap = Arc::new(Mutex::new(HashMap::from([("#bar".to_string(), Some(bar)); 1])));
+        let channels: ChannelMap = Arc::new(Mutex::new(HashMap::from(
+            [("#bar".to_string(), Some(bar)); 1],
+        )));
         let mut channels = channels.lock().unwrap();
 
         let bob: Option<String> = Some("bob".to_string());
-        
-        assert_eq!(TopicMessage::check_member(&mut channels, &bob, &"#bar".to_string()), false);
+
+        assert_eq!(
+            TopicMessage::check_member(&mut channels, &bob, &"#bar".to_string()),
+            false
+        );
     }
 
     #[test]
     fn test_set_topic_not_oper() {
-
         let bar = Channel::new(None, "this is a topic".to_string(), false);
 
-        let channels: ChannelMap = Arc::new(Mutex::new(HashMap::from([("#bar".to_string(), Some(bar)); 1])));
+        let channels: ChannelMap = Arc::new(Mutex::new(HashMap::from(
+            [("#bar".to_string(), Some(bar)); 1],
+        )));
         let mut channels = channels.lock().unwrap();
 
         let topic: Option<String> = Some("new topic".to_string());
@@ -175,10 +199,11 @@ mod topic_tests {
 
     #[test]
     fn test_set_topic_ok() {
-
         let bar = Channel::new(None, "this is a topic".to_string(), false);
 
-        let channels: ChannelMap = Arc::new(Mutex::new(HashMap::from([("#bar".to_string(), Some(bar)); 1])));
+        let channels: ChannelMap = Arc::new(Mutex::new(HashMap::from(
+            [("#bar".to_string(), Some(bar)); 1],
+        )));
         let mut channels = channels.lock().unwrap();
 
         let topic: Option<String> = Some("new topic".to_string());
@@ -196,10 +221,11 @@ mod topic_tests {
 
     #[test]
     fn test_set_topic_no_topic() {
-
         let bar = Channel::new(None, "".to_string(), false);
 
-        let channels: ChannelMap = Arc::new(Mutex::new(HashMap::from([("#bar".to_string(), Some(bar)); 1])));
+        let channels: ChannelMap = Arc::new(Mutex::new(HashMap::from(
+            [("#bar".to_string(), Some(bar)); 1],
+        )));
         let mut channels = channels.lock().unwrap();
 
         let topic: Option<String> = None;
@@ -217,10 +243,11 @@ mod topic_tests {
 
     #[test]
     fn test_set_topic_get() {
-
         let bar = Channel::new(None, "this is a topic".to_string(), false);
 
-        let channels: ChannelMap = Arc::new(Mutex::new(HashMap::from([("#bar".to_string(), Some(bar)); 1])));
+        let channels: ChannelMap = Arc::new(Mutex::new(HashMap::from(
+            [("#bar".to_string(), Some(bar)); 1],
+        )));
         let mut channels = channels.lock().unwrap();
 
         let topic: Option<String> = None;
