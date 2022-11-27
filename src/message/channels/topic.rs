@@ -55,11 +55,8 @@ impl TopicMessage {
         channel: &String,
     ) -> bool {
         if let Some(Some(chan_called)) = &mut channels.get_mut(channel) {
-            println!("Check 2");
             if let Some(nickname) = nickname {
-                println!("Check 3");
                 if chan_called.members.contains(nickname) {
-                    println!("Check 4");
                     return true;
                 }
             }

@@ -119,7 +119,7 @@ impl ClientHandler {
                                 data,
                             ) {
                                 self.logger
-                                    .neutral_log(&res, "Logged INFO for join input".to_string());
+                                    .info_log("Logged INFO for join input".to_string());
                                 self.send_response(res);
                             } else {
                                 break;
