@@ -4,6 +4,12 @@ use crate::parser;
 use crate::parser::command::Command;
 use std::io::Write;
 
+
+/// This struct models an operator message in our server.  
+/// `command`: a command representing the action to be performed.  
+/// `user`: the user to be provided operator priviligies.  
+/// `password`: the password of the sender.  
+/// `params`: the params of the given message.  
 #[derive(PartialEq, Eq, Debug)]
 pub struct OperatorMessage {
     pub command: Command,
@@ -12,6 +18,8 @@ pub struct OperatorMessage {
     pub params: Vec<String>,
 }
 
+
+/// This is the common trait for Operator Message.  
 impl Message for OperatorMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
         self.write_data(stream, &self.command, &self.params)?;
@@ -36,6 +44,7 @@ impl Message for OperatorMessage {
 }
 
 impl OperatorMessage {
+    /// This function is in charge of processing the operator message with returning a response.  
     pub fn handle_opermsg(handler: &mut ClientHandler, data: OperatorMessage) {
         if OperatorMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from("ERR_NEEDMOREPARAMS");

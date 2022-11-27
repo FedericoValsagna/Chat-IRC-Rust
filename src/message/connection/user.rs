@@ -7,6 +7,13 @@ use crate::{
 use std::io::Write;
 use std::sync::{mpsc, mpsc::Sender, MutexGuard};
 
+/// This struct models an operator message in our server.  
+/// `command`: a command representing the action to be performed.  
+/// `username`: the username to be registred.  
+/// `hostname`: the hostname in wich the client wants to connect.  
+/// `servername`: the server in which the clients wants to run the program.
+/// `realname`: the real name of the user.
+/// `params`: the params of the given message.  
 #[derive(PartialEq, Eq, Debug)]
 pub struct UserMessage {
     pub command: Command,
@@ -17,6 +24,7 @@ pub struct UserMessage {
     pub params: Vec<String>,
 }
 
+/// This is the common trait for User Message.  
 impl Message for UserMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
         self.write_data(stream, &self.command, &self.params)?;
@@ -41,6 +49,7 @@ impl Message for UserMessage {
 }
 
 impl UserMessage {
+    /// This function is in charge of registring the user.  
     pub fn save_user(handler: &mut ClientHandler) {
         let mut nick_to_write = "";
         let mut host_to_write = "";
@@ -101,6 +110,7 @@ impl UserMessage {
         }
     }
 
+    /// This function returns a boolean indicating if the user is registred.  
     pub fn is_registered_user(nick: String, db_sender: &MutexGuard<Sender<Signal>>) -> bool {
         let (sender, receiver) = mpsc::channel();
         if let Err(_err) = db_sender.send(Signal::IsRegisteredUser(nick, sender)) {}
@@ -110,6 +120,7 @@ impl UserMessage {
         false
     }
 
+    /// This function returns a number indicating the amount of users registred in the db.
     pub fn amount_of_registered_users(db_sender: &MutexGuard<Sender<Signal>>) -> i32 {
         let (sender, receiver) = mpsc::channel();
         if let Err(_err) = db_sender.send(Signal::AmountOfRecords(sender)) {}
@@ -119,6 +130,7 @@ impl UserMessage {
         -1
     }
 
+    /// This function is in charge of processing the User Message.
     pub fn handle_usermsg(handler: &mut ClientHandler, data: UserMessage) -> bool {
         if let Some(value) = Self::handle_already_registred(handler) {
             return value;

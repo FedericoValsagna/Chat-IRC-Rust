@@ -12,15 +12,21 @@ use std::io::Write;
 use std::sync::mpsc::Sender;
 use std::sync::{mpsc, MutexGuard};
 
+
+/// This struct models a kick operation in our server.  
+/// `command`: a command representing the action to be performed.  
+/// `channel`: the channel in which the user wants to be removed.  
+/// `user`: the user to be removed from the channel.  
+/// `params`: the params of the given message  
 #[derive(PartialEq, Eq, Debug)]
 pub struct KickMessage {
     pub command: Command,
     pub channel: String,
     pub user: String,
-    // pub user comment: String?
     pub params: Vec<String>,
 }
 
+/// This is the common trait for Kick Message.  
 impl Message for KickMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
         self.write_data(stream, &self.command, &self.params)?;
@@ -45,9 +51,9 @@ impl Message for KickMessage {
 }
 
 impl KickMessage {
+    /// This function is in char of processing the Kick Message.
     pub fn handle_kickmsg(handler: &mut ClientHandler, data: KickMessage) -> bool {
         let mut handler_channels = handler.channels.lock().unwrap();
-        println!("Canales pre: {:?}", handler_channels);
         if let Err(error) = Self::handle_params(&data, &mut handler.logger) {
             handler.stream.write_all(error.message.as_bytes()).unwrap();
         };
@@ -61,7 +67,9 @@ impl KickMessage {
         let db_sender = handler.db.sender.lock().unwrap();
         if let Err(error) = Self::handle_not_on_channel(data, &mut handler.logger, &mut handler_channels, db_sender) {
             handler.stream.write_all(error.message.as_bytes()).unwrap();
-        };
+        } else {
+            handler.logger.info_log("Logged INFO for kick input".to_string());
+        }
         true
     }
 
@@ -124,7 +132,6 @@ impl KickMessage {
                 let channel = val.as_mut().unwrap();
                 if channel.members.contains(nick) {
                     channel.remove(nick);
-                    println!("Canales post: {:?}", handler_channels);
                     is_nick_found = true;
                     return Ok(())
                 }

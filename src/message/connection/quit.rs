@@ -6,6 +6,10 @@ use crate::utils::constants::CRLF;
 use std::io::Write;
 use std::{collections::HashMap, net::TcpStream};
 
+/// This struct models a quit operation in our server.  
+/// `command`: a command representing the action to be performed.  
+/// `quit`: the message to end a client session.  
+/// `params`: the params of the given message.  
 #[derive(PartialEq, Eq, Debug)]
 pub struct QuitMessage {
     pub command: Command,
@@ -13,6 +17,7 @@ pub struct QuitMessage {
     pub params: Vec<String>,
 }
 
+/// This is the common trait for Quit Message.  
 impl Message for QuitMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
         self.write_data(stream, &self.command, &self.params)?;
@@ -57,6 +62,7 @@ impl QuitMessage {
         res
     }
 
+    /// This function is in charge of processing the quit message with returning a response.  
     pub fn handle_quitmsg(clients: &ClientMap, handler: &mut ClientHandler, data: QuitMessage) {
         let mut clients = clients.lock().unwrap();
         Self::send_message(&handler.client_connection.nickname, data.quit, &clients);
