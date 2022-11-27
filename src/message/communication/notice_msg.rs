@@ -1,4 +1,5 @@
-use crate::client_handler::handler_client::{ClientHandler, ClientMap};
+use crate::client_handler::client::ClientMap;
+use crate::client_handler::handler_client::ClientHandler;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;

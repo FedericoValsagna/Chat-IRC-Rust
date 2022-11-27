@@ -1,5 +1,5 @@
-use crate::client_handler::handler_client::Client;
 use std::sync::mpsc::Sender;
+use crate::client_handler::client::Client;
 
 /// Different signals to send to threads. DataToWrite signal
 /// is for sending data to the dbmanager to persist in our file

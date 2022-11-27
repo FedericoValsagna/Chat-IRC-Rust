@@ -1,6 +1,6 @@
+use crate::client_handler::client::Client;
 use crate::client_handler::handler_client::ClientHandler;
 use crate::{
-    client_handler::handler_client::Client,
     message::Message,
     parser::{self, command::Command},
     threads::signals::Signal,

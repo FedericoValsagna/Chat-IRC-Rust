@@ -17,21 +17,8 @@ use crate::message::ServerMessage;
 use crate::utils::constants::CRLF;
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser};
 use std::io::BufReader;
-use std::sync::{Arc, Mutex};
-use std::{collections::HashMap, io::Write, net::TcpStream};
-
-#[derive(Debug)]
-pub struct Client {
-    pub nickname: Option<String>,
-    pub hostname: Option<String>,
-    pub username: Option<String>,
-    pub realname: Option<String>,
-    pub server: Option<String>,
-    pub password: Option<String>,
-    pub socket: Option<TcpStream>,
-    pub is_registered: Option<bool>,
-    pub is_operator: Option<bool>,
-}
+use std::{io::Write, net::TcpStream};
+use super::client::{Client, ClientMap};
 
 pub struct ClientHandler {
     pub db: DatabaseManager,
@@ -40,8 +27,6 @@ pub struct ClientHandler {
     pub client_connection: Client,
     pub channels: ChannelMap,
 }
-
-pub type ClientMap = Arc<Mutex<HashMap<String, TcpStream>>>;
 
 impl ClientHandler {
     pub fn new(stream: TcpStream, channels: ChannelMap) -> Result<Self, Error> {
@@ -192,22 +177,5 @@ impl ClientHandler {
             is_registered: Some(false),
             is_operator: Some(false),
         }
-    }
-}
-
-impl Client {
-    pub fn client_data_as_str(client: &Client) -> String {
-        // TODO: add more info to response (I don't think we should show a clients pass)
-        let mut res = String::new();
-        if let Some(nick) = &client.nickname {
-            let nick = format!("NICK: {},", nick);
-            res.push_str(&nick);
-        }
-        if let Some(name) = &client.realname {
-            let name = format!("REALNAME: {}", name);
-            res.push_str(&name);
-        }
-        res.pop(); // get rid of new line that breaks reading res
-        res
     }
 }
