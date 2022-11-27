@@ -157,8 +157,6 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::Topic(data) => {
-                            //let mut res = TopicMessage::handle_topicmsg(self, &mut data);
-
                             match TopicMessage::handle_topicmsg(self, data) {
                                 Err(error) => {
                                     let res_msg = Self::response_from(&error.name);
