@@ -243,7 +243,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                     }
 
                                     _ => {
-
+                                        println!("Error: {error}");
                                     }
                                 }
                                 println!("Error output: {:?}", text);

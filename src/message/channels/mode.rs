@@ -48,6 +48,7 @@ impl ModeMessage {
                                 let response = ModeMessage::channel_mode(&data, channel);
                                 if let Some(response) = response {
                                     let response = ClientHandler::response_from(response.as_str());
+                                    handler.logger.info_log("Logged ERROR for mode input".to_string());
                                     match handler.stream.write_all(response.as_bytes()) {
                                         Ok(_) => {}
                                         Err(e) => {
@@ -57,6 +58,7 @@ impl ModeMessage {
                                 }
                             } else {
                                 let response = ClientHandler::response_from("ERR_CHANOPRIVSNEEDED");
+                                handler.logger.info_log("Logged ERROR for mode input".to_string());
                                 match handler.stream.write_all(response.as_bytes()) {
                                     Ok(_) => {}
                                     Err(e) => {
@@ -67,6 +69,7 @@ impl ModeMessage {
                         }
                     } else {
                         let response = ClientHandler::response_from("ERR_NOSUCHCHANNEL");
+                        handler.logger.info_log("Logged ERROR for mode input".to_string());
                         match handler.stream.write_all(response.as_bytes()) {
                             Ok(_) => {}
                             Err(e) => {
@@ -79,6 +82,7 @@ impl ModeMessage {
                 if let Some(nickname) = &handler.client_connection.nickname {
                     if nickname != &data.name {
                         let response = ClientHandler::response_from("ERR_USERSDONTMATCH");
+                        handler.logger.info_log("Logged ERROR for mode input".to_string());
                         match handler.stream.write_all(response.as_bytes()) {
                             Ok(_) => {
                                 return;
@@ -102,6 +106,7 @@ impl ModeMessage {
                     }
                 }
                 let response = ClientHandler::response_from("ERR_NOSUCHNICK");
+                handler.logger.info_log("Logged ERROR for mode input".to_string());
                 match handler.stream.write_all(response.as_bytes()) {
                     Ok(_) => {}
                     Err(e) => {
@@ -111,6 +116,7 @@ impl ModeMessage {
             }
         } else {
             let response = ClientHandler::response_from("ERR_NEEDMOREPARAMS");
+            handler.logger.info_log("Logged ERROR for mode input".to_string());
             match handler.stream.write_all(response.as_bytes()) {
                 Ok(_) => {}
                 Err(e) => {
@@ -156,12 +162,12 @@ impl ModeMessage {
     fn channel_mode(data: &ModeMessage, channel: &mut Channel) -> Option<String> {
         if let Some(plus_minus_character) = data.sub_commands.chars().next() {
             if !(plus_minus_character == '+' || plus_minus_character == '-') {
-                // Mensaje invalido
                 return Some("ERR_UNKNOWNMODE".to_string());
             }
             let toggle_option = plus_minus_character == '+'; // Will be true if char is '+' and false if char is '-'
             let character_commands = &data.sub_commands[1..];
             for character_command in character_commands.chars() {
+                println!("CHARACTER COMMAND: {:?}", character_command);
                 match character_command {
                     'o' => {
                         if let Some(nickname) = data.additional_keyword.clone() {
@@ -178,6 +184,7 @@ impl ModeMessage {
                         }
                     }
                     'p' => {
+                        println!("Channel now is private!");
                         channel.is_private = toggle_option;
                     }
                     's' => {
@@ -233,8 +240,10 @@ impl ModeMessage {
                     }
                 }
             }
+            None
+        } else {
+            Some("ERR_UNKNOWNMODE".to_string())
         }
-        Some("ERR_UNKNOWNMODE".to_string())
     }
 }
 
