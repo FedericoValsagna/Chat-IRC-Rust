@@ -4,7 +4,6 @@ use crate::parser;
 use crate::parser::command::Command;
 use std::io::Write;
 
-
 /// This struct models an operator message in our server.  
 /// `command`: a command representing the action to be performed.  
 /// `user`: the user to be provided operator priviligies.  
@@ -17,7 +16,6 @@ pub struct OperatorMessage {
     pub password: String,
     pub params: Vec<String>,
 }
-
 
 /// This is the common trait for Operator Message.  
 impl Message for OperatorMessage {

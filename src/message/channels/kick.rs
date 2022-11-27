@@ -6,12 +6,11 @@ use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
 use crate::threads::signals::Signal;
-use std::collections::HashMap;
 use std::collections::hash_map::RandomState;
+use std::collections::HashMap;
 use std::io::Write;
 use std::sync::mpsc::Sender;
 use std::sync::{mpsc, MutexGuard};
-
 
 /// This struct models a kick operation in our server.  
 /// `command`: a command representing the action to be performed.  
@@ -57,7 +56,9 @@ impl KickMessage {
         if let Err(error) = Self::handle_params(&data, &mut handler.logger) {
             handler.stream.write_all(error.message.as_bytes()).unwrap();
         };
-        if let Err(error) = Self::handle_no_such_channel(&data, &mut handler.logger, &handler_channels) {
+        if let Err(error) =
+            Self::handle_no_such_channel(&data, &mut handler.logger, &handler_channels)
+        {
             handler.stream.write_all(error.message.as_bytes()).unwrap();
         };
         let is_oper = handler.client_connection.is_operator.unwrap();
@@ -65,10 +66,14 @@ impl KickMessage {
             handler.stream.write_all(error.message.as_bytes()).unwrap();
         };
         let db_sender = handler.db.sender.lock().unwrap();
-        if let Err(error) = Self::handle_not_on_channel(data, &mut handler.logger, &mut handler_channels, db_sender) {
+        if let Err(error) =
+            Self::handle_not_on_channel(data, &mut handler.logger, &mut handler_channels, db_sender)
+        {
             handler.stream.write_all(error.message.as_bytes()).unwrap();
         } else {
-            handler.logger.info_log("Logged INFO for kick input".to_string());
+            handler
+                .logger
+                .info_log("Logged INFO for kick input".to_string());
         }
         true
     }
@@ -85,7 +90,11 @@ impl KickMessage {
         Ok(())
     }
 
-    fn handle_no_such_channel(data: &KickMessage, logger: &mut Logger, handler_channels: &MutexGuard<HashMap<String, Option<Channel>, RandomState>>) -> Result<(), Error> {
+    fn handle_no_such_channel(
+        data: &KickMessage,
+        logger: &mut Logger,
+        handler_channels: &MutexGuard<HashMap<String, Option<Channel>, RandomState>>,
+    ) -> Result<(), Error> {
         if !handler_channels.contains_key(&data.channel) {
             let error = ClientHandler::response_from("ERR_NOSUCHCHANNEL");
             logger.error_log(&error, "Logged ERROR for kick input".to_string());
@@ -109,7 +118,12 @@ impl KickMessage {
         Ok(())
     }
 
-    fn handle_not_on_channel(data: KickMessage, logger: &mut Logger, handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>, RandomState>>, db_sender: MutexGuard<Sender<Signal>>) -> Result<(), Error> {
+    fn handle_not_on_channel(
+        data: KickMessage,
+        logger: &mut Logger,
+        handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>, RandomState>>,
+        db_sender: MutexGuard<Sender<Signal>>,
+    ) -> Result<(), Error> {
         let (sender, receiver) = mpsc::channel();
         let mut v = Vec::new();
         let u = data.user;
@@ -133,7 +147,7 @@ impl KickMessage {
                 if channel.members.contains(nick) {
                     channel.remove(nick);
                     is_nick_found = true;
-                    return Ok(())
+                    return Ok(());
                 }
             }
             if !is_nick_found {
@@ -152,6 +166,5 @@ impl KickMessage {
 #[cfg(test)]
 mod kick_tests {
     #[test]
-    fn test01() {
-    }
+    fn test01() {}
 }

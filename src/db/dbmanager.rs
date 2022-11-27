@@ -203,7 +203,9 @@ impl DatabaseManager {
                 "false" => false,
                 _ => false,
             };
-            if query.iter().any(|query_nick| query_nick == nick) || query.iter().any(|query_user| query_user == user)  {
+            if query.iter().any(|query_nick| query_nick == nick)
+                || query.iter().any(|query_user| query_user == user)
+            {
                 res.push(Client {
                     nickname: Some(data[0].to_string()),
                     hostname: Some(data[1].to_string()),
