@@ -27,14 +27,12 @@ pub fn create_windows(
     )
 }
 
-
 /// Returns all the widgets of the login_register_window
 pub fn login_register_window_widgets(builder: &gtk::Builder) -> Button {
     let register_button: Button = builder.object("register_button").unwrap();
 
     register_button
 }
-
 
 /// Returns all the widgets of the main_register_window
 pub fn main_register_window_widgets(
@@ -118,7 +116,6 @@ pub fn nickname_collision_window_widgets(builder: &gtk::Builder) -> (Entry, Butt
 
     (nickname_collision_input, nickname_collision_button)
 }
-
 
 /// Sets the application for all the windows of the application
 pub fn windows_application_setup(
