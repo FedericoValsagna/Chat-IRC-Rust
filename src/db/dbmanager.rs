@@ -6,6 +6,7 @@ use std::thread;
 
 use crate::client_handler::handler_client::Client;
 use crate::threads::signals::Signal;
+use crate::utils::constants::HEADERS;
 
 /// Entity in charge of managing requests to the database
 /// `write_thread`: thread dedicated to writing to the database
@@ -46,9 +47,7 @@ impl DatabaseManager {
                         match File::options().create_new(true).append(true).open("users") {
                             Ok(file) => {
                                 let mut file = file;
-                                let mut headers =
-                                    "nick,host,user,real name,server,pass,is registred,is oper\n"
-                                        .to_string();
+                                let mut headers = HEADERS.to_string();
                                 headers = headers + &data.to_string();
                                 if let Err(error) = file.write_all(headers.as_bytes()) {
                                     println!("Error while writing to database: {:?}", error);
@@ -180,7 +179,7 @@ impl DatabaseManager {
         let mut reader: BufReader<File> = BufReader::new(file);
         let mut res = vec![];
         let mut line = String::new();
-        let headers = "nick,host,user,real name,server,pass,is registred,is oper\n".to_string();
+        let headers = HEADERS.to_string();
         while let Ok(is_eof) = reader.read_line(&mut line) {
             let v_line: Vec<&str> = line.split('\n').collect();
             if headers == v_line[0] {
