@@ -1,5 +1,5 @@
 use crate::channel::Channel;
-use crate::client_handler::handler_client::{ClientHandler, self};
+use crate::client_handler::handler_client::ClientHandler;
 use crate::errors::error::Error;
 use crate::logger::Logger;
 use crate::message::Message;
@@ -104,7 +104,7 @@ impl KickMessage {
     fn handle_not_on_channel(data: KickMessage, logger: &mut Logger, handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>, RandomState>>, db_sender: MutexGuard<Sender<Signal>>) -> Result<(), Error> {
         let (sender, receiver) = mpsc::channel();
         let mut v = Vec::new();
-        let u = data.user.clone();
+        let u = data.user;
         v.push(u);
         if let Err(err) = db_sender.send(Signal::GetClientData((v, sender))) {
             println!("Error when requesting data from database {:?}", err);
@@ -144,67 +144,7 @@ impl KickMessage {
 
 #[cfg(test)]
 mod kick_tests {
-    use std::{
-        collections::HashMap,
-        net::{TcpListener, TcpStream},
-        sync::{Arc, Mutex},
-    };
-
-    use crate::{
-        client_handler::handler_client::{self, Client, ClientHandler},
-        db::dbmanager::DatabaseManager,
-        logger::Logger,
-        parser::command,
-    };
-
-    use super::KickMessage;
-
     #[test]
     fn test01() {
-        let mut v = Vec::<String>::new();
-        v.push("#foo".to_string());
-        v.push("nazarena".to_string());
-        v.push("extra".to_string());
-
-        let listener = TcpListener::bind("127.0.0.1:8080".clone()).unwrap();
-
-        let connection = listener.accept().unwrap();
-        let client_stream: TcpStream = connection.0;
-
-        let k = KickMessage {
-            command: command::Command::Kick,
-            channel: "#foo".to_string(),
-            user: "nazarena".to_string(),
-            params: v,
-        };
-
-        let client = Client {
-            nickname: Some("naza".to_string()),
-            hostname: Some("127.0.0.0".to_string()),
-            username: Some("naza_rueda".to_string()),
-            realname: Some("nazarena rueda".to_string()),
-            server: Some("server_00".to_string()),
-            password: Some("my_secret_pass".to_string()),
-            socket: Some(client_stream),
-            is_registered: Some(true),
-            is_operator: Some(true),
-        };
-
-        let connection2 = listener.accept().unwrap();
-        let client_stream2: TcpStream = connection2.0;
-
-        println!("stream content: {:?}", &client_stream2);
-
-        let mut client_handler = ClientHandler {
-            db: DatabaseManager::new(),
-            logger: Logger::new(),
-            stream: client_stream2,
-            client_connection: client,
-            channels: Arc::new(Mutex::new(HashMap::new())),
-        };
-
-        let is_valid = KickMessage::handle_kickmsg(&mut client_handler, k);
-
-        assert_eq!(is_valid, false);
     }
 }

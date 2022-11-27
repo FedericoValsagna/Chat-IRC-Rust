@@ -182,7 +182,7 @@ impl DatabaseManager {
         let mut line = String::new();
         let headers = "nick,host,user,real name,server,pass,is registred,is oper\n".to_string();
         while let Ok(is_eof) = reader.read_line(&mut line) {
-            let v_line: Vec<&str> = line.split("\n").collect();
+            let v_line: Vec<&str> = line.split('\n').collect();
             if headers == v_line[0] {
                 continue;
             }

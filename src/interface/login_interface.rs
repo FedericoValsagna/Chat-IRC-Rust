@@ -92,7 +92,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     // Nicks listview
 
     let nicks_tree = create_and_setup_view();
-    let nicks_model = create_and_fill_model(&vec![]);
+    let nicks_model = create_and_fill_model(&[]);
     nicks_tree.set_model(Some(&nicks_model));
 
     nicks_box.add(&nicks_tree);
