@@ -9,6 +9,7 @@ use std::{
 /// `topic`: the subject of the channel.  
 /// `is_invite_only`: flag to set that the only way to join the channel is through and invitation.  
 /// `banned_clients`: list of clients who where banned from the channel.  
+#[derive(Debug)]
 pub struct Channel {
     pub members: Vec<String>,
     pub key: Option<String>,

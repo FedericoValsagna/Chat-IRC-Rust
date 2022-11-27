@@ -2,6 +2,7 @@ use crate::channel::ChannelMap;
 use crate::logger::Logger;
 use crate::message::channels::invite::InviteMessage;
 use crate::message::channels::join::JoinMessage;
+use crate::message::channels::kick::KickMessage;
 use crate::message::channels::list::ListMessage;
 use crate::message::channels::mode::ModeMessage;
 use crate::message::channels::names::NamesMessage;
@@ -164,6 +165,9 @@ impl ClientHandler {
                         }
                         ServerMessage::Mode(data) => {
                             ModeMessage::handle_modemsg(self, data);
+                        }
+                        ServerMessage::Kick(data) => {
+                            KickMessage::handle_kickmsg(self, data);
                         }
                     }
                 }

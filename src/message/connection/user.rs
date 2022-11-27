@@ -7,6 +7,13 @@ use crate::{
 use std::io::Write;
 use std::sync::{mpsc, mpsc::Sender, MutexGuard};
 
+/// This struct models an operator message in our server.  
+/// `command`: a command representing the action to be performed.  
+/// `username`: the username to be registred.  
+/// `hostname`: the hostname in wich the client wants to connect.  
+/// `servername`: the server in which the clients wants to run the program.
+/// `realname`: the real name of the user.
+/// `params`: the params of the given message.  
 #[derive(PartialEq, Eq, Debug)]
 pub struct UserMessage {
     pub command: Command,
@@ -17,6 +24,7 @@ pub struct UserMessage {
     pub params: Vec<String>,
 }
 
+/// This is the common trait for User Message.  
 impl Message for UserMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
         self.write_data(stream, &self.command, &self.params)?;
@@ -41,30 +49,103 @@ impl Message for UserMessage {
 }
 
 impl UserMessage {
+    /// This function is in charge of registring the user.  
     pub fn save_user(handler: &mut ClientHandler) {
         let mut nick_to_write = "";
+        let mut host_to_write = "";
+        let mut user_to_write = "";
+        let mut realname_to_write = "";
+        let mut server_to_write = "";
         let mut pass_to_write = "";
-        let mut name_to_write = "";
+        let mut is_registred_to_write = "";
+        let mut is_oper_to_write = "";
+
         if let Some(nick) = &handler.client_connection.nickname {
             nick_to_write = nick;
         };
         if let Some(pass) = &handler.client_connection.password {
             pass_to_write = pass;
         };
-        if let Some(name) = &handler.client_connection.realname {
-            name_to_write = name;
+        if let Some(name) = &handler.client_connection.username {
+            user_to_write = name;
         };
-        let data_to_write = format!("{},{},{}\n", nick_to_write, pass_to_write, name_to_write);
+        if let Some(name) = &handler.client_connection.realname {
+            realname_to_write = name;
+        };
+        if let Some(name) = &handler.client_connection.hostname {
+            host_to_write = name;
+        };
+        if let Some(name) = &handler.client_connection.server {
+            server_to_write = name;
+        };
+        if let Some(name) = &handler.client_connection.is_registered {
+            let registry: &str = match name {
+                true => "true",
+                false => "false",
+            };
+            is_registred_to_write = registry;
+        };
+        if let Some(name) = &handler.client_connection.is_operator {
+            let oper: &str = match name {
+                true => "true",
+                false => "false",
+            };
+            is_oper_to_write = oper;
+        };
+        let data_to_write = format!(
+            "{},{},{},{},{},{},{},{}\n",
+            nick_to_write,
+            host_to_write,
+            user_to_write,
+            realname_to_write,
+            server_to_write,
+            pass_to_write,
+            is_registred_to_write,
+            is_oper_to_write
+        );
         if let Ok(sender) = handler.db.sender.lock() {
             if let Err(err) = sender.send(Signal::DataToWrite(data_to_write)) {
                 eprintln!("Error sending data to dbmanager: {err:?}");
             }
+        }
+    }
 
-            // The line below will set as oper user to the first registered user.
-            let nick = handler.client_connection.nickname.as_ref().unwrap();
-            if Self::is_registered_user(nick.to_string(), &sender)
-                && Self::amount_of_registered_users(&sender) == 1
-            {
+    /// This function returns a boolean indicating if the user is registred.  
+    pub fn is_registered_user(nick: String, db_sender: &MutexGuard<Sender<Signal>>) -> bool {
+        let (sender, receiver) = mpsc::channel();
+        if let Err(_err) = db_sender.send(Signal::IsRegisteredUser(nick, sender)) {}
+        if let Ok(is_registered) = receiver.recv() {
+            return is_registered;
+        }
+        false
+    }
+
+    /// This function returns a number indicating the amount of users registred in the db.
+    pub fn amount_of_registered_users(db_sender: &MutexGuard<Sender<Signal>>) -> i32 {
+        let (sender, receiver) = mpsc::channel();
+        if let Err(_err) = db_sender.send(Signal::AmountOfRecords(sender)) {}
+        if let Ok(amount_records) = receiver.recv() {
+            return amount_records;
+        }
+        -1
+    }
+
+    /// This function is in charge of processing the User Message.
+    pub fn handle_usermsg(handler: &mut ClientHandler, data: UserMessage) -> bool {
+        if let Some(value) = Self::handle_already_registred(handler) {
+            return value;
+        }
+        if let Some(value) = Self::handle_params(&data, handler) {
+            return value;
+        }
+
+        // The line below will set as oper user to the first registered user.
+        if let Ok(sender) = handler.db.sender.lock() {
+            println!(
+                "usuarios registrados: {}",
+                Self::amount_of_registered_users(&sender)
+            );
+            if Self::amount_of_registered_users(&sender) == 1 {
                 handler.client_connection.is_operator = Some(true);
                 handler
                     .logger
@@ -76,52 +157,41 @@ impl UserMessage {
                 );
             }
         }
+
+        handler.client_connection.username = Some(data.username);
+        handler.client_connection.hostname = Some(data.hostname);
+        handler.client_connection.realname = Some(data.realname);
+        handler.client_connection.server = Some(data.servername);
+        handler.client_connection.is_registered = Some(true);
+        UserMessage::save_user(handler);
+        println!("handler client: {:?}", handler.client_connection);
+        handler
+            .logger
+            .info_log("Logged INFO for user input".to_string());
+        true
     }
 
-    pub fn is_registered_user(nick: String, db_sender: &MutexGuard<Sender<Signal>>) -> bool {
-        let (sender, receiver) = mpsc::channel();
-        if let Err(_err) = db_sender.send(Signal::IsRegisteredUser(nick, sender)) {}
-        if let Ok(is_registered) = receiver.recv() {
-            return is_registered;
-        }
-        false
-    }
-
-    pub fn amount_of_registered_users(db_sender: &MutexGuard<Sender<Signal>>) -> i32 {
-        let (sender, receiver) = mpsc::channel();
-        if let Err(_err) = db_sender.send(Signal::AmountOfRecords(sender)) {}
-        if let Ok(amount_records) = receiver.recv() {
-            return amount_records;
-        }
-        -1
-    }
-
-    pub fn handle_usermsg(handler: &mut ClientHandler, data: UserMessage) -> bool {
+    fn handle_already_registred(handler: &mut ClientHandler) -> Option<bool> {
         if let Some(true) = handler.client_connection.is_registered {
             let error = ClientHandler::response_from("ERR_ALREADYREGISTRED");
             handler
                 .logger
                 .error_log(&error, "Logged ERROR for user input".to_string());
             handler.send_response(error);
-            return false;
+            return Some(false);
         }
+        None
+    }
+
+    fn handle_params(data: &UserMessage, handler: &mut ClientHandler) -> Option<bool> {
         if UserMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from("ERR_NEEDMOREPARAMS");
             handler
                 .logger
                 .error_log(&error, "Logged ERROR for user input".to_string());
             handler.send_response(error);
-            return false;
+            return Some(false);
         }
-        handler.client_connection.username = Some(data.username);
-        handler.client_connection.hostname = Some(data.hostname);
-        handler.client_connection.realname = Some(data.realname);
-        handler.client_connection.server = Some(data.servername);
-        UserMessage::save_user(handler);
-        handler.client_connection.is_registered = Some(true);
-        handler
-            .logger
-            .info_log("Logged INFO for user input".to_string());
-        true
+        None
     }
 }
