@@ -94,6 +94,9 @@ fn client_run(command: &str, value: &str, socket: &mut TcpStream) -> std::io::Re
             ServerMessage::Nicknames(msg) => {
                 write_to_socket(msg, socket);
             }
+            ServerMessage::Topic(msg) => {
+                write_to_socket(msg, socket);
+            }
             ServerMessage::Kick(msg) => {
                 write_to_socket(msg, socket);
             }

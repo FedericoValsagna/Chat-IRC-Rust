@@ -196,6 +196,11 @@ impl InterfaceHandler {
                             msg.write_to(socket).unwrap();
                             Ok(None)
                         }
+                        ServerMessage::Topic(msg) => {
+                            msg.write_to(socket).unwrap();
+                            let line_to_write = format!("TOPIC:: {}'s topic is:", msg.params[0]);
+                            Ok(Some(line_to_write))
+                        }
                         _ => {
                             println!("Couldn't find message type");
                             Ok(Some("Couldn't find message type".to_string()))

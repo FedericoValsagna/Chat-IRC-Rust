@@ -4,3 +4,4 @@ pub mod kick;
 pub mod list;
 pub mod names;
 pub mod part;
+pub mod topic;
