@@ -52,10 +52,23 @@ impl ModeMessage {
                 if let Ok(mut channels) = handler.channels.lock() {
                     if let Some(Some(channel)) = channels.get_mut(&data.name) {
                         if let Some(nickname) = &handler.client_connection.nickname {
-                            if channel.operators.contains(nickname) {
-                                let response = ModeMessage::channel_mode(&data, channel);
-                                if let Some(response) = response {
-                                    let response = ClientHandler::response_from(response.as_str());
+                            if channel.members.contains(nickname){
+                                if channel.operators.contains(nickname) {
+                                    let response = ModeMessage::channel_mode(&data, channel);
+                                    if let Some(response) = response {
+                                        let response = ClientHandler::response_from(response.as_str());
+                                        handler
+                                            .logger
+                                            .info_log("Logged ERROR for mode input".to_string());
+                                        match handler.stream.write_all(response.as_bytes()) {
+                                            Ok(_) => {}
+                                            Err(e) => {
+                                                println!("Error: {:?}", e);
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    let response = ClientHandler::response_from("ERR_CHANOPRIVSNEEDED");
                                     handler
                                         .logger
                                         .info_log("Logged ERROR for mode input".to_string());
@@ -67,16 +80,16 @@ impl ModeMessage {
                                     }
                                 }
                             } else {
-                                let response = ClientHandler::response_from("ERR_CHANOPRIVSNEEDED");
-                                handler
-                                    .logger
-                                    .info_log("Logged ERROR for mode input".to_string());
-                                match handler.stream.write_all(response.as_bytes()) {
-                                    Ok(_) => {}
-                                    Err(e) => {
-                                        println!("Error: {:?}", e);
+                                let response = ClientHandler::response_from("ERR_NOTONCHANNEL");
+                                    handler
+                                        .logger
+                                        .info_log("Logged ERROR for mode input".to_string());
+                                    match handler.stream.write_all(response.as_bytes()) {
+                                        Ok(_) => {}
+                                        Err(e) => {
+                                            println!("Error: {:?}", e);
+                                        }
                                     }
-                                }
                             }
                         }
                     } else {

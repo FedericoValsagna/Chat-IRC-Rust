@@ -42,9 +42,6 @@ impl JoinMessage {
         client_nick: &Option<String>,
         data: JoinMessage,
     ) -> Option<String> {
-        // For testing: creates a new channel called #foo
-        // to test this, send two JOIN messages, in the second
-        // one, the channel should exist
 
         println!("DATA PARAMS: {:?}", data.params);
         if JoinMessage::validate_params_amount(data.params.to_owned()) {
