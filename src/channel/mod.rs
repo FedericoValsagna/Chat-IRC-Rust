@@ -1,5 +1,5 @@
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     sync::{Arc, Mutex},
 };
 
@@ -14,7 +14,15 @@ pub struct Channel {
     pub key: Option<String>,
     pub topic: String,
     pub is_invite_only: bool,
+    pub is_private: bool,
+    pub is_secret: bool,
+    pub is_topic_settable_only_for_opers: bool,
+    pub is_moderated: bool,
+    pub user_limit: i32,
     pub banned_clients: Vec<String>,
+    pub ban_masks: HashSet<String>,
+    pub operators: HashSet<String>,
+    pub moderated_speak_permision_clients: HashSet<String>,
 }
 
 /// Type used to pass a channel map to the Client Handler
@@ -30,7 +38,15 @@ impl Channel {
             key,
             topic,
             is_invite_only,
+            is_private: false,
+            is_secret: false,
+            is_topic_settable_only_for_opers: false,
+            is_moderated: false,
+            user_limit: 10,
             banned_clients,
+            ban_masks: HashSet::<String>::new(),
+            operators: HashSet::<String>::new(),
+            moderated_speak_permision_clients: HashSet::<String>::new(),
         }
     }
 

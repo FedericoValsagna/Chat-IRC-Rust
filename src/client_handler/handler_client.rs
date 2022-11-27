@@ -3,6 +3,7 @@ use crate::logger::Logger;
 use crate::message::channels::invite::InviteMessage;
 use crate::message::channels::join::JoinMessage;
 use crate::message::channels::list::ListMessage;
+use crate::message::channels::mode::ModeMessage;
 use crate::message::channels::names::NamesMessage;
 use crate::message::channels::part::PartMessage;
 use crate::message::communication::{notice_msg::NoticeMessage, priv_msg::PrivateMessage};
@@ -31,6 +32,8 @@ pub struct Client {
     pub socket: Option<TcpStream>,
     pub is_registered: Option<bool>,
     pub is_operator: Option<bool>,
+    pub is_invisible: Option<bool>,
+    pub is_server_notice_receiver: Option<bool>,
 }
 
 pub struct ClientHandler {
@@ -159,6 +162,9 @@ impl ClientHandler {
                         ServerMessage::Nicknames(_data) => {
                             NicknamesMessage::handle_nicknamesmsg(clients, self);
                         }
+                        ServerMessage::Mode(data) => {
+                            ModeMessage::handle_modemsg(self, data);
+                        }
                     }
                 }
                 Err(_) => {
@@ -191,6 +197,8 @@ impl ClientHandler {
             socket: Some(stream),
             is_registered: Some(false),
             is_operator: Some(false),
+            is_invisible: Some(false),
+            is_server_notice_receiver: Some(false),
         }
     }
 }

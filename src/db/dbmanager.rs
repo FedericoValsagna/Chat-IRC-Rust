@@ -193,6 +193,8 @@ impl DatabaseManager {
                     socket: None,
                     is_registered: None,
                     is_operator: None,
+                    is_invisible: None,
+                    is_server_notice_receiver: None,
                 });
             }
             line = String::new();

@@ -3,8 +3,8 @@ use self::command::Command;
 use crate::{
     message::{
         channels::{
-            invite::InviteMessage, join::JoinMessage, list::ListMessage, names::NamesMessage,
-            part::PartMessage,
+            invite::InviteMessage, join::JoinMessage, list::ListMessage, mode::ModeMessage,
+            names::NamesMessage, part::PartMessage,
         },
         communication::{notice_msg::NoticeMessage, priv_msg::PrivateMessage},
         connection::{
@@ -322,6 +322,17 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
         }
         Command::Nicknames => Ok(ServerMessage::Nicknames(NicknamesMessage {
             command: parsed_command,
+            params,
+        })),
+        Command::Mode => Ok(ServerMessage::Mode(ModeMessage {
+            command: parsed_command,
+            name: params[0].to_owned(),
+            sub_commands: params[1].to_owned(),
+            additional_keyword: if params.len() < 3 {
+                None
+            } else {
+                Some(params[2].to_owned())
+            },
             params,
         })),
         _ => Err(Error {}),
