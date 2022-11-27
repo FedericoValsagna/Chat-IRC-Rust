@@ -1,6 +1,6 @@
 use crate::channel::ChannelMap;
 use crate::client_handler::handler_client::ClientHandler;
-use crate::{parser, client_handler};
+use crate::parser;
 use crate::parser::command::Command;
 use crate::{channel::Channel, message::Message};
 use std::collections::HashMap;
@@ -64,9 +64,7 @@ impl JoinMessage {
             } else {
                 None
             }
-            
-        }
-        else {
+        } else {
             let mut response = Some(String::new());
             data.channels.iter().for_each(|(key, value)| {
                 if let Some(Some(channel)) = handler_channels.get_mut(key) {
@@ -82,7 +80,8 @@ impl JoinMessage {
                                 if k == received_value {
                                     response = Self::add_client_to_channel(client_nick, channel);
                                 } else {
-                                    response = Some(ClientHandler::response_from("ERR_BADCHANNELKEY"));
+                                    response =
+                                        Some(ClientHandler::response_from("ERR_BADCHANNELKEY"));
                                 }
                             } else {
                                 // If no key was provided, we'll send bad channel key error as well

@@ -90,7 +90,7 @@ impl InviteMessage {
                     return false;
                 }
 
-                if channel.is_invite_only && !channel.operators.contains(client_inviter_nickname){
+                if channel.is_invite_only && !channel.operators.contains(client_inviter_nickname) {
                     let error = ClientHandler::response_from("ERR_CHANOPRIVSNEEDED");
                     handler
                         .logger
