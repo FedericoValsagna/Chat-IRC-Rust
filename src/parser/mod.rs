@@ -311,7 +311,6 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             }
         }
         Command::Topic => {
-            println!("Ampunt of topic params: {:?}", params.len());
             if params.len() == 1 {
                 Ok(ServerMessage::Topic(TopicMessage {
                     command: parsed_command,

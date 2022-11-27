@@ -90,8 +90,6 @@ impl ClientHandler {
                                 self.client_connection.password = Some(pass);
                                 self.logger
                                     .info_log("Logged INFO for pasword input".to_string());
-                            } else {
-                                continue;
                             }
                         }
                         ServerMessage::Nick(data) => {
@@ -154,12 +152,20 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::Topic(data) => {
-                            if let Some(res) = TopicMessage::handle_topicmsg(self, data) {
-                                self.logger
-                                    .neutral_log(&res, "Logged INFO for join input".to_string());
-                                self.send_response(res);
-                            } else {
-                                continue;
+                            //let mut res = TopicMessage::handle_topicmsg(self, &mut data);
+
+                            match TopicMessage::handle_topicmsg(self, data) {
+                                Err(error) => {
+                                    let res_msg = Self::response_from(&error.name);
+                                    self.send_response(res_msg);
+                                    self.logger.error_log(&error.name, error.message);
+                                }
+                                Ok(res) => {
+                                    let res_msg = Self::response_from(&res);
+                                    self.send_response(res_msg);
+                                    let log = format!("TOPIC_RES: {:?}", res);
+                                    self.logger.info_log(log);
+                                }
                             }
                         }
                         ServerMessage::Nicknames(_data) => {
