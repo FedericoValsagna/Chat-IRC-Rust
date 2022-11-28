@@ -1,5 +1,5 @@
 use crate::channel::Channel;
-use crate::client_handler::handler_client::{ClientHandler, ClientMap};
+use crate::client_handler::handler_client::{ClientHandler, ClientMap, ClientMessageStatus};
 use crate::errors::error::Error;
 use crate::parser;
 use crate::utils::constants::CRLF;
@@ -52,10 +52,12 @@ impl PrivateMessage {
         clients: &ClientMap,
         handler: &mut ClientHandler,
         data: PrivateMessage,
+        clients_data: &ClientMessageStatus
     ) -> Result<(), Error> {
         if let (Ok(clients), Ok(channels)) = (clients.lock(), handler.channels.lock()) {
             if let Some(sender_nick) = &handler.client_connection.nickname {
                 let sender = (sender_nick, &handler.stream);
+
                 Self::send_message(
                     sender,
                     data.recievers,
@@ -63,7 +65,9 @@ impl PrivateMessage {
                     data.text,
                     &clients,
                     &channels,
+                    clients_data
                 )?;
+
             }
         }
         Ok(())
@@ -77,11 +81,12 @@ impl PrivateMessage {
         text: String,
         clients: &HashMap<String, TcpStream>,
         channels: &HashMap<String, Option<Channel>>,
+        clients_data: &ClientMessageStatus
     ) -> Result<(), Error> {
         let mut text = text;
         Self::validate_msg_to_send(&text, sender.1)?;
         let receivers = Self::get_receivers(receivers, clients, sender.1)?;
-        Self::send_message_to_clients(receivers, &mut text, sender)?;
+        Self::send_message_to_clients(receivers, &mut text, sender, clients_data)?;
         Self::send_message_to_channels(channels, channel_receivers, clients, &mut text, sender)?;
         Ok(())
     }
@@ -105,6 +110,7 @@ impl PrivateMessage {
         receivers: Vec<(String, Option<&TcpStream>)>,
         msg: &mut String,
         sender: (&String, &TcpStream),
+        client_data: &ClientMessageStatus
     ) -> Result<(), Error> {
         for client in receivers.iter() {
             let (name, stream) = client;
@@ -112,6 +118,14 @@ impl PrivateMessage {
                 Some(receiver) => {
                     let mut msg = format!("PRIVMSG {} {}", sender.0, msg);
                     Self::send_response(&mut msg, *receiver)?;
+
+                    let away_msg = client_data.lock().unwrap();
+                    
+                    if let Some(msg) = away_msg.get(name) {
+                        // significa que esta away
+                        let mut msg = format!("PRIVMSG {} {}", name, msg);
+                        Self::send_response(&mut msg, sender.1)?;
+                    }
                 }
                 _ => {
                     let mut msg = format!("ERR_NORECIPIENT {}", name);
