@@ -178,7 +178,7 @@ impl InterfaceHandler {
                             let line_to_write = format!(
                                 "QUIT:: {} => {}",
                                 self.get_nickname().unwrap(),
-                                msg.params[0..].join(" ")
+                                msg.params.join(" ")
                             );
                             Ok(Some(line_to_write))
                         }
