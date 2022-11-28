@@ -7,7 +7,7 @@ use std::io::Write;
 #[derive(PartialEq, Eq, Debug)]
 pub struct AwayMessage {
     pub command: Command,
-    pub message: String,
+    pub message: Option<String>,
     pub params: Vec<String>,
 }
 
@@ -40,17 +40,30 @@ impl AwayMessage {
         data: AwayMessage,
         clients_data: &ClientMessageStatus,
     ) -> bool {
-        clients_data.lock().unwrap().insert(
-            handler
-                .client_connection
-                .nickname
-                .as_ref()
-                .unwrap()
-                .to_string(),
-            data.message,
-        );
-        println!("DESDE AWAY: {:?}", handler.client_connection);
-        println!("Clients data: {:?}", clients_data);
+        if let Some(msg) = data.message {
+            clients_data.lock().unwrap().insert(
+                handler
+                    .client_connection
+                    .nickname
+                    .as_ref()
+                    .unwrap()
+                    .to_string(),
+                Some(msg),
+            );
+            handler.client_connection.is_away = Some(true);
+        } else {
+            clients_data.lock().unwrap().insert(
+                handler
+                    .client_connection
+                    .nickname
+                    .as_ref()
+                    .unwrap()
+                    .to_string(),
+                None,
+            );
+            handler.client_connection.is_away = Some(true);
+            handler.client_connection.is_away = Some(false);
+        }
         return true;
     }
 }

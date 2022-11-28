@@ -118,12 +118,15 @@ impl PrivateMessage {
                     let mut msg = format!("PRIVMSG {} {}", sender.0, msg);
                     Self::send_response(&mut msg, *receiver)?;
 
-                    let away_msg = client_data.lock().unwrap();
+                    let away_data = client_data.lock().unwrap();
 
-                    if let Some(msg) = away_msg.get(name) {
+                    if let Some(msg) = away_data.get(name) {
                         // significa que esta away
-                        let mut msg = format!("PRIVMSG {} {}", name, msg);
-                        Self::send_response(&mut msg, sender.1)?;
+                        println!("Desde PRIVMSG el msg es: {:?}", msg);
+                        if let Some(away_msg) = msg {
+                            let mut msg = format!("PRIVMSG {} {}", name, away_msg);
+                            Self::send_response(&mut msg, sender.1)?;
+                        }
                     }
                 }
                 _ => {
