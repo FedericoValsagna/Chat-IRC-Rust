@@ -25,6 +25,7 @@ pub enum Command {
     Topic,
     Nicknames,
     Kick,
+    Mode,
 }
 
 impl FromStr for Command {
@@ -50,6 +51,7 @@ impl FromStr for Command {
             "TOPIC" => Ok(Self::Topic),
             "NICKNAMES" => Ok(Self::Nicknames),
             "KICK" => Ok(Self::Kick),
+            "MODE" => Ok(Self::Mode),
             _ => Err(MethodError),
         }
     }
@@ -76,6 +78,7 @@ impl Display for Command {
             Self::Topic => "TOPIC".to_string(),
             Self::Nicknames => "NICKNAMES".to_string(),
             Self::Kick => "KICK".to_string(),
+            Self::Mode => "MODE".to_string(),
         };
         write!(f, "{}", symbol)?;
         Ok(())

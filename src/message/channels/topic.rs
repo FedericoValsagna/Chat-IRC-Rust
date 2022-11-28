@@ -139,8 +139,8 @@ mod topic_tests {
 
     #[test]
     fn test_check_member() {
-        let mut foo = Channel::new(None, "this is a topic".to_string(), false);
-        foo.members.push("bob".to_string());
+        let mut foo = Channel::new(None, &"bob".to_string());
+        foo.topic = "this is a topic".to_string();
 
         let channels: ChannelMap = Arc::new(Mutex::new(HashMap::from(
             [("#foo".to_string(), Some(foo)); 1],
@@ -157,24 +157,26 @@ mod topic_tests {
 
     #[test]
     fn test_check_not_member() {
-        let bar = Channel::new(None, "this is a topic".to_string(), false);
+        let mut bar = Channel::new(None, &"bob".to_string());
+        bar.topic = "this is a topic".to_string();
 
         let channels: ChannelMap = Arc::new(Mutex::new(HashMap::from(
             [("#bar".to_string(), Some(bar)); 1],
         )));
         let mut channels = channels.lock().unwrap();
 
-        let bob: Option<String> = Some("bob".to_string());
+        let another_bob: Option<String> = Some("bob2".to_string());
 
         assert_eq!(
-            TopicMessage::check_member(&mut channels, &bob, &"#bar".to_string()),
+            TopicMessage::check_member(&mut channels, &another_bob, &"#bar".to_string()),
             false
         );
     }
 
     #[test]
     fn test_set_topic_not_oper() {
-        let bar = Channel::new(None, "this is a topic".to_string(), false);
+        let mut bar = Channel::new(None, &"bob".to_string());
+        bar.topic = "this_is_a_topic".to_string();
 
         let channels: ChannelMap = Arc::new(Mutex::new(HashMap::from(
             [("#bar".to_string(), Some(bar)); 1],
@@ -196,7 +198,8 @@ mod topic_tests {
 
     #[test]
     fn test_set_topic_ok() {
-        let bar = Channel::new(None, "this is a topic".to_string(), false);
+        let mut bar = Channel::new(None, &"bob".to_string());
+        bar.topic = "this_is_a_topic".to_string();
 
         let channels: ChannelMap = Arc::new(Mutex::new(HashMap::from(
             [("#bar".to_string(), Some(bar)); 1],
@@ -218,7 +221,7 @@ mod topic_tests {
 
     #[test]
     fn test_set_topic_no_topic() {
-        let bar = Channel::new(None, "".to_string(), false);
+        let bar = Channel::new(None, &"bob".to_string());
 
         let channels: ChannelMap = Arc::new(Mutex::new(HashMap::from(
             [("#bar".to_string(), Some(bar)); 1],
@@ -240,7 +243,8 @@ mod topic_tests {
 
     #[test]
     fn test_set_topic_get() {
-        let bar = Channel::new(None, "this is a topic".to_string(), false);
+        let mut bar = Channel::new(None, &"bob".to_string());
+        bar.topic = "this is a topic".to_string();
 
         let channels: ChannelMap = Arc::new(Mutex::new(HashMap::from(
             [("#bar".to_string(), Some(bar)); 1],
