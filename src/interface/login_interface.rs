@@ -488,7 +488,6 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     );
 
     channel_join_button.connect_clicked(glib::clone!(@weak client => move |button| {
-        println!("ESTA CLICKEANDO EL BOTON");
         if let Some(button_label) = button.label() {
             let button_label = button_label.as_str();
             match client.lock() {
