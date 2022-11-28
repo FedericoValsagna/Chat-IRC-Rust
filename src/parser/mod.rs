@@ -6,7 +6,7 @@ use crate::{
             invite::InviteMessage, join::JoinMessage, kick::KickMessage, list::ListMessage,
             names::NamesMessage, part::PartMessage,
         },
-        communication::{notice_msg::NoticeMessage, priv_msg::PrivateMessage},
+        communication::{notice_msg::NoticeMessage, priv_msg::PrivateMessage, away_msg::AwayMessage},
         connection::{
             nick::NickMessage, oper::OperatorMessage, password::PasswordMessage, quit::QuitMessage,
             user::UserMessage,
@@ -328,6 +328,11 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             command: parsed_command,
             channel: params[0].to_string(),
             user: params[1].to_string(),
+            params,
+        })),
+        Command::Away => Ok(ServerMessage::Away(AwayMessage {
+            command: parsed_command,
+            message: params[0].to_string(),
             params,
         })),
         _ => Err(Error {}),

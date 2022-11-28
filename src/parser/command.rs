@@ -24,6 +24,7 @@ pub enum Command {
     WhoIs,
     Nicknames,
     Kick,
+    Away,
 }
 
 impl FromStr for Command {
@@ -48,6 +49,7 @@ impl FromStr for Command {
             "WHOIS" => Ok(Self::WhoIs),
             "NICKNAMES" => Ok(Self::Nicknames),
             "KICK" => Ok(Self::Kick),
+            "AWAY" => Ok(Self::Away),
             _ => Err(MethodError),
         }
     }
@@ -73,6 +75,7 @@ impl Display for Command {
             Self::WhoIs => "WHOIS".to_string(),
             Self::Nicknames => "NICKNAMES".to_string(),
             Self::Kick => "KICK".to_string(),
+            Self::Away => "AWAY".to_string(),
         };
         write!(f, "{}", symbol)?;
         Ok(())
