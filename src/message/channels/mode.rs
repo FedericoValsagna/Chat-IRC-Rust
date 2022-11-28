@@ -7,10 +7,10 @@ use std::io::Write;
 
 #[derive(PartialEq, Eq, Debug)]
 
-/// Struct to represent the MODE message. Used to change the mode of a user or channel
+/// Struct to represent the MODE message. Used to change the mode of a user or channel 
 /// `name`: Its the name of the channel or username whose mode is to be changed.
 /// `sub_command`: Its the string of commands that represents mode changes. Such as +p to make channel private or -o to make a user no longer an operator  
-/// `additional_keyword`: If an additional parameter is needed (Like the number in which is to be changed the user limit of a channel) it is setted into this field.
+/// `additional_keyword`: If an additional parameter is needed (Like the number in which is to be changed the user)
 /// `params`: the params of the given message  
 pub struct ModeMessage {
     pub command: Command,
@@ -20,7 +20,6 @@ pub struct ModeMessage {
     pub params: Vec<String>,
 }
 
-/// Trait to handle message writing
 impl Message for ModeMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
         self.write_data(stream, &self.command, &self.params)?;
@@ -44,7 +43,6 @@ impl Message for ModeMessage {
     }
 }
 
-/// Trait on how to handle the message itself.
 impl ModeMessage {
     pub fn handle_modemsg(handler: &mut ClientHandler, data: ModeMessage) {
         if let Some(channel_identifier_character) = data.name.chars().next() {
@@ -52,26 +50,11 @@ impl ModeMessage {
                 if let Ok(mut channels) = handler.channels.lock() {
                     if let Some(Some(channel)) = channels.get_mut(&data.name) {
                         if let Some(nickname) = &handler.client_connection.nickname {
-                            if channel.members.contains(nickname){
-                                if channel.operators.contains(nickname) {
-                                    let response = ModeMessage::channel_mode(&data, channel);
-                                    if let Some(response) = response {
-                                        let response = ClientHandler::response_from(response.as_str());
-                                        handler
-                                            .logger
-                                            .info_log("Logged ERROR for mode input".to_string());
-                                        match handler.stream.write_all(response.as_bytes()) {
-                                            Ok(_) => {}
-                                            Err(e) => {
-                                                println!("Error: {:?}", e);
-                                            }
-                                        }
-                                    }
-                                } else {
-                                    let response = ClientHandler::response_from("ERR_CHANOPRIVSNEEDED");
-                                    handler
-                                        .logger
-                                        .info_log("Logged ERROR for mode input".to_string());
+                            if channel.operators.contains(nickname) {
+                                let response = ModeMessage::channel_mode(&data, channel);
+                                if let Some(response) = response {
+                                    let response = ClientHandler::response_from(response.as_str());
+                                    handler.logger.info_log("Logged ERROR for mode input".to_string());
                                     match handler.stream.write_all(response.as_bytes()) {
                                         Ok(_) => {}
                                         Err(e) => {
@@ -80,23 +63,19 @@ impl ModeMessage {
                                     }
                                 }
                             } else {
-                                let response = ClientHandler::response_from("ERR_NOTONCHANNEL");
-                                    handler
-                                        .logger
-                                        .info_log("Logged ERROR for mode input".to_string());
-                                    match handler.stream.write_all(response.as_bytes()) {
-                                        Ok(_) => {}
-                                        Err(e) => {
-                                            println!("Error: {:?}", e);
-                                        }
+                                let response = ClientHandler::response_from("ERR_CHANOPRIVSNEEDED");
+                                handler.logger.info_log("Logged ERROR for mode input".to_string());
+                                match handler.stream.write_all(response.as_bytes()) {
+                                    Ok(_) => {}
+                                    Err(e) => {
+                                        println!("Error: {:?}", e);
                                     }
+                                }
                             }
                         }
                     } else {
                         let response = ClientHandler::response_from("ERR_NOSUCHCHANNEL");
-                        handler
-                            .logger
-                            .info_log("Logged ERROR for mode input".to_string());
+                        handler.logger.info_log("Logged ERROR for mode input".to_string());
                         match handler.stream.write_all(response.as_bytes()) {
                             Ok(_) => {}
                             Err(e) => {
@@ -109,9 +88,7 @@ impl ModeMessage {
                 if let Some(nickname) = &handler.client_connection.nickname {
                     if nickname != &data.name {
                         let response = ClientHandler::response_from("ERR_USERSDONTMATCH");
-                        handler
-                            .logger
-                            .info_log("Logged ERROR for mode input".to_string());
+                        handler.logger.info_log("Logged ERROR for mode input".to_string());
                         match handler.stream.write_all(response.as_bytes()) {
                             Ok(_) => {
                                 return;
@@ -135,9 +112,7 @@ impl ModeMessage {
                     }
                 }
                 let response = ClientHandler::response_from("ERR_NOSUCHNICK");
-                handler
-                    .logger
-                    .info_log("Logged ERROR for mode input".to_string());
+                handler.logger.info_log("Logged ERROR for mode input".to_string());
                 match handler.stream.write_all(response.as_bytes()) {
                     Ok(_) => {}
                     Err(e) => {
@@ -147,9 +122,7 @@ impl ModeMessage {
             }
         } else {
             let response = ClientHandler::response_from("ERR_NEEDMOREPARAMS");
-            handler
-                .logger
-                .info_log("Logged ERROR for mode input".to_string());
+            handler.logger.info_log("Logged ERROR for mode input".to_string());
             match handler.stream.write_all(response.as_bytes()) {
                 Ok(_) => {}
                 Err(e) => {
@@ -158,6 +131,7 @@ impl ModeMessage {
             }
         }
     }
+
 
     fn user_mode(handler: &mut ClientHandler, data: &ModeMessage) -> Option<String> {
         if let Some(plus_minus_character) = data.sub_commands.chars().next() {
@@ -203,70 +177,37 @@ impl ModeMessage {
                 println!("CHARACTER COMMAND: {:?}", character_command);
                 match character_command {
                     'o' => {
-                        if let Some(nickname) = data.additional_keyword.clone() {
-                            if !channel.members.contains(&nickname) {
-                                return Some("ERR_NOTONCHANNEL".to_string());
-                            }
-                            if toggle_option {
-                                channel.operators.insert(nickname.to_string());
-                            } else {
-                                channel.operators.remove(&nickname);
-                            }
-                        } else {
-                            return Some("ERR_NEEDMOREPARAMS".to_string());
-                        }
+                        return ModeMessage::operator_mode(channel, data, toggle_option);
                     }
                     'p' => {
-                        println!("Channel now is private!");
-                        channel.is_private = toggle_option;
+                        ModeMessage::change_private_mode(channel, toggle_option);
+                        return None;
                     }
                     's' => {
-                        channel.is_secret = toggle_option;
+                        ModeMessage::change_secret_mode(channel, toggle_option);
+                        return None;
                     }
                     'i' => {
-                        channel.is_invite_only = toggle_option;
+                        ModeMessage::change_invite_mode(channel, toggle_option);
+                        return None;
                     }
                     't' => {
-                        channel.is_topic_settable_only_for_opers = toggle_option;
+                        ModeMessage::change_topic_settablility(channel, toggle_option);
+                        return None;
                     }
                     'm' => {
-                        channel.is_moderated = toggle_option;
+                        ModeMessage::change_moderated_mode(channel, toggle_option);
+                        return None;
                     }
                     'l' => {
-                        if let Some(user_limit) = data.additional_keyword.clone() {
-                            if let Ok(user_limit) = user_limit.parse::<i32>() {
-                                // Check if new limit is below current user count
-                                if (channel.members.len() as i32) > user_limit {
-                                    return Some("ERR_INVALIDUSERLIMIT".to_string());
-                                }
-                                channel.user_limit = user_limit;
-                            } else {
-                                return Some("ERR_NEEDMOREPARAMS".to_string());
-                            }
-                        }
+                        return ModeMessage::change_user_limit(channel, data);
                     }
                     'v' => {
-                        if let Some(nickname) = data.additional_keyword.clone() {
-                            if !channel.members.contains(&nickname) {
-                                return Some("ERR_NOTONCHANNEL".to_string());
-                            }
-                            if toggle_option {
-                                channel
-                                    .moderated_speak_permission_clients
-                                    .insert(nickname.to_string());
-                            } else {
-                                channel.moderated_speak_permission_clients.remove(&nickname);
-                            }
-                        } else {
-                            return Some("ERR_NEEDMOREPARAMS".to_string());
-                        }
+                        return ModeMessage::change_speak_permissions(channel, data, toggle_option);
                     }
                     'k' => {
-                        if let Some(new_password) = data.additional_keyword.clone() {
-                            channel.key = Some(new_password.to_string());
-                        } else {
-                            channel.key = None;
-                        }
+                        ModeMessage::change_key(channel, data);
+                        return None;
                     }
                     _ => {
                         return Some("ERR_UNKNOWNMODE".to_string());
@@ -276,6 +217,86 @@ impl ModeMessage {
             None
         } else {
             Some("ERR_UNKNOWNMODE".to_string())
+        }
+    }
+
+    fn operator_mode(channel: &mut Channel, data: &ModeMessage, toggle_option: bool) -> Option<String>{
+        if let Some(nickname) = data.additional_keyword.clone() {
+            if !channel.members.contains(&nickname) {
+                return Some("ERR_NOTONCHANNEL".to_string());
+            }
+            if toggle_option {
+                channel.operators.insert(nickname.to_string());
+            } else {
+                channel.operators.remove(&nickname);
+            }
+            None
+        } else {
+            return Some("ERR_NEEDMOREPARAMS".to_string());
+        }
+    }
+
+    fn change_private_mode(channel: &mut Channel, toggle_option: bool) {
+        channel.is_private = toggle_option;
+    }
+    
+    fn change_secret_mode(channel: &mut Channel, toggle_option: bool) {
+        channel.is_secret = toggle_option;
+    }
+
+    fn change_invite_mode (channel: &mut Channel, toggle_option: bool) {
+        channel.is_invite_only = toggle_option;
+    }
+
+    fn change_topic_settablility(channel: &mut Channel, toggle_option: bool) {
+        channel.is_topic_settable_only_for_opers = toggle_option;
+    }
+    
+    fn change_moderated_mode(channel: &mut Channel, toggle_option: bool) {
+        channel.is_moderated = toggle_option;
+    }
+
+    fn change_user_limit(channel: &mut Channel, data: &ModeMessage) -> Option <String>{
+        if let Some(user_limit) = data.additional_keyword.clone() {
+            if let Ok(user_limit) = user_limit.parse::<i32>() {
+                // Check if new limit is below current user count
+                if (channel.members.len() as i32) > user_limit {
+                    return Some("ERR_INVALIDUSERLIMIT".to_string());
+                }
+                channel.user_limit = user_limit;
+                None
+            } else {
+                Some("ERR_NEEDMOREPARAMS".to_string())
+            }
+        } else {
+            Some("ERR_NEEDMOREPARAMS".to_string())
+        }
+
+    }
+
+    fn change_speak_permissions(channel: &mut Channel, data: &ModeMessage, toggle_option: bool) -> Option<String>{
+        if let Some(nickname) = data.additional_keyword.clone() {
+            if !channel.members.contains(&nickname) {
+                return Some("ERR_NOTONCHANNEL".to_string());
+            }
+            if toggle_option {
+                channel
+                    .moderated_speak_permission_clients
+                    .insert(nickname.to_string());
+            } else {
+                channel.moderated_speak_permission_clients.remove(&nickname);
+            }
+            None
+        } else {
+            return Some("ERR_NEEDMOREPARAMS".to_string());
+        }
+    }
+
+    fn change_key(channel: &mut Channel, data: &ModeMessage) {
+        if let Some(new_password) = data.additional_keyword.clone() {
+            channel.key = Some(new_password.to_string());
+        } else {
+            channel.key = None;
         }
     }
 }
@@ -1051,13 +1072,12 @@ mod channel_tests {
         {
             let mut channel_lock = client_handler.channels.lock().unwrap();
             if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(channel
-                    .moderated_speak_permission_clients
-                    .contains(&username2));
+                assert!(channel.moderated_speak_permission_clients.contains(&username2));
                 assert!(!channel.operators.contains(&username2));
             }
         }
     }
+
 
     #[test]
     fn taking_talking_privileges_on_moderated_channel() {
@@ -1113,9 +1133,7 @@ mod channel_tests {
         {
             let mut channel_lock = client_handler.channels.lock().unwrap();
             if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(channel
-                    .moderated_speak_permission_clients
-                    .contains(&username2));
+                assert!(channel.moderated_speak_permission_clients.contains(&username2));
                 assert!(!channel.operators.contains(&username2));
             }
         }
@@ -1132,9 +1150,7 @@ mod channel_tests {
         {
             let mut channel_lock = client_handler.channels.lock().unwrap();
             if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(!channel
-                    .moderated_speak_permission_clients
-                    .contains(&username2));
+                assert!(!channel.moderated_speak_permission_clients.contains(&username2));
                 assert!(!channel.operators.contains(&username2));
             }
         }
@@ -1229,4 +1245,5 @@ mod channel_tests {
             }
         }
     }
+
 }
