@@ -1,7 +1,8 @@
 use std::{
+    collections::HashMap,
     io::{BufRead, BufReader},
     net::TcpStream,
-    str, collections::HashMap,
+    str,
 };
 
 use gtk::glib::{self, Receiver};
@@ -44,8 +45,8 @@ impl InterfaceHandler {
         }
     }
 
-    pub fn update_chat(&mut self, sender: String, message: String, chatting_entity: String) {
-        match self.chats.get_mut(&chatting_entity) {
+    pub fn update_chat(&mut self, sender: &String, message: &String, chatting_entity: &String) {
+        match self.chats.get_mut(chatting_entity) {
             Some(chat) => {
                 chat.push(ChatMessage {
                     sender: sender.to_string(),
@@ -53,28 +54,26 @@ impl InterfaceHandler {
                 });
             }
             None => {
-                let mut chat = Vec::<ChatMessage>::new();
-                chat.push(ChatMessage {
+                let chat = vec![ChatMessage{
                     sender: sender.to_string(),
                     message: message.to_string(),
-                });
-                self.chats.insert(chatting_entity, chat);
+                }];
+                self.chats.insert(chatting_entity.to_string(), chat);
             }
         }
     }
-    pub fn show_chat_from(&self, user: &String) -> String{
+    pub fn show_chat_from(&self, user: &String) -> String {
         let chat = self.chats.get(user);
         let mut reply = "".to_string();
         if let Some(chat) = chat {
             println!("Chat: {:?}", chat);
             for message in chat {
                 let line = format!("{}: {} \n", message.sender, message.message);
-                reply = reply + line.as_str();
+                reply += line.as_str();
             }
             reply = reply[..reply.len() - 1].to_string();
         }
         reply
-        
     }
     /// Sets the client associated nickname
     pub fn set_nickname(&mut self, nickname: &String) {
@@ -83,12 +82,8 @@ impl InterfaceHandler {
 
     /// Gets the client associated nickname
     pub fn get_nickname(&self) -> Option<String> {
-        match self.nickname.as_ref() {
-            Some(nickname) => Some(nickname.to_string()),
-            None => None,
-        }
+        self.nickname.as_ref().map(|nickname| nickname.to_string())
     }
-
     /// Sets the chat to be shown in the display
     pub fn set_current_selected_chat(&mut self, nickname: &String) {
         self.current_selected_chat = Some(nickname.to_string());
@@ -96,10 +91,7 @@ impl InterfaceHandler {
 
     /// Gets the chat to be shown at the display
     pub fn get_current_selected_chat(&self) -> Option<String> {
-        match self.current_selected_chat.as_ref() {
-            Some(current_selected_nickname) => Some(current_selected_nickname.to_string()),
-            None => None,
-        }
+        self.current_selected_chat.as_ref().map(|current_selected_nickname| current_selected_nickname.to_string())
     }
 
     /// Sets the mode in which is to be used the Names message
@@ -191,23 +183,13 @@ impl InterfaceHandler {
                             Ok(Some(line_to_write))
                         }
                         ServerMessage::PrivMsg(msg) => {
-                            if msg.channel_receivers.is_empty() {
-                                let line_to_write = format!(
-                                    "{}: {}",
-                                    self.nickname.clone().unwrap().to_string(),
-                                    msg.params[1..msg.params.len()].join(" ")
-                                );
-                                msg.write_to(socket).unwrap();
-                                Ok(Some(line_to_write))
-                            } else {
-                                let line_to_write = format!(
-                                    "{}: {}",
-                                    self.nickname.clone().unwrap().to_string(),
-                                    msg.params[1..msg.params.len()].join(" ")
-                                );
-                                msg.write_to(socket).unwrap();
-                                Ok(Some(line_to_write))
-                            }
+                            let line_to_write = format!(
+                                "{}: {}",
+                                self.nickname.clone().unwrap(),
+                                msg.params[1..msg.params.len()].join(" ")
+                            );
+                            msg.write_to(socket).unwrap();
+                            Ok(Some(line_to_write))
                         }
                         ServerMessage::Notice(msg) => {
                             msg.write_to(socket).unwrap();

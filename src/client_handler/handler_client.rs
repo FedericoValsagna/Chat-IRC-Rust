@@ -180,7 +180,9 @@ impl ClientHandler {
                         ServerMessage::Mode(data) => {
                             match ModeMessage::handle_modemsg(self, data) {
                                 Ok(reply) => {
-                                    if let Err(error) = ModeMessage::send_reply(reply, &mut self.stream) {
+                                    if let Err(error) =
+                                        ModeMessage::send_reply(reply, &mut self.stream)
+                                    {
                                         self.logger.error_log(&error.name, error.message);
                                     }
                                 }
