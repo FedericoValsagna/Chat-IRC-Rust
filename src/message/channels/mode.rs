@@ -1,9 +1,11 @@
-use crate::channel::Channel;
+use crate::errors::error::Error;
+use crate::logger::Logger;
+use crate::{channel::Channel, utils::constants::CRLF};
 use crate::client_handler::handler_client::ClientHandler;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
-use std::io::{Write, Error};
+use std::io::{Write};
 
 #[derive(PartialEq, Eq, Debug)]
 
@@ -46,57 +48,56 @@ impl Message for ModeMessage {
 impl ModeMessage {
     pub fn handle_modemsg(handler: &mut ClientHandler, data: ModeMessage) -> Result<(), Error>{
         if let Some(channel_identifier_character) = data.name.chars().next() {
-
             if channel_identifier_character == '#' || channel_identifier_character == '&' {
-
-                
                 if let Ok(mut channels) = handler.channels.lock() {
                     if let Some(Some(channel)) = channels.get_mut(&data.name) {
                         if let Some(nickname) = &handler.client_connection.nickname {
                             if channel.operators.contains(nickname) {
                                 let response = ModeMessage::channel_mode(&data, channel);
                                 if let Some(response) = response {
-                                    let response = ClientHandler::response_from(response.as_str());
                                     handler.logger.info_log("Logged ERROR for mode input".to_string());
-                                    handler.stream.write_all(response.as_bytes())?;
+                                    ModeMessage::send_error_response(&mut response.to_string(), &mut handler.stream, &mut handler.logger)?;
                                 }
                             } else {
-                                let response = ClientHandler::response_from("ERR_CHANOPRIVSNEEDED");
-                                handler.logger.info_log("Logged ERROR for mode input".to_string());
-                                handler.stream.write_all(response.as_bytes())?;
+                                ModeMessage::send_error_response(&mut "ERR_CHANOPRIVSNEEDED".to_string(), &mut handler.stream, &mut handler.logger)?;
                             }
                         }
                     } else {
-                        let response = ClientHandler::response_from("ERR_NOSUCHCHANNEL");
-                        handler.logger.info_log("Logged ERROR for mode input".to_string());
-                        handler.stream.write_all(response.as_bytes())?;
+                        ModeMessage::send_error_response(&mut "ERR_NOSUCHCHANNEL".to_string(), &mut handler.stream, &mut handler.logger)?;
                     }
                 }
             } else {
                 if let Some(nickname) = &handler.client_connection.nickname {
                     if nickname != &data.name {
-                        let response = ClientHandler::response_from("ERR_USERSDONTMATCH");
-                        handler.logger.info_log("Logged ERROR for mode input".to_string());
-                        handler.stream.write_all(response.as_bytes())?;
+                        ModeMessage::send_error_response(&mut "ERR_USERSDONTMATCH".to_string(), &mut handler.stream, &mut handler.logger)?;
                     }
                     let response = ModeMessage::user_mode(handler, &data);
                     if let Some(response) = response {
-                        let response = ClientHandler::response_from(response.as_str());
-                        handler.stream.write_all(response.as_bytes())?;
+                        ModeMessage::send_error_response(&mut response.to_string(), &mut handler.stream, &mut handler.logger)?;
                     }
                 }
-                let response = ClientHandler::response_from("ERR_NOSUCHNICK");
-                handler.logger.info_log("Logged ERROR for mode input".to_string());
-                handler.stream.write_all(response.as_bytes())?;
+                ModeMessage::send_error_response(&mut "ERR_NOSUCHNICK".to_string(), &mut handler.stream, &mut handler.logger)?;
             }
         } else {
-            let response = ClientHandler::response_from("ERR_NEEDMOREPARAMS");
-            handler.logger.info_log("Logged ERROR for mode input".to_string());
-            handler.stream.write_all(response.as_bytes())?;
+            ModeMessage::send_error_response(&mut "ERR_NEEDMOREPARAMS".to_string(), &mut handler.stream, &mut handler.logger)?;
         }
     Ok(())
 }
 
+    fn send_error_response<R: Write>(text: &mut String, receiver: &mut R, logger: &mut Logger) -> Result<(), Error> {
+        logger.info_log("Logged ERROR for mode input".to_string());
+        
+        let mut text = ClientHandler::response_from(text);
+        text.push_str(CRLF);
+        if let Err(err) = receiver.write_all(text.as_bytes()) {
+            return Err(Error {
+                name: "SEND_RES_ERR".to_string(),
+                message: err.to_string(),
+            });
+        }
+        println!("Sending response...");
+        Ok(())
+    }
 
     fn user_mode(handler: &mut ClientHandler, data: &ModeMessage) -> Option<String> {
         if let Some(plus_minus_character) = data.sub_commands.chars().next() {
