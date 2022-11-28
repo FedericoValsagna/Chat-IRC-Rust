@@ -44,36 +44,27 @@ impl InterfaceHandler {
         }
     }
 
-    pub fn update_chat(&mut self, channel: Option<String>, sender: String, message: String, other_user: String) {
-        println!("Channel is being updated");
-        match channel {
-            Some(_channel) => {
-                // TODO
+    pub fn update_chat(&mut self, sender: String, message: String, chatting_entity: String) {
+        match self.chats.get_mut(&chatting_entity) {
+            Some(chat) => {
+                chat.push(ChatMessage {
+                    sender: sender.to_string(),
+                    message: message.to_string(),
+                });
             }
             None => {
-                match self.chats.get_mut(&other_user) {
-                    Some(chat) => {
-                        chat.push(ChatMessage {
-                            sender: sender.to_string(),
-                            message: message.to_string(),
-                        });
-                    }
-                    None => {
-                        let mut chat = Vec::<ChatMessage>::new();
-                        chat.push(ChatMessage {
-                            sender: sender.to_string(),
-                            message: message.to_string(),
-                        });
-                        self.chats.insert(other_user, chat);
-                    }
-                }
+                let mut chat = Vec::<ChatMessage>::new();
+                chat.push(ChatMessage {
+                    sender: sender.to_string(),
+                    message: message.to_string(),
+                });
+                self.chats.insert(chatting_entity, chat);
             }
         }
     }
     pub fn show_chat_from(&self, user: &String) -> String{
         let chat = self.chats.get(user);
         let mut reply = "".to_string();
-        println!("Channel is being shown");
         if let Some(chat) = chat {
             println!("Chat: {:?}", chat);
             for message in chat {
@@ -200,13 +191,23 @@ impl InterfaceHandler {
                             Ok(Some(line_to_write))
                         }
                         ServerMessage::PrivMsg(msg) => {
-                            msg.write_to(socket).unwrap();
-                            let line_to_write = format!(
-                                "{}: {}",
-                                msg.params[0],
-                                msg.params[1..msg.params.len()].join(" ")
-                            );
-                            Ok(Some(line_to_write))
+                            if msg.channel_receivers.is_empty() {
+                                let line_to_write = format!(
+                                    "{}: {}",
+                                    self.nickname.clone().unwrap().to_string(),
+                                    msg.params[1..msg.params.len()].join(" ")
+                                );
+                                msg.write_to(socket).unwrap();
+                                Ok(Some(line_to_write))
+                            } else {
+                                let line_to_write = format!(
+                                    "{}: {}",
+                                    self.nickname.clone().unwrap().to_string(),
+                                    msg.params[1..msg.params.len()].join(" ")
+                                );
+                                msg.write_to(socket).unwrap();
+                                Ok(Some(line_to_write))
+                            }
                         }
                         ServerMessage::Notice(msg) => {
                             msg.write_to(socket).unwrap();
