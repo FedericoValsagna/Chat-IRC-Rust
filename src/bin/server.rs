@@ -4,9 +4,11 @@ use krusty_krab::channel::ChannelMap;
 use krusty_krab::client_handler::client::ClientMap;
 use krusty_krab::client_handler::handler_client::ClientHandler;
 use krusty_krab::errors::error::Error;
-use krusty_krab::utils::constants::MAIN_PORT;
+use krusty_krab::server::{Server, RootServer};
+use krusty_krab::utils::constants::ROOT_PORT;
 use std::collections::HashMap;
 use std::env::args;
+use std::io::{Write, Read};
 use std::net::{TcpListener, TcpStream};
 use std::sync::{Arc, Mutex};
 use std::{str, thread};
@@ -25,11 +27,12 @@ pub fn start() -> Result<(), Error> {
             message,
         });
     }
-
-    let server_connection = connect_to_main_server(&argv[1])?;
-
-    let address = "0.0.0.0:".to_owned() + &argv[1];
-    if let Err(e) = server_run(&address) {
+    let port = &argv[1];
+    if port != ROOT_PORT {
+        connect_to_root_server(port)?;
+    }
+    let address = "0.0.0.0:".to_owned() + port;
+    if let Err(e) = server_run(&address, port) {
         let message = format!("Error running server: {:?}", e);
         return Err(Error {
             name: String::from("RunningServerError"),
@@ -39,13 +42,26 @@ pub fn start() -> Result<(), Error> {
     Ok(())
 }
 
-fn server_run(address: &str) -> std::io::Result<()> {
+fn server_run(address: &str, port: &str) -> std::io::Result<()> {
     let listener = TcpListener::bind(address)?;
     let map: ClientMap = Arc::new(Mutex::new(HashMap::new()));
     let channels: ChannelMap = Arc::new(Mutex::new(HashMap::new()));
+    let mut root = RootServer::new(port);
     for stream in listener.incoming() {
-        println!("New connection received!");
-        let connection: TcpStream = stream?;
+        println!("New connection received!: {:?}", stream);
+        let mut connection: TcpStream = stream?;
+        if let Some(root_server) = &mut root {
+            let mut buf = String::new();
+            connection.read_to_string(&mut buf).unwrap();
+            if buf.contains("SERVER PORT") {
+                println!("MSG: {}", buf);
+                let port: Vec<&str> = buf.split(' ').collect();
+                let server = Server::new(port[2]);
+                root_server.add_server(port[2], server);
+                println!("SERVERS CONNECTED: {:?}", root_server.servers.keys());
+                continue;
+            }
+        }
         let channels = Arc::clone(&channels);
         match ClientHandler::new(connection, channels) {
             Ok(handler) => {
@@ -63,14 +79,16 @@ fn server_run(address: &str) -> std::io::Result<()> {
     Ok(())
 }
 
-fn connect_to_main_server(port: &str) -> Result<Option<TcpStream>, Error> {
-    if port == MAIN_PORT {
-        return Ok(None);
-    }
-    let address = format!("0.0.0.0:{}", MAIN_PORT);
+fn connect_to_root_server(port: &str) -> Result<(), Error> {
+    let address = format!("0.0.0.0:{}", ROOT_PORT);
     match TcpStream::connect(address) {
-        Ok(socket) => {
-            Ok(Some(socket))
+        Ok(mut socket) => {
+            // usar el socket para escribir un mensaje al server de que le llego
+            // una nueva conexion de servidor y pasarle los datos de ese server
+            // desde el root server tener un bufreader leyendo de 
+            let msg = format!("SERVER PORT {}", port);
+            socket.write_all(msg.as_bytes()).unwrap();
+            Ok(())
         }
         Err(error) => {
             let message = format!("Connecting server to main server failed: {}", error);

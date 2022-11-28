@@ -1,5 +1,4 @@
-//! The client gets connected through TCP to the address assigned by argv
-//! It reads lines from stdin and then it sends them via socket
+//! Run client from terminal. Used for testing
 use krusty_krab::message::{Message, ServerMessage};
 use krusty_krab::parser;
 use krusty_krab::utils::utility_functions::{self, line_ends_with_crlf};
@@ -100,8 +99,6 @@ fn client_run(command: &str, value: &str, socket: &mut TcpStream) -> std::io::Re
         }
     }
 
-    // Reads constantly from buffer until connection to server is lost
-    // TODO: move this to its own function
     listen_from(socket);
 
     Ok(())
@@ -116,6 +113,7 @@ where
     }
 }
 
+// Reads constantly from buffer until connection to server is lost
 pub fn listen_from(socket: &mut TcpStream) {
     let mut reader = BufReader::new(socket.try_clone().unwrap());
     std::thread::spawn(move || loop {
