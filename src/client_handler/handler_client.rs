@@ -6,6 +6,7 @@ use crate::message::channels::kick::KickMessage;
 use crate::message::channels::list::ListMessage;
 use crate::message::channels::names::NamesMessage;
 use crate::message::channels::part::PartMessage;
+use crate::message::communication::away_msg::AwayMessage;
 use crate::message::communication::{notice_msg::NoticeMessage, priv_msg::PrivateMessage};
 use crate::message::connection::{
     nick::NickMessage, oper::OperatorMessage, password::PasswordMessage, quit::QuitMessage,
@@ -44,6 +45,9 @@ pub struct ClientHandler {
 
 pub type ClientMap = Arc<Mutex<HashMap<String, TcpStream>>>;
 
+//nick clave - away status valor
+pub type ClientMessageStatus = Arc<Mutex<HashMap<String, String>>>;
+
 impl ClientHandler {
     pub fn new(stream: TcpStream, channels: ChannelMap) -> Result<Self, Error> {
         let client_connection = Self::new_connection_from(stream.try_clone().unwrap());
@@ -59,7 +63,7 @@ impl ClientHandler {
         })
     }
 
-    pub fn handle(&mut self, clients: &ClientMap) {
+    pub fn handle(&mut self, clients: &ClientMap, clients_data: &ClientMessageStatus) {
         println!("Current password: {:?}", self.client_connection.password);
         println!("Current nickname: {:?}", self.client_connection.nickname);
         println!(
@@ -80,7 +84,7 @@ impl ClientHandler {
                     println!("New message incoming");
                     match data {
                         ServerMessage::PrivMsg(data) => {
-                            if let Err(error) = PrivateMessage::handle_privmsg(clients, self, data)
+                            if let Err(error) = PrivateMessage::handle_privmsg(clients, self, data, clients_data)
                             {
                                 self.logger.error_log(&error.name, error.message)
                             } else {
@@ -162,6 +166,9 @@ impl ClientHandler {
                         }
                         ServerMessage::Kick(data) => {
                             KickMessage::handle_kickmsg(self, data);
+                        }
+                        ServerMessage::Away(data) => {
+                            AwayMessage::handle_awaymsg(self, data, &clients_data);
                         }
                     }
                 }
