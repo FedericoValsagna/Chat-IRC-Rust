@@ -2,7 +2,7 @@ use crate::{
     message::Message,
     parser::{self, command::Command},
 };
-use std::{io::Write, net::TcpStream};
+use std::{io::Write, sync::{Arc, Mutex}, collections::HashMap};
 
 use crate::client_handler::handler_client::{ClientHandler, ClientMap};
 
@@ -58,7 +58,7 @@ impl NickMessage {
             handler.send_response(error);
             return false;
         }
-        if Self::valid_nick_input(&data.nickname, handler.client_connection.password.to_owned(), clients, &mut handler.stream) {
+        if Self::valid_nick_input(&data.nickname, handler.client_connection.password.to_owned(), clients, handler.stream.try_clone().unwrap()) {
             handler.client_connection.nickname = Some(data.nickname);
             handler.logger.info_log("Logged INFO for nick input".to_string());
             return true;
@@ -80,11 +80,10 @@ impl NickMessage {
         return true;
     }
 
-    fn valid_nick_input(nick: &String, password: Option<String>, clients: &ClientMap, stream: &mut TcpStream) -> bool {
+    fn valid_nick_input<R: Write>(nick: &String, password: Option<String>, clients: &Arc<Mutex<HashMap<String, R>>>, stream: R) -> bool {
         if let Some(_pass) = password {
-            let socket = stream.try_clone().unwrap();
             let mut clients = clients.lock().unwrap();
-            clients.insert(nick.to_string(), socket);
+            clients.insert(nick.to_string(), stream);
             return true;
         }
         false
@@ -93,9 +92,8 @@ impl NickMessage {
 
 #[cfg(test)]
 mod nick_tests {
-    use std::{sync::{Arc, Mutex}, collections::HashMap};
 
-    use crate::{parser::command, client_handler::handler_client::ClientMap, mocks::MockTcpStream};
+    use crate::{parser::command, mocks::{MockTcpStream, ClientMapMock}};
 
     use super::NickMessage;
 
@@ -127,42 +125,26 @@ mod nick_tests {
         assert_eq!(are_params_valid, false)
     }
 
-    // fn test_password_input_needed_first() {
-    //     let map: ClientMap = Arc::new(Mutex::new(HashMap::new()));
-    //     let stream = MockTcpStream::new();
+    #[test]
+    fn test_password_input_needed_first() {
+        let map = ClientMapMock::new();
+        let stream = MockTcpStream::new();
 
-    //     map.lock().unwrap().insert("mickey_mouse".to_string(), stream);
+        let is_valid_nick = NickMessage::valid_nick_input(&"mickey_mouse".to_string(), None, &map.clients, stream);
 
-    //     let nick_data: NickMessage = NickMessage {
-    //         command: command::Command::Nick,
-    //         nickname: "mickey_mouse".to_string(),
-    //         hopcount: 0,
-    //         params: vec!["mickey_mouse".to_string(), 0.to_string()],
-    //     };
+        assert_eq!(is_valid_nick, false)
+    }
 
-    //     let is_valid_nick = NickMessage::valid_nick_input("mickey_mouse", None, &map, stream);
+    #[test]
+    fn test_nick_processed() {
+        let map = ClientMapMock::new();
+        let stream = MockTcpStream::new();
 
-    //     assert_eq!(is_valid_nick, false)
-    // }
+        let is_valid_nick = NickMessage::valid_nick_input(&"mickey_mouse".to_string(), Some("secret_pass".to_string()), &map.clients, stream);
 
-    // fn test_password_input_needed_first() {
-    //     let map: ClientMap = Arc::new(Mutex::new(HashMap::new()));
-    //     let stream = MockTcpStream::new();
+        let is_nick_added = map.clients.lock().unwrap().contains_key("mickey_mouse");
 
-    //     let clients = map.lock().unwrap().insert("mickey_mouse".to_string(), stream);
-
-    //     let nick_data: NickMessage = NickMessage {
-    //         command: command::Command::Nick,
-    //         nickname: "mickey_mouse".to_string(),
-    //         hopcount: 0,
-    //         params: vec!["mickey_mouse".to_string(), 0.to_string()],
-    //     };
-
-    //     let is_valid_nick = NickMessage::valid_nick_input("mickey_mouse", "secret_pass", &map, stream);
-
-    //     let is_nick_added = clients.contains("mickey_mouse");
-
-    //     assert_eq!(is_valid_nick, true);
-    //     assert_eq!(is_nick_added, true);
-    // }
+        assert_eq!(is_valid_nick, true);
+        assert_eq!(is_nick_added, true);
+    }
 }

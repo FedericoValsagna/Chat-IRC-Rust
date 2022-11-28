@@ -170,7 +170,7 @@ impl ClientHandler {
                             KickMessage::handle_kickmsg(self, data);
                         }
                         ServerMessage::Away(data) => {
-                            AwayMessage::handle_awaymsg(self, data, &clients_data);
+                            AwayMessage::handle_awaymsg(self, data, clients_data);
                         }
                     }
                 }
