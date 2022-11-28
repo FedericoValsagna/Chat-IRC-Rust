@@ -164,7 +164,9 @@ impl ClientHandler {
                             NicknamesMessage::handle_nicknamesmsg(clients, self);
                         }
                         ServerMessage::Mode(data) => {
-                            ModeMessage::handle_modemsg(self, data);
+                            if let Err(error) = ModeMessage::handle_modemsg(self, data) {
+                                println!("Error: {error}");
+                            }
                         }
                         ServerMessage::Kick(data) => {
                             KickMessage::handle_kickmsg(self, data);
