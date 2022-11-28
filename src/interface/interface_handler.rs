@@ -1,4 +1,5 @@
 use std::{
+    collections::HashMap,
     io::{BufRead, BufReader},
     net::TcpStream,
     str,
@@ -18,6 +19,12 @@ pub struct InterfaceHandler {
     nickname: Option<String>,
     current_selected_chat: Option<String>,
     names_display_modes: Option<NamesDisplayMode>,
+    chats: HashMap<String, Vec<ChatMessage>>,
+}
+#[derive(Debug)]
+pub struct ChatMessage {
+    sender: String,
+    message: String,
 }
 
 impl Default for InterfaceHandler {
@@ -34,33 +41,57 @@ impl InterfaceHandler {
             nickname: None,
             current_selected_chat: None,
             names_display_modes: Some(NamesDisplayMode::NicksOfChannels),
+            chats: HashMap::<String, Vec<ChatMessage>>::new(),
         }
     }
 
+    pub fn update_chat(&mut self, sender: &String, message: &String, chatting_entity: &String) {
+        match self.chats.get_mut(chatting_entity) {
+            Some(chat) => {
+                chat.push(ChatMessage {
+                    sender: sender.to_string(),
+                    message: message.to_string(),
+                });
+            }
+            None => {
+                let chat = vec![ChatMessage{
+                    sender: sender.to_string(),
+                    message: message.to_string(),
+                }];
+                self.chats.insert(chatting_entity.to_string(), chat);
+            }
+        }
+    }
+    pub fn show_chat_from(&self, user: &String) -> String {
+        let chat = self.chats.get(user);
+        let mut reply = "".to_string();
+        if let Some(chat) = chat {
+            println!("Chat: {:?}", chat);
+            for message in chat {
+                let line = format!("{}: {} \n", message.sender, message.message);
+                reply += line.as_str();
+            }
+            reply = reply[..reply.len() - 1].to_string();
+        }
+        reply
+    }
     /// Sets the client associated nickname
     pub fn set_nickname(&mut self, nickname: &String) {
         self.nickname = Some(nickname.to_string());
     }
 
     /// Gets the client associated nickname
-    pub fn get_nickname(&self) -> Option<&String> {
-        match self.nickname.as_ref() {
-            Some(nickname) => Some(nickname),
-            None => None,
-        }
+    pub fn get_nickname(&self) -> Option<String> {
+        self.nickname.as_ref().map(|nickname| nickname.to_string())
     }
-
     /// Sets the chat to be shown in the display
     pub fn set_current_selected_chat(&mut self, nickname: &String) {
         self.current_selected_chat = Some(nickname.to_string());
     }
 
     /// Gets the chat to be shown at the display
-    pub fn get_current_selected_chat(&self) -> Option<&String> {
-        match self.current_selected_chat.as_ref() {
-            Some(current_selected_nickname) => Some(current_selected_nickname),
-            None => None,
-        }
+    pub fn get_current_selected_chat(&self) -> Option<String> {
+        self.current_selected_chat.as_ref().map(|current_selected_nickname| current_selected_nickname.to_string())
     }
 
     /// Sets the mode in which is to be used the Names message
@@ -147,19 +178,17 @@ impl InterfaceHandler {
                             let line_to_write = format!(
                                 "QUIT:: {} => {}",
                                 self.get_nickname().unwrap(),
-                                msg.params[0..msg.params.len()].join(" ")
+                                msg.params.join(" ")
                             );
                             Ok(Some(line_to_write))
                         }
                         ServerMessage::PrivMsg(msg) => {
-                            msg.write_to(socket).unwrap();
                             let line_to_write = format!(
-                                "PRIVMSG:: {} => {}: {}",
-                                self.get_nickname().unwrap(),
-                                msg.params[0],
-                                msg.params[1..msg.params.len()].join(" ")
+                                "{}: {}",
+                                self.nickname.clone().unwrap(),
+                                msg.params[1..].join(" ")
                             );
-                            println!("privmsg");
+                            msg.write_to(socket).unwrap();
                             Ok(Some(line_to_write))
                         }
                         ServerMessage::Notice(msg) => {
@@ -168,7 +197,7 @@ impl InterfaceHandler {
                                 "NOTICE:: {} => {}: {}",
                                 self.get_nickname().unwrap(),
                                 msg.params[0],
-                                msg.params[1..msg.params.len()].join(" ")
+                                msg.params[1..].join(" ")
                             );
                             println!("notice");
                             Ok(Some(line_to_write))
@@ -202,6 +231,10 @@ impl InterfaceHandler {
                             Ok(Some(line_to_write))
                         }
                         ServerMessage::Mode(msg) => {
+                            msg.write_to(socket).unwrap();
+                            Ok(None)
+                        }
+                        ServerMessage::Kick(msg) => {
                             msg.write_to(socket).unwrap();
                             Ok(None)
                         }

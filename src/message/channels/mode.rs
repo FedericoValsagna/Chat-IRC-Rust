@@ -101,7 +101,11 @@ impl ModeMessage {
                 for character_command in character_commands.chars() {
                     match character_command {
                         'o' => {
-                            return ModeMessage::change_operator_user_status(channel, data, toggle_option);
+                            return ModeMessage::change_operator_user_status(
+                                channel,
+                                data,
+                                toggle_option,
+                            );
                         }
                         'p' => {
                             ModeMessage::change_private_mode(channel, toggle_option);
@@ -323,7 +327,6 @@ impl ModeMessage {
         }
     }
 
-
     // Gets the nickname of the ClientHandler connection
     fn get_nickname(handler: &ClientHandler) -> Result<String, Error> {
         match handler.client_connection.nickname.as_ref() {
@@ -350,7 +353,6 @@ impl ModeMessage {
         }
     }
 
-
     // Sends the error to the client and logs the error
     pub fn send_error_response<R: Write>(
         error: Error,
@@ -370,10 +372,7 @@ impl ModeMessage {
         Ok(())
     }
 
-    pub fn send_reply<R: Write>(
-        reply: String,
-        receiver: &mut R,
-    ) -> Result<(), Error> {
+    pub fn send_reply<R: Write>(reply: String, receiver: &mut R) -> Result<(), Error> {
         let mut text = ClientHandler::response_from(&reply);
         text.push_str(CRLF);
         if let Err(err) = receiver.write_all(text.as_bytes()) {
@@ -548,7 +547,7 @@ mod channel_tests {
         assert!(!channel.moderated_speak_permission_clients.contains(&nick2));
     }
     #[test]
-    fn change_channel_key(){
+    fn change_channel_key() {
         let nick = "user1".to_string();
         let key = "first_key".to_string();
         let mut channel = Channel::new(Some(key.to_string()), &nick);
