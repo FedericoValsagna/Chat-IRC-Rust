@@ -255,7 +255,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                 match reply[0].as_str() {
                                     "RPL_TOPIC" => {
                                         let chan_topic = reply[1..].join(" ");
-                                        update_chat(&chat_history_label, &chan_topic);
+                                        update_viewport(&chat_history_label, &chan_topic);
                                         {
                                             let mut client_clone_lock = client_clone.lock().unwrap();
                                             client_clone_lock.set_names_display_modes(&NamesDisplayMode::JoinedChannels);
@@ -263,7 +263,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                         }
                                     }
                                     "RPL_INVITING" => {
-                                        update_chat(&chat_history_label, &String::from("Inviting friend to the channel"));
+                                        update_viewport(&chat_history_label, &String::from("Inviting friend to the channel"));
                                         {
                                             let mut client_clone_lock = client_clone.lock().unwrap();
                                             _ = client_clone_lock.send_message("NAMES ");
@@ -289,14 +289,14 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                                 }
                                                 NamesDisplayMode::JoinedChannels => {
                                                     if reply.len() > 2 {
-                                                        let channels_list = client_is_member_channels(reply[2..reply.len()].join(" ") , client_clone_lock.get_nickname().unwrap());
+                                                        let channels_list = client_is_member_channels(reply[2..reply.len()].join(" ") , &client_clone_lock.get_nickname().unwrap());
                                                         let channels_model = create_and_fill_model(&channels_list);
                                                         channels_tree.set_model(Some(&channels_model));
                                                     }
                                                 }
                                                 NamesDisplayMode::AvailableChannels => {
                                                     if reply.len() > 2 {
-                                                        let channels_list = joinable_channels(reply[2..reply.len()].join(" ") , client_clone_lock.get_nickname().unwrap());
+                                                        let channels_list = joinable_channels(reply[2..reply.len()].join(" ") , &client_clone_lock.get_nickname().unwrap());
                                                         let channels_model = create_and_fill_model(&channels_list);
                                                         channels_tree.set_model(Some(&channels_model));
                                                     }
@@ -310,7 +310,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                         nicks_tree.set_model(Some(&nicks_model));
                                     }
                                     _ => {
-                                        update_chat(&chat_history_label, &text);
+                                        update_viewport(&chat_history_label, &text);
                                     }
                                 }
                                 return glib::Continue(true);
@@ -322,9 +322,13 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                     ServerMessage::PrivMsg(msg) => {
                                         {
                                             let parameters = msg.params;
-                                            let client_clone_lock = client_clone.lock().unwrap();
-                                            let line_to_write = format!("PRIVMSG:: {} => {}: {}", parameters[0], client_clone_lock.get_nickname().unwrap(), parameters[1..parameters.len()].join(" "));
-                                            update_chat(&chat_history_label, &line_to_write);
+                                            let mut client_clone_lock = client_clone.lock().unwrap();
+                                            let sender = &parameters[0];
+                                            let receiver = client_clone_lock.get_nickname().unwrap();
+                                            let message = parameters[1..parameters.len()].join(" ");
+                                            let line_to_write = format!("PRIVMSG:: {} => {}: {}", sender, receiver, message);
+                                            client_clone_lock.update_chat(None, sender.to_string(), message, sender.to_string());
+                                            update_viewport(&chat_history_label, &line_to_write);
                                         }
                                     }
                                     ServerMessage::Notice(msg) => {
@@ -332,7 +336,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                             let parameters = msg.params;
                                             let client_clone_lock = client_clone.lock().unwrap();
                                             let line_to_write = format!("NOTICE:: {} => {}: {}", parameters[0], client_clone_lock.get_nickname().unwrap(), parameters[1..parameters.len()].join(" "));
-                                            update_chat(&chat_history_label, &line_to_write);
+                                            update_viewport(&chat_history_label, &line_to_write);
                                         }
                                     }
                                     ServerMessage::Quit(msg) => {
@@ -340,7 +344,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                             let parameters = msg.params;
                                             let client_clone_lock = client_clone.lock().unwrap();
                                             let line_to_write = format!("QUIT:: {} => {}: {}", parameters[0], client_clone_lock.get_nickname().unwrap(), parameters[1..parameters.len()].join(" "));
-                                            update_chat(&chat_history_label, &line_to_write);
+                                            update_viewport(&chat_history_label, &line_to_write);
                                             main_chatroom_window.close();
                                         }
                                     }
@@ -376,21 +380,27 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                 let mut client_clone = client.lock().unwrap();
                 let splitted_chat = parser::cmd_params_from(chat_to_send);
                 if splitted_chat[0] == "PRIVMSG" || splitted_chat[0] == "NOTICE" {
+                    let receiver = client_clone.get_current_selected_chat().unwrap();
+                    let sender = client_clone.get_nickname().unwrap();
+                    let receiver = receiver.as_str();
+                    let chat_message = splitted_chat[1..].join(" ");
+                    let chat_message = chat_message.as_str();
                     let mut message_to_send = splitted_chat[0].clone();
                     message_to_send += " ";
-                    message_to_send += client_clone.get_current_selected_chat().unwrap().as_str();
+                    message_to_send += receiver;
                     message_to_send += " ";
-                    message_to_send += splitted_chat[1..].join(" ").as_str();
+                    message_to_send += chat_message;
                     let line_to_write_on_chat = client_clone.send_message(message_to_send.as_str());
                     if let Ok(Some(line_to_write_on_chat)) = line_to_write_on_chat {
-                        update_chat(&chat_history_label, &line_to_write_on_chat);
+                        client_clone.update_chat(None, sender.to_string(), chat_message.to_string(), receiver.to_string());
+                        update_viewport(&chat_history_label, &line_to_write_on_chat);
                     }
                 }
                 else {
                     match client_clone.send_message(chat_to_send) {
                         Ok(line_option) => {
                             if let Some(line_to_write) =  line_option {
-                                update_chat(&chat_history_label, &line_to_write);
+                                update_viewport(&chat_history_label, &line_to_write);
                             }
                         },
                         Err(e) => {
@@ -431,6 +441,8 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                 {
                     let mut client_lock = client.lock().unwrap();
                     client_lock.set_current_selected_chat(&selected_nickname);
+                    let chat_to_show = client_lock.show_chat_from(&selected_nickname);
+                    set_chat_on_label(&chat_history_label, &chat_to_show);
                 }
 
                 chatlog_display_label.set_text(selected_nickname.as_str());
@@ -554,10 +566,13 @@ fn is_valid_ip_v4(ip_string: &str) -> bool {
     true
 }
 
-pub fn update_chat(chat_history_label: &Label, line_to_write: &String) {
+pub fn update_viewport(chat_history_label: &Label, line_to_write: &String) {
     let chat_until_now = &chat_history_label.text().to_string();
     let new_chat = chat_until_now.to_owned() + "\n" + line_to_write;
     chat_history_label.set_label(&new_chat);
+}
+pub fn set_chat_on_label(chat_label: &Label, chat_to_write: &String) {
+    chat_label.set_label(&chat_to_write.to_string());
 }
 
 //
