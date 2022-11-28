@@ -165,7 +165,13 @@ impl ClientHandler {
                         }
                         ServerMessage::Mode(data) => {
                             if let Err(error) = ModeMessage::handle_modemsg(self, data) {
-                                println!("Error: {:?}", error);
+                                if let Err(err) = ModeMessage::send_error_response(
+                                    error,
+                                    &mut self.stream,
+                                    &mut self.logger,
+                                ) {
+                                    self.logger.error_log(&err.name, err.message);
+                                }
                             }
                         }
                         ServerMessage::Kick(data) => {

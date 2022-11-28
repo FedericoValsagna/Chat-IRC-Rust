@@ -79,7 +79,6 @@ impl InviteMessage {
             return false;
         }
         if let Some(Some(channel)) = channels_lock.get_mut(&data.channel) {
-            // YA EXISTE EL CANAL
             if let Some(client_inviter_nickname) = &handler.client_connection.nickname {
                 if !channel.members.contains(client_inviter_nickname) {
                     let error = ClientHandler::response_from("ERR_NOTONCHANNEL");

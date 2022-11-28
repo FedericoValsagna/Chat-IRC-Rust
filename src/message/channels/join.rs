@@ -42,8 +42,6 @@ impl JoinMessage {
         client_nick: &Option<String>,
         data: JoinMessage,
     ) -> Option<String> {
-
-        println!("DATA PARAMS: {:?}", data.params);
         if JoinMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from("ERR_NEEDMOREPARAMS");
             return Some(error);
@@ -54,7 +52,7 @@ impl JoinMessage {
             if let Some(client_nick) = client_nick {
                 handler_channels.insert(
                     data.params[0].to_string(),
-                    Some(Channel::new(None, client_nick)), // TODO: Add key handling on join
+                    Some(Channel::new(None, client_nick)),
                 );
                 println!("New channel created");
                 Some(ClientHandler::response_from("RPL_TOPIC"))

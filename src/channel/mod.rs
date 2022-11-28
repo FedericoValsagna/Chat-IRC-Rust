@@ -80,17 +80,6 @@ impl Channel {
 mod channel_tests {
     use super::*;
 
-    // There can't be an empty channel because a channel is creates when the first member joins
-
-    // #[test]
-    // fn create_empty_channel() {
-    //     let new_channel = Channel::new(None, "#test_channel".to_string(), false);
-    //     assert!(new_channel.members.is_empty());
-    //     assert_eq!("#test_channel".to_string(), new_channel.topic);
-    //     assert_eq!(None, new_channel.key);
-    //     assert!(!new_channel.is_invite_only);
-    // }
-
     #[test]
     fn add_member_to_channel() {
         let member1 = "test_member".to_string();

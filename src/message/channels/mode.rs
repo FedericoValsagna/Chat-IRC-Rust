@@ -1,15 +1,16 @@
+use crate::client_handler::handler_client::ClientHandler;
 use crate::errors::error::Error;
 use crate::logger::Logger;
-use crate::{channel::Channel, utils::constants::CRLF};
-use crate::client_handler::handler_client::ClientHandler;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
-use std::io::{Write};
+use crate::{channel::Channel, utils::constants::CRLF};
+use std::collections::HashMap;
+use std::io::Write;
 
 #[derive(PartialEq, Eq, Debug)]
 
-/// Struct to represent the MODE message. Used to change the mode of a user or channel 
+/// Struct to represent the MODE message. Used to change the mode of a user or channel
 /// `name`: Its the name of the channel or username whose mode is to be changed.
 /// `sub_command`: Its the string of commands that represents mode changes. Such as +p to make channel private or -o to make a user no longer an operator  
 /// `additional_keyword`: If an additional parameter is needed (Like the number in which is to be changed the user)
@@ -46,204 +47,256 @@ impl Message for ModeMessage {
 }
 
 impl ModeMessage {
-    pub fn handle_modemsg(handler: &mut ClientHandler, data: ModeMessage) -> Result<(), Error>{
+    /// Function to be called in order to perform the MODE message. It returns an empty result if Ok and an error to be logged with send_error_response
+    pub fn handle_modemsg(handler: &mut ClientHandler, data: ModeMessage) -> Result<(), Error> {
+        let client_nickname = ModeMessage::get_nickname(handler)?;
+
         if let Some(channel_identifier_character) = data.name.chars().next() {
             if channel_identifier_character == '#' || channel_identifier_character == '&' {
-                if let Ok(mut channels) = handler.channels.lock() {
-                    if let Some(Some(channel)) = channels.get_mut(&data.name) {
-                        if let Some(nickname) = &handler.client_connection.nickname {
-                            if channel.operators.contains(nickname) {
-                                let response = ModeMessage::channel_mode(&data, channel);
-                                if let Some(response) = response {
-                                    handler.logger.info_log("Logged ERROR for mode input".to_string());
-                                    ModeMessage::send_error_response(&mut response.to_string(), &mut handler.stream, &mut handler.logger)?;
-                                }
-                            } else {
-                                ModeMessage::send_error_response(&mut "ERR_CHANOPRIVSNEEDED".to_string(), &mut handler.stream, &mut handler.logger)?;
-                            }
-                        }
-                    } else {
-                        ModeMessage::send_error_response(&mut "ERR_NOSUCHCHANNEL".to_string(), &mut handler.stream, &mut handler.logger)?;
-                    }
-                }
+                ModeMessage::handle_channel_mode(handler, &data, &client_nickname)?;
             } else {
-                if let Some(nickname) = &handler.client_connection.nickname {
-                    if nickname != &data.name {
-                        ModeMessage::send_error_response(&mut "ERR_USERSDONTMATCH".to_string(), &mut handler.stream, &mut handler.logger)?;
-                    }
-                    let response = ModeMessage::user_mode(handler, &data);
-                    if let Some(response) = response {
-                        ModeMessage::send_error_response(&mut response.to_string(), &mut handler.stream, &mut handler.logger)?;
-                    }
-                }
-                ModeMessage::send_error_response(&mut "ERR_NOSUCHNICK".to_string(), &mut handler.stream, &mut handler.logger)?;
+                ModeMessage::handle_nickname_mode(handler, &data, &client_nickname)?;
             }
         } else {
-            ModeMessage::send_error_response(&mut "ERR_NEEDMOREPARAMS".to_string(), &mut handler.stream, &mut handler.logger)?;
-        }
-    Ok(())
-}
-
-    fn send_error_response<R: Write>(text: &mut String, receiver: &mut R, logger: &mut Logger) -> Result<(), Error> {
-        logger.info_log("Logged ERROR for mode input".to_string());
-        
-        let mut text = ClientHandler::response_from(text);
-        text.push_str(CRLF);
-        if let Err(err) = receiver.write_all(text.as_bytes()) {
             return Err(Error {
-                name: "SEND_RES_ERR".to_string(),
-                message: err.to_string(),
+                name: "ERR_NEEDMOREPARAMS".to_string(),
+                message: "Not enough parameters were given".to_string(),
             });
         }
-        println!("Sending response...");
         Ok(())
     }
 
-    fn user_mode(handler: &mut ClientHandler, data: &ModeMessage) -> Option<String> {
-        if let Some(plus_minus_character) = data.sub_commands.chars().next() {
-            if !(plus_minus_character == '+' || plus_minus_character == '-') {
-                return Some("ERR_UNKNOWNMODE".to_string());
+    /// Handles the message when the parameter is a channel
+    fn handle_channel_mode(
+        handler: &mut ClientHandler,
+        data: &ModeMessage,
+        nickname: &String,
+    ) -> Result<(), Error> {
+        if let Ok(mut channels) = handler.channels.lock() {
+            let channel = ModeMessage::get_channel(&mut channels, data)?;
+
+            if !channel.members.contains(nickname) {
+                return Err(Error {
+                    name: "ERR_NOTONCHANNEL".to_string(),
+                    message: "Nickname is not in the channel".to_string(),
+                });
             }
 
-            let toggle_option = plus_minus_character == '+'; // Will be true if char is '+' and false if char is '-'
-            let character_commands = &data.sub_commands[1..];
+            if !channel.operators.contains(nickname) {
+                return Err(Error {
+                    name: "ERR_CHANOPRIVSNEEDED".to_string(),
+                    message: "Client is not channel operator".to_string(),
+                });
+            }
 
-            for character_command in character_commands.chars() {
-                match character_command {
-                    'i' => {
-                        handler.client_connection.is_invisible = Some(toggle_option);
-                    }
-                    's' => {
-                        handler.client_connection.is_server_notice_receiver = Some(toggle_option);
-                    }
-                    'o' => {
-                        if plus_minus_character == '-' {
-                            handler.client_connection.is_operator = Some(false);
+            if let Some(plus_minus_character) = data.sub_commands.chars().next() {
+                if !(plus_minus_character == '+' || plus_minus_character == '-') {
+                    return Err(Error {
+                        name: "ERR_UNKNOWNMODE".to_string(),
+                        message: "Invalid mode".to_string(),
+                    });
+                }
+                let toggle_option = plus_minus_character == '+'; // Will be true if char is '+' and false if char is '-'
+                let character_commands = &data.sub_commands[1..];
+                for character_command in character_commands.chars() {
+                    match character_command {
+                        'o' => {
+                            return ModeMessage::change_operator_user_status(channel, data, toggle_option);
+                        }
+                        'p' => {
+                            ModeMessage::change_private_mode(channel, toggle_option);
+                        }
+                        's' => {
+                            ModeMessage::change_secret_mode(channel, toggle_option);
+                        }
+                        'i' => {
+                            ModeMessage::change_invite_mode(channel, toggle_option);
+                        }
+                        't' => {
+                            ModeMessage::change_topic_settablility(channel, toggle_option);
+                        }
+                        'm' => {
+                            ModeMessage::change_moderated_mode(channel, toggle_option);
+                        }
+                        'l' => {
+                            return ModeMessage::change_user_limit(channel, data);
+                        }
+                        'v' => {
+                            return ModeMessage::change_speak_permissions(
+                                channel,
+                                data,
+                                toggle_option,
+                            );
+                        }
+                        'k' => {
+                            ModeMessage::change_key(channel, data);
+                        }
+                        _ => {
+                            return Err(Error {
+                                name: "ERR_UNKNOWNMODE".to_string(),
+                                message: "Invalid mode".to_string(),
+                            });
                         }
                     }
-                    _ => {
-                        return Some("ERR_UNKNOWNMODE".to_string());
-                    }
                 }
+            } else {
+                return Err(Error {
+                    name: "ERR_UNKNOWNMODE".to_string(),
+                    message: "Invalid mode".to_string(),
+                });
             }
-            return None;
         }
-        // Error on parameter of commands
-        Some("ERR_UNKNOWNMODE".to_string())
+
+        Ok(())
     }
 
-    fn channel_mode(data: &ModeMessage, channel: &mut Channel) -> Option<String> {
-        if let Some(plus_minus_character) = data.sub_commands.chars().next() {
-            if !(plus_minus_character == '+' || plus_minus_character == '-') {
-                return Some("ERR_UNKNOWNMODE".to_string());
-            }
-            let toggle_option = plus_minus_character == '+'; // Will be true if char is '+' and false if char is '-'
-            let character_commands = &data.sub_commands[1..];
-            for character_command in character_commands.chars() {
-                println!("CHARACTER COMMAND: {:?}", character_command);
-                match character_command {
-                    'o' => {
-                        return ModeMessage::operator_mode(channel, data, toggle_option);
-                    }
-                    'p' => {
-                        ModeMessage::change_private_mode(channel, toggle_option);
-                        return None;
-                    }
-                    's' => {
-                        ModeMessage::change_secret_mode(channel, toggle_option);
-                        return None;
-                    }
-                    'i' => {
-                        ModeMessage::change_invite_mode(channel, toggle_option);
-                        return None;
-                    }
-                    't' => {
-                        ModeMessage::change_topic_settablility(channel, toggle_option);
-                        return None;
-                    }
-                    'm' => {
-                        ModeMessage::change_moderated_mode(channel, toggle_option);
-                        return None;
-                    }
-                    'l' => {
-                        return ModeMessage::change_user_limit(channel, data);
-                    }
-                    'v' => {
-                        return ModeMessage::change_speak_permissions(channel, data, toggle_option);
-                    }
-                    'k' => {
-                        ModeMessage::change_key(channel, data);
-                        return None;
-                    }
-                    _ => {
-                        return Some("ERR_UNKNOWNMODE".to_string());
+    /// Handles the message when the parameter is a username
+    fn handle_nickname_mode(
+        handler: &mut ClientHandler,
+        data: &ModeMessage,
+        nickname: &String,
+    ) -> Result<(), Error> {
+        if nickname != &data.name {
+            return Err(Error {
+                name: "ERR_USERSDONTMATCH".to_string(),
+                message: "Cant change mode for other users".to_string(),
+            });
+        }
+
+        match data.sub_commands.chars().next() {
+            Some(plus_minus_character) => {
+                if !(plus_minus_character == '+' || plus_minus_character == '-') {
+                    return Err(Error {
+                        name: "ERR_UNKNOWNMODE".to_string(),
+                        message: "Invalid mode".to_string(),
+                    });
+                }
+
+                let toggle_option = plus_minus_character == '+'; // Will be true if char is '+' and false if char is '-'
+                let character_commands = &data.sub_commands[1..];
+
+                for character_command in character_commands.chars() {
+                    match character_command {
+                        'i' => {
+                            handler.client_connection.is_invisible = Some(toggle_option);
+                        }
+                        's' => {
+                            handler.client_connection.is_server_notice_receiver =
+                                Some(toggle_option);
+                        }
+                        'o' => {
+                            if plus_minus_character == '-' {
+                                handler.client_connection.is_operator = Some(false);
+                            }
+                        }
+                        _ => {
+                            return Err(Error {
+                                name: "ERR_UNKNOWNMODE".to_string(),
+                                message: "Invalid mode".to_string(),
+                            });
+                        }
                     }
                 }
+                Ok(())
             }
-            None
-        } else {
-            Some("ERR_UNKNOWNMODE".to_string())
+            None => Err(Error {
+                name: "ERR_UNKNOWNMODE".to_string(),
+                message: "Invalid mode".to_string(),
+            }),
         }
     }
 
-    fn operator_mode(channel: &mut Channel, data: &ModeMessage, toggle_option: bool) -> Option<String>{
+    /// Changes the operation status for the user sent in additional parameter. It returns an error if the user doesn't belong to the channel
+    fn change_operator_user_status(
+        channel: &mut Channel,
+        data: &ModeMessage,
+        toggle_option: bool,
+    ) -> Result<(), Error> {
         if let Some(nickname) = data.additional_keyword.clone() {
             if !channel.members.contains(&nickname) {
-                return Some("ERR_NOTONCHANNEL".to_string());
+                return Err(Error {
+                    name: "ERR_NOTONCHANNEL".to_string(),
+                    message: "Nickname is not in the channel".to_string(),
+                });
             }
             if toggle_option {
                 channel.operators.insert(nickname.to_string());
             } else {
                 channel.operators.remove(&nickname);
             }
-            None
+            Ok(())
         } else {
-            return Some("ERR_NEEDMOREPARAMS".to_string());
+            Err(Error {
+                name: "ERR_NEEDMOREPARAMS".to_string(),
+                message: "Not enough parameters were given".to_string(),
+            })
         }
     }
 
+    /// Changes the channel private mode
     fn change_private_mode(channel: &mut Channel, toggle_option: bool) {
         channel.is_private = toggle_option;
     }
-    
+
+    /// Change the channel secret mode
     fn change_secret_mode(channel: &mut Channel, toggle_option: bool) {
         channel.is_secret = toggle_option;
     }
 
-    fn change_invite_mode (channel: &mut Channel, toggle_option: bool) {
+    /// Change the channel invite mode
+    fn change_invite_mode(channel: &mut Channel, toggle_option: bool) {
         channel.is_invite_only = toggle_option;
     }
 
+    /// Change the channel topic settability mode
     fn change_topic_settablility(channel: &mut Channel, toggle_option: bool) {
         channel.is_topic_settable_only_for_opers = toggle_option;
     }
-    
+
+    /// Change the channel moderated mode
     fn change_moderated_mode(channel: &mut Channel, toggle_option: bool) {
         channel.is_moderated = toggle_option;
     }
 
-    fn change_user_limit(channel: &mut Channel, data: &ModeMessage) -> Option <String>{
+    /// Changes the channel user limit. It returns an error if the user limit is lower than the current joined users count
+    fn change_user_limit(channel: &mut Channel, data: &ModeMessage) -> Result<(), Error> {
         if let Some(user_limit) = data.additional_keyword.clone() {
             if let Ok(user_limit) = user_limit.parse::<i32>() {
                 // Check if new limit is below current user count
                 if (channel.members.len() as i32) > user_limit {
-                    return Some("ERR_INVALIDUSERLIMIT".to_string());
+                    return Err(Error {
+                        name: "ERR_INVALIDUSERLIMIT".to_string(),
+                        message: "The limit is lower that current clients in channel".to_string(),
+                    });
                 }
                 channel.user_limit = user_limit;
-                None
+                Ok(())
             } else {
-                Some("ERR_NEEDMOREPARAMS".to_string())
+                Err(Error {
+                    name: "ERR_NEEDMOREPARAMS".to_string(),
+                    message: "Not enough parameters were given".to_string(),
+                })
             }
         } else {
-            Some("ERR_NEEDMOREPARAMS".to_string())
+            Err(Error {
+                name: "ERR_NEEDMOREPARAMS".to_string(),
+                message: "Not enough parameters were given".to_string(),
+            })
         }
-
     }
 
-    fn change_speak_permissions(channel: &mut Channel, data: &ModeMessage, toggle_option: bool) -> Option<String>{
+    /// Change the speak permissions for the user sent in additional parameter. It returns an error if the user doesn't belong to the channel.
+    fn change_speak_permissions(
+        channel: &mut Channel,
+        data: &ModeMessage,
+        toggle_option: bool,
+    ) -> Result<(), Error> {
         if let Some(nickname) = data.additional_keyword.clone() {
             if !channel.members.contains(&nickname) {
-                return Some("ERR_NOTONCHANNEL".to_string());
+                return Err(Error {
+                    name: "ERR_NOTONCHANNEL".to_string(),
+                    message: "Nickname is not in the channel".to_string(),
+                });
             }
             if toggle_option {
                 channel
@@ -252,964 +305,355 @@ impl ModeMessage {
             } else {
                 channel.moderated_speak_permission_clients.remove(&nickname);
             }
-            None
+            Ok(())
         } else {
-            return Some("ERR_NEEDMOREPARAMS".to_string());
+            Err(Error {
+                name: "ERR_NEEDMOREPARAMS".to_string(),
+                message: "Not enough parameters were given".to_string(),
+            })
         }
     }
 
+    /// Changes the key of the channel. If no additional keyword no key is setted for the channel.
     fn change_key(channel: &mut Channel, data: &ModeMessage) {
         if let Some(new_password) = data.additional_keyword.clone() {
-            channel.key = Some(new_password.to_string());
+            channel.key = Some(new_password);
         } else {
             channel.key = None;
         }
+    }
+
+
+    // Gets the nickname of the ClientHandler connection
+    fn get_nickname(handler: &ClientHandler) -> Result<String, Error> {
+        match handler.client_connection.nickname.as_ref() {
+            Some(nickname) => Ok(nickname.to_string()),
+            None => Err(Error {
+                name: "ERR_NOSUCHNICK".to_owned(),
+                message: "There is not a nickname in the username handling this connection"
+                    .to_owned(),
+            }),
+        }
+    }
+
+    // Gets the channel of the channels map
+    fn get_channel<'a>(
+        channels: &'a mut HashMap<String, Option<Channel>>,
+        data: &ModeMessage,
+    ) -> Result<&'a mut Channel, Error> {
+        match channels.get_mut(&data.name) {
+            Some(Some(channel)) => Ok(channel),
+            _ => Err(Error {
+                name: "ERR_NOSUCHCHANNEL".to_string(),
+                message: "There is no channel with that name".to_string(),
+            }),
+        }
+    }
+
+
+    // Sends the error to the client and logs the error
+    pub fn send_error_response<R: Write>(
+        error: Error,
+        receiver: &mut R,
+        logger: &mut Logger,
+    ) -> Result<(), Error> {
+        logger.error_log(&error.name, error.message.to_string());
+
+        let mut text = ClientHandler::response_from(&error.name);
+        text.push_str(CRLF);
+        if let Err(err) = receiver.write_all(text.as_bytes()) {
+            return Err(Error {
+                name: "SEND_RES_ERR".to_string(),
+                message: err.to_string(),
+            });
+        }
+        Ok(())
     }
 }
 
 #[cfg(test)]
 mod channel_tests {
-    use std::{
-        collections::HashMap,
-        net::{TcpListener, TcpStream},
-        sync::{Arc, Mutex},
-    };
-
     use super::*;
-
     #[test]
-    fn giving_operator_privileges() {
-        // Server setup
-        let _listener = TcpListener::bind("0.0.0.0:8080").unwrap();
-        let stream = TcpStream::connect("127.0.0.1:8080").unwrap();
-        let channels: HashMap<String, Option<Channel>> = HashMap::new();
-        let channels = Arc::new(Mutex::new(channels));
-
-        // Message setup
-        let channel_name = "#channel".to_string();
-        let username = "user1".to_string();
-        let username2 = "user2".to_string();
-
-        let user = username.to_string();
-        let mut channel = Channel::new(None, &user);
-        channel.add(username2.as_str());
-        {
-            let mut channel_lock = channels.lock().unwrap();
-            channel_lock.insert(channel_name.to_string(), Some(channel));
-        }
-        let mut client_handler = ClientHandler::new(stream, channels).unwrap();
-        client_handler.client_connection.nickname = Some(username.to_string());
-
-        let msg = ModeMessage {
-            command: Command::Mode,
-            name: channel_name.to_string(),
-            sub_commands: "+o".to_string(),
-            additional_keyword: Some(username2.to_string()),
-            params: Vec::<String>::new(),
-        };
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert_eq!(channel.operators.len(), 1);
-                assert!(channel.operators.contains(&username));
-                assert!(!channel.operators.contains(&username2));
-            }
-        }
-
-        ModeMessage::handle_modemsg(&mut client_handler, msg);
-
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert_eq!(channel.operators.len(), 2);
-                assert!(channel.operators.contains(&username));
-                assert!(channel.operators.contains(&username2));
-            }
-        }
+    fn set_channel_private() {
+        let nick = "user1".to_string();
+        let mut channel = Channel::new(None, &nick);
+        ModeMessage::change_private_mode(&mut channel, true);
+        assert!(channel.is_private);
     }
-
     #[test]
-    fn taking_operator_privileges() {
-        // Server setup
-        let _listener = TcpListener::bind("0.0.0.0:8081").unwrap();
-        let stream = TcpStream::connect("127.0.0.1:8081").unwrap();
-        let channels: HashMap<String, Option<Channel>> = HashMap::new();
-        let channels = Arc::new(Mutex::new(channels));
-
-        // Message setup
-
-        let channel_name = "#channel".to_string();
-        let username = "user1".to_string();
-        let username2 = "user2".to_string();
-        let user = username.to_string();
-        let mut channel = Channel::new(None, &user);
-        channel.add(username2.as_str());
-        {
-            let mut channel_lock = channels.lock().unwrap();
-            channel_lock.insert(channel_name.to_string(), Some(channel));
-        }
-        let mut client_handler = ClientHandler::new(stream, channels).unwrap();
-        client_handler.client_connection.nickname = Some(username.to_string());
-
-        // First we make the user2 an operator
-        let msg = ModeMessage {
-            command: Command::Mode,
-            name: channel_name.to_string(),
-            sub_commands: "+o".to_string(),
-            additional_keyword: Some(username2.to_string()),
-            params: Vec::<String>::new(),
-        };
-
-        ModeMessage::handle_modemsg(&mut client_handler, msg);
-
-        // Asserts assuring both are moderators
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert_eq!(channel.operators.len(), 2);
-                assert!(channel.operators.contains(&username));
-                assert!(channel.operators.contains(&username2));
-            }
-        }
-
-        // Taking channel moderation away from user2
-        let msg = ModeMessage {
-            command: Command::Mode,
-            name: channel_name.to_string(),
-            sub_commands: "-o".to_string(),
-            additional_keyword: Some(username2.to_string()),
-            params: Vec::<String>::new(),
-        };
-        ModeMessage::handle_modemsg(&mut client_handler, msg);
-
-        // Asserts assuring only user1 is moderator
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert_eq!(channel.operators.len(), 1);
-                assert!(channel.operators.contains(&username));
-                assert!(!channel.operators.contains(&username2));
-            }
-        }
+    fn set_channel_not_private() {
+        let nick = "user1".to_string();
+        let mut channel = Channel::new(None, &nick);
+        ModeMessage::change_private_mode(&mut channel, true);
+        assert!(channel.is_private);
+        ModeMessage::change_private_mode(&mut channel, false);
+        assert!(!channel.is_private);
     }
-
     #[test]
-    fn making_channel_private() {
-        // Server setup
-        let _listener = TcpListener::bind("0.0.0.0:8082").unwrap();
-        let stream = TcpStream::connect("127.0.0.1:8082").unwrap();
-        let channels: HashMap<String, Option<Channel>> = HashMap::new();
-        let channels = Arc::new(Mutex::new(channels));
-
-        // Message setup
-        let channel_name = "#channel".to_string();
-        let username = "user1".to_string();
-
-        let user = username.to_string();
-        let channel = Channel::new(None, &user);
-        {
-            let mut channel_lock = channels.lock().unwrap();
-            channel_lock.insert(channel_name.to_string(), Some(channel));
-        }
-
-        let mut client_handler = ClientHandler::new(stream, channels).unwrap();
-        client_handler.client_connection.nickname = Some(username.to_string());
-
-        let msg = ModeMessage {
-            command: Command::Mode,
-            name: channel_name.to_string(),
-            sub_commands: "+p".to_string(),
-            additional_keyword: None,
-            params: Vec::<String>::new(),
-        };
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(!channel.is_private);
-            }
-        }
-
-        ModeMessage::handle_modemsg(&mut client_handler, msg);
-
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(channel.is_private);
-            }
-        }
+    fn set_channel_secret() {
+        let nick = "user1".to_string();
+        let mut channel = Channel::new(None, &nick);
+        ModeMessage::change_secret_mode(&mut channel, true);
+        assert!(channel.is_secret);
     }
-
     #[test]
-    fn making_channel_not_private() {
-        // Server setup
-        let _listener = TcpListener::bind("0.0.0.0:8083").unwrap();
-        let stream = TcpStream::connect("127.0.0.1:8083").unwrap();
-        let channels: HashMap<String, Option<Channel>> = HashMap::new();
-        let channels = Arc::new(Mutex::new(channels));
-
-        // Message setup
-        let channel_name = "#channel".to_string();
-        let username = "user1".to_string();
-
-        let user = username.to_string();
-        let channel = Channel::new(None, &user);
-        {
-            let mut channel_lock = channels.lock().unwrap();
-            channel_lock.insert(channel_name.to_string(), Some(channel));
-        }
-
-        let mut client_handler = ClientHandler::new(stream, channels).unwrap();
-        client_handler.client_connection.nickname = Some(username.to_string());
-
-        let msg = ModeMessage {
-            command: Command::Mode,
-            name: channel_name.to_string(),
-            sub_commands: "+p".to_string(),
-            additional_keyword: None,
-            params: Vec::<String>::new(),
-        };
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(!channel.is_private);
-            }
-        }
-
-        ModeMessage::handle_modemsg(&mut client_handler, msg);
-
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(channel.is_private);
-            }
-        }
-
-        let msg = ModeMessage {
-            command: Command::Mode,
-            name: channel_name.to_string(),
-            sub_commands: "-p".to_string(),
-            additional_keyword: None,
-            params: Vec::<String>::new(),
-        };
-
-        ModeMessage::handle_modemsg(&mut client_handler, msg);
-
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(!channel.is_private);
-            }
-        }
+    fn set_channel_not_secret() {
+        let nick = "user1".to_string();
+        let mut channel = Channel::new(None, &nick);
+        ModeMessage::change_secret_mode(&mut channel, true);
+        assert!(channel.is_secret);
+        ModeMessage::change_secret_mode(&mut channel, false);
+        assert!(!channel.is_secret);
     }
-
     #[test]
-    fn making_channel_secret() {
-        // Server setup
-        let _listener = TcpListener::bind("0.0.0.0:8084").unwrap();
-        let stream = TcpStream::connect("127.0.0.1:8084").unwrap();
-        let channels: HashMap<String, Option<Channel>> = HashMap::new();
-        let channels = Arc::new(Mutex::new(channels));
-
-        // Message setup
-        let channel_name = "#channel".to_string();
-        let username = "user1".to_string();
-
-        let user = username.to_string();
-        let channel = Channel::new(None, &user);
-        {
-            let mut channel_lock = channels.lock().unwrap();
-            channel_lock.insert(channel_name.to_string(), Some(channel));
-        }
-
-        let mut client_handler = ClientHandler::new(stream, channels).unwrap();
-        client_handler.client_connection.nickname = Some(username.to_string());
-
-        let msg = ModeMessage {
-            command: Command::Mode,
-            name: channel_name.to_string(),
-            sub_commands: "+s".to_string(),
-            additional_keyword: None,
-            params: Vec::<String>::new(),
-        };
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(!channel.is_secret);
-            }
-        }
-
-        ModeMessage::handle_modemsg(&mut client_handler, msg);
-
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(channel.is_secret);
-            }
-        }
+    fn set_channel_invite_only() {
+        let nick = "user1".to_string();
+        let mut channel = Channel::new(None, &nick);
+        ModeMessage::change_invite_mode(&mut channel, true);
+        assert!(channel.is_invite_only);
     }
-
     #[test]
-    fn making_channel_not_secret() {
-        // Server setup
-        let _listener = TcpListener::bind("0.0.0.0:8085").unwrap();
-        let stream = TcpStream::connect("127.0.0.1:8085").unwrap();
-        let channels: HashMap<String, Option<Channel>> = HashMap::new();
-        let channels = Arc::new(Mutex::new(channels));
-
-        // Message setup
-        let channel_name = "#channel".to_string();
-        let username = "user1".to_string();
-
-        let user = username.to_string();
-        let channel = Channel::new(None, &user);
-        {
-            let mut channel_lock = channels.lock().unwrap();
-            channel_lock.insert(channel_name.to_string(), Some(channel));
-        }
-
-        let mut client_handler = ClientHandler::new(stream, channels).unwrap();
-        client_handler.client_connection.nickname = Some(username.to_string());
-
-        let msg = ModeMessage {
-            command: Command::Mode,
-            name: channel_name.to_string(),
-            sub_commands: "+s".to_string(),
-            additional_keyword: None,
-            params: Vec::<String>::new(),
-        };
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(!channel.is_secret);
-            }
-        }
-
-        ModeMessage::handle_modemsg(&mut client_handler, msg);
-
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(channel.is_secret);
-            }
-        }
-
-        let msg = ModeMessage {
-            command: Command::Mode,
-            name: channel_name.to_string(),
-            sub_commands: "-s".to_string(),
-            additional_keyword: None,
-            params: Vec::<String>::new(),
-        };
-
-        ModeMessage::handle_modemsg(&mut client_handler, msg);
-
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(!channel.is_secret);
-            }
-        }
+    fn set_channel_not_invite_only() {
+        let nick = "user1".to_string();
+        let mut channel = Channel::new(None, &nick);
+        ModeMessage::change_invite_mode(&mut channel, true);
+        assert!(channel.is_invite_only);
+        ModeMessage::change_invite_mode(&mut channel, false);
+        assert!(!channel.is_invite_only);
     }
-
     #[test]
-    fn making_channel_invite_only() {
-        // Server setup
-        let _listener = TcpListener::bind("0.0.0.0:8086").unwrap();
-        let stream = TcpStream::connect("127.0.0.1:8086").unwrap();
-        let channels: HashMap<String, Option<Channel>> = HashMap::new();
-        let channels = Arc::new(Mutex::new(channels));
-
-        // Message setup
-        let channel_name = "#channel".to_string();
-        let username = "user1".to_string();
-
-        let user = username.to_string();
-        let channel = Channel::new(None, &user);
-        {
-            let mut channel_lock = channels.lock().unwrap();
-            channel_lock.insert(channel_name.to_string(), Some(channel));
-        }
-
-        let mut client_handler = ClientHandler::new(stream, channels).unwrap();
-        client_handler.client_connection.nickname = Some(username.to_string());
-
-        let msg = ModeMessage {
-            command: Command::Mode,
-            name: channel_name.to_string(),
-            sub_commands: "+i".to_string(),
-            additional_keyword: None,
-            params: Vec::<String>::new(),
-        };
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(!channel.is_invite_only);
-            }
-        }
-
-        ModeMessage::handle_modemsg(&mut client_handler, msg);
-
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(channel.is_invite_only);
-            }
-        }
+    fn set_channel_topic_settable_only_by_opers() {
+        let nick = "user1".to_string();
+        let mut channel = Channel::new(None, &nick);
+        ModeMessage::change_topic_settablility(&mut channel, true);
+        assert!(channel.is_topic_settable_only_for_opers);
     }
-
     #[test]
-    fn making_channel_not_invite_only() {
-        // Server setup
-        let _listener = TcpListener::bind("0.0.0.0:8087").unwrap();
-        let stream = TcpStream::connect("127.0.0.1:8087").unwrap();
-        let channels: HashMap<String, Option<Channel>> = HashMap::new();
-        let channels = Arc::new(Mutex::new(channels));
-
-        // Message setup
-        let channel_name = "#channel".to_string();
-        let username = "user1".to_string();
-
-        let user = username.to_string();
-        let channel = Channel::new(None, &user);
-        {
-            let mut channel_lock = channels.lock().unwrap();
-            channel_lock.insert(channel_name.to_string(), Some(channel));
-        }
-
-        let mut client_handler = ClientHandler::new(stream, channels).unwrap();
-        client_handler.client_connection.nickname = Some(username.to_string());
-
-        let msg = ModeMessage {
-            command: Command::Mode,
-            name: channel_name.to_string(),
-            sub_commands: "+i".to_string(),
-            additional_keyword: None,
-            params: Vec::<String>::new(),
-        };
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(!channel.is_invite_only);
-            }
-        }
-
-        ModeMessage::handle_modemsg(&mut client_handler, msg);
-
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(channel.is_invite_only);
-            }
-        }
-
-        let msg = ModeMessage {
-            command: Command::Mode,
-            name: channel_name.to_string(),
-            sub_commands: "-i".to_string(),
-            additional_keyword: None,
-            params: Vec::<String>::new(),
-        };
-
-        ModeMessage::handle_modemsg(&mut client_handler, msg);
-
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(!channel.is_invite_only);
-            }
-        }
+    fn set_channel_topic_settable_by_everybody() {
+        let nick = "user1".to_string();
+        let mut channel = Channel::new(None, &nick);
+        ModeMessage::change_topic_settablility(&mut channel, true);
+        assert!(channel.is_topic_settable_only_for_opers);
+        ModeMessage::change_topic_settablility(&mut channel, false);
+        assert!(!channel.is_topic_settable_only_for_opers);
     }
-
     #[test]
-    fn making_channel_topic_settable_by_opers_only() {
-        // Server setup
-        let _listener = TcpListener::bind("0.0.0.0:8088").unwrap();
-        let stream = TcpStream::connect("127.0.0.1:8088").unwrap();
-        let channels: HashMap<String, Option<Channel>> = HashMap::new();
-        let channels = Arc::new(Mutex::new(channels));
-
-        // Message setup
-        let channel_name = "#channel".to_string();
-        let username = "user1".to_string();
-
-        let user = username.to_string();
-        let channel = Channel::new(None, &user);
-        {
-            let mut channel_lock = channels.lock().unwrap();
-            channel_lock.insert(channel_name.to_string(), Some(channel));
-        }
-
-        let mut client_handler = ClientHandler::new(stream, channels).unwrap();
-        client_handler.client_connection.nickname = Some(username.to_string());
-
+    fn set_channel_user_limit() {
+        let nick = "user1".to_string();
+        let mut channel = Channel::new(None, &nick);
+        let user_limit = 3;
+        let user_limit_as_string = format!("{}", user_limit);
         let msg = ModeMessage {
             command: Command::Mode,
-            name: channel_name.to_string(),
-            sub_commands: "+t".to_string(),
-            additional_keyword: None,
-            params: Vec::<String>::new(),
-        };
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(!channel.is_topic_settable_only_for_opers);
-            }
-        }
-
-        ModeMessage::handle_modemsg(&mut client_handler, msg);
-
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(channel.is_topic_settable_only_for_opers);
-            }
-        }
-    }
-
-    #[test]
-    fn making_channel_not_topic_settable_by_opers_only() {
-        // Server setup
-        let _listener = TcpListener::bind("0.0.0.0:8090").unwrap();
-        let stream = TcpStream::connect("127.0.0.1:8090").unwrap();
-        let channels: HashMap<String, Option<Channel>> = HashMap::new();
-        let channels = Arc::new(Mutex::new(channels));
-
-        // Message setup
-        let channel_name = "#channel".to_string();
-        let username = "user1".to_string();
-
-        let user = username.to_string();
-        let channel = Channel::new(None, &user);
-        {
-            let mut channel_lock = channels.lock().unwrap();
-            channel_lock.insert(channel_name.to_string(), Some(channel));
-        }
-
-        let mut client_handler = ClientHandler::new(stream, channels).unwrap();
-        client_handler.client_connection.nickname = Some(username.to_string());
-
-        let msg = ModeMessage {
-            command: Command::Mode,
-            name: channel_name.to_string(),
-            sub_commands: "+t".to_string(),
-            additional_keyword: None,
-            params: Vec::<String>::new(),
-        };
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(!channel.is_topic_settable_only_for_opers);
-            }
-        }
-
-        ModeMessage::handle_modemsg(&mut client_handler, msg);
-
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(channel.is_topic_settable_only_for_opers);
-            }
-        }
-
-        let msg = ModeMessage {
-            command: Command::Mode,
-            name: channel_name.to_string(),
-            sub_commands: "-t".to_string(),
-            additional_keyword: None,
-            params: Vec::<String>::new(),
-        };
-
-        ModeMessage::handle_modemsg(&mut client_handler, msg);
-
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(!channel.is_topic_settable_only_for_opers);
-            }
-        }
-    }
-
-    #[test]
-    fn making_channel_moderated() {
-        // Server setup
-        let _listener = TcpListener::bind("0.0.0.0:8091").unwrap();
-        let stream = TcpStream::connect("127.0.0.1:8091").unwrap();
-        let channels: HashMap<String, Option<Channel>> = HashMap::new();
-        let channels = Arc::new(Mutex::new(channels));
-
-        // Message setup
-        let channel_name = "#channel".to_string();
-        let username = "user1".to_string();
-
-        let user = username.to_string();
-        let channel = Channel::new(None, &user);
-        {
-            let mut channel_lock = channels.lock().unwrap();
-            channel_lock.insert(channel_name.to_string(), Some(channel));
-        }
-
-        let mut client_handler = ClientHandler::new(stream, channels).unwrap();
-        client_handler.client_connection.nickname = Some(username.to_string());
-
-        let msg = ModeMessage {
-            command: Command::Mode,
-            name: channel_name.to_string(),
-            sub_commands: "+m".to_string(),
-            additional_keyword: None,
-            params: Vec::<String>::new(),
-        };
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(!channel.is_moderated);
-            }
-        }
-
-        ModeMessage::handle_modemsg(&mut client_handler, msg);
-
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(channel.is_moderated);
-            }
-        }
-    }
-
-    #[test]
-    fn making_channel_not_moderated() {
-        // Server setup
-        let _listener = TcpListener::bind("0.0.0.0:8092").unwrap();
-        let stream = TcpStream::connect("127.0.0.1:8092").unwrap();
-        let channels: HashMap<String, Option<Channel>> = HashMap::new();
-        let channels = Arc::new(Mutex::new(channels));
-
-        // Message setup
-        let channel_name = "#channel".to_string();
-        let username = "user1".to_string();
-
-        let user = username.to_string();
-        let channel = Channel::new(None, &user);
-        {
-            let mut channel_lock = channels.lock().unwrap();
-            channel_lock.insert(channel_name.to_string(), Some(channel));
-        }
-
-        let mut client_handler = ClientHandler::new(stream, channels).unwrap();
-        client_handler.client_connection.nickname = Some(username.to_string());
-
-        let msg = ModeMessage {
-            command: Command::Mode,
-            name: channel_name.to_string(),
-            sub_commands: "+m".to_string(),
-            additional_keyword: None,
-            params: Vec::<String>::new(),
-        };
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(!channel.is_moderated);
-            }
-        }
-
-        ModeMessage::handle_modemsg(&mut client_handler, msg);
-
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(channel.is_moderated);
-            }
-        }
-
-        let msg = ModeMessage {
-            command: Command::Mode,
-            name: channel_name.to_string(),
-            sub_commands: "-m".to_string(),
-            additional_keyword: None,
-            params: Vec::<String>::new(),
-        };
-
-        ModeMessage::handle_modemsg(&mut client_handler, msg);
-
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(!channel.is_moderated);
-            }
-        }
-    }
-
-    #[test]
-    fn changing_channel_limit() {
-        // Server setup
-        let _listener = TcpListener::bind("0.0.0.0:8093").unwrap();
-        let stream = TcpStream::connect("127.0.0.1:8093").unwrap();
-        let channels: HashMap<String, Option<Channel>> = HashMap::new();
-        let channels = Arc::new(Mutex::new(channels));
-
-        // Message setup
-        let channel_name = "#channel".to_string();
-        let username = "user1".to_string();
-
-        let user = username.to_string();
-        let channel = Channel::new(None, &user);
-        {
-            let mut channel_lock = channels.lock().unwrap();
-            channel_lock.insert(channel_name.to_string(), Some(channel));
-        }
-
-        let mut client_handler = ClientHandler::new(stream, channels).unwrap();
-        client_handler.client_connection.nickname = Some(username.to_string());
-
-        let msg = ModeMessage {
-            command: Command::Mode,
-            name: channel_name.to_string(),
+            name: "channel_name".to_string(),
             sub_commands: "+l".to_string(),
-            additional_keyword: Some("5".to_string()),
+            additional_keyword: Some(user_limit_as_string),
             params: Vec::<String>::new(),
         };
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert_eq!(channel.user_limit, 10);
-            }
-        }
-
-        ModeMessage::handle_modemsg(&mut client_handler, msg);
-
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert_eq!(channel.user_limit, 5);
-            }
-        }
+        let response = ModeMessage::change_user_limit(&mut channel, &msg);
+        assert!(response.is_ok());
+        assert_eq!(channel.user_limit, user_limit);
     }
-
     #[test]
-    fn giving_talking_privileges_on_moderated_channel() {
-        // Server setup
-        let _listener = TcpListener::bind("0.0.0.0:8094").unwrap();
-        let stream = TcpStream::connect("127.0.0.1:8094").unwrap();
-        let channels: HashMap<String, Option<Channel>> = HashMap::new();
-        let channels = Arc::new(Mutex::new(channels));
-
-        // Message setup
-        let channel_name = "#channel".to_string();
-        let username = "user1".to_string();
-        let username2 = "user2".to_string();
-
-        let user = username.to_string();
-        let mut channel = Channel::new(None, &user);
-        channel.add(username2.as_str());
-        {
-            let mut channel_lock = channels.lock().unwrap();
-            channel_lock.insert(channel_name.to_string(), Some(channel));
-        }
-        let mut client_handler = ClientHandler::new(stream, channels).unwrap();
-        client_handler.client_connection.nickname = Some(username.to_string());
-
-        // Make channel moderated
+    fn set_channel_invalid_user_limit() {
+        let nick = "user1".to_string();
+        let nick2 = "user2".to_string();
+        let nick3 = "user3".to_string();
+        let mut channel = Channel::new(None, &nick);
+        channel.add(&nick2);
+        channel.add(&nick3);
+        let user_limit = 2;
+        let user_limit_as_string = format!("{}", user_limit);
         let msg = ModeMessage {
             command: Command::Mode,
-            name: channel_name.to_string(),
-            sub_commands: "+m".to_string(),
+            name: "channel_name".to_string(),
+            sub_commands: "+l".to_string(),
+            additional_keyword: Some(user_limit_as_string),
+            params: Vec::<String>::new(),
+        };
+        let previous_user_limit = channel.user_limit;
+        let response = ModeMessage::change_user_limit(&mut channel, &msg);
+        assert_eq!(channel.user_limit, previous_user_limit);
+        assert!(response.is_err());
+    }
+    #[test]
+    fn set_channel_without_user_limit() {
+        let nick = "user1".to_string();
+        let mut channel = Channel::new(None, &nick);
+        let msg = ModeMessage {
+            command: Command::Mode,
+            name: "channel_name".to_string(),
+            sub_commands: "+l".to_string(),
             additional_keyword: None,
             params: Vec::<String>::new(),
         };
-        ModeMessage::handle_modemsg(&mut client_handler, msg);
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(!channel
-                    .moderated_speak_permission_clients
-                    .contains(&username2));
-                assert!(!channel.operators.contains(&username2));
-            }
-        }
-
-        let msg = ModeMessage {
-            command: Command::Mode,
-            name: channel_name.to_string(),
-            sub_commands: "+v".to_string(),
-            additional_keyword: Some(username2.to_string()),
-            params: Vec::<String>::new(),
-        };
-        ModeMessage::handle_modemsg(&mut client_handler, msg);
-
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(channel.moderated_speak_permission_clients.contains(&username2));
-                assert!(!channel.operators.contains(&username2));
-            }
-        }
+        let previous_user_limit = channel.user_limit;
+        let response = ModeMessage::change_user_limit(&mut channel, &msg);
+        assert_eq!(channel.user_limit, previous_user_limit);
+        assert!(response.is_err());
     }
-
-
     #[test]
-    fn taking_talking_privileges_on_moderated_channel() {
-        // Server setup
-        let _listener = TcpListener::bind("0.0.0.0:8095").unwrap();
-        let stream = TcpStream::connect("127.0.0.1:8095").unwrap();
-        let channels: HashMap<String, Option<Channel>> = HashMap::new();
-        let channels = Arc::new(Mutex::new(channels));
-
-        // Message setup
-        let channel_name = "#channel".to_string();
-        let username = "user1".to_string();
-        let username2 = "user2".to_string();
-
-        let user = username.to_string();
-        let mut channel = Channel::new(None, &user);
-        channel.add(username2.as_str());
-        {
-            let mut channel_lock = channels.lock().unwrap();
-            channel_lock.insert(channel_name.to_string(), Some(channel));
-        }
-        let mut client_handler = ClientHandler::new(stream, channels).unwrap();
-        client_handler.client_connection.nickname = Some(username.to_string());
-
-        // Make channel moderated
+    fn make_user_able_to_speak_on_moderated_channel() {
+        let nick = "user1".to_string();
+        let nick2 = "user2".to_string();
+        let mut channel = Channel::new(None, &nick);
+        channel.add(&nick2);
         let msg = ModeMessage {
             command: Command::Mode,
-            name: channel_name.to_string(),
-            sub_commands: "+m".to_string(),
-            additional_keyword: None,
-            params: Vec::<String>::new(),
-        };
-        ModeMessage::handle_modemsg(&mut client_handler, msg);
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(!channel
-                    .moderated_speak_permission_clients
-                    .contains(&username2));
-                assert!(!channel.operators.contains(&username2));
-            }
-        }
-
-        let msg = ModeMessage {
-            command: Command::Mode,
-            name: channel_name.to_string(),
+            name: "channel_name".to_string(),
             sub_commands: "+v".to_string(),
-            additional_keyword: Some(username2.to_string()),
+            additional_keyword: Some(nick2.to_string()),
             params: Vec::<String>::new(),
         };
-        ModeMessage::handle_modemsg(&mut client_handler, msg);
-
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(channel.moderated_speak_permission_clients.contains(&username2));
-                assert!(!channel.operators.contains(&username2));
-            }
-        }
-
+        ModeMessage::change_moderated_mode(&mut channel, true);
+        let response = ModeMessage::change_speak_permissions(&mut channel, &msg, true);
+        assert!(response.is_ok());
+        assert!(channel.moderated_speak_permission_clients.contains(&nick2));
+    }
+    #[test]
+    fn make_user_not_being_able_to_speak_on_moderated_channel() {
+        let nick = "user1".to_string();
+        let nick2 = "user2".to_string();
+        let mut channel = Channel::new(None, &nick);
+        channel.add(&nick2);
         let msg = ModeMessage {
             command: Command::Mode,
-            name: channel_name.to_string(),
+            name: "channel_name".to_string(),
             sub_commands: "-v".to_string(),
-            additional_keyword: Some(username2.to_string()),
+            additional_keyword: Some(nick2.to_string()),
             params: Vec::<String>::new(),
         };
-        ModeMessage::handle_modemsg(&mut client_handler, msg);
-
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert!(!channel.moderated_speak_permission_clients.contains(&username2));
-                assert!(!channel.operators.contains(&username2));
-            }
-        }
+        ModeMessage::change_moderated_mode(&mut channel, true);
+        let response = ModeMessage::change_speak_permissions(&mut channel, &msg, true);
+        assert!(response.is_ok());
+        assert!(channel.moderated_speak_permission_clients.contains(&nick2));
+        let response = ModeMessage::change_speak_permissions(&mut channel, &msg, false);
+        assert!(response.is_ok());
+        assert!(!channel.moderated_speak_permission_clients.contains(&nick2));
     }
-
     #[test]
-    fn change_channel_key() {
-        // Server setup
-        let _listener = TcpListener::bind("0.0.0.0:8096").unwrap();
-        let stream = TcpStream::connect("127.0.0.1:8096").unwrap();
-        let channels: HashMap<String, Option<Channel>> = HashMap::new();
-        let channels = Arc::new(Mutex::new(channels));
+    fn change_channel_key(){
+        let nick = "user1".to_string();
+        let key = "first_key".to_string();
+        let mut channel = Channel::new(Some(key.to_string()), &nick);
 
-        // Message setup
-        let channel_name = "#channel".to_string();
-        let username = "user1".to_string();
-
-        let user = username.to_string();
-        let channel = Channel::new(None, &user);
-        {
-            let mut channel_lock = channels.lock().unwrap();
-            channel_lock.insert(channel_name.to_string(), Some(channel));
-        }
-
-        let mut client_handler = ClientHandler::new(stream, channels).unwrap();
-        client_handler.client_connection.nickname = Some(username.to_string());
-
+        let new_key = "new_key".to_string();
         let msg = ModeMessage {
             command: Command::Mode,
-            name: channel_name.to_string(),
+            name: "channel_name".to_string(),
             sub_commands: "+k".to_string(),
-            additional_keyword: Some("new_key".to_string()),
+            additional_keyword: Some(new_key.to_string()),
             params: Vec::<String>::new(),
         };
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert_eq!(channel.key, None);
-            }
-        }
-
-        ModeMessage::handle_modemsg(&mut client_handler, msg);
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert_eq!(channel.key, Some("new_key".to_string()));
-            }
-        }
+        assert_eq!(channel.key, Some(key.to_string()));
+        ModeMessage::change_key(&mut channel, &msg);
+        assert_ne!(channel.key, Some(key.to_string()));
+        assert_eq!(channel.key, Some(new_key.to_string()));
     }
-
     #[test]
-    fn dropping_channel_key() {
-        // Server setup
-        let _listener = TcpListener::bind("0.0.0.0:8097").unwrap();
-        let stream = TcpStream::connect("127.0.0.1:8097").unwrap();
-        let channels: HashMap<String, Option<Channel>> = HashMap::new();
-        let channels = Arc::new(Mutex::new(channels));
-
-        // Message setup
-        let channel_name = "#channel".to_string();
-        let username = "user1".to_string();
-
-        let user = username.to_string();
-        let channel = Channel::new(Some("channel_key".to_string()), &user);
-        {
-            let mut channel_lock = channels.lock().unwrap();
-            channel_lock.insert(channel_name.to_string(), Some(channel));
-        }
-
-        let mut client_handler = ClientHandler::new(stream, channels).unwrap();
-        client_handler.client_connection.nickname = Some(username.to_string());
+    fn drop_channel_key() {
+        let nick = "user1".to_string();
+        let key = "first_key".to_string();
+        let mut channel = Channel::new(Some(key.to_string()), &nick);
 
         let msg = ModeMessage {
             command: Command::Mode,
-            name: channel_name.to_string(),
-            sub_commands: "-k".to_string(),
+            name: "channel_name".to_string(),
+            sub_commands: "+k".to_string(),
             additional_keyword: None,
             params: Vec::<String>::new(),
         };
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert_eq!(channel.key, Some("channel_key".to_string()));
-            }
-        }
-
-        ModeMessage::handle_modemsg(&mut client_handler, msg);
-        {
-            let mut channel_lock = client_handler.channels.lock().unwrap();
-            if let Some(Some(channel)) = channel_lock.get_mut(&channel_name) {
-                assert_eq!(channel.key, None);
-            }
-        }
+        assert_eq!(channel.key, Some(key.to_string()));
+        ModeMessage::change_key(&mut channel, &msg);
+        assert_ne!(channel.key, Some(key.to_string()));
+        assert_eq!(channel.key, None);
     }
 
+    #[test]
+    fn set_user_as_channel_operator() {
+        let nick = "user1".to_string();
+        let nick2 = "user2".to_string();
+        let mut channel = Channel::new(None, &nick);
+        channel.add(&nick2);
+
+        let msg = ModeMessage {
+            command: Command::Mode,
+            name: "channel_name".to_string(),
+            sub_commands: "+o".to_string(),
+            additional_keyword: Some(nick2.to_string()),
+            params: Vec::<String>::new(),
+        };
+        assert_eq!(channel.operators.len(), 1);
+        let response = ModeMessage::change_operator_user_status(&mut channel, &msg, true);
+        assert!(response.is_ok());
+        assert_eq!(channel.operators.len(), 2);
+    }
+    #[test]
+    fn take_away_user_channel_operator() {
+        let nick = "user1".to_string();
+        let nick2 = "user2".to_string();
+        let mut channel = Channel::new(None, &nick);
+        channel.add(&nick2);
+
+        let msg = ModeMessage {
+            command: Command::Mode,
+            name: "channel_name".to_string(),
+            sub_commands: "+o".to_string(),
+            additional_keyword: Some(nick2.to_string()),
+            params: Vec::<String>::new(),
+        };
+        assert_eq!(channel.operators.len(), 1);
+        let response = ModeMessage::change_operator_user_status(&mut channel, &msg, true);
+        assert!(response.is_ok());
+        assert_eq!(channel.operators.len(), 2);
+
+        let msg = ModeMessage {
+            command: Command::Mode,
+            name: "channel_name".to_string(),
+            sub_commands: "-o".to_string(),
+            additional_keyword: Some(nick2.to_string()),
+            params: Vec::<String>::new(),
+        };
+        let response = ModeMessage::change_operator_user_status(&mut channel, &msg, false);
+        assert!(response.is_ok());
+        assert_eq!(channel.operators.len(), 1);
+        assert!(!channel.operators.contains(&nick2));
+    }
+
+    #[test]
+    fn set_invalid_user_as_channel_operator() {
+        let nick = "user1".to_string();
+        let nick2 = "user2".to_string();
+        let mut channel = Channel::new(None, &nick);
+
+        let msg = ModeMessage {
+            command: Command::Mode,
+            name: "channel_name".to_string(),
+            sub_commands: "+o".to_string(),
+            additional_keyword: Some(nick2.to_string()),
+            params: Vec::<String>::new(),
+        };
+        assert_eq!(channel.operators.len(), 1);
+        let response = ModeMessage::change_operator_user_status(&mut channel, &msg, true);
+        assert!(response.is_err());
+        assert_eq!(channel.operators.len(), 1);
+    }
+    #[test]
+    fn set_non_existant_user_as_channel_operator() {
+        let nick = "user1".to_string();
+        let mut channel = Channel::new(None, &nick);
+
+        let msg = ModeMessage {
+            command: Command::Mode,
+            name: "channel_name".to_string(),
+            sub_commands: "+o".to_string(),
+            additional_keyword: None,
+            params: Vec::<String>::new(),
+        };
+        assert_eq!(channel.operators.len(), 1);
+        let response = ModeMessage::change_operator_user_status(&mut channel, &msg, true);
+        assert!(response.is_err());
+        assert_eq!(channel.operators.len(), 1);
+    }
 }
