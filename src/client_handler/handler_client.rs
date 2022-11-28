@@ -164,13 +164,20 @@ impl ClientHandler {
                             NicknamesMessage::handle_nicknamesmsg(clients, self);
                         }
                         ServerMessage::Mode(data) => {
-                            if let Err(error) = ModeMessage::handle_modemsg(self, data) {
-                                if let Err(err) = ModeMessage::send_error_response(
-                                    error,
-                                    &mut self.stream,
-                                    &mut self.logger,
-                                ) {
-                                    self.logger.error_log(&err.name, err.message);
+                            match ModeMessage::handle_modemsg(self, data) {
+                                Ok(reply) => {
+                                    if let Err(error) = ModeMessage::send_reply(reply, &mut self.stream) {
+                                        self.logger.error_log(&error.name, error.message);
+                                    }
+                                }
+                                Err(error) => {
+                                    if let Err(err) = ModeMessage::send_error_response(
+                                        error,
+                                        &mut self.stream,
+                                        &mut self.logger,
+                                    ) {
+                                        self.logger.error_log(&err.name, err.message);
+                                    }
                                 }
                             }
                         }

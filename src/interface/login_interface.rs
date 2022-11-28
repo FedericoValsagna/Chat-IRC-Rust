@@ -241,6 +241,16 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                         error_explaination_label.set_label("You're not channel operator");
                                         main_error_window.show();
                                     }
+                                    "ERR_NOSUCHCHANNEL" => {
+                                        println!("Channel doesn't exist");
+                                        error_explaination_label.set_label("Channel doesn't exist");
+                                        main_error_window.show();
+                                    }
+                                    "ERR_UNKNOWNMODE" => {
+                                        println!("Invalid Mode");
+                                        error_explaination_label.set_label("Invalid Mode");
+                                        main_error_window.show();
+                                    }
 
                                     _ => {
                                         println!("Error: {error}");
@@ -307,6 +317,9 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                         let users_list = get_users_from_nicknames_message(&reply[1..]);
                                         let nicks_model = create_and_fill_model(&users_list);
                                         nicks_tree.set_model(Some(&nicks_model));
+                                    }
+                                    "RPL_UMODE" => {
+                                        update_chat(&chat_history_label, &"Mode updated".to_string());
                                     }
                                     _ => {
                                         update_chat(&chat_history_label, &text);

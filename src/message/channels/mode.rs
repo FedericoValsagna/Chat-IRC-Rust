@@ -48,7 +48,7 @@ impl Message for ModeMessage {
 
 impl ModeMessage {
     /// Function to be called in order to perform the MODE message. It returns an empty result if Ok and an error to be logged with send_error_response
-    pub fn handle_modemsg(handler: &mut ClientHandler, data: ModeMessage) -> Result<(), Error> {
+    pub fn handle_modemsg(handler: &mut ClientHandler, data: ModeMessage) -> Result<String, Error> {
         let client_nickname = ModeMessage::get_nickname(handler)?;
 
         if let Some(channel_identifier_character) = data.name.chars().next() {
@@ -63,7 +63,7 @@ impl ModeMessage {
                 message: "Not enough parameters were given".to_string(),
             });
         }
-        Ok(())
+        Ok("RPL_UMODE".to_string())
     }
 
     /// Handles the message when the parameter is a channel
@@ -360,6 +360,21 @@ impl ModeMessage {
         logger.error_log(&error.name, error.message.to_string());
 
         let mut text = ClientHandler::response_from(&error.name);
+        text.push_str(CRLF);
+        if let Err(err) = receiver.write_all(text.as_bytes()) {
+            return Err(Error {
+                name: "SEND_RES_ERR".to_string(),
+                message: err.to_string(),
+            });
+        }
+        Ok(())
+    }
+
+    pub fn send_reply<R: Write>(
+        reply: String,
+        receiver: &mut R,
+    ) -> Result<(), Error> {
+        let mut text = ClientHandler::response_from(&reply);
         text.push_str(CRLF);
         if let Err(err) = receiver.write_all(text.as_bytes()) {
             return Err(Error {
