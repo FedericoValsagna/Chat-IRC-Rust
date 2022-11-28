@@ -33,6 +33,7 @@ pub struct Client {
     pub socket: Option<TcpStream>,
     pub is_registered: Option<bool>,
     pub is_operator: Option<bool>,
+    pub is_away: Option<bool>,
 }
 
 pub struct ClientHandler {
@@ -46,7 +47,7 @@ pub struct ClientHandler {
 pub type ClientMap = Arc<Mutex<HashMap<String, TcpStream>>>;
 
 //nick clave - away status valor
-pub type ClientMessageStatus = Arc<Mutex<HashMap<String, String>>>;
+pub type ClientMessageStatus = Arc<Mutex<HashMap<String, Option<String>>>>;
 
 impl ClientHandler {
     pub fn new(stream: TcpStream, channels: ChannelMap) -> Result<Self, Error> {
@@ -203,6 +204,7 @@ impl ClientHandler {
             socket: Some(stream),
             is_registered: Some(false),
             is_operator: Some(false),
+            is_away: Some(false)
         }
     }
 }

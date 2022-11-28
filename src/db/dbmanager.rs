@@ -215,6 +215,7 @@ impl DatabaseManager {
                     socket: None,
                     is_registered: Some(registry),
                     is_operator: Some(oper),
+                    is_away: None
                 });
             }
             line = String::new();
