@@ -52,7 +52,7 @@ impl PrivateMessage {
         clients: &ClientMap,
         handler: &mut ClientHandler,
         data: PrivateMessage,
-        clients_data: &ClientMessageStatus
+        clients_data: &ClientMessageStatus,
     ) -> Result<(), Error> {
         if let (Ok(clients), Ok(channels)) = (clients.lock(), handler.channels.lock()) {
             if let Some(sender_nick) = &handler.client_connection.nickname {
@@ -65,9 +65,8 @@ impl PrivateMessage {
                     data.text,
                     &clients,
                     &channels,
-                    clients_data
+                    clients_data,
                 )?;
-
             }
         }
         Ok(())
@@ -81,7 +80,7 @@ impl PrivateMessage {
         text: String,
         clients: &HashMap<String, TcpStream>,
         channels: &HashMap<String, Option<Channel>>,
-        clients_data: &ClientMessageStatus
+        clients_data: &ClientMessageStatus,
     ) -> Result<(), Error> {
         let mut text = text;
         Self::validate_msg_to_send(&text, sender.1)?;
@@ -110,7 +109,7 @@ impl PrivateMessage {
         receivers: Vec<(String, Option<&TcpStream>)>,
         msg: &mut String,
         sender: (&String, &TcpStream),
-        client_data: &ClientMessageStatus
+        client_data: &ClientMessageStatus,
     ) -> Result<(), Error> {
         for client in receivers.iter() {
             let (name, stream) = client;
@@ -120,7 +119,7 @@ impl PrivateMessage {
                     Self::send_response(&mut msg, *receiver)?;
 
                     let away_msg = client_data.lock().unwrap();
-                    
+
                     if let Some(msg) = away_msg.get(name) {
                         // significa que esta away
                         let mut msg = format!("PRIVMSG {} {}", name, msg);

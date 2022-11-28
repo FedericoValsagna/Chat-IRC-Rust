@@ -6,7 +6,9 @@ use crate::{
             invite::InviteMessage, join::JoinMessage, kick::KickMessage, list::ListMessage,
             names::NamesMessage, part::PartMessage,
         },
-        communication::{notice_msg::NoticeMessage, priv_msg::PrivateMessage, away_msg::AwayMessage},
+        communication::{
+            away_msg::AwayMessage, notice_msg::NoticeMessage, priv_msg::PrivateMessage,
+        },
         connection::{
             nick::NickMessage, oper::OperatorMessage, password::PasswordMessage, quit::QuitMessage,
             user::UserMessage,

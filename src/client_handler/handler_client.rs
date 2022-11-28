@@ -84,7 +84,8 @@ impl ClientHandler {
                     println!("New message incoming");
                     match data {
                         ServerMessage::PrivMsg(data) => {
-                            if let Err(error) = PrivateMessage::handle_privmsg(clients, self, data, clients_data)
+                            if let Err(error) =
+                                PrivateMessage::handle_privmsg(clients, self, data, clients_data)
                             {
                                 self.logger.error_log(&error.name, error.message)
                             } else {

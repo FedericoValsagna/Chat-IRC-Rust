@@ -35,8 +35,20 @@ impl Message for AwayMessage {
 }
 
 impl AwayMessage {
-    pub fn handle_awaymsg(handler: &mut ClientHandler, data: AwayMessage, clients_data: &ClientMessageStatus) -> bool {
-        clients_data.lock().unwrap().insert(handler.client_connection.nickname.as_ref().unwrap().to_string(), data.message);
+    pub fn handle_awaymsg(
+        handler: &mut ClientHandler,
+        data: AwayMessage,
+        clients_data: &ClientMessageStatus,
+    ) -> bool {
+        clients_data.lock().unwrap().insert(
+            handler
+                .client_connection
+                .nickname
+                .as_ref()
+                .unwrap()
+                .to_string(),
+            data.message,
+        );
         println!("DESDE AWAY: {:?}", handler.client_connection);
         println!("Clients data: {:?}", clients_data);
         return true;
