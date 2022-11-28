@@ -42,65 +42,58 @@ impl JoinMessage {
         client_nick: &Option<String>,
         data: JoinMessage,
     ) -> Option<String> {
-        // For testing: creates a new channel called #foo
-        // to test this, send two JOIN messages, in the second
-        // one, the channel should exist
-        // TODO: add channel creation when channel doesnt exist
-        let mut handler_channels = channels.lock().unwrap();
-        if handler_channels.get("#foo").is_none() {
-            handler_channels.insert(
-                "#foo".to_string(),
-                Some(Channel::new(None, "#foo".to_string(), false)),
-            );
-            println!("New channel created #foo");
-        }
-        if handler_channels.get("#bar").is_none() {
-            handler_channels.insert(
-                "#bar".to_string(),
-                Some(Channel::new(
-                    Some("test".to_owned()),
-                    "#foo".to_string(),
-                    true,
-                )),
-            );
-            println!("New channel created #bar");
-        }
         if JoinMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from("ERR_NEEDMOREPARAMS");
             return Some(error);
         }
-        let mut response = Some(String::new());
-        data.channels.iter().for_each(|(key, value)| {
-            if let Some(Some(channel)) = handler_channels.get_mut(key) {
-                if channel.is_invite_only {
-                    response = Some(ClientHandler::response_from("ERR_INVITEONLYCHAN"));
-                    return;
-                }
-                match &channel.key {
-                    Some(k) => {
-                        // if channel has a key, check if the passed key is correct
-                        // if its correct, add the client to the channel, otherwise send error
-                        if let Some(received_value) = value {
-                            if k == received_value {
-                                response = Self::add_client_to_channel(client_nick, channel);
+
+        let mut handler_channels = channels.lock().unwrap();
+        if handler_channels.get(data.params[0].as_str()).is_none() {
+            if let Some(client_nick) = client_nick {
+                handler_channels.insert(
+                    data.params[0].to_string(),
+                    Some(Channel::new(None, client_nick)),
+                );
+                println!("New channel created");
+                Some(ClientHandler::response_from("RPL_TOPIC"))
+            } else {
+                None
+            }
+        } else {
+            let mut response = Some(String::new());
+            data.channels.iter().for_each(|(key, value)| {
+                if let Some(Some(channel)) = handler_channels.get_mut(key) {
+                    if channel.is_invite_only {
+                        response = Some(ClientHandler::response_from("ERR_INVITEONLYCHAN"));
+                        return;
+                    }
+                    match &channel.key {
+                        Some(k) => {
+                            // if channel has a key, check if the passed key is correct
+                            // if its correct, add the client to the channel, otherwise send error
+                            if let Some(received_value) = value {
+                                if k == received_value {
+                                    response = Self::add_client_to_channel(client_nick, channel);
+                                } else {
+                                    response =
+                                        Some(ClientHandler::response_from("ERR_BADCHANNELKEY"));
+                                }
                             } else {
+                                // If no key was provided, we'll send bad channel key error as well
                                 response = Some(ClientHandler::response_from("ERR_BADCHANNELKEY"));
                             }
-                        } else {
-                            // If no key was provided, we'll send bad channel key error as well
-                            response = Some(ClientHandler::response_from("ERR_BADCHANNELKEY"));
+                        }
+                        None => {
+                            // Channel has no key
+                            response = Self::add_client_to_channel(client_nick, channel);
                         }
                     }
-                    None => {
-                        // Channel has no key
-                        response = Self::add_client_to_channel(client_nick, channel);
-                    }
+                } else {
+                    response = Some(ClientHandler::response_from("ERR_NOSUCHCHANNEL"));
                 }
-            } else {
-                response = Some(ClientHandler::response_from("ERR_NOSUCHCHANNEL"));
-            }
-        });
-        response
+            });
+            response
+        }
     }
 
     fn add_client_to_channel(nick: &Option<String>, channel: &mut Channel) -> Option<String> {

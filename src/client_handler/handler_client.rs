@@ -4,9 +4,11 @@ use crate::message::channels::invite::InviteMessage;
 use crate::message::channels::join::JoinMessage;
 use crate::message::channels::kick::KickMessage;
 use crate::message::channels::list::ListMessage;
+use crate::message::channels::mode::ModeMessage;
 use crate::message::channels::names::NamesMessage;
 use crate::message::channels::part::PartMessage;
 use crate::message::communication::away_msg::AwayMessage;
+use crate::message::channels::topic::TopicMessage;
 use crate::message::communication::{notice_msg::NoticeMessage, priv_msg::PrivateMessage};
 use crate::message::connection::{
     nick::NickMessage, oper::OperatorMessage, password::PasswordMessage, quit::QuitMessage,
@@ -34,6 +36,8 @@ pub struct Client {
     pub is_registered: Option<bool>,
     pub is_operator: Option<bool>,
     pub is_away: Option<bool>,
+    pub is_invisible: Option<bool>,
+    pub is_server_notice_receiver: Option<bool>,
 }
 
 pub struct ClientHandler {
@@ -101,8 +105,6 @@ impl ClientHandler {
                                 self.client_connection.password = Some(pass);
                                 self.logger
                                     .info_log("Logged INFO for pasword input".to_string());
-                            } else {
-                                continue;
                             }
                         }
                         ServerMessage::Nick(data) => {
@@ -125,9 +127,9 @@ impl ClientHandler {
                                 &self.client_connection.nickname,
                                 data,
                             ) {
-                                self.send_response(res);
                                 self.logger
                                     .info_log("Logged INFO for join input".to_string());
+                                self.send_response(res);
                             } else {
                                 break;
                             }
@@ -163,8 +165,43 @@ impl ClientHandler {
                                 continue;
                             }
                         }
+                        ServerMessage::Topic(data) => {
+                            match TopicMessage::handle_topicmsg(self, data) {
+                                Err(error) => {
+                                    let res_msg = Self::response_from(&error.name);
+                                    self.send_response(res_msg);
+                                    self.logger.error_log(&error.name, error.message);
+                                }
+                                Ok(res) => {
+                                    let res_msg = Self::response_from(&res);
+                                    self.send_response(res_msg);
+                                    let log = format!("TOPIC_RES: {:?}", res);
+                                    self.logger.info_log(log);
+                                }
+                            }
+                        }
                         ServerMessage::Nicknames(_data) => {
                             NicknamesMessage::handle_nicknamesmsg(clients, self);
+                        }
+                        ServerMessage::Mode(data) => {
+                            match ModeMessage::handle_modemsg(self, data) {
+                                Ok(reply) => {
+                                    if let Err(error) =
+                                        ModeMessage::send_reply(reply, &mut self.stream)
+                                    {
+                                        self.logger.error_log(&error.name, error.message);
+                                    }
+                                }
+                                Err(error) => {
+                                    if let Err(err) = ModeMessage::send_error_response(
+                                        error,
+                                        &mut self.stream,
+                                        &mut self.logger,
+                                    ) {
+                                        self.logger.error_log(&err.name, err.message);
+                                    }
+                                }
+                            }
                         }
                         ServerMessage::Kick(data) => {
                             KickMessage::handle_kickmsg(self, data);
@@ -204,7 +241,9 @@ impl ClientHandler {
             socket: Some(stream),
             is_registered: Some(false),
             is_operator: Some(false),
-            is_away: Some(false)
+            is_away: Some(false),
+            is_invisible: Some(false),
+            is_server_notice_receiver: Some(false),
         }
     }
 }

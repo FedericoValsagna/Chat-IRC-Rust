@@ -215,7 +215,9 @@ impl DatabaseManager {
                     socket: None,
                     is_registered: Some(registry),
                     is_operator: Some(oper),
-                    is_away: None
+                    is_away: None,
+                    is_invisible: None,
+                    is_server_notice_receiver: None,
                 });
             }
             line = String::new();

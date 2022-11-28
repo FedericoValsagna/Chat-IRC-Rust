@@ -4,7 +4,7 @@ use crate::{
     message::{
         channels::{
             invite::InviteMessage, join::JoinMessage, kick::KickMessage, list::ListMessage,
-            names::NamesMessage, part::PartMessage,
+            mode::ModeMessage, names::NamesMessage, part::PartMessage, topic::TopicMessage,
         },
         communication::{
             away_msg::AwayMessage, notice_msg::NoticeMessage, priv_msg::PrivateMessage,
@@ -322,6 +322,24 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                 }))
             }
         }
+        Command::Topic => {
+            if params.len() == 1 {
+                Ok(ServerMessage::Topic(TopicMessage {
+                    command: parsed_command,
+                    channel: params[0].to_string(),
+                    topic: None,
+                    params,
+                }))
+            } else {
+                let topic = &params[1..].join(" ");
+                Ok(ServerMessage::Topic(TopicMessage {
+                    command: parsed_command,
+                    channel: params[0].to_string(),
+                    topic: Some(topic.to_string()),
+                    params,
+                }))
+            }
+        }
         Command::Nicknames => Ok(ServerMessage::Nicknames(NicknamesMessage {
             command: parsed_command,
             params,
@@ -336,6 +354,17 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             Ok(ServerMessage::Away(AwayMessage {
             command: parsed_command,
             message: if params.is_empty() { None } else { Some(params[0].to_string()) } ,
+            params
+        })),
+        Command::Mode => Ok(ServerMessage::Mode(ModeMessage {
+            command: parsed_command,
+            name: params[0].to_owned(),
+            sub_commands: params[1].to_owned(),
+            additional_keyword: if params.len() < 3 {
+                None
+            } else {
+                Some(params[2].to_owned())
+            },
             params,
         })),
         _ => Err(Error {}),
