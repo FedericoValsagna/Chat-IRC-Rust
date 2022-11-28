@@ -299,14 +299,14 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                                 }
                                                 NamesDisplayMode::JoinedChannels => {
                                                     if reply.len() > 2 {
-                                                        let channels_list = client_is_member_channels(reply[1..reply.len()].join(" ") , &client_clone_lock.get_nickname().unwrap());
+                                                        let channels_list = client_is_member_channels(reply[1..].join(" ") , &client_clone_lock.get_nickname().unwrap());
                                                         let channels_model = create_and_fill_model(&channels_list);
                                                         channels_tree.set_model(Some(&channels_model));
                                                     }
                                                 }
                                                 NamesDisplayMode::AvailableChannels => {
                                                     if reply.len() > 2 {
-                                                        let channels_list = joinable_channels(reply[1..reply.len()].join(" ") , &client_clone_lock.get_nickname().unwrap());
+                                                        let channels_list = joinable_channels(reply[1..].join(" ") , &client_clone_lock.get_nickname().unwrap());
                                                         let channels_model = create_and_fill_model(&channels_list);
                                                         channels_tree.set_model(Some(&channels_model));
                                                     }
@@ -369,7 +369,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                         {
                                             let parameters = msg.params;
                                             let client_clone_lock = client_clone.lock().unwrap();
-                                            let line_to_write = format!("NOTICE:: {} => {}: {}", parameters[0], client_clone_lock.get_nickname().unwrap(), parameters[1..parameters.len()].join(" "));
+                                            let line_to_write = format!("NOTICE:: {} => {}: {}", parameters[0], client_clone_lock.get_nickname().unwrap(), parameters[1..].join(" "));
                                             update_viewport(&chat_history_label, &line_to_write);
                                         }
                                     }
@@ -377,7 +377,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                         {
                                             let parameters = msg.params;
                                             let client_clone_lock = client_clone.lock().unwrap();
-                                            let line_to_write = format!("QUIT:: {} => {}: {}", parameters[0], client_clone_lock.get_nickname().unwrap(), parameters[1..parameters.len()].join(" "));
+                                            let line_to_write = format!("QUIT:: {} => {}: {}", parameters[0], client_clone_lock.get_nickname().unwrap(), parameters[1..].join(" "));
                                             update_viewport(&chat_history_label, &line_to_write);
                                             main_chatroom_window.close();
                                         }

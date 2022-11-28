@@ -178,7 +178,7 @@ impl InterfaceHandler {
                             let line_to_write = format!(
                                 "QUIT:: {} => {}",
                                 self.get_nickname().unwrap(),
-                                msg.params[0..msg.params.len()].join(" ")
+                                msg.params[0..].join(" ")
                             );
                             Ok(Some(line_to_write))
                         }
@@ -186,7 +186,7 @@ impl InterfaceHandler {
                             let line_to_write = format!(
                                 "{}: {}",
                                 self.nickname.clone().unwrap(),
-                                msg.params[1..msg.params.len()].join(" ")
+                                msg.params[1..].join(" ")
                             );
                             msg.write_to(socket).unwrap();
                             Ok(Some(line_to_write))
@@ -197,7 +197,7 @@ impl InterfaceHandler {
                                 "NOTICE:: {} => {}: {}",
                                 self.get_nickname().unwrap(),
                                 msg.params[0],
-                                msg.params[1..msg.params.len()].join(" ")
+                                msg.params[1..].join(" ")
                             );
                             println!("notice");
                             Ok(Some(line_to_write))
