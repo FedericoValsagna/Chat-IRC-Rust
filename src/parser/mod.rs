@@ -4,7 +4,7 @@ use crate::{
     message::{
         channels::{
             invite::InviteMessage, join::JoinMessage, kick::KickMessage, list::ListMessage,
-            mode::ModeMessage, names::NamesMessage, part::PartMessage,
+            mode::ModeMessage, names::NamesMessage, part::PartMessage, topic::TopicMessage,
         },
         communication::{notice_msg::NoticeMessage, priv_msg::PrivateMessage},
         connection::{
@@ -316,6 +316,24 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                     command: parsed_command,
                     server: None,
                     nickmasks: None,
+                    params,
+                }))
+            }
+        }
+        Command::Topic => {
+            if params.len() == 1 {
+                Ok(ServerMessage::Topic(TopicMessage {
+                    command: parsed_command,
+                    channel: params[0].to_string(),
+                    topic: None,
+                    params,
+                }))
+            } else {
+                let topic = &params[1..].join(" ");
+                Ok(ServerMessage::Topic(TopicMessage {
+                    command: parsed_command,
+                    channel: params[0].to_string(),
+                    topic: Some(topic.to_string()),
                     params,
                 }))
             }

@@ -13,6 +13,7 @@ use self::channels::list::ListMessage;
 use self::channels::mode::ModeMessage;
 use self::channels::names::NamesMessage;
 use self::channels::part::PartMessage;
+use self::channels::topic::TopicMessage;
 use self::communication::notice_msg::NoticeMessage;
 use self::communication::priv_msg::PrivateMessage;
 use self::connection::nick::NickMessage;
@@ -41,6 +42,7 @@ pub enum ServerMessage {
     Who(WhoQueryMessage),
     WhoIs(WhoIsQueryMessage),
     Nicknames(NicknamesMessage),
+    Topic(TopicMessage),
     Kick(KickMessage),
     Mode(ModeMessage),
 }
