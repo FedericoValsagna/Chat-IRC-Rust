@@ -50,7 +50,6 @@ pub struct ClientHandler {
 
 pub type ClientMap = Arc<Mutex<HashMap<String, TcpStream>>>;
 
-//nick clave - away status valor
 pub type ClientMessageStatus = Arc<Mutex<HashMap<String, Option<String>>>>;
 
 impl ClientHandler {
