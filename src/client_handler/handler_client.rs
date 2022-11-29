@@ -7,8 +7,8 @@ use crate::message::channels::list::ListMessage;
 use crate::message::channels::mode::ModeMessage;
 use crate::message::channels::names::NamesMessage;
 use crate::message::channels::part::PartMessage;
-use crate::message::communication::away_msg::AwayMessage;
 use crate::message::channels::topic::TopicMessage;
+use crate::message::communication::away_msg::AwayMessage;
 use crate::message::communication::{notice_msg::NoticeMessage, priv_msg::PrivateMessage};
 use crate::message::connection::{
     nick::NickMessage, oper::OperatorMessage, password::PasswordMessage, quit::QuitMessage,

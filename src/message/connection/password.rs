@@ -101,7 +101,10 @@ mod password_tests {
         let password_data: PasswordMessage = PasswordMessage {
             command: command::Command::Pass,
             password: "secret_password and_something_else".to_string(),
-            params: vec!["secret_password".to_string(), "and_something_else".to_string()],
+            params: vec![
+                "secret_password".to_string(),
+                "and_something_else".to_string(),
+            ],
         };
 
         let are_params_valid = PasswordMessage::valid_params(&password_data);

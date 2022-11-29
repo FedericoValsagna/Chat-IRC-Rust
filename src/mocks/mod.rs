@@ -1,4 +1,8 @@
-use std::{io::{self, Write}, sync::{Arc, Mutex}, collections::HashMap};
+use std::{
+    collections::HashMap,
+    io::{self, Write},
+    sync::{Arc, Mutex},
+};
 
 pub struct MockTcpStream {
     pub write_data: Vec<u8>,
@@ -6,7 +10,7 @@ pub struct MockTcpStream {
 }
 
 pub struct ClientMapMock<W: Write> {
-    pub clients: Arc<Mutex<HashMap<String, W>>>
+    pub clients: Arc<Mutex<HashMap<String, W>>>,
 }
 
 impl Write for MockTcpStream {
@@ -34,11 +38,10 @@ impl<W: Write> Default for ClientMapMock<W> {
 impl<W: Write> ClientMapMock<W> {
     pub fn new() -> ClientMapMock<W> {
         ClientMapMock {
-            clients: Arc::new(Mutex::new(HashMap::new()))
+            clients: Arc::new(Mutex::new(HashMap::new())),
         }
     }
 }
-
 
 impl MockTcpStream {
     pub fn new() -> MockTcpStream {

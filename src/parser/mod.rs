@@ -350,11 +350,14 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             user: params[1].to_string(),
             params,
         })),
-        Command::Away => 
-            Ok(ServerMessage::Away(AwayMessage {
+        Command::Away => Ok(ServerMessage::Away(AwayMessage {
             command: parsed_command,
-            message: if params.is_empty() { None } else { Some(params[0].to_string()) } ,
-            params
+            message: if params.is_empty() {
+                None
+            } else {
+                Some(params[0].to_string())
+            },
+            params,
         })),
         Command::Mode => Ok(ServerMessage::Mode(ModeMessage {
             command: parsed_command,

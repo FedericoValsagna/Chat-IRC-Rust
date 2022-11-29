@@ -4,7 +4,6 @@ use crate::parser;
 use crate::parser::command::Command;
 use std::io::Write;
 
-
 /// This struct models an away operation in our server.  
 /// `command`: a command representing the action to be performed.  
 /// `message`: the automatic reply message shown to the sender.  
@@ -47,7 +46,16 @@ impl AwayMessage {
         data: AwayMessage,
         clients_data: &ClientMessageStatus,
     ) -> bool {
-        if Self::valid_away_status(data, clients_data, handler.client_connection.nickname.as_ref().unwrap().to_string()) {
+        if Self::valid_away_status(
+            data,
+            clients_data,
+            handler
+                .client_connection
+                .nickname
+                .as_ref()
+                .unwrap()
+                .to_string(),
+        ) {
             handler.client_connection.is_away = Some(true);
             return true;
         } else {
@@ -56,18 +64,19 @@ impl AwayMessage {
         }
     }
 
-    fn valid_away_status(data: AwayMessage, clients_data: &ClientMessageStatus, nick_receiver: String) -> bool {
+    fn valid_away_status(
+        data: AwayMessage,
+        clients_data: &ClientMessageStatus,
+        nick_receiver: String,
+    ) -> bool {
         if let Some(msg) = data.message {
-            clients_data.lock().unwrap().insert(
-                nick_receiver,
-                Some(msg),
-            );
+            clients_data
+                .lock()
+                .unwrap()
+                .insert(nick_receiver, Some(msg));
             return true;
         } else {
-            clients_data.lock().unwrap().insert(
-                nick_receiver,
-                None,
-            );
+            clients_data.lock().unwrap().insert(nick_receiver, None);
             return false;
         }
     }
@@ -75,12 +84,14 @@ impl AwayMessage {
 
 #[cfg(test)]
 mod away_tests {
-    use std::{sync::{Arc, Mutex}, collections::HashMap};
+    use std::{
+        collections::HashMap,
+        sync::{Arc, Mutex},
+    };
 
     use crate::parser::command;
 
     use super::AwayMessage;
-
 
     #[test]
     fn test_flagged_away_status() {
@@ -92,7 +103,8 @@ mod away_tests {
 
         let clients_data = Arc::new(Mutex::new(HashMap::new()));
 
-        let is_away = AwayMessage::valid_away_status(status_data, &clients_data, "mickey_mouse".to_string());
+        let is_away =
+            AwayMessage::valid_away_status(status_data, &clients_data, "mickey_mouse".to_string());
 
         let is_nick_added = clients_data.lock().unwrap().contains_key("mickey_mouse");
 
@@ -110,7 +122,8 @@ mod away_tests {
 
         let clients_data = Arc::new(Mutex::new(HashMap::new()));
 
-        let is_away = AwayMessage::valid_away_status(status_data, &clients_data, "mickey_mouse".to_string());
+        let is_away =
+            AwayMessage::valid_away_status(status_data, &clients_data, "mickey_mouse".to_string());
 
         let is_nick_added = clients_data.lock().unwrap().contains_key("mickey_mouse");
 
