@@ -54,7 +54,7 @@ impl InterfaceHandler {
                 });
             }
             None => {
-                let chat = vec![ChatMessage{
+                let chat = vec![ChatMessage {
                     sender: sender.to_string(),
                     message: message.to_string(),
                 }];
@@ -91,7 +91,9 @@ impl InterfaceHandler {
 
     /// Gets the chat to be shown at the display
     pub fn get_current_selected_chat(&self) -> Option<String> {
-        self.current_selected_chat.as_ref().map(|current_selected_nickname| current_selected_nickname.to_string())
+        self.current_selected_chat
+            .as_ref()
+            .map(|current_selected_nickname| current_selected_nickname.to_string())
     }
 
     /// Sets the mode in which is to be used the Names message

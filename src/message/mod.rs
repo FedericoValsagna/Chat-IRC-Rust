@@ -14,6 +14,7 @@ use self::channels::mode::ModeMessage;
 use self::channels::names::NamesMessage;
 use self::channels::part::PartMessage;
 use self::channels::topic::TopicMessage;
+use self::communication::away_msg::AwayMessage;
 use self::communication::notice_msg::NoticeMessage;
 use self::communication::priv_msg::PrivateMessage;
 use self::connection::nick::NickMessage;
@@ -44,6 +45,7 @@ pub enum ServerMessage {
     Nicknames(NicknamesMessage),
     Topic(TopicMessage),
     Kick(KickMessage),
+    Away(AwayMessage),
     Mode(ModeMessage),
 }
 

@@ -1,7 +1,7 @@
 //! The server opens up a TCP port in the assigned port by argv
 //! It reads lines received through stdout and sends them through the socket
 use krusty_krab::channel::ChannelMap;
-use krusty_krab::client_handler::handler_client::{ClientHandler, ClientMap};
+use krusty_krab::client_handler::handler_client::{ClientHandler, ClientMap, ClientMessageStatus};
 use krusty_krab::errors::error::Error;
 use std::collections::HashMap;
 use std::env::args;
@@ -37,6 +37,7 @@ pub fn start() -> Result<(), Error> {
 fn server_run(address: &str) -> std::io::Result<()> {
     let listener = TcpListener::bind(address)?;
     let map: ClientMap = Arc::new(Mutex::new(HashMap::new()));
+    let map_data: ClientMessageStatus = Arc::new(Mutex::new(HashMap::new()));
     let channels: ChannelMap = Arc::new(Mutex::new(HashMap::new()));
     for stream in listener.incoming() {
         println!("New connection received!");
@@ -45,9 +46,10 @@ fn server_run(address: &str) -> std::io::Result<()> {
         match ClientHandler::new(connection, channels) {
             Ok(handler) => {
                 let map = Arc::clone(&map);
+                let map_data = Arc::clone(&map_data);
                 let mut handler = handler;
                 thread::spawn(move || loop {
-                    handler.handle(&map);
+                    handler.handle(&map, &map_data);
                 });
             }
             Err(error) => {

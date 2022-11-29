@@ -8,6 +8,7 @@ use crate::message::channels::mode::ModeMessage;
 use crate::message::channels::names::NamesMessage;
 use crate::message::channels::part::PartMessage;
 use crate::message::channels::topic::TopicMessage;
+use crate::message::communication::away_msg::AwayMessage;
 use crate::message::communication::{notice_msg::NoticeMessage, priv_msg::PrivateMessage};
 use crate::message::connection::{
     nick::NickMessage, oper::OperatorMessage, password::PasswordMessage, quit::QuitMessage,
@@ -34,6 +35,7 @@ pub struct Client {
     pub socket: Option<TcpStream>,
     pub is_registered: Option<bool>,
     pub is_operator: Option<bool>,
+    pub is_away: Option<bool>,
     pub is_invisible: Option<bool>,
     pub is_server_notice_receiver: Option<bool>,
 }
@@ -47,6 +49,8 @@ pub struct ClientHandler {
 }
 
 pub type ClientMap = Arc<Mutex<HashMap<String, TcpStream>>>;
+
+pub type ClientMessageStatus = Arc<Mutex<HashMap<String, Option<String>>>>;
 
 impl ClientHandler {
     pub fn new(stream: TcpStream, channels: ChannelMap) -> Result<Self, Error> {
@@ -63,7 +67,7 @@ impl ClientHandler {
         })
     }
 
-    pub fn handle(&mut self, clients: &ClientMap) {
+    pub fn handle(&mut self, clients: &ClientMap, clients_data: &ClientMessageStatus) {
         println!("Current password: {:?}", self.client_connection.password);
         println!("Current nickname: {:?}", self.client_connection.nickname);
         println!(
@@ -84,7 +88,8 @@ impl ClientHandler {
                     println!("New message incoming");
                     match data {
                         ServerMessage::PrivMsg(data) => {
-                            if let Err(error) = PrivateMessage::handle_privmsg(clients, self, data)
+                            if let Err(error) =
+                                PrivateMessage::handle_privmsg(clients, self, data, clients_data)
                             {
                                 self.logger.error_log(&error.name, error.message)
                             } else {
@@ -200,6 +205,9 @@ impl ClientHandler {
                         ServerMessage::Kick(data) => {
                             KickMessage::handle_kickmsg(self, data);
                         }
+                        ServerMessage::Away(data) => {
+                            AwayMessage::handle_awaymsg(self, data, clients_data);
+                        }
                     }
                 }
                 Err(_) => {
@@ -232,6 +240,7 @@ impl ClientHandler {
             socket: Some(stream),
             is_registered: Some(false),
             is_operator: Some(false),
+            is_away: Some(false),
             is_invisible: Some(false),
             is_server_notice_receiver: Some(false),
         }
