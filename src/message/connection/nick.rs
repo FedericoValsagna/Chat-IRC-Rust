@@ -126,7 +126,7 @@ mod nick_tests {
 
         let are_params_valid = NickMessage::valid_params(&nick_data);
 
-        assert_eq!(are_params_valid, true)
+        assert!(are_params_valid)
     }
 
     #[test]
@@ -144,7 +144,7 @@ mod nick_tests {
 
         let are_params_valid = NickMessage::valid_params(&nick_data);
 
-        assert_eq!(are_params_valid, false)
+        assert!(!are_params_valid)
     }
 
     #[test]
@@ -155,7 +155,7 @@ mod nick_tests {
         let is_valid_nick =
             NickMessage::valid_nick_input(&"mickey_mouse".to_string(), None, &map.clients, stream);
 
-        assert_eq!(is_valid_nick, false)
+        assert!(!is_valid_nick)
     }
 
     #[test]
@@ -172,7 +172,7 @@ mod nick_tests {
 
         let is_nick_added = map.clients.lock().unwrap().contains_key("mickey_mouse");
 
-        assert_eq!(is_valid_nick, true);
-        assert_eq!(is_nick_added, true);
+        assert!(is_valid_nick);
+        assert!(is_nick_added);
     }
 }

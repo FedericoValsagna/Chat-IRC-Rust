@@ -93,7 +93,7 @@ mod password_tests {
 
         let are_params_valid = PasswordMessage::valid_params(&password_data);
 
-        assert_eq!(are_params_valid, true)
+        assert!(are_params_valid)
     }
 
     #[test]
@@ -109,7 +109,7 @@ mod password_tests {
 
         let are_params_valid = PasswordMessage::valid_params(&password_data);
 
-        assert_eq!(are_params_valid, false)
+        assert!(!are_params_valid)
     }
 
     #[test]
@@ -118,6 +118,6 @@ mod password_tests {
 
         let are_params_valid = PasswordMessage::valid_registration(is_registred_user);
 
-        assert_eq!(are_params_valid, false)
+        assert!(!are_params_valid)
     }
 }

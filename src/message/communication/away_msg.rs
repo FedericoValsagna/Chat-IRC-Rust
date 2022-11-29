@@ -108,8 +108,8 @@ mod away_tests {
 
         let is_nick_added = clients_data.lock().unwrap().contains_key("mickey_mouse");
 
-        assert_eq!(is_away, true);
-        assert_eq!(is_nick_added, true);
+        assert!(is_away);
+        assert!(is_nick_added);
     }
 
     #[test]
@@ -127,7 +127,7 @@ mod away_tests {
 
         let is_nick_added = clients_data.lock().unwrap().contains_key("mickey_mouse");
 
-        assert_eq!(is_away, false);
-        assert_eq!(is_nick_added, true);
+        assert!(!is_away);
+        assert!(is_nick_added);
     }
 }
