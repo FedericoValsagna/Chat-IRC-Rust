@@ -4,6 +4,11 @@ use crate::parser;
 use crate::parser::command::Command;
 use std::io::Write;
 
+
+/// This struct models an away operation in our server.  
+/// `command`: a command representing the action to be performed.  
+/// `message`: the automatic reply message shown to the sender.  
+/// `params`: the params of the given message  
 #[derive(PartialEq, Eq, Debug)]
 pub struct AwayMessage {
     pub command: Command,
@@ -11,6 +16,7 @@ pub struct AwayMessage {
     pub params: Vec<String>,
 }
 
+/// This is the common trait for Away Message.  
 impl Message for AwayMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
         self.write_data(stream, &self.command, &self.params)?;
@@ -35,6 +41,7 @@ impl Message for AwayMessage {
 }
 
 impl AwayMessage {
+    /// This function is in charge of processing the away message returning a response.
     pub fn handle_awaymsg(
         handler: &mut ClientHandler,
         data: AwayMessage,
@@ -66,6 +73,7 @@ impl AwayMessage {
     }
 }
 
+#[cfg(test)]
 mod away_tests {
     use std::{sync::{Arc, Mutex}, collections::HashMap};
 
@@ -93,7 +101,7 @@ mod away_tests {
     }
 
     #[test]
-    fn test_invalid_amount_of_params() {
+    fn test_unflagged_away_status() {
         let status_data: AwayMessage = AwayMessage {
             command: command::Command::Away,
             message: None,
