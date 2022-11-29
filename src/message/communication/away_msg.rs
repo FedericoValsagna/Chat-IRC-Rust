@@ -40,30 +40,73 @@ impl AwayMessage {
         data: AwayMessage,
         clients_data: &ClientMessageStatus,
     ) -> bool {
+        if Self::valid_away_status(data, clients_data, handler.client_connection.nickname.as_ref().unwrap().to_string()) {
+            handler.client_connection.is_away = Some(true);
+            return true;
+        } else {
+            handler.client_connection.is_away = Some(false);
+            return false;
+        }
+    }
+
+    fn valid_away_status(data: AwayMessage, clients_data: &ClientMessageStatus, nick_receiver: String) -> bool {
         if let Some(msg) = data.message {
             clients_data.lock().unwrap().insert(
-                handler
-                    .client_connection
-                    .nickname
-                    .as_ref()
-                    .unwrap()
-                    .to_string(),
+                nick_receiver,
                 Some(msg),
             );
-            handler.client_connection.is_away = Some(true);
+            return true;
         } else {
             clients_data.lock().unwrap().insert(
-                handler
-                    .client_connection
-                    .nickname
-                    .as_ref()
-                    .unwrap()
-                    .to_string(),
+                nick_receiver,
                 None,
             );
-            handler.client_connection.is_away = Some(true);
-            handler.client_connection.is_away = Some(false);
+            return false;
         }
-        return true;
+    }
+}
+
+mod away_tests {
+    use std::{sync::{Arc, Mutex}, collections::HashMap};
+
+    use crate::parser::command;
+
+    use super::AwayMessage;
+
+
+    #[test]
+    fn test_flagged_away_status() {
+        let status_data: AwayMessage = AwayMessage {
+            command: command::Command::Away,
+            message: Some("vacaciones!".to_string()),
+            params: vec!["vacaciones".to_string()],
+        };
+
+        let clients_data = Arc::new(Mutex::new(HashMap::new()));
+
+        let is_away = AwayMessage::valid_away_status(status_data, &clients_data, "mickey_mouse".to_string());
+
+        let is_nick_added = clients_data.lock().unwrap().contains_key("mickey_mouse");
+
+        assert_eq!(is_away, true);
+        assert_eq!(is_nick_added, true);
+    }
+
+    #[test]
+    fn test_invalid_amount_of_params() {
+        let status_data: AwayMessage = AwayMessage {
+            command: command::Command::Away,
+            message: None,
+            params: vec![],
+        };
+
+        let clients_data = Arc::new(Mutex::new(HashMap::new()));
+
+        let is_away = AwayMessage::valid_away_status(status_data, &clients_data, "mickey_mouse".to_string());
+
+        let is_nick_added = clients_data.lock().unwrap().contains_key("mickey_mouse");
+
+        assert_eq!(is_away, false);
+        assert_eq!(is_nick_added, true);
     }
 }
