@@ -4,7 +4,9 @@ use crate::{
     message::Message,
     parser::{self, command::Command},
 };
+use std::collections::HashMap;
 use std::io::Write;
+use std::sync::{Arc, Mutex};
 
 #[derive(PartialEq, Eq, Debug)]
 pub struct WhoQueryMessage {
@@ -37,7 +39,7 @@ impl Message for WhoQueryMessage {
 }
 
 impl WhoQueryMessage {
-    pub fn get_users_from_query(query: &str, clients: &ClientMap) -> Vec<Option<String>> {
+    pub fn get_users_from_query<R: Write>(query: &str, clients: &Arc<Mutex<HashMap<String, R>>>) -> Vec<Option<String>> {
         // TODO: add logic to get all client info
         let clients = clients.lock().unwrap();
         clients
@@ -79,5 +81,42 @@ impl WhoQueryMessage {
             return false;
         }
         true
+    }
+}
+
+#[cfg(test)]
+mod who_tests {
+
+    use crate::{
+        mocks::{ClientMapMock, MockTcpStream},
+    };
+
+    use super::WhoQueryMessage;
+
+
+    #[test]
+    fn test_get_users_from_query() {
+        let mut map = ClientMapMock::new();
+        let stream = MockTcpStream::new();
+
+        map.insert("mickey_mouse".to_string(), stream);
+
+       let users = WhoQueryMessage::get_users_from_query("mickey_mouse", &map.clients);
+
+        assert_eq!(users[0].as_ref().unwrap(), "mickey_mouse")
+    }
+
+    #[test]
+    fn test_build_response() {
+        let mut map = ClientMapMock::new();
+        let stream = MockTcpStream::new();
+
+        map.insert("mickey_mouse".to_string(), stream);
+
+       let users = WhoQueryMessage::get_users_from_query("mickey_mouse", &map.clients);
+
+       let response = WhoQueryMessage::build_response(users);
+
+        assert_eq!(response, "RPL_WHOREPLY mickey_mouse RPL_ENDOFWHO")
     }
 }
