@@ -1,0 +1,161 @@
+use std::collections::HashSet;
+
+use gtk::prelude::LabelExt;
+use gtk::Label;
+
+pub fn text_is_an_error(text: &String) -> bool {
+    if text.len() < 4 {
+        return false;
+    }
+    text[..4] == *"ERR_"
+}
+
+pub fn text_is_a_reply(text: &String) -> bool {
+    if text.len() < 4 {
+        return false;
+    }
+    text[..4] == *"RPL_"
+}
+
+pub fn is_a_valid_nickname(nickname: &str) -> bool {
+    let nickname_length = nickname.chars().count();
+
+    if !(nickname_length < 9 && nickname_length > 0) {
+        return false;
+    }
+
+    !nickname.contains(' ')
+}
+
+pub fn is_valid_ip_v4(ip_string: &str) -> bool {
+    let ip_numbers_strings = ip_string.split('.').collect::<Vec<&str>>();
+
+    if ip_numbers_strings.len() != 4 {
+        return false;
+    }
+
+    for number_string in ip_numbers_strings {
+        let number = match number_string.parse::<i32>() {
+            Ok(converted_number) => converted_number,
+            Err(_) => return false,
+        };
+        if !(0..=255).contains(&number) {
+            return false;
+        }
+    }
+    true
+}
+
+pub fn update_viewport(chat_history_label: &Label, line_to_write: &String) {
+    let chat_until_now = &chat_history_label.text().to_string();
+    let new_chat = chat_until_now.to_owned() + "\n" + line_to_write;
+    chat_history_label.set_label(&new_chat);
+}
+pub fn set_chat_on_label(chat_label: &Label, chat_to_write: &String) {
+    chat_label.set_label(&chat_to_write.to_string());
+}
+
+/// Receives a string which contains the LIST reply without the reply keyword and returns a vector of strings with the names of the channels
+pub fn get_channels_from_list_message(message: &str) -> Vec<String> {
+    let mut channel_names = Vec::<String>::new();
+    let words = message.split('\\');
+    for word in words {
+        if word.chars().nth(1) != Some('#') {
+            continue;
+        }
+        let word_without_initial_quote = &word[1..]; // "#channel -> #channel
+        channel_names.push(word_without_initial_quote.to_string());
+    }
+    channel_names.sort();
+    channel_names
+}
+
+/// Receives a vector of strings which contains the NAMES reply, used when NAMES is given a channel and doesn't list all available channels.
+/// Splitted by spacebar without the reply keyword and returns the nicknames of the
+/// members of the channel sorted alphabetically.
+pub fn get_users_from_names_message(string_vector: &[String]) -> Vec<String> {
+    let mut users = Vec::<String>::new();
+
+    for word in string_vector {
+        users.push(word.to_string());
+    }
+    users.sort();
+    users
+}
+
+/// Receives a vector of strings which contains the NICKNAMES reply, splitted by spacebar without the reply keyword.
+/// Returns the list of nicknames sorted alphabetically
+pub fn get_users_from_nicknames_message(string_vector: &[String]) -> Vec<String> {
+    let mut users = Vec::<String>::new();
+
+    for word in string_vector {
+        users.push(word.to_string());
+    }
+    users.sort();
+    users
+}
+
+/// Receives a string which contains the NAMES reply without the reply keyword and returns a vector of strings with the channels in which the user is a part of.
+pub fn client_is_member_channels(message: String, client_nickname: &str) -> Vec<String> {
+    let mut channels = HashSet::new();
+    let channels_info = message.split('|').collect::<Vec<&str>>();
+
+    for channel_info in channels_info {
+        let parameters = channel_info.split(' ').collect::<Vec<&str>>();
+        let parameters = clear_empty_parameters(&parameters);
+        if parameters.len() < 2 {
+            continue;
+        }
+
+        let channel_name = &parameters[0];
+        let nicks = &parameters[1..];
+        for nick in nicks {
+            if nick == client_nickname {
+                channels.insert(channel_name.to_string());
+            }
+        }
+    }
+    let mut channels = channels.drain().collect::<Vec<String>>();
+    channels.sort();
+    channels
+}
+
+/// Receives a string which contains the NAMES reply without the reply keyword and returns a vector of strings with the channels that the client isn't part of and they are joinable
+pub fn joinable_channels(message: String, client_nickname: &str) -> Vec<String> {
+    // Todo: Filter private channels
+
+    let mut channels = HashSet::new();
+    let channels_info = message.split('|').collect::<Vec<&str>>();
+
+    for channel_info in channels_info {
+        let parameters = channel_info.split(' ').collect::<Vec<&str>>();
+        let parameters = clear_empty_parameters(&parameters);
+        if parameters.is_empty() {
+            continue;
+        }
+
+        let channel_name = &parameters[0];
+        if parameters.len() < 2 {
+            channels.insert(channel_name.to_string());
+        }
+        let nicks = &parameters[1..];
+        if !nicks.contains(&client_nickname.to_string()) {
+            channels.insert(channel_name.to_string());
+        }
+    }
+    let mut channels = channels.drain().collect::<Vec<String>>();
+    channels.sort();
+    channels
+}
+
+/// Receives a vector of strings and returns a new vector which contains the same values without the empty strings.
+pub fn clear_empty_parameters(parameters: &Vec<&str>) -> Vec<String> {
+    let mut filtered_parameters = Vec::<String>::new();
+    for parameter in parameters {
+        if parameter != &"" {
+            filtered_parameters.push(parameter.to_string());
+        }
+    }
+
+    filtered_parameters
+}

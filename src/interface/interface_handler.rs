@@ -209,6 +209,10 @@ impl InterfaceHandler {
                             let line_to_write = format!("Trying to join {:?} channel", msg.params);
                             Ok(Some(line_to_write))
                         }
+                        ServerMessage::Part(msg) => {
+                            msg.write_to(socket).unwrap();
+                            Ok(None)
+                        }
                         ServerMessage::Invite(msg) => {
                             msg.write_to(socket).unwrap();
                             let line_to_write =
@@ -223,14 +227,23 @@ impl InterfaceHandler {
                             msg.write_to(socket).unwrap();
                             Ok(None)
                         }
+                        ServerMessage::Who(msg) => {
+                            msg.write_to(socket).unwrap();
+                            Ok(None)
+                        }
+                        ServerMessage::WhoIs(msg) => {
+                            msg.write_to(socket).unwrap();
+                            Ok(None)
+                        }
                         ServerMessage::Nicknames(msg) => {
                             msg.write_to(socket).unwrap();
                             Ok(None)
                         }
                         ServerMessage::Topic(msg) => {
                             msg.write_to(socket).unwrap();
-                            let line_to_write = format!("TOPIC:: {}'s topic is:", msg.params[0]);
-                            Ok(Some(line_to_write))
+                            //let line_to_write = format!("TOPIC:: {}'s topic is:", msg.params[0]);
+                            //Ok(Some(line_to_write))
+                            Ok(None)
                         }
                         ServerMessage::Mode(msg) => {
                             msg.write_to(socket).unwrap();

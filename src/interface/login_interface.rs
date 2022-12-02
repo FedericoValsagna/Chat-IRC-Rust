@@ -1,17 +1,16 @@
+use gtk::gio;
 use gtk::glib::{self};
-use gtk::TreeView;
-use gtk::{gio, CellRendererText, ListStore, TreeViewColumn};
 use krusty_krab::message::ServerMessage;
-use std::collections::HashSet;
 use std::sync::Arc;
 use std::sync::Mutex;
 
 use gtk::prelude::*;
-use gtk::{self as gtk, Label};
+use gtk::{self as gtk};
 use krusty_krab::parser::{self, cmd_params_from};
 
 use krusty_krab::interface::{
-    display_modes::NamesDisplayMode, interface_handler::*, widget_creator::*,
+    complementary_functions::*, display_modes::NamesDisplayMode, errors::*, interface_handler::*,
+    widget_creator::*,
 };
 
 fn main() {
@@ -164,100 +163,16 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                         receiver.attach(None, move |text| {
                             println!("Incoming text from server to client: {:?}", text);
                             if text_is_an_error(&text){
-                                let error = text.as_str();
-                                    println!("SERVER ERROR REPLY: {:?}", error);
-                                match error {
-                                    "ERR_SERVERCLOSED" => {
-                                        //Custom error
-                                        error_explaination_label.set_label("Server closed");
+                                let response = error_message_from_error(&text);
+                                match response {
+                                    Some(response) => {
+                                        error_explaination_label.set_label(&response);
                                         main_error_window.show();
                                     }
-                                    "ERR_ALREADYREGISTRED" => {
-                                        println!("You may not reregister");
-                                        error_explaination_label.set_label("You may not reregister");
-                                        main_error_window.show();
-                                    }
-                                    "ERR_NEEDMOREPARAMS" => {
-                                        println!("<command> :Not enough parameters"); // Can't know the sender command with current implementation
-                                    }
-                                    "ERR_NONICKNAMEGIVEN" => {
-                                        println!("No nickname given");
-                                        error_explaination_label.set_label("No nickname given");
-                                        main_error_window.show();
-                                    }
-                                    "ERR_PASSNEEDEDFIRST" =>{
-                                        //Custom error
-                                        println!("");
-                                    }
-                                    "ERR_NICKNAMEINUSE" => {
-                                        println!("{:?} :Nickname is already in use", nickname);
-                                    }
-                                    "ERR_ERRONEUSNICKNAME" => {
-                                        //Implement "Invalid characters "
-                                        println!("<nick> :Erroneus nickname");
-                                    }
-                                    "ERR_NICKCOLLISION" => {
-                                        // Implement nick collision mechanicserror_explaination_label.set_label("No such nick/channel");
-                                        println!("<nick> :Nickname collision KILL");
-                                    }
-                                    "ERR_NORECIPIENT" => {
-                                        println!("No recipient given (<command>)");
-                                    }
-                                    "ERR_CANNOTSENDTOCHAN" => {
-                                        println!("<channel name> :Cannot send to channel");
-                                    }
-                                    "ERR_WILDTOPLEVEL" => {
-                                        println!("<mask> :Wildcard in toplevel domain");
-                                    }
-                                    "ERR_NOSUCHNICK" => {
-                                        //<nickname> :No such nick/channel
-                                        println!("No such nick/channel"); //Can't know the nickname with current implementation
-                                        error_explaination_label.set_label("No such nick/channel");
-                                        main_error_window.show();
-                                    }
-                                    "ERR_NOTEXTTOSEND" => {
-                                        println!("No text to send");
-                                        error_explaination_label.set_label("No text to send");
-                                        main_error_window.show();
-                                    }
-                                    "ERR_NOTOPLEVEL" => {
-                                        println!("<mask> :No toplevel domain specified");
-                                    }
-                                    "ERR_TOOMANYTARGETS" => {
-                                        println!("<mask> :Wildcard in toplevel domain");
-                                    }
-                                    "ERR_USERONCHANNEL" => {
-                                        println!("The user is already on the channel");
-                                        error_explaination_label.set_label("The user is already on the channel");
-                                        main_error_window.show();
-                                    }
-                                    "ERR_NOTONCHANNEL" => {
-                                        println!("You are not on the channel");
-                                        error_explaination_label.set_label("You are not on the channel");
-                                        main_error_window.show();
-                                    }
-                                    "ERR_CHANOPRIVSNEEDED" => {
-                                        println!("You're not channel operator");
-                                        error_explaination_label.set_label("You're not channel operator");
-                                        main_error_window.show();
-                                    }
-                                    "ERR_NOSUCHCHANNEL" => {
-                                        println!("Channel doesn't exist");
-                                        error_explaination_label.set_label("Channel doesn't exist");
-                                        main_error_window.show();
-                                    }
-                                    "ERR_UNKNOWNMODE" => {
-                                        println!("Invalid Mode");
-                                        error_explaination_label.set_label("Invalid Mode");
-                                        main_error_window.show();
-                                    }
-
-                                    _ => {
-                                        println!("Error: {error}");
+                                    None => {
+                                        return glib::Continue(true);
                                     }
                                 }
-                                println!("Error output: {:?}", text);
-                                return glib::Continue(true);
                             }
 
                             if text_is_a_reply(&text){
@@ -555,203 +470,4 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             }
         }),
     );
-}
-
-//
-// Complementary functions
-//
-fn text_is_an_error(text: &String) -> bool {
-    if text.len() < 4 {
-        return false;
-    }
-    text[..4] == *"ERR_"
-}
-
-fn text_is_a_reply(text: &String) -> bool {
-    if text.len() < 4 {
-        return false;
-    }
-    text[..4] == *"RPL_"
-}
-
-fn is_a_valid_nickname(nickname: &str) -> bool {
-    let nickname_length = nickname.chars().count();
-
-    if !(nickname_length < 9 && nickname_length > 0) {
-        return false;
-    }
-
-    !nickname.contains(' ')
-}
-
-fn is_valid_ip_v4(ip_string: &str) -> bool {
-    let ip_numbers_strings = ip_string.split('.').collect::<Vec<&str>>();
-
-    if ip_numbers_strings.len() != 4 {
-        return false;
-    }
-
-    for number_string in ip_numbers_strings {
-        let number = match number_string.parse::<i32>() {
-            Ok(converted_number) => converted_number,
-            Err(_) => return false,
-        };
-        if !(0..=255).contains(&number) {
-            return false;
-        }
-    }
-    true
-}
-
-pub fn update_viewport(chat_history_label: &Label, line_to_write: &String) {
-    let chat_until_now = &chat_history_label.text().to_string();
-    let new_chat = chat_until_now.to_owned() + "\n" + line_to_write;
-    chat_history_label.set_label(&new_chat);
-}
-pub fn set_chat_on_label(chat_label: &Label, chat_to_write: &String) {
-    chat_label.set_label(&chat_to_write.to_string());
-}
-
-//
-// Setting up GTK Widgets
-//
-
-fn create_and_fill_model(entries: &[String]) -> ListStore {
-    // Creation of a model with two rows.
-    let model = ListStore::new(&[u32::static_type(), String::static_type()]);
-
-    // Filling up the tree view.
-    for (i, entry) in entries.iter().enumerate() {
-        model.insert_with_values(None, &[(0, &(i as u32 + 1)), (1, &entry)]);
-    }
-    model
-}
-
-fn append_column(tree: &TreeView, id: i32) {
-    let column = TreeViewColumn::new();
-    let cell = CellRendererText::new();
-
-    TreeViewColumnExt::pack_start(&column, &cell, true);
-    // Association of the view's column with the model's `id` column.
-    TreeViewColumnExt::add_attribute(&column, &cell, "text", id);
-    tree.append_column(&column);
-}
-
-fn create_and_setup_view() -> TreeView {
-    // Creating the tree view.
-    let tree = TreeView::new();
-
-    tree.set_headers_visible(false);
-    tree.set_is_focus(false);
-    tree.set_has_focus(false);
-    tree.set_expand(true);
-    // Creating the two columns inside the view.
-    append_column(&tree, 0);
-    append_column(&tree, 1);
-    tree
-}
-
-/// Receives a string which contains the LIST reply without the reply keyword and returns a vector of strings with the names of the channels
-fn get_channels_from_list_message(message: &str) -> Vec<String> {
-    let mut channel_names = Vec::<String>::new();
-    let words = message.split('\\');
-    for word in words {
-        if word.chars().nth(1) != Some('#') {
-            continue;
-        }
-        let word_without_initial_quote = &word[1..]; // "#channel -> #channel
-        channel_names.push(word_without_initial_quote.to_string());
-    }
-    channel_names.sort();
-    channel_names
-}
-
-/// Receives a vector of strings which contains the NAMES reply, used when NAMES is given a channel and doesn't list all available channels.
-/// Splitted by spacebar without the reply keyword and returns the nicknames of the
-/// members of the channel sorted alphabetically.
-fn get_users_from_names_message(string_vector: &[String]) -> Vec<String> {
-    let mut users = Vec::<String>::new();
-
-    for word in string_vector {
-        users.push(word.to_string());
-    }
-    users.sort();
-    users
-}
-
-/// Receives a vector of strings which contains the NICKNAMES reply, splitted by spacebar without the reply keyword.
-/// Returns the list of nicknames sorted alphabetically
-fn get_users_from_nicknames_message(string_vector: &[String]) -> Vec<String> {
-    let mut users = Vec::<String>::new();
-
-    for word in string_vector {
-        users.push(word.to_string());
-    }
-    users.sort();
-    users
-}
-
-/// Receives a string which contains the NAMES reply without the reply keyword and returns a vector of strings with the channels in which the user is a part of.
-fn client_is_member_channels(message: String, client_nickname: &str) -> Vec<String> {
-    let mut channels = HashSet::new();
-    let channels_info = message.split('|').collect::<Vec<&str>>();
-
-    for channel_info in channels_info {
-        let parameters = channel_info.split(' ').collect::<Vec<&str>>();
-        let parameters = clear_empty_parameters(&parameters);
-        if parameters.len() < 2 {
-            continue;
-        }
-
-        let channel_name = &parameters[0];
-        let nicks = &parameters[1..];
-        for nick in nicks {
-            if nick == client_nickname {
-                channels.insert(channel_name.to_string());
-            }
-        }
-    }
-    let mut channels = channels.drain().collect::<Vec<String>>();
-    channels.sort();
-    channels
-}
-
-/// Receives a string which contains the NAMES reply without the reply keyword and returns a vector of strings with the channels that the client isn't part of and they are joinable
-fn joinable_channels(message: String, client_nickname: &str) -> Vec<String> {
-    // Todo: Filter private channels
-
-    let mut channels = HashSet::new();
-    let channels_info = message.split('|').collect::<Vec<&str>>();
-
-    for channel_info in channels_info {
-        let parameters = channel_info.split(' ').collect::<Vec<&str>>();
-        let parameters = clear_empty_parameters(&parameters);
-        if parameters.is_empty() {
-            continue;
-        }
-
-        let channel_name = &parameters[0];
-        if parameters.len() < 2 {
-            channels.insert(channel_name.to_string());
-        }
-        let nicks = &parameters[1..];
-        if !nicks.contains(&client_nickname.to_string()) {
-            channels.insert(channel_name.to_string());
-        }
-    }
-    let mut channels = channels.drain().collect::<Vec<String>>();
-    channels.sort();
-    channels
-}
-
-/// Receives a vector of strings and returns a new vector which contains the same values without the empty strings.
-fn clear_empty_parameters(parameters: &Vec<&str>) -> Vec<String> {
-    let mut filtered_parameters = Vec::<String>::new();
-    for parameter in parameters {
-        if parameter != &"" {
-            filtered_parameters.push(parameter.to_string());
-        }
-    }
-
-    filtered_parameters
 }

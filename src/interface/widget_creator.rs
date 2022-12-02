@@ -1,4 +1,4 @@
-use gtk::prelude::*;
+use gtk::{prelude::*, CellRendererText, ListStore, TreeView, TreeViewColumn};
 use gtk::{ApplicationWindow, Button, Entry, Label, MenuBar, Viewport};
 
 /// Returns all the ApplicationWindows of the application
@@ -132,4 +132,39 @@ pub fn windows_application_setup(
     main_chatroom_window.set_application(Some(application));
     nickname_collision_window.set_application(Some(application));
     login_register_window.show();
+}
+
+pub fn create_and_fill_model(entries: &[String]) -> ListStore {
+    // Creation of a model with two rows.
+    let model = ListStore::new(&[u32::static_type(), String::static_type()]);
+
+    // Filling up the tree view.
+    for (i, entry) in entries.iter().enumerate() {
+        model.insert_with_values(None, &[(0, &(i as u32 + 1)), (1, &entry)]);
+    }
+    model
+}
+
+pub fn append_column(tree: &TreeView, id: i32) {
+    let column = TreeViewColumn::new();
+    let cell = CellRendererText::new();
+
+    TreeViewColumnExt::pack_start(&column, &cell, true);
+    // Association of the view's column with the model's `id` column.
+    TreeViewColumnExt::add_attribute(&column, &cell, "text", id);
+    tree.append_column(&column);
+}
+
+pub fn create_and_setup_view() -> TreeView {
+    // Creating the tree view.
+    let tree = TreeView::new();
+
+    tree.set_headers_visible(false);
+    tree.set_is_focus(false);
+    tree.set_has_focus(false);
+    tree.set_expand(true);
+    // Creating the two columns inside the view.
+    append_column(&tree, 0);
+    append_column(&tree, 1);
+    tree
 }
