@@ -1,3 +1,4 @@
+use crate::channel::Channel;
 use crate::client_handler::handler_client::ClientHandler;
 use crate::message::Message;
 use crate::parser;
@@ -49,7 +50,7 @@ impl PartMessage {
             if let Some(Some(channel)) = &mut handler_channels.get_mut(name) {
                 if let Some(nick) = &handler.client_connection.nickname {
                     if channel.members.contains(nick) {
-                        channel.remove(nick);
+                        Self::remove_member_from_channel(channel, nick.to_string());
                         handler
                             .logger
                             .info_log("Logged INFO for part input".to_string());
@@ -70,5 +71,43 @@ impl PartMessage {
             }
         });
         true
+    }
+
+    fn remove_member_from_channel(channel: &mut Channel, nick: String) {
+        channel.remove(&nick);
+    }
+}
+
+#[cfg(test)]
+mod part_tests {
+
+    use std::collections::HashSet;
+
+    use crate::{channel::Channel};
+
+    use super::PartMessage;
+
+    #[test]
+    fn test_remove_member_from_channel() {
+        let mut channel_01 = Channel {
+            members: vec!["mickey_mouse".to_string(), "donald_duck".to_string()],
+            key: Some("first_channel".to_string()),
+            topic: "some_topic".to_string(),
+            is_invite_only: true,
+            is_private: false,
+            is_secret: false,
+            is_topic_settable_only_for_opers: false,
+            is_moderated: true, 
+            user_limit: 0,
+            banned_clients: vec![],
+            operators: HashSet::<String>::new(),
+            moderated_speak_permission_clients: HashSet::<String>::new(),
+            pending_invited_members: HashSet::<String>::new() 
+        };
+    
+        PartMessage::remove_member_from_channel(&mut channel_01, "mickey_mouse".to_string());
+
+        assert_eq!(channel_01.members.len(), 1)
+
     }
 }
