@@ -82,7 +82,11 @@ impl InterfaceHandler {
 
     /// Gets the client associated nickname
     pub fn get_nickname(&self) -> Option<String> {
-        self.nickname.as_ref().map(|nickname| nickname.to_string())
+        //self.nickname.clone().map(|nickname| nickname.to_string())
+        match self.nickname.as_ref() {
+            Some(nick) => Some(nick.to_string()),
+            None => None,
+        }
     }
     /// Sets the chat to be shown in the display
     pub fn set_current_selected_chat(&mut self, nickname: &String) {
@@ -115,7 +119,8 @@ impl InterfaceHandler {
         let socket = TcpStream::connect(address)?;
         // Reads constantly from buffer until connection to server is lost
         // TODO: move this to its own function
-        let mut reader = BufReader::new(socket.try_clone().unwrap());
+
+        let mut reader = BufReader::new(socket.try_clone()?);
 
         let (sender, receiver) = glib::MainContext::channel(glib::PRIORITY_DEFAULT);
         std::thread::spawn(move || loop {
@@ -131,10 +136,14 @@ impl InterfaceHandler {
                         buf.pop();
                         buf.pop();
                         println!("recibi {:?}", buf);
-                        sender.send(buf).unwrap();
+                        if let Err(error) = sender.send(buf) {
+                            println!("{}", error);
+                        }
                     } else {
                         // the server was closed, therefore the socket is broken
-                        sender.send("ERR_SERVERCLOSED".to_string()).unwrap();
+                        if let Err(error) = sender.send("ERR_SERVERCLOSED".to_string()) {
+                            println!("{}", error);
+                        }
                         println!("Connection to the server lost");
                         break;
                     }
@@ -147,7 +156,7 @@ impl InterfaceHandler {
 
     /// Sends to the server the message associated with the string passed by parameter. If the given message has a client side response is returned in this function.
     pub fn send_message(&mut self, line: &str) -> Result<Option<String>, std::io::Error> {
-        match &mut self.socket {
+        match self.socket.as_mut() {
             Some(socket) => {
                 let index = utility_functions::get_space_index(line);
                 let command = &utility_functions::command_from_line(line, index);
@@ -160,106 +169,109 @@ impl InterfaceHandler {
                 match message {
                     Ok(msg) => match msg {
                         ServerMessage::Operator(msg) => {
-                            msg.write_to(socket).unwrap();
+                            msg.write_to(socket)?;
                             Ok(None)
                         }
                         ServerMessage::Nick(msg) => {
-                            msg.write_to(socket).unwrap();
+                            msg.write_to(socket)?;
                             Ok(None)
                         }
                         ServerMessage::Pass(msg) => {
-                            msg.write_to(socket).unwrap();
+                            msg.write_to(socket)?;
                             Ok(None)
                         }
                         ServerMessage::User(msg) => {
-                            msg.write_to(socket).unwrap();
+                            msg.write_to(socket)?;
                             Ok(None)
                         }
                         ServerMessage::Quit(msg) => {
-                            msg.write_to(socket).unwrap();
-                            let line_to_write = format!(
-                                "QUIT:: {} => {}",
-                                self.get_nickname().unwrap(),
-                                msg.params.join(" ")
-                            );
-                            Ok(Some(line_to_write))
+                            if let Some(nick) = self.nickname.as_ref() {
+                                let line_to_write =
+                                    format!("QUIT:: {} => {}", nick, msg.params.join(" "));
+                                msg.write_to(socket)?;
+                                Ok(Some(line_to_write))
+                            } else {
+                                Ok(None)
+                            }
                         }
                         ServerMessage::PrivMsg(msg) => {
-                            let line_to_write = format!(
-                                "{}: {}",
-                                self.nickname.clone().unwrap(),
-                                msg.params[1..].join(" ")
-                            );
-                            msg.write_to(socket).unwrap();
-                            Ok(Some(line_to_write))
+                            if let Some(nick) = self.nickname.as_ref() {
+                                let line_to_write =
+                                    format!("{}: {}", nick, msg.params[1..].join(" "));
+                                msg.write_to(socket)?;
+                                Ok(Some(line_to_write))
+                            } else {
+                                Ok(None)
+                            }
                         }
                         ServerMessage::Notice(msg) => {
-                            msg.write_to(socket).unwrap();
-                            let line_to_write = format!(
-                                "NOTICE:: {} => {}: {}",
-                                self.get_nickname().unwrap(),
-                                msg.params[0],
-                                msg.params[1..].join(" ")
-                            );
-                            println!("notice");
-                            Ok(Some(line_to_write))
+                            if let Some(nick) = self.nickname.as_ref() {
+                                let line_to_write = format!(
+                                    "NOTICE:: {} => {}: {}",
+                                    nick,
+                                    msg.params[0],
+                                    msg.params[1..].join(" ")
+                                );
+                                msg.write_to(socket)?;
+                                Ok(Some(line_to_write))
+                            } else {
+                                Ok(None)
+                            }
                         }
                         ServerMessage::Join(msg) => {
-                            msg.write_to(socket).unwrap();
+                            msg.write_to(socket)?;
                             let line_to_write = format!("Trying to join {:?} channel", msg.params);
                             Ok(Some(line_to_write))
                         }
                         ServerMessage::Part(msg) => {
-                            msg.write_to(socket).unwrap();
+                            msg.write_to(socket)?;
                             Ok(None)
                         }
                         ServerMessage::Invite(msg) => {
-                            msg.write_to(socket).unwrap();
+                            msg.write_to(socket)?;
                             let line_to_write =
                                 format!("INVITE:: {} to {}", msg.params[0], msg.params[1]);
                             Ok(Some(line_to_write))
                         }
                         ServerMessage::List(msg) => {
-                            msg.write_to(socket).unwrap();
+                            msg.write_to(socket)?;
                             Ok(None)
                         }
                         ServerMessage::Names(msg) => {
-                            msg.write_to(socket).unwrap();
+                            msg.write_to(socket)?;
                             Ok(None)
                         }
                         ServerMessage::Who(msg) => {
-                            msg.write_to(socket).unwrap();
+                            msg.write_to(socket)?;
                             Ok(None)
                         }
                         ServerMessage::WhoIs(msg) => {
-                            msg.write_to(socket).unwrap();
+                            msg.write_to(socket)?;
                             Ok(None)
                         }
                         ServerMessage::Nicknames(msg) => {
-                            msg.write_to(socket).unwrap();
+                            msg.write_to(socket)?;
                             Ok(None)
                         }
                         ServerMessage::Topic(msg) => {
-                            msg.write_to(socket).unwrap();
+                            msg.write_to(socket)?;
                             //let line_to_write = format!("TOPIC:: {}'s topic is:", msg.params[0]);
                             //Ok(Some(line_to_write))
                             Ok(None)
                         }
                         ServerMessage::Mode(msg) => {
-                            msg.write_to(socket).unwrap();
+                            msg.write_to(socket)?;
                             Ok(None)
                         }
                         ServerMessage::Kick(msg) => {
-                            msg.write_to(socket).unwrap();
+                            msg.write_to(socket)?;
                             Ok(None)
                         }
                         _ => {
-                            println!("Couldn't find message type");
                             Ok(Some("Couldn't find message type".to_string()))
                         }
                     },
                     _ => {
-                        println!("Couldn't find message type");
                         Ok(Some("Couldn't find message type".to_string()))
                     }
                 }
