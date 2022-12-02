@@ -4,7 +4,9 @@ use crate::parser;
 use crate::parser::command::Command;
 use crate::{channel::Channel, message::Message};
 use std::collections::HashMap;
+use std::collections::hash_map::RandomState;
 use std::io::Write;
+use std::sync::MutexGuard;
 
 #[derive(PartialEq, Eq, Debug)]
 pub struct JoinMessage {
@@ -49,16 +51,7 @@ impl JoinMessage {
 
         let mut handler_channels = channels.lock().unwrap();
         if handler_channels.get(data.params[0].as_str()).is_none() {
-            if let Some(client_nick) = client_nick {
-                handler_channels.insert(
-                    data.params[0].to_string(),
-                    Some(Channel::new(None, client_nick)),
-                );
-                println!("New channel created");
-                Some(ClientHandler::response_from("RPL_TOPIC"))
-            } else {
-                None
-            }
+            Self::create_channel_from_scratch(client_nick.as_ref(), &mut handler_channels, data)
         } else {
             let mut response = Some(String::new());
             data.channels.iter().for_each(|(key, value)| {
@@ -107,5 +100,66 @@ impl JoinMessage {
             return Some(res);
         }
         None
+    }
+
+    fn create_channel_from_scratch(client_nick: Option<&String>, handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>, RandomState>>, data: JoinMessage) -> Option<String> {
+        if let Some(client_nick) = client_nick {
+            handler_channels.insert(
+                data.params[0].to_string(),
+                Some(Channel::new(None, client_nick)),
+            );
+            println!("New channel created");
+            return Some(ClientHandler::response_from("RPL_TOPIC"))
+        } else {
+            return None
+        }
+    }
+}
+
+#[cfg(test)]
+mod join_tests {
+
+    use std::{sync::{Arc, Mutex}, collections::HashMap};
+
+    use crate::{channel::Channel, parser::command};
+
+    use super::JoinMessage;
+
+    #[test]
+    fn test_add_client_to_channel() {
+
+        let mut foo = Channel::new(None, &"mickey_mouse".to_string());
+
+        let response = JoinMessage::add_client_to_channel(&Some("donald_duck".to_string()), &mut foo);
+        
+        let has_response = response.is_some();
+
+        assert!(has_response);
+        assert_eq!(response.unwrap(), "RPL_TOPIC \r\n")
+    }
+
+    #[test]
+    fn test_create_channel_from_scratch() {
+
+        let mut bar = Channel::new(None, &"mickey_mouse".to_string());
+        bar.topic = "this is a topic".to_string();
+
+        let handler_channels = Arc::new(Mutex::new(HashMap::from(
+            [("#bar".to_string(), Some(bar)); 1],
+        )));
+
+        let channels = Arc::new(Mutex::new(HashMap::from(
+            [("#bar".to_string(), Some("#bar".to_string()))],
+        )));
+
+        let join_data = JoinMessage {
+            command: command::Command::Join,
+            channels: channels.lock().unwrap().to_owned(),
+            params: vec!["bar".to_string()],
+        };
+
+        let response = JoinMessage::create_channel_from_scratch(Some(&"donald_duck".to_string()), &mut handler_channels.lock().unwrap(), join_data);
+       
+        assert_eq!(response.unwrap(), "RPL_TOPIC\r\n")
     }
 }
