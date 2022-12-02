@@ -100,3 +100,43 @@ impl WhoIsQueryMessage {
         true
     }
 }
+
+#[cfg(test)]
+mod who_is_tests {
+
+    use crate::{
+        message::Message, client_handler::handler_client::Client,
+    };
+
+    use super::WhoIsQueryMessage;
+
+    #[test]
+    fn test_valid_amount_of_params() {
+
+        let is_valid = WhoIsQueryMessage::validate_params_amount(vec!["".to_string()]);
+
+        assert!(!is_valid)
+    }
+
+    #[test]
+    fn test_client_response() {
+        let c = Client {
+            nickname: Some("mickey".to_string()),
+            hostname: Some("127.0.01".to_string()),
+            username: Some("mickey_mouse".to_string()),
+            realname: Some("john_doe".to_string()),
+            server: Some("server01".to_string()),
+            password: Some("secret_pass".to_string()),
+            socket: None,
+            is_registered: Some(true),
+            is_operator: Some(true),
+            is_away: Some(false),
+            is_invisible: None,
+            is_server_notice_receiver: None
+        };
+
+        let r = WhoIsQueryMessage::build_client_response_from(vec![c]);
+        
+        assert_eq!(r, "NICK: mickey,REALNAME: john_doe")        
+    }
+}
