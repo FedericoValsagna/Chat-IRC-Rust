@@ -4,17 +4,20 @@ use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
+use crate::utils::constants::{
+    ERR_CHANOPRIVSNEEDED, ERR_INVALIDUSERLIMIT, ERR_NEEDMOREPARAMS, ERR_NOSUCHNICK,
+    ERR_NOTONCHANNEL, ERR_UNKNOWNMODE, ERR_USERSDONTMATCH, RPL_UMODE, SEND_RES_ERR,
+};
 use crate::{channel::Channel, utils::constants::CRLF};
 use std::collections::HashMap;
 use std::io::Write;
-
-#[derive(PartialEq, Eq, Debug)]
 
 /// Struct to represent the MODE message. Used to change the mode of a user or channel
 /// `name`: Its the name of the channel or username whose mode is to be changed.
 /// `sub_command`: Its the string of commands that represents mode changes. Such as +p to make channel private or -o to make a user no longer an operator  
 /// `additional_keyword`: If an additional parameter is needed (Like the number in which is to be changed the user)
 /// `params`: the params of the given message  
+#[derive(PartialEq, Eq, Debug)]
 pub struct ModeMessage {
     pub command: Command,
     pub name: String,
@@ -23,6 +26,7 @@ pub struct ModeMessage {
     pub params: Vec<String>,
 }
 
+/// This is the common trait for Mode Message.  
 impl Message for ModeMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
         self.write_data(stream, &self.command, &self.params)?;
@@ -59,11 +63,11 @@ impl ModeMessage {
             }
         } else {
             return Err(Error {
-                name: "ERR_NEEDMOREPARAMS".to_string(),
+                name: ERR_NEEDMOREPARAMS.to_string(),
                 message: "Not enough parameters were given".to_string(),
             });
         }
-        Ok("RPL_UMODE".to_string())
+        Ok(RPL_UMODE.to_string())
     }
 
     /// Handles the message when the parameter is a channel
@@ -77,14 +81,14 @@ impl ModeMessage {
 
             if !channel.members.contains(nickname) {
                 return Err(Error {
-                    name: "ERR_NOTONCHANNEL".to_string(),
+                    name: ERR_NOTONCHANNEL.to_string(),
                     message: "Nickname is not in the channel".to_string(),
                 });
             }
 
             if !channel.operators.contains(nickname) {
                 return Err(Error {
-                    name: "ERR_CHANOPRIVSNEEDED".to_string(),
+                    name: ERR_CHANOPRIVSNEEDED.to_string(),
                     message: "Client is not channel operator".to_string(),
                 });
             }
@@ -92,7 +96,7 @@ impl ModeMessage {
             if let Some(plus_minus_character) = data.sub_commands.chars().next() {
                 if !(plus_minus_character == '+' || plus_minus_character == '-') {
                     return Err(Error {
-                        name: "ERR_UNKNOWNMODE".to_string(),
+                        name: ERR_UNKNOWNMODE.to_string(),
                         message: "Invalid mode".to_string(),
                     });
                 }
@@ -137,7 +141,7 @@ impl ModeMessage {
                         }
                         _ => {
                             return Err(Error {
-                                name: "ERR_UNKNOWNMODE".to_string(),
+                                name: ERR_UNKNOWNMODE.to_string(),
                                 message: "Invalid mode".to_string(),
                             });
                         }
@@ -145,7 +149,7 @@ impl ModeMessage {
                 }
             } else {
                 return Err(Error {
-                    name: "ERR_UNKNOWNMODE".to_string(),
+                    name: ERR_UNKNOWNMODE.to_string(),
                     message: "Invalid mode".to_string(),
                 });
             }
@@ -162,7 +166,7 @@ impl ModeMessage {
     ) -> Result<(), Error> {
         if nickname != &data.name {
             return Err(Error {
-                name: "ERR_USERSDONTMATCH".to_string(),
+                name: ERR_USERSDONTMATCH.to_string(),
                 message: "Cant change mode for other users".to_string(),
             });
         }
@@ -171,7 +175,7 @@ impl ModeMessage {
             Some(plus_minus_character) => {
                 if !(plus_minus_character == '+' || plus_minus_character == '-') {
                     return Err(Error {
-                        name: "ERR_UNKNOWNMODE".to_string(),
+                        name: ERR_UNKNOWNMODE.to_string(),
                         message: "Invalid mode".to_string(),
                     });
                 }
@@ -195,7 +199,7 @@ impl ModeMessage {
                         }
                         _ => {
                             return Err(Error {
-                                name: "ERR_UNKNOWNMODE".to_string(),
+                                name: ERR_UNKNOWNMODE.to_string(),
                                 message: "Invalid mode".to_string(),
                             });
                         }
@@ -204,7 +208,7 @@ impl ModeMessage {
                 Ok(())
             }
             None => Err(Error {
-                name: "ERR_UNKNOWNMODE".to_string(),
+                name: ERR_UNKNOWNMODE.to_string(),
                 message: "Invalid mode".to_string(),
             }),
         }
@@ -219,7 +223,7 @@ impl ModeMessage {
         if let Some(nickname) = data.additional_keyword.clone() {
             if !channel.members.contains(&nickname) {
                 return Err(Error {
-                    name: "ERR_NOTONCHANNEL".to_string(),
+                    name: ERR_NOTONCHANNEL.to_string(),
                     message: "Nickname is not in the channel".to_string(),
                 });
             }
@@ -231,7 +235,7 @@ impl ModeMessage {
             Ok(())
         } else {
             Err(Error {
-                name: "ERR_NEEDMOREPARAMS".to_string(),
+                name: ERR_NEEDMOREPARAMS.to_string(),
                 message: "Not enough parameters were given".to_string(),
             })
         }
@@ -269,7 +273,7 @@ impl ModeMessage {
                 // Check if new limit is below current user count
                 if (channel.members.len() as i32) > user_limit {
                     return Err(Error {
-                        name: "ERR_INVALIDUSERLIMIT".to_string(),
+                        name: ERR_INVALIDUSERLIMIT.to_string(),
                         message: "The limit is lower that current clients in channel".to_string(),
                     });
                 }
@@ -277,13 +281,13 @@ impl ModeMessage {
                 Ok(())
             } else {
                 Err(Error {
-                    name: "ERR_NEEDMOREPARAMS".to_string(),
+                    name: ERR_NEEDMOREPARAMS.to_string(),
                     message: "Not enough parameters were given".to_string(),
                 })
             }
         } else {
             Err(Error {
-                name: "ERR_NEEDMOREPARAMS".to_string(),
+                name: ERR_NEEDMOREPARAMS.to_string(),
                 message: "Not enough parameters were given".to_string(),
             })
         }
@@ -298,7 +302,7 @@ impl ModeMessage {
         if let Some(nickname) = data.additional_keyword.clone() {
             if !channel.members.contains(&nickname) {
                 return Err(Error {
-                    name: "ERR_NOTONCHANNEL".to_string(),
+                    name: ERR_NOTONCHANNEL.to_string(),
                     message: "Nickname is not in the channel".to_string(),
                 });
             }
@@ -312,7 +316,7 @@ impl ModeMessage {
             Ok(())
         } else {
             Err(Error {
-                name: "ERR_NEEDMOREPARAMS".to_string(),
+                name: ERR_NEEDMOREPARAMS.to_string(),
                 message: "Not enough parameters were given".to_string(),
             })
         }
@@ -332,7 +336,7 @@ impl ModeMessage {
         match handler.client_connection.nickname.as_ref() {
             Some(nickname) => Ok(nickname.to_string()),
             None => Err(Error {
-                name: "ERR_NOSUCHNICK".to_owned(),
+                name: ERR_NOSUCHNICK.to_owned(),
                 message: "There is not a nickname in the username handling this connection"
                     .to_owned(),
             }),
@@ -347,7 +351,7 @@ impl ModeMessage {
         match channels.get_mut(&data.name) {
             Some(Some(channel)) => Ok(channel),
             _ => Err(Error {
-                name: "ERR_NOSUCHCHANNEL".to_string(),
+                name: ERR_NOTONCHANNEL.to_string(),
                 message: "There is no channel with that name".to_string(),
             }),
         }
@@ -365,7 +369,7 @@ impl ModeMessage {
         text.push_str(CRLF);
         if let Err(err) = receiver.write_all(text.as_bytes()) {
             return Err(Error {
-                name: "SEND_RES_ERR".to_string(),
+                name: SEND_RES_ERR.to_string(),
                 message: err.to_string(),
             });
         }
@@ -377,7 +381,7 @@ impl ModeMessage {
         text.push_str(CRLF);
         if let Err(err) = receiver.write_all(text.as_bytes()) {
             return Err(Error {
-                name: "SEND_RES_ERR".to_string(),
+                name: SEND_RES_ERR.to_string(),
                 message: err.to_string(),
             });
         }

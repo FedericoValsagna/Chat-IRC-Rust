@@ -1,9 +1,17 @@
+use crate::channel::Channel;
 use crate::client_handler::handler_client::ClientHandler;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
+use crate::utils::constants::{ERR_NEEDMOREPARAMS, RPL_LIST, RPL_LISTEND};
+use std::collections::HashMap;
 use std::io::Write;
+use std::sync::MutexGuard;
 
+/// This struct models a List operation in our server.  
+/// `command`: a command representing the action to be performed.  
+/// `channels`: the channels to be listed.  
+/// `params`: the params of the given message  
 #[derive(PartialEq, Eq, Debug)]
 pub struct ListMessage {
     pub command: Command,
@@ -12,6 +20,7 @@ pub struct ListMessage {
     pub params: Vec<String>,
 }
 
+/// This is the common trait for List Message.  
 impl Message for ListMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
         self.write_data(stream, &self.command, &self.params)?;
@@ -34,12 +43,14 @@ impl Message for ListMessage {
 }
 
 impl ListMessage {
+    /// This function is in charge of processing the list message.  
     pub fn handle_listmsg(handler: &mut ClientHandler, data: ListMessage) -> bool {
         if ListMessage::validate_params_amount(data.params.to_owned()) {
-            let error = ClientHandler::response_from("ERR_NEEDMOREPARAMS");
-            handler
-                .logger
-                .error_log(&error, "Logged ERROR for list input".to_string());
+            let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
+            handler.logger.error_log(
+                &error,
+                format!("Logged {} for list input", ERR_NEEDMOREPARAMS),
+            );
             handler.stream.write_all(error.as_bytes()).unwrap();
             return false;
         }
@@ -49,21 +60,14 @@ impl ListMessage {
             // TODO: improve parsing data so I can check by None in Option<>
             if cls.len() == 1 && cls.contains(&"".to_string()) {
                 let c = channels.keys().cloned().collect::<Vec<String>>();
-                let res_msg = format!("RPL_LIST {:?}", c);
-                let res = ClientHandler::response_from(&res_msg);
+                let res = ClientHandler::response_from(&format!("{} {:?}", RPL_LIST, c));
                 handler.stream.write_all(res.as_bytes()).unwrap();
                 handler
                     .logger
                     .info_log("Logged INFO for list input".to_string());
                 return false;
             }
-            let mut channels_to_list = Vec::<String>::new();
-            channels.iter().for_each(|(key, _)| {
-                if cls.contains(key) {
-                    channels_to_list.push(key.to_string())
-                }
-            });
-            let res_msg = format!("RPL_LISTEND {:?}", channels_to_list);
+            let res_msg = Self::list_channels(channels, cls);
             let res = ClientHandler::response_from(&res_msg);
             handler.stream.write_all(res.as_bytes()).unwrap();
             handler
@@ -72,5 +76,46 @@ impl ListMessage {
             return false;
         }
         true
+    }
+
+    /// This function is in charge of listing the channels.  
+    fn list_channels(
+        channels: MutexGuard<HashMap<String, Option<Channel>>>,
+        cls: &[String],
+    ) -> String {
+        let mut channels_to_list = Vec::<String>::new();
+        channels.iter().for_each(|(key, _)| {
+            if cls.contains(key) {
+                channels_to_list.push(key.to_string())
+            }
+        });
+        return format!("{} {:?}", RPL_LISTEND, channels_to_list);
+    }
+}
+
+#[cfg(test)]
+mod lists_tests {
+
+    use std::{
+        collections::HashMap,
+        sync::{Arc, Mutex},
+    };
+
+    use crate::{channel::Channel, message::channels::list::ListMessage};
+
+    #[test]
+    fn test_list_channels() {
+        let mut bar = Channel::new(None, &"mickey_mouse".to_string());
+        bar.topic = "this is a topic".to_string();
+
+        let handler_channels = Arc::new(Mutex::new(HashMap::from(
+            [("#bar".to_string(), Some(bar)); 1],
+        )));
+
+        let channels = vec!["#bar".to_string()];
+
+        let response = ListMessage::list_channels(handler_channels.lock().unwrap(), &channels);
+
+        assert_eq!(response, "RPL_LISTEND [\"#bar\"]")
     }
 }

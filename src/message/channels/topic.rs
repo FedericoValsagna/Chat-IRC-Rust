@@ -4,6 +4,9 @@ use crate::errors::error::Error;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
+use crate::utils::constants::{
+    ERR_CHANOPRIVSNEEDED, ERR_NEEDMOREPARAMS, ERR_NOTONCHANNEL, RPL_NOTOPIC, RPL_TOPIC,
+};
 use std::collections::HashMap;
 use std::io::Write;
 
@@ -22,6 +25,7 @@ pub struct TopicMessage {
     pub params: Vec<String>,
 }
 
+/// This is the common trait for Topic Message.  
 impl Message for TopicMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
         self.write_data(stream, &self.command, &self.params)?;
@@ -77,22 +81,22 @@ impl TopicMessage {
             if let Some(new_topic) = topic {
                 if !oper_check {
                     return Err(Error {
-                        name: "ERR_CHANOPRIVSNEEDED".to_string(),
+                        name: ERR_CHANOPRIVSNEEDED.to_string(),
                         message: "Topic message failed: needs oper priviligies".to_string(),
                     });
                 }
-                let res_msg = format!("RPL_TOPIC {}", &new_topic);
+                let res_msg = format!("{} {}", RPL_TOPIC, &new_topic);
                 chan_called.topic = new_topic;
                 return Ok(res_msg);
             } else if chan_called.topic.is_empty() {
-                return Ok("RPL_NOTOPIC".to_string());
+                return Ok(RPL_NOTOPIC.to_string());
             } else {
-                let res_msg = format!("RPL_TOPIC {}", chan_called.topic);
+                let res_msg = format!("{} {}", RPL_TOPIC, chan_called.topic);
                 return Ok(res_msg);
             }
         }
         Err(Error {
-            name: "ERR_NOTONCHANNEL".to_string(),
+            name: ERR_NOTONCHANNEL.to_string(),
             message: "Topic message failed: user not on channel".to_string(),
         })
     }
@@ -104,7 +108,7 @@ impl TopicMessage {
     ) -> Result<String, Error> {
         if Self::validate_params_amount(data.params.to_owned()) {
             return Err(Error {
-                name: "ERR_NEEDMOREPARAMS".to_string(),
+                name: ERR_NEEDMOREPARAMS.to_string(),
                 message: "Topic message failed: needs more params".to_string(),
             });
         }
@@ -114,7 +118,7 @@ impl TopicMessage {
 
         if !Self::check_member(&mut channels, nick, &data.channel) {
             return Err(Error {
-                name: "ERR_NOTONCHANNEL".to_string(),
+                name: ERR_NOTONCHANNEL.to_string(),
                 message: "Topic message failed: not on channel".to_string(),
             });
         }

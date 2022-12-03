@@ -1,4 +1,5 @@
 use crate::client_handler::handler_client::ClientHandler;
+use crate::utils::constants::{ERR_NONICKNAMEGIVEN, ERR_NOSUCHNICK};
 use crate::{
     client_handler::handler_client::Client,
     message::Message,
@@ -10,6 +11,11 @@ use std::{
     sync::{mpsc, mpsc::Sender, MutexGuard},
 };
 
+/// This struct models whois query message in our server.  
+/// `command`: a command representing the action to be performed.
+/// `server`: the server from which the information will be extracted.
+/// `nickmasks`: the representation of the masks of the nickname.
+/// `params`: the params of the given message.  
 #[derive(PartialEq, Eq, Debug)]
 pub struct WhoIsQueryMessage {
     pub command: Command,
@@ -18,6 +24,7 @@ pub struct WhoIsQueryMessage {
     pub params: Vec<String>,
 }
 
+/// This is the common trait for WhoIs Message.  
 impl Message for WhoIsQueryMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
         self.write_data(stream, &self.command, &self.params)?;
@@ -41,6 +48,7 @@ impl Message for WhoIsQueryMessage {
 }
 
 impl WhoIsQueryMessage {
+    /// This function is in charge of retrieving user information from the db.  
     pub fn get_info_from(
         nicks: Vec<String>,
         db_sender: MutexGuard<Sender<Signal>>,
@@ -59,18 +67,21 @@ impl WhoIsQueryMessage {
         }
     }
 
+    /// This function is in charge of building the response to be returned.  
     pub fn build_client_response_from(data: Vec<Client>) -> String {
         let res: Vec<String> = data.iter().map(Client::client_data_as_str).collect();
         res.join(";")
     }
 
+    /// This function is in charge of processing the whois message.  
     pub fn handle_whoismsg(handler: &mut ClientHandler, data: WhoIsQueryMessage) -> bool {
         if WhoIsQueryMessage::validate_params_amount(data.params) {
-            let res = ClientHandler::response_from("ERR_NONICKNAMEGIVEN");
+            let res = ClientHandler::response_from(ERR_NONICKNAMEGIVEN);
             if let Err(e) = handler.stream.write_all(res.as_bytes()) {
-                handler
-                    .logger
-                    .error_log(&e.to_string(), "Logged ERROR for whois input".to_string());
+                handler.logger.error_log(
+                    &e.to_string(),
+                    format!("Logged {} for whois input", ERR_NONICKNAMEGIVEN),
+                );
                 return false;
             }
         }
@@ -87,16 +98,54 @@ impl WhoIsQueryMessage {
                         return false;
                     }
                 } else {
-                    let res = ClientHandler::response_from("ERR_NOSUCHNICK");
+                    let res = ClientHandler::response_from(ERR_NOSUCHNICK);
                     if let Err(e) = handler.stream.write_all(res.as_bytes()) {
-                        handler
-                            .logger
-                            .error_log(&e.to_string(), "Logged ERROR for whois input".to_string());
+                        handler.logger.error_log(
+                            &e.to_string(),
+                            format!("Logged {} for whois input", ERR_NOSUCHNICK),
+                        );
                         return false;
                     }
                 };
             }
         }
         true
+    }
+}
+
+#[cfg(test)]
+mod who_is_tests {
+
+    use crate::{client_handler::handler_client::Client, message::Message};
+
+    use super::WhoIsQueryMessage;
+
+    #[test]
+    fn test_valid_amount_of_params() {
+        let is_valid = WhoIsQueryMessage::validate_params_amount(vec!["".to_string()]);
+
+        assert!(!is_valid)
+    }
+
+    #[test]
+    fn test_client_response() {
+        let c = Client {
+            nickname: Some("mickey".to_string()),
+            hostname: Some("127.0.01".to_string()),
+            username: Some("mickey_mouse".to_string()),
+            realname: Some("john_doe".to_string()),
+            server: Some("server01".to_string()),
+            password: Some("secret_pass".to_string()),
+            socket: None,
+            is_registered: Some(true),
+            is_operator: Some(true),
+            is_away: Some(false),
+            is_invisible: None,
+            is_server_notice_receiver: None,
+        };
+
+        let r = WhoIsQueryMessage::build_client_response_from(vec![c]);
+
+        assert_eq!(r, "NICK: mickey,REALNAME: john_doe")
     }
 }

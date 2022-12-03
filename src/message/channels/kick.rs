@@ -6,6 +6,7 @@ use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
 use crate::threads::signals::Signal;
+use crate::utils::constants::{ERR_CHANOPRIVSNEEDED, ERR_NOSUCHCHANNEL, ERR_NOTONCHANNEL};
 use std::collections::hash_map::RandomState;
 use std::collections::HashMap;
 use std::io::Write;
@@ -96,8 +97,11 @@ impl KickMessage {
         handler_channels: &MutexGuard<HashMap<String, Option<Channel>, RandomState>>,
     ) -> Result<(), Error> {
         if !handler_channels.contains_key(&data.channel) {
-            let error = ClientHandler::response_from("ERR_NOSUCHCHANNEL");
-            logger.error_log(&error, "Logged ERROR for kick input".to_string());
+            let error = ClientHandler::response_from(ERR_NOSUCHCHANNEL);
+            logger.error_log(
+                &error,
+                format!("Logged {} for kick input", ERR_NOSUCHCHANNEL),
+            );
             return Err(Error {
                 name: error,
                 message: "".to_string(),
@@ -108,8 +112,11 @@ impl KickMessage {
 
     fn handle_oper_priviligies_needed(logger: &mut Logger, is_oper: bool) -> Result<(), Error> {
         if !is_oper {
-            let error = ClientHandler::response_from("ERR_CHANOPRIVSNEEDED");
-            logger.error_log(&error, "Logged ERROR for kick input".to_string());
+            let error = ClientHandler::response_from(ERR_CHANOPRIVSNEEDED);
+            logger.error_log(
+                &error,
+                format!("Logged {} for kick input", ERR_CHANOPRIVSNEEDED),
+            );
             return Err(Error {
                 name: error,
                 message: "".to_string(),
@@ -133,26 +140,26 @@ impl KickMessage {
         }
         if let Ok(result) = receiver.recv() {
             if result.is_empty() {
-                let error = ClientHandler::response_from("ERR_NOTONCHANNEL");
-                logger.error_log(&error, "Logged ERROR for kick input".to_string());
+                let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
+                logger.error_log(
+                    &error,
+                    format!("Logged {} for kick input", ERR_NOTONCHANNEL),
+                );
                 return Err(Error {
                     name: error,
                     message: "".to_string(),
                 });
             }
             let nick = result[0].nickname.as_ref().unwrap();
-            let mut is_nick_found = false;
-            for (_key, val) in handler_channels.iter_mut() {
-                let channel = val.as_mut().unwrap();
-                if channel.members.contains(nick) {
-                    channel.remove(nick);
-                    is_nick_found = true;
-                    return Ok(());
-                }
-            }
-            if !is_nick_found {
-                let error = ClientHandler::response_from("ERR_NOTONCHANNEL");
-                logger.error_log(&error, "Logged ERROR for kick input".to_string());
+            let is_removed = Self::remove_member_from_channel(handler_channels, nick);
+            if is_removed {
+                return Ok(());
+            } else {
+                let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
+                logger.error_log(
+                    &error,
+                    format!("Logged {} for kick input", ERR_NOTONCHANNEL),
+                );
                 return Err(Error {
                     name: error,
                     message: "".to_string(),
@@ -161,10 +168,64 @@ impl KickMessage {
         }
         Ok(())
     }
+
+    fn remove_member_from_channel(
+        handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>>>,
+        nick: &String,
+    ) -> bool {
+        for (_key, val) in handler_channels.iter_mut() {
+            let channel = val.as_mut().unwrap();
+            if channel.members.contains(nick) {
+                channel.remove(nick);
+                return true;
+            }
+        }
+        false
+    }
 }
 
 #[cfg(test)]
 mod kick_tests {
+    use std::{
+        collections::HashMap,
+        sync::{Arc, Mutex},
+    };
+
+    use crate::channel::Channel;
+
+    use super::KickMessage;
+
     #[test]
-    fn test01() {}
+    fn test_remove_member_from_channel() {
+        let mut bar = Channel::new(None, &"mickey_mouse".to_string());
+        bar.topic = "this is a topic".to_string();
+
+        let handler_channels = Arc::new(Mutex::new(HashMap::from(
+            [("#bar".to_string(), Some(bar)); 1],
+        )));
+
+        let is_removed = KickMessage::remove_member_from_channel(
+            &mut handler_channels.lock().unwrap(),
+            &"mickey_mouse".to_string(),
+        );
+
+        assert!(is_removed);
+    }
+
+    #[test]
+    fn test_no_remove_member_from_channel() {
+        let mut bar = Channel::new(None, &"mickey_mouse".to_string());
+        bar.topic = "this is a topic".to_string();
+
+        let handler_channels = Arc::new(Mutex::new(HashMap::from(
+            [("#bar".to_string(), Some(bar)); 1],
+        )));
+
+        let is_removed = KickMessage::remove_member_from_channel(
+            &mut handler_channels.lock().unwrap(),
+            &"donald_duck".to_string(),
+        );
+
+        assert!(!is_removed);
+    }
 }
