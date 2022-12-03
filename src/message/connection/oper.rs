@@ -45,13 +45,14 @@ impl Message for OperatorMessage {
 impl OperatorMessage {
     /// This function is in charge of processing the operator message with returning a response.  
     pub fn handle_opermsg(handler: &mut ClientHandler, data: OperatorMessage) {
-        if OperatorMessage::validate_params_amount(data.params.to_owned()) {
+        if !Self::valid_params(&data) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
             handler
                 .logger
                 .error_log(&error, format!("Logged {} in pasword input", ERR_NEEDMOREPARAMS));
             handler.send_response(error);
-        };
+        }
+
         if let Some(false) = handler.client_connection.is_registered {
             let error = ClientHandler::response_from(ERR_NOOPERHOST);
             handler
@@ -84,5 +85,47 @@ impl OperatorMessage {
                 .error_log(&error, format!("Logged {} in pasword input", ERR_NOOPERHOST));
             handler.send_response(error);
         }
+    }
+
+    fn valid_params(data: &OperatorMessage) -> bool {
+        if OperatorMessage::validate_params_amount(data.params.to_owned()) {
+            return false;
+        };
+        return true;
+    }
+}
+
+#[cfg(test)]
+mod password_tests {
+    use crate::parser::command;
+
+    use super::OperatorMessage;
+
+    #[test]
+    fn test_valid_amount_of_params() {
+        let oper_data: OperatorMessage = OperatorMessage {
+            command: command::Command::Oper,
+            user: "mickey_mouse".to_string(),
+            password: "secret_pass".to_string(),
+            params:vec!["mickey_mouse".to_string(), "secret_pass".to_string()],
+        };
+
+        let are_params_valid = OperatorMessage::valid_params(&oper_data);
+
+        assert!(are_params_valid)
+    }
+
+    #[test]
+    fn test_invalid_amount_of_params() {
+        let oper_data: OperatorMessage = OperatorMessage {
+            command: command::Command::Oper,
+            user: "mickey_mouse".to_string(),
+            password: "secret_pass".to_string(),
+            params:vec!["mickey_mouse".to_string()],
+        };
+
+        let are_params_valid = OperatorMessage::valid_params(&oper_data);
+
+        assert!(!are_params_valid)
     }
 }
