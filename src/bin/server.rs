@@ -50,17 +50,8 @@ fn server_run(address: &str, port: &str) -> std::io::Result<()> {
     for stream in listener.incoming() {
         println!("New connection received!: {:?}", stream);
         let mut connection: TcpStream = stream?;
-        if let Some(root_server) = &mut root {
-            let mut buf = String::new();
-            connection.read_to_string(&mut buf).unwrap();
-            if buf.contains("SERVER PORT") {
-                println!("MSG: {}", buf);
-                let port: Vec<&str> = buf.split(' ').collect();
-                let server = Server::new(port[2]);
-                root_server.add_server(port[2], server);
-                println!("SERVERS CONNECTED: {:?}", root_server.servers.keys());
-                continue;
-            }
+        if spawn_new_child_server(&mut root, &mut connection) {
+            continue;
         }
         let channels = Arc::clone(&channels);
         match ClientHandler::new(connection, channels) {
@@ -79,13 +70,28 @@ fn server_run(address: &str, port: &str) -> std::io::Result<()> {
     Ok(())
 }
 
+/// Spawns a new server that will be a child of the root server.
+/// Returns true if a new child server was spawned.
+fn spawn_new_child_server<C: Read>(root: &mut Option<RootServer>, connection: &mut C) -> bool {
+    if let Some(root_server) = root {
+        let mut buf = String::new();
+        connection.read_to_string(&mut buf).unwrap();
+        if buf.contains("SERVER PORT") {
+            println!("MSG: {}", buf);
+            let port: Vec<&str> = buf.split(' ').collect();
+            let server = Server::new(port[2], Some(root_server.root.sender.clone()));
+            root_server.add_server(port[2], server);
+            println!("SERVERS CONNECTED: {:?}", root_server.servers.keys());
+            return true;
+        }
+    }
+    false
+}
+
 fn connect_to_root_server(port: &str) -> Result<(), Error> {
     let address = format!("0.0.0.0:{}", ROOT_PORT);
     match TcpStream::connect(address) {
         Ok(mut socket) => {
-            // usar el socket para escribir un mensaje al server de que le llego
-            // una nueva conexion de servidor y pasarle los datos de ese server
-            // desde el root server tener un bufreader leyendo de 
             let msg = format!("SERVER PORT {}", port);
             socket.write_all(msg.as_bytes()).unwrap();
             Ok(())
