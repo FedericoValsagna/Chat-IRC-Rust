@@ -1,7 +1,7 @@
 use crate::client_handler::handler_client::{ClientHandler, ClientMap};
 use crate::parser;
 use crate::parser::command::Command;
-use crate::utils::constants::{ERR_NEEDMOREPARAMS, ERR_NOSUCHNICK, ERR_NOTONCHANNEL, ERR_CHANOPRIVSNEEDED, RPL_INVITING, ERR_ALREADYREGISTRED};
+use crate::utils::constants::{ERR_NEEDMOREPARAMS, ERR_NOSUCHNICK, ERR_NOTONCHANNEL, ERR_CHANOPRIVSNEEDED, RPL_INVITING};
 use crate::{channel::Channel, message::Message};
 use std::io::Write;
 

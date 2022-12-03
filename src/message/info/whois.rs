@@ -11,6 +11,11 @@ use std::{
     sync::{mpsc, mpsc::Sender, MutexGuard},
 };
 
+/// This struct models whois query message in our server.  
+/// `command`: a command representing the action to be performed. 
+/// `server`: the server from which the information will be extracted. 
+/// `nickmasks`: the representation of the masks of the nickname. 
+/// `params`: the params of the given message.  
 #[derive(PartialEq, Eq, Debug)]
 pub struct WhoIsQueryMessage {
     pub command: Command,
@@ -19,6 +24,7 @@ pub struct WhoIsQueryMessage {
     pub params: Vec<String>,
 }
 
+/// This is the common trait for WhoIs Message.  
 impl Message for WhoIsQueryMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
         self.write_data(stream, &self.command, &self.params)?;
@@ -42,6 +48,7 @@ impl Message for WhoIsQueryMessage {
 }
 
 impl WhoIsQueryMessage {
+    /// This function is in charge of retrieving user information from the db.  
     pub fn get_info_from(
         nicks: Vec<String>,
         db_sender: MutexGuard<Sender<Signal>>,
@@ -60,11 +67,13 @@ impl WhoIsQueryMessage {
         }
     }
 
+    /// This function is in charge of building the response to be returned.  
     pub fn build_client_response_from(data: Vec<Client>) -> String {
         let res: Vec<String> = data.iter().map(Client::client_data_as_str).collect();
         res.join(";")
     }
 
+    /// This function is in charge of processing the whois message.  
     pub fn handle_whoismsg(handler: &mut ClientHandler, data: WhoIsQueryMessage) -> bool {
         if WhoIsQueryMessage::validate_params_amount(data.params) {
             let res = ClientHandler::response_from(ERR_NONICKNAMEGIVEN);

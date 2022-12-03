@@ -9,6 +9,11 @@ use std::collections::HashMap;
 use std::io::Write;
 use std::sync::{Arc, Mutex};
 
+/// This struct models who query message in our server.  
+/// `command`: a command representing the action to be performed. 
+/// `query`: query which returns a list of information. 
+/// `oper_flag`: a flag to know if the user has oper priviligies. 
+/// `params`: the params of the given message.  
 #[derive(PartialEq, Eq, Debug)]
 pub struct WhoQueryMessage {
     pub command: Command,
@@ -17,6 +22,7 @@ pub struct WhoQueryMessage {
     pub params: Vec<String>,
 }
 
+/// This is the common trait for Who Message.  
 impl Message for WhoQueryMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
         self.write_data(stream, &self.command, &self.params)?;
@@ -40,6 +46,7 @@ impl Message for WhoQueryMessage {
 }
 
 impl WhoQueryMessage {
+    /// This function is in charge of retrieving users from given query.  
     pub fn get_users_from_query<R: Write>(
         query: &str,
         clients: &Arc<Mutex<HashMap<String, R>>>,
@@ -57,6 +64,7 @@ impl WhoQueryMessage {
             .collect()
     }
 
+    /// This function is in charge of building the response to be returned.  
     pub fn build_response(users: Vec<Option<String>>) -> String {
         let mut res = vec![];
         res.push(RPL_WHOREPLY);
@@ -70,6 +78,7 @@ impl WhoQueryMessage {
         res
     }
 
+    /// This function is in charge of processing the who message.  
     pub fn handle_whomsg(
         clients: &ClientMap,
         handler: &mut ClientHandler,

@@ -9,12 +9,17 @@ use std::collections::HashMap;
 use std::io::Write;
 use std::sync::{Arc, Mutex};
 
+
+/// This struct models nicknames message in our server.  
+/// `command`: a command representing the action to be performed.  
+/// `params`: the params of the given message.  
 #[derive(PartialEq, Eq, Debug)]
 pub struct NicknamesMessage {
     pub command: Command,
     pub params: Vec<String>,
 }
 
+/// This is the common trait for Nicknames Message.  
 impl Message for NicknamesMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
         self.write_data(stream, &self.command, &self.params)?;
@@ -38,6 +43,7 @@ impl Message for NicknamesMessage {
 }
 
 impl NicknamesMessage {
+    /// This function is in charge of processing the nicknames message returning a response.  
     pub fn handle_nicknamesmsg(clients: &ClientMap, handler: &mut ClientHandler) {
         let res = Self::display_nicknames(clients);
         handler.stream.write_all(res.as_bytes()).unwrap();
@@ -46,6 +52,7 @@ impl NicknamesMessage {
             .info_log("Logged INFO for nicknames input".to_string());
     }
 
+    /// This function is in charge of displaying the nicknames.  
     fn display_nicknames<R: Write>(clients: &Arc<Mutex<HashMap<String, R>>>) -> String {
         let mut nicknames_list: Vec<String> = vec![];
         nicknames_list.push(String::from(RPL_NICKNAMES));
