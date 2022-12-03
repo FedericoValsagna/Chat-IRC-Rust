@@ -6,6 +6,10 @@ use crate::parser::command::Command;
 use crate::utils::constants::{ERR_NEEDMOREPARAMS, ERR_NOTONCHANNEL};
 use std::io::Write;
 
+/// This struct models a Names operation in our server.  
+/// `command`: a command representing the action to be performed.  
+/// `channels`: the channels from which the user will be removed.  
+/// `params`: the params of the given message  
 #[derive(PartialEq, Eq, Debug)]
 pub struct PartMessage {
     pub command: Command,
@@ -13,6 +17,7 @@ pub struct PartMessage {
     pub params: Vec<String>,
 }
 
+/// This is the common trait for Part Message.  
 impl Message for PartMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
         self.write_data(stream, &self.command, &self.params)?;
@@ -37,6 +42,7 @@ impl Message for PartMessage {
 }
 
 impl PartMessage {
+    /// This function is in charge of processing the part message.  
     pub fn handle_partmsg(handler: &mut ClientHandler, data: PartMessage) -> bool {
         let mut handler_channels = handler.channels.lock().unwrap();
         if PartMessage::validate_params_amount(data.params.to_owned()) {
@@ -74,6 +80,7 @@ impl PartMessage {
         true
     }
 
+    /// This ifunction is in charge of removing a member from a given channel.  
     fn remove_member_from_channel(channel: &mut Channel, nick: String) {
         channel.remove(&nick);
     }

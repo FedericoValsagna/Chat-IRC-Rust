@@ -5,6 +5,11 @@ use crate::utils::constants::{ERR_NEEDMOREPARAMS, ERR_NOSUCHNICK, ERR_NOTONCHANN
 use crate::{channel::Channel, message::Message};
 use std::io::Write;
 
+/// This struct models an Invite operation in our server.  
+/// `command`: a command representing the action to be performed.  
+/// `nickname`: the user to be invited.  
+/// `channel`: the channel in which the user will be invited.  
+/// `params`: the params of the given message  
 #[derive(PartialEq, Eq, Debug)]
 pub struct InviteMessage {
     pub command: Command,
@@ -13,6 +18,7 @@ pub struct InviteMessage {
     pub params: Vec<String>,
 }
 
+/// This is the common trait for Invite Message.  
 impl Message for InviteMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
         self.write_data(stream, &self.command, &self.params)?;
@@ -37,6 +43,7 @@ impl Message for InviteMessage {
 }
 
 impl InviteMessage {
+    /// This function is in charge of processing the invite mesasage.  
     pub fn handle_invitemsg(
         clients: &ClientMap,
         handler: &mut ClientHandler,

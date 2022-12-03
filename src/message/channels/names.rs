@@ -9,6 +9,10 @@ use std::collections::HashMap;
 use std::io::Write;
 use std::sync::MutexGuard;
 
+/// This struct models a Names operation in our server.  
+/// `command`: a command representing the action to be performed.  
+/// `channels`: the channels to be named.  
+/// `params`: the params of the given message  
 #[derive(PartialEq, Eq, Debug)]
 pub struct NamesMessage {
     pub command: Command,
@@ -16,6 +20,7 @@ pub struct NamesMessage {
     pub params: Vec<String>,
 }
 
+/// This is the common trait for Names Message.  
 impl Message for NamesMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
         self.write_data(stream, &self.command, &self.params)?;
@@ -39,6 +44,7 @@ impl Message for NamesMessage {
 }
 
 impl NamesMessage {
+    /// This function is in charge of retrieving the required names.  
     pub fn get_required_names(
         cls: &Vec<String>,
         channels: MutexGuard<HashMap<String, Option<Channel>, RandomState>>,
@@ -59,6 +65,7 @@ impl NamesMessage {
         chanmem_to_list.join(" ")
     }
 
+    /// This function is in charge of processing the names message.  
     pub fn handle_namesmsg(handler: &mut ClientHandler, data: NamesMessage) {
         let channels = handler.channels.lock().unwrap();
         let res: String;

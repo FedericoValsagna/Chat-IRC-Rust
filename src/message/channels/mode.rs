@@ -9,13 +9,13 @@ use crate::{channel::Channel, utils::constants::CRLF};
 use std::collections::HashMap;
 use std::io::Write;
 
-#[derive(PartialEq, Eq, Debug)]
 
 /// Struct to represent the MODE message. Used to change the mode of a user or channel
 /// `name`: Its the name of the channel or username whose mode is to be changed.
 /// `sub_command`: Its the string of commands that represents mode changes. Such as +p to make channel private or -o to make a user no longer an operator  
 /// `additional_keyword`: If an additional parameter is needed (Like the number in which is to be changed the user)
 /// `params`: the params of the given message  
+#[derive(PartialEq, Eq, Debug)]
 pub struct ModeMessage {
     pub command: Command,
     pub name: String,
@@ -24,6 +24,7 @@ pub struct ModeMessage {
     pub params: Vec<String>,
 }
 
+/// This is the common trait for Mode Message.  
 impl Message for ModeMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
         self.write_data(stream, &self.command, &self.params)?;

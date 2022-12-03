@@ -8,6 +8,10 @@ use std::collections::HashMap;
 use std::io::Write;
 use std::sync::MutexGuard;
 
+/// This struct models a List operation in our server.  
+/// `command`: a command representing the action to be performed.  
+/// `channels`: the channels to be listed.  
+/// `params`: the params of the given message  
 #[derive(PartialEq, Eq, Debug)]
 pub struct ListMessage {
     pub command: Command,
@@ -16,6 +20,7 @@ pub struct ListMessage {
     pub params: Vec<String>,
 }
 
+/// This is the common trait for List Message.  
 impl Message for ListMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
         self.write_data(stream, &self.command, &self.params)?;
@@ -38,6 +43,7 @@ impl Message for ListMessage {
 }
 
 impl ListMessage {
+    /// This function is in charge of processing the list message.  
     pub fn handle_listmsg(handler: &mut ClientHandler, data: ListMessage) -> bool {
         if ListMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
@@ -71,6 +77,7 @@ impl ListMessage {
         true
     }
 
+    /// This function is in charge of listing the channels.  
     fn list_channels(
         channels: MutexGuard<HashMap<String, Option<Channel>>>,
         cls: &[String],

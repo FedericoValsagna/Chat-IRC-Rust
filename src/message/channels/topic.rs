@@ -23,6 +23,7 @@ pub struct TopicMessage {
     pub params: Vec<String>,
 }
 
+/// This is the common trait for Topic Message.  
 impl Message for TopicMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
         self.write_data(stream, &self.command, &self.params)?;

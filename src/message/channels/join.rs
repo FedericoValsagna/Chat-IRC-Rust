@@ -9,6 +9,10 @@ use std::collections::HashMap;
 use std::io::Write;
 use std::sync::MutexGuard;
 
+/// This struct models a Join operation in our server.  
+/// `command`: a command representing the action to be performed.  
+/// `channels`: the channels to be joined.  
+/// `params`: the params of the given message  
 #[derive(PartialEq, Eq, Debug)]
 pub struct JoinMessage {
     pub command: Command,
@@ -16,6 +20,7 @@ pub struct JoinMessage {
     pub params: Vec<String>,
 }
 
+/// This is the common trait for Join Message.  
 impl Message for JoinMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
         self.write_data(stream, &self.command, &self.params)?;
@@ -40,6 +45,7 @@ impl Message for JoinMessage {
 }
 
 impl JoinMessage {
+    /// This function is in charge of processing the join message.  
     pub fn handle_joinmsg(
         channels: &mut ChannelMap,
         client_nick: &Option<String>,
@@ -90,6 +96,7 @@ impl JoinMessage {
         }
     }
 
+    /// This ifunction is in charge of adding a client to a specific channel.  
     fn add_client_to_channel(nick: &Option<String>, channel: &mut Channel) -> Option<String> {
         if let Some(nick) = nick {
             if channel.members.contains(nick) {
@@ -103,6 +110,7 @@ impl JoinMessage {
         None
     }
 
+    /// This function is in charge of creating a channel.  
     fn create_channel_from_scratch(
         client_nick: Option<&String>,
         handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>, RandomState>>,
