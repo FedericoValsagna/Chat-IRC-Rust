@@ -1,6 +1,7 @@
 use gtk::gio;
 use gtk::glib::{self};
 use krusty_krab::message::ServerMessage;
+use krusty_krab::utils::utility_functions;
 use std::sync::Arc;
 use std::sync::Mutex;
 
@@ -150,7 +151,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                 client_lock.set_nickname(&nickname);
                                 client_lock.set_names_display_modes(&NamesDisplayMode::JoinedChannels);
                                 _ = client_lock.send_message("NAMES ");
-                                _ = client_lock.send_message("NICKNAMES  ");
+                                _ = client_lock.send_message("WHO ");
                                 main_chatroom_window.show_all();
                                 main_register_window.hide();
                             }
@@ -229,8 +230,8 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                             }
                                         }
                                     }
-                                    "RPL_NICKNAMES" => {
-                                        let users_list = get_users_from_nicknames_message(&reply[1..]);
+                                    "RPL_WHOREPLY" => {
+                                        let users_list = get_users_from_nicknames_message(&reply[1..reply.len()-1]);
                                         let nicks_model = create_and_fill_model(&users_list);
                                         nicks_tree.set_model(Some(&nicks_model));
                                     }
@@ -322,38 +323,44 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     // main_chatroom buttons
     //
     chat_input_button.connect_clicked(glib::clone!(@weak client, @weak main_chatroom_window, @weak chat_history_label,  => move |_|{
-        let chat_to_send = &chat_input.text().to_string();
-
-        if !chat_to_send.is_empty() {
+        let user_input = &chat_input.text().to_string();
+        if !user_input.is_empty() {
             {
+                
                 let mut client_clone = client.lock().unwrap();
-                let splitted_chat = parser::cmd_params_from(chat_to_send);
-                if splitted_chat[0] == "PRIVMSG" || splitted_chat[0] == "NOTICE" {
-                    let receiver = client_clone.get_current_selected_chat().unwrap();
-                    let sender = client_clone.get_nickname().unwrap();
-                    let receiver = receiver.as_str();
-                    let chat_message = splitted_chat[1..].join(" ");
-                    let chat_message = chat_message.as_str();
-                    let mut message_to_send = splitted_chat[0].clone();
-                    message_to_send += " ";
-                    message_to_send += receiver;
-                    message_to_send += " ";
-                    message_to_send += chat_message;
-                    let line_to_write_on_chat = client_clone.send_message(message_to_send.as_str());
-                    if let Ok(Some(line_to_write_on_chat)) = line_to_write_on_chat {
-                        client_clone.update_chat(&sender, &chat_message.to_string(), &receiver.to_string());
-                        update_viewport(&chat_history_label, &line_to_write_on_chat);
-                    }
-                }
-                else {
-                    match client_clone.send_message(chat_to_send) {
-                        Ok(line_option) => {
-                            if let Some(line_to_write) =  line_option {
-                                update_viewport(&chat_history_label, &line_to_write);
+                if let Some(first_character) = user_input.chars().next() {
+                    if first_character == '/' {
+                        // Text is a command
+                        let user_input = &user_input[1..];
+                        match client_clone.send_message(user_input) {
+                            Ok(line_option) => {
+
+                                // Some commands require aditiona logic post sending
+                                let index = utility_functions::get_space_index(&user_input);
+                                let command = utility_functions::command_from_line(&user_input, index);
+                                let command = command.as_str();
+                                match command {
+                                    "PART" => {
+                                        _ = client_clone.send_message("NAMES ");
+                                    }
+                                    _  => {}
+                                }
+
+
+                                // Some commands have a client side reply to show on screen
+                                if let Some(line_to_write) =  line_option {
+                                    update_viewport(&chat_history_label, &line_to_write);
+                                }
+                            },
+                            Err(e) => {
+                                println!("{:?}", e);
                             }
-                        },
-                        Err(e) => {
-                            println!("{:?}", e);
+                        }
+                    }
+                    else {
+                        // Text is a privmsg
+                        if let Ok(line_to_write_on_chat) = client_clone.send_privmsg(user_input) {
+                            update_viewport(&chat_history_label, &line_to_write_on_chat);
                         }
                     }
                 }
@@ -431,7 +438,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     list_users_button.connect_clicked(glib::clone!(@weak nicks_tree, @weak client => move |_| {
         {
             let mut client = client.lock().unwrap();
-            _ = client.send_message("NICKNAMES  ");
+            _ = client.send_message("WHO ");
         }
     }));
 
