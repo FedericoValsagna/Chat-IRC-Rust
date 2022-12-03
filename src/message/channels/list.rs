@@ -71,7 +71,7 @@ impl ListMessage {
         true
     }
 
-    fn list_channels(channels: MutexGuard<HashMap<String, Option<Channel>>>, cls: &Vec<String>) -> String {
+    fn list_channels(channels: MutexGuard<HashMap<String, Option<Channel>>>, cls: &[String]) -> String {
         let mut channels_to_list = Vec::<String>::new();
         channels.iter().for_each(|(key, _)| {
             if cls.contains(key) {

@@ -52,8 +52,7 @@ impl NicknamesMessage {
             nicknames_list.push(nickname.to_string());
         });
         let res = nicknames_list.join(" ");
-        let res = ClientHandler::response_from(&res);
-        res
+        ClientHandler::response_from(&res)
     }
 }
 

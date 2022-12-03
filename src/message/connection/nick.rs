@@ -72,22 +72,19 @@ impl NickMessage {
             handler
                 .logger
                 .info_log("Logged INFO for nick input".to_string());
-            return true;
+            true
         } else {
             let error = ClientHandler::response_from(ERR_PASSNEEDEDFIRST);
             handler
                 .logger
                 .error_log(&error, format!("Logged {} in pasword input", ERR_PASSNEEDEDFIRST));
             handler.send_response(error);
-            return false;
+            false
         }
     }
 
     fn valid_params(data: &NickMessage) -> bool {
-        if NickMessage::validate_params_amount(data.params.to_owned()) {
-            return false;
-        };
-        return true;
+        !NickMessage::validate_params_amount(data.params.to_owned())
     }
 
     fn valid_nick_input<R: Write>(

@@ -64,17 +64,11 @@ impl PasswordMessage {
     }
 
     fn valid_params(data: &PasswordMessage) -> bool {
-        if PasswordMessage::validate_params_amount(data.params.to_owned()) {
-            return false;
-        };
-        return true;
+        !PasswordMessage::validate_params_amount(data.params.to_owned())
     }
 
     fn valid_registration(is_registred: Option<bool>) -> bool {
-        if let Some(true) = is_registred {
-            return false;
-        };
-        return true;
+        !matches!(is_registred, Some(true))
     }
 }
 

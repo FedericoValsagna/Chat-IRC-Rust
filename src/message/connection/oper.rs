@@ -88,10 +88,7 @@ impl OperatorMessage {
     }
 
     fn valid_params(data: &OperatorMessage) -> bool {
-        if OperatorMessage::validate_params_amount(data.params.to_owned()) {
-            return false;
-        };
-        return true;
+        !OperatorMessage::validate_params_amount(data.params.to_owned())
     }
 }
 

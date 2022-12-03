@@ -178,7 +178,7 @@ impl UserMessage {
         handler
             .logger
             .info_log("Logged INFO for user input".to_string());
-        return true;
+        true
     }
 
     fn handle_already_registred(is_registred: Option<bool>) -> bool {
@@ -186,10 +186,7 @@ impl UserMessage {
     }
 
     fn valid_params(data: &UserMessage) -> bool {
-        if UserMessage::validate_params_amount(data.params.to_owned()) {
-            return false;
-        };
-        return true;
+        !UserMessage::validate_params_amount(data.params.to_owned())
     }
 }
 

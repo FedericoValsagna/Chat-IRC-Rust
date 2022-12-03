@@ -164,7 +164,7 @@ impl KickMessage {
                 return true;
             }
         }
-        return false;
+        false
     }
 }
 

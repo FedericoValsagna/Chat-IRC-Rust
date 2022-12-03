@@ -109,9 +109,9 @@ impl JoinMessage {
                 Some(Channel::new(None, client_nick)),
             );
             println!("New channel created");
-            return Some(ClientHandler::response_from("RPL_TOPIC"))
+            Some(ClientHandler::response_from("RPL_TOPIC"))
         } else {
-            return None
+            None
         }
     }
 }
