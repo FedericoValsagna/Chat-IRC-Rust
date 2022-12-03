@@ -27,3 +27,6 @@ pub const SEND_RES_ERR: &str = "SEND_RES_ERR";
 pub const RPL_NAMREPLY: &str = "RPL_NAMREPLY";
 pub const RPL_NOTOPIC: &str = "RPL_NOTOPIC";
 pub const RPL_TOPIC: &str = "RPL_TOPIC";
+pub const RPL_NICKNAMES: &str = "RPL_NICKNAMES";
+pub const RPL_WHOREPLY: &str = "RPL_WHOREPLY";
+pub const RPL_ENDOFWHO: &str = "RPL_ENDOFWHO";

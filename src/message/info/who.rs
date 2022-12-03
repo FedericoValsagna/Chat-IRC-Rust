@@ -1,4 +1,5 @@
 use crate::client_handler::handler_client::ClientHandler;
+use crate::utils::constants::{RPL_WHOREPLY, RPL_ENDOFWHO};
 use crate::{
     client_handler::handler_client::ClientMap,
     message::Message,
@@ -58,14 +59,14 @@ impl WhoQueryMessage {
 
     pub fn build_response(users: Vec<Option<String>>) -> String {
         let mut res = vec![];
-        res.push("RPL_WHOREPLY");
+        res.push(RPL_WHOREPLY);
         users.iter().for_each(|nick| {
             if let Some(nick) = nick {
                 res.push(nick);
             }
         });
         let mut res = res.join(" ");
-        res.push_str(" RPL_ENDOFWHO");
+        res.push_str(&format!(" {}", RPL_ENDOFWHO));
         res
     }
 

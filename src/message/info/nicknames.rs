@@ -1,4 +1,5 @@
 use crate::client_handler::handler_client::ClientHandler;
+use crate::utils::constants::RPL_NICKNAMES;
 use crate::{
     client_handler::handler_client::ClientMap,
     message::Message,
@@ -47,7 +48,7 @@ impl NicknamesMessage {
 
     fn display_nicknames<R: Write>(clients: &Arc<Mutex<HashMap<String, R>>>) -> String {
         let mut nicknames_list: Vec<String> = vec![];
-        nicknames_list.push(String::from("RPL_NICKNAMES"));
+        nicknames_list.push(String::from(RPL_NICKNAMES));
         clients.lock().unwrap().iter().for_each(|(nickname, _)| {
             nicknames_list.push(nickname.to_string());
         });

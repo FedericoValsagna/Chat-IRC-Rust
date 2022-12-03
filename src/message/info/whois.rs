@@ -1,4 +1,5 @@
 use crate::client_handler::handler_client::ClientHandler;
+use crate::utils::constants::{ERR_NONICKNAMEGIVEN, ERR_NOSUCHNICK};
 use crate::{
     client_handler::handler_client::Client,
     message::Message,
@@ -66,11 +67,11 @@ impl WhoIsQueryMessage {
 
     pub fn handle_whoismsg(handler: &mut ClientHandler, data: WhoIsQueryMessage) -> bool {
         if WhoIsQueryMessage::validate_params_amount(data.params) {
-            let res = ClientHandler::response_from("ERR_NONICKNAMEGIVEN");
+            let res = ClientHandler::response_from(ERR_NONICKNAMEGIVEN);
             if let Err(e) = handler.stream.write_all(res.as_bytes()) {
                 handler
                     .logger
-                    .error_log(&e.to_string(), "Logged ERROR for whois input".to_string());
+                    .error_log(&e.to_string(), format!("Logged {} for whois input", ERR_NONICKNAMEGIVEN));
                 return false;
             }
         }
@@ -87,11 +88,11 @@ impl WhoIsQueryMessage {
                         return false;
                     }
                 } else {
-                    let res = ClientHandler::response_from("ERR_NOSUCHNICK");
+                    let res = ClientHandler::response_from(ERR_NOSUCHNICK);
                     if let Err(e) = handler.stream.write_all(res.as_bytes()) {
                         handler
                             .logger
-                            .error_log(&e.to_string(), "Logged ERROR for whois input".to_string());
+                            .error_log(&e.to_string(), format!("Logged {} for whois input", ERR_NOSUCHNICK));
                         return false;
                     }
                 };

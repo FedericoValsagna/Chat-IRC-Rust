@@ -4,7 +4,7 @@ use crate::errors::error::Error;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
-use crate::utils::constants::{ERR_CHANOPRIVSNEEDED, RPL_NOTOPIC, ERR_NOTONCHANNEL, ERR_NEEDMOREPARAMS};
+use crate::utils::constants::{ERR_CHANOPRIVSNEEDED, RPL_NOTOPIC, ERR_NOTONCHANNEL, ERR_NEEDMOREPARAMS, RPL_TOPIC};
 use std::collections::HashMap;
 use std::io::Write;
 
@@ -82,13 +82,13 @@ impl TopicMessage {
                         message: "Topic message failed: needs oper priviligies".to_string(),
                     });
                 }
-                let res_msg = format!("RPL_TOPIC {}", &new_topic);
+                let res_msg = format!("{} {}",RPL_TOPIC, &new_topic);
                 chan_called.topic = new_topic;
                 return Ok(res_msg);
             } else if chan_called.topic.is_empty() {
                 return Ok(RPL_NOTOPIC.to_string());
             } else {
-                let res_msg = format!("{} {}", RPL_NOTOPIC, chan_called.topic);
+                let res_msg = format!("{} {}", RPL_TOPIC, chan_called.topic);
                 return Ok(res_msg);
             }
         }
