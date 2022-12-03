@@ -43,7 +43,7 @@ impl ClientHandler {
         })
     }
 
-    pub fn handle(&mut self, clients: &ClientMap) {
+    pub fn handle(&mut self, clients: &ClientMap) -> bool {
         println!("Current password: {:?}", self.client_connection.password);
         println!("Current nickname: {:?}", self.client_connection.nickname);
         println!(
@@ -126,7 +126,9 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::Quit(data) => {
-                            QuitMessage::handle_quitmsg(clients, self, data);
+                            if QuitMessage::handle_quitmsg(clients, self, data) {
+                                break;
+                            }
                         }
                         ServerMessage::Names(data) => {
                             NamesMessage::handle_namesmsg(self, data);
@@ -151,8 +153,9 @@ impl ClientHandler {
                 }
             }
         }
-        self.db.stop();
+        self.db.stop(); // FIXME: se cierra en el quit msg y tambien acá. Puede llegar a haber algun error con eso
         self.logger.stop();
+        true
     }
 
     pub fn send_response(&mut self, res: String) {

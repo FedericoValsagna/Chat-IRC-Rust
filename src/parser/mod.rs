@@ -15,7 +15,7 @@ use crate::{
         info::{nicknames::NicknamesMessage, whois::WhoIsQueryMessage},
         ServerMessage,
     },
-    utils::{constants::CRLF, utility_functions::line_ends_with_crlf},
+    utils::{constants::CRLF, utility_functions::line_ends_with_crlf}, server::Server,
 };
 
 use std::{
@@ -25,6 +25,7 @@ use std::{
     net::TcpStream,
     str,
     str::FromStr,
+    sync::mpsc,
 };
 
 pub fn message_to_write(command: &Command, data: &[String]) -> String {
@@ -58,6 +59,15 @@ pub fn message_from(reader: &mut BufReader<TcpStream>) -> Result<ServerMessage, 
         Err(_) => return Err(Error {}),
     }
     Err(Error {})
+}
+
+pub fn server_from(buf: &str, server_count: usize, root_sender: mpsc::Sender<String>) -> Option<Server> {
+    let msg: Vec<&str> = buf.split(' ').collect();
+    if msg[0] != "SERVER" {
+        return None;
+    }
+    let server_name = format!("server_{}", server_count);
+    Some(Server::new(&server_name, msg[2], msg[1], Some(root_sender)))
 }
 
 pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {

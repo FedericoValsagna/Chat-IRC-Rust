@@ -5,12 +5,14 @@ use krusty_krab::client_handler::client::ClientMap;
 use krusty_krab::client_handler::handler_client::ClientHandler;
 use krusty_krab::errors::error::Error;
 use krusty_krab::server::{Server, RootServer};
-use krusty_krab::utils::constants::ROOT_PORT;
+use krusty_krab::utils::constants::{ROOT_PORT, CRLF};
+use krusty_krab::parser;
 use std::collections::HashMap;
 use std::env::args;
 use std::io::{Write, Read};
 use std::net::{TcpListener, TcpStream};
 use std::sync::{Arc, Mutex};
+use std::thread::JoinHandle;
 use std::{str, thread};
 
 static SERVER_ARGS: usize = 2;
@@ -46,11 +48,12 @@ fn server_run(address: &str, port: &str) -> std::io::Result<()> {
     let listener = TcpListener::bind(address)?;
     let map: ClientMap = Arc::new(Mutex::new(HashMap::new()));
     let channels: ChannelMap = Arc::new(Mutex::new(HashMap::new()));
-    let mut root = RootServer::new(port);
+    let mut root = RootServer::new("root_server", port);
+    let mut handles = vec![];
     for stream in listener.incoming() {
         println!("New connection received!: {:?}", stream);
         let mut connection: TcpStream = stream?;
-        if spawn_new_child_server(&mut root, &mut connection) {
+        if port != ROOT_PORT && spawn_new_child_server(&mut root, &mut connection) {
             continue;
         }
         let channels = Arc::clone(&channels);
@@ -58,16 +61,30 @@ fn server_run(address: &str, port: &str) -> std::io::Result<()> {
             Ok(handler) => {
                 let map = Arc::clone(&map);
                 let mut handler = handler;
-                thread::spawn(move || loop {
-                    handler.handle(&map);
+                let handle = thread::spawn(move || loop {
+                    if handler.handle(&map) {
+                        break;
+                    }
                 });
+                handles.push(handle);
             }
             Err(error) => {
                 eprintln!("Could not create handler for client, with error: {error:?}");
             }
         };
     }
+    join_handles(handles);
     Ok(())
+}
+
+fn join_handles(handles: Vec<JoinHandle<()>>) {
+    for thread in handles {
+        if let Err(err) = thread.join() {
+            eprintln!("Error joining thread: {err:?}");
+        } else {
+            println!("closed thread!");
+        }
+    }
 }
 
 /// Spawns a new server that will be a child of the root server.
@@ -76,14 +93,21 @@ fn spawn_new_child_server<C: Read>(root: &mut Option<RootServer>, connection: &m
     if let Some(root_server) = root {
         let mut buf = String::new();
         connection.read_to_string(&mut buf).unwrap();
-        if buf.contains("SERVER PORT") {
-            println!("MSG: {}", buf);
-            let port: Vec<&str> = buf.split(' ').collect();
-            let server = Server::new(port[2], Some(root_server.root.sender.clone()));
-            root_server.add_server(port[2], server);
+        if !buf.contains("SERVER") {
+            return false;
+        }
+        let server_count = root_server.servers.len();
+        let root_sender = root_server.root.sender.clone();
+        if let Some(server) = parser::server_from(&buf, server_count, root_sender) {
+            let port = server.port.to_owned();
+            if root_server.servers.contains_key(&port) {
+                return false;
+            }
+            root_server.add_server(&port, server);
             println!("SERVERS CONNECTED: {:?}", root_server.servers.keys());
             return true;
         }
+        return false;
     }
     false
 }
@@ -92,7 +116,7 @@ fn connect_to_root_server(port: &str) -> Result<(), Error> {
     let address = format!("0.0.0.0:{}", ROOT_PORT);
     match TcpStream::connect(address) {
         Ok(mut socket) => {
-            let msg = format!("SERVER PORT {}", port);
+            let msg = format!("SERVER 1 {}", port);
             socket.write_all(msg.as_bytes()).unwrap();
             Ok(())
         }
