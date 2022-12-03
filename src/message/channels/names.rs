@@ -77,9 +77,12 @@ impl NamesMessage {
 #[cfg(test)]
 mod names_tests {
 
-    use std::{collections::{HashSet, HashMap}, sync::{Arc, Mutex}};
+    use std::{
+        collections::{HashMap, HashSet},
+        sync::{Arc, Mutex},
+    };
 
-    use crate::{channel::Channel};
+    use crate::channel::Channel;
 
     use super::NamesMessage;
 
@@ -93,21 +96,28 @@ mod names_tests {
             is_private: false,
             is_secret: false,
             is_topic_settable_only_for_opers: false,
-            is_moderated: true, 
+            is_moderated: true,
             user_limit: 0,
             banned_clients: vec![],
             operators: HashSet::<String>::new(),
             moderated_speak_permission_clients: HashSet::<String>::new(),
-            pending_invited_members: HashSet::<String>::new() 
+            pending_invited_members: HashSet::<String>::new(),
         };
 
         let channels = Arc::new(Mutex::new(HashMap::new()));
-        channels.lock().unwrap().insert("first_channel".to_string(), Some(channel_01));
-    
-    
-        let response = NamesMessage::get_required_names(&vec!["first_channel".to_string()], channels.lock().unwrap());
+        channels
+            .lock()
+            .unwrap()
+            .insert("first_channel".to_string(), Some(channel_01));
 
-        assert_eq!(response, "RPL_NAMREPLY first_channel mickey_mouse donald_duck |")
+        let response = NamesMessage::get_required_names(
+            &vec!["first_channel".to_string()],
+            channels.lock().unwrap(),
+        );
 
+        assert_eq!(
+            response,
+            "RPL_NAMREPLY first_channel mickey_mouse donald_duck |"
+        )
     }
 }

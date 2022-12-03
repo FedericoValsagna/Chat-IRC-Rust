@@ -71,7 +71,10 @@ impl ListMessage {
         true
     }
 
-    fn list_channels(channels: MutexGuard<HashMap<String, Option<Channel>>>, cls: &[String]) -> String {
+    fn list_channels(
+        channels: MutexGuard<HashMap<String, Option<Channel>>>,
+        cls: &[String],
+    ) -> String {
         let mut channels_to_list = Vec::<String>::new();
         channels.iter().for_each(|(key, _)| {
             if cls.contains(key) {
@@ -85,7 +88,10 @@ impl ListMessage {
 #[cfg(test)]
 mod lists_tests {
 
-    use std::{sync::{Arc, Mutex}, collections::HashMap};
+    use std::{
+        collections::HashMap,
+        sync::{Arc, Mutex},
+    };
 
     use crate::{channel::Channel, message::channels::list::ListMessage};
 
@@ -101,7 +107,7 @@ mod lists_tests {
         let channels = vec!["#bar".to_string()];
 
         let response = ListMessage::list_channels(handler_channels.lock().unwrap(), &channels);
-        
+
         assert_eq!(response, "RPL_LISTEND [\"#bar\"]")
     }
 }

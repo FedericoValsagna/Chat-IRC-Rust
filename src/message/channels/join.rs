@@ -3,8 +3,8 @@ use crate::client_handler::handler_client::ClientHandler;
 use crate::parser;
 use crate::parser::command::Command;
 use crate::{channel::Channel, message::Message};
-use std::collections::HashMap;
 use std::collections::hash_map::RandomState;
+use std::collections::HashMap;
 use std::io::Write;
 use std::sync::MutexGuard;
 
@@ -102,7 +102,11 @@ impl JoinMessage {
         None
     }
 
-    fn create_channel_from_scratch(client_nick: Option<&String>, handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>, RandomState>>, data: JoinMessage) -> Option<String> {
+    fn create_channel_from_scratch(
+        client_nick: Option<&String>,
+        handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>, RandomState>>,
+        data: JoinMessage,
+    ) -> Option<String> {
         if let Some(client_nick) = client_nick {
             handler_channels.insert(
                 data.params[0].to_string(),
@@ -119,7 +123,10 @@ impl JoinMessage {
 #[cfg(test)]
 mod join_tests {
 
-    use std::{sync::{Arc, Mutex}, collections::HashMap};
+    use std::{
+        collections::HashMap,
+        sync::{Arc, Mutex},
+    };
 
     use crate::{channel::Channel, parser::command};
 
@@ -127,11 +134,11 @@ mod join_tests {
 
     #[test]
     fn test_add_client_to_channel() {
-
         let mut foo = Channel::new(None, &"mickey_mouse".to_string());
 
-        let response = JoinMessage::add_client_to_channel(&Some("donald_duck".to_string()), &mut foo);
-        
+        let response =
+            JoinMessage::add_client_to_channel(&Some("donald_duck".to_string()), &mut foo);
+
         let has_response = response.is_some();
 
         assert!(has_response);
@@ -140,7 +147,6 @@ mod join_tests {
 
     #[test]
     fn test_create_channel_from_scratch() {
-
         let mut bar = Channel::new(None, &"mickey_mouse".to_string());
         bar.topic = "this is a topic".to_string();
 
@@ -148,9 +154,10 @@ mod join_tests {
             [("#bar".to_string(), Some(bar)); 1],
         )));
 
-        let channels = Arc::new(Mutex::new(HashMap::from(
-            [("#bar".to_string(), Some("#bar".to_string()))],
-        )));
+        let channels = Arc::new(Mutex::new(HashMap::from([(
+            "#bar".to_string(),
+            Some("#bar".to_string()),
+        )])));
 
         let join_data = JoinMessage {
             command: command::Command::Join,
@@ -158,8 +165,12 @@ mod join_tests {
             params: vec!["bar".to_string()],
         };
 
-        let response = JoinMessage::create_channel_from_scratch(Some(&"donald_duck".to_string()), &mut handler_channels.lock().unwrap(), join_data);
-       
+        let response = JoinMessage::create_channel_from_scratch(
+            Some(&"donald_duck".to_string()),
+            &mut handler_channels.lock().unwrap(),
+            join_data,
+        );
+
         assert_eq!(response.unwrap(), "RPL_TOPIC\r\n")
     }
 }

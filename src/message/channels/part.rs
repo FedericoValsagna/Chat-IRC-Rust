@@ -83,7 +83,7 @@ mod part_tests {
 
     use std::collections::HashSet;
 
-    use crate::{channel::Channel};
+    use crate::channel::Channel;
 
     use super::PartMessage;
 
@@ -97,17 +97,16 @@ mod part_tests {
             is_private: false,
             is_secret: false,
             is_topic_settable_only_for_opers: false,
-            is_moderated: true, 
+            is_moderated: true,
             user_limit: 0,
             banned_clients: vec![],
             operators: HashSet::<String>::new(),
             moderated_speak_permission_clients: HashSet::<String>::new(),
-            pending_invited_members: HashSet::<String>::new() 
+            pending_invited_members: HashSet::<String>::new(),
         };
-    
+
         PartMessage::remove_member_from_channel(&mut channel_01, "mickey_mouse".to_string());
 
         assert_eq!(channel_01.members.len(), 1)
-
     }
 }

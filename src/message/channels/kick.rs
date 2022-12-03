@@ -156,7 +156,10 @@ impl KickMessage {
         Ok(())
     }
 
-    fn remove_member_from_channel(handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>>>, nick: &String) -> bool {
+    fn remove_member_from_channel(
+        handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>>>,
+        nick: &String,
+    ) -> bool {
         for (_key, val) in handler_channels.iter_mut() {
             let channel = val.as_mut().unwrap();
             if channel.members.contains(nick) {
@@ -170,7 +173,10 @@ impl KickMessage {
 
 #[cfg(test)]
 mod kick_tests {
-    use std::{sync::{Arc, Mutex}, collections::HashMap};
+    use std::{
+        collections::HashMap,
+        sync::{Arc, Mutex},
+    };
 
     use crate::channel::Channel;
 
@@ -178,7 +184,6 @@ mod kick_tests {
 
     #[test]
     fn test_remove_member_from_channel() {
-
         let mut bar = Channel::new(None, &"mickey_mouse".to_string());
         bar.topic = "this is a topic".to_string();
 
@@ -186,14 +191,16 @@ mod kick_tests {
             [("#bar".to_string(), Some(bar)); 1],
         )));
 
-        let is_removed = KickMessage::remove_member_from_channel(&mut handler_channels.lock().unwrap(), &"mickey_mouse".to_string());
-    
+        let is_removed = KickMessage::remove_member_from_channel(
+            &mut handler_channels.lock().unwrap(),
+            &"mickey_mouse".to_string(),
+        );
+
         assert!(is_removed);
     }
 
     #[test]
     fn test_no_remove_member_from_channel() {
-
         let mut bar = Channel::new(None, &"mickey_mouse".to_string());
         bar.topic = "this is a topic".to_string();
 
@@ -201,8 +208,11 @@ mod kick_tests {
             [("#bar".to_string(), Some(bar)); 1],
         )));
 
-        let is_removed = KickMessage::remove_member_from_channel(&mut handler_channels.lock().unwrap(), &"donald_duck".to_string());
-    
+        let is_removed = KickMessage::remove_member_from_channel(
+            &mut handler_channels.lock().unwrap(),
+            &"donald_duck".to_string(),
+        );
+
         assert!(!is_removed);
     }
 }

@@ -104,15 +104,12 @@ impl WhoIsQueryMessage {
 #[cfg(test)]
 mod who_is_tests {
 
-    use crate::{
-        message::Message, client_handler::handler_client::Client,
-    };
+    use crate::{client_handler::handler_client::Client, message::Message};
 
     use super::WhoIsQueryMessage;
 
     #[test]
     fn test_valid_amount_of_params() {
-
         let is_valid = WhoIsQueryMessage::validate_params_amount(vec!["".to_string()]);
 
         assert!(!is_valid)
@@ -132,11 +129,11 @@ mod who_is_tests {
             is_operator: Some(true),
             is_away: Some(false),
             is_invisible: None,
-            is_server_notice_receiver: None
+            is_server_notice_receiver: None,
         };
 
         let r = WhoIsQueryMessage::build_client_response_from(vec![c]);
-        
-        assert_eq!(r, "NICK: mickey,REALNAME: john_doe")        
+
+        assert_eq!(r, "NICK: mickey,REALNAME: john_doe")
     }
 }

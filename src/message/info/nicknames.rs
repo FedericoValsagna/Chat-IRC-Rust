@@ -59,9 +59,7 @@ impl NicknamesMessage {
 #[cfg(test)]
 mod nicknames_tests {
 
-    use crate::{
-        mocks::{ClientMapMock, MockTcpStream},
-    };
+    use crate::mocks::{ClientMapMock, MockTcpStream};
 
     use super::NicknamesMessage;
 
@@ -72,7 +70,7 @@ mod nicknames_tests {
 
         map.insert("mickey_mouse".to_string(), stream);
 
-       let nicknames = NicknamesMessage::display_nicknames(&map.clients);
+        let nicknames = NicknamesMessage::display_nicknames(&map.clients);
 
         assert_eq!(nicknames, "RPL_NICKNAMES mickey_mouse\r\n")
     }
