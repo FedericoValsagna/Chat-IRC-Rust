@@ -2,6 +2,7 @@ use crate::client_handler::handler_client::ClientHandler;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
+use crate::utils::constants::{ERR_NEEDMOREPARAMS, ERR_NOOPERHOST, ERR_PASSWDMISMATCH, RPL_YOUREOPER};
 use std::io::Write;
 
 /// This struct models an operator message in our server.  
@@ -45,17 +46,17 @@ impl OperatorMessage {
     /// This function is in charge of processing the operator message with returning a response.  
     pub fn handle_opermsg(handler: &mut ClientHandler, data: OperatorMessage) {
         if OperatorMessage::validate_params_amount(data.params.to_owned()) {
-            let error = ClientHandler::response_from("ERR_NEEDMOREPARAMS");
+            let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
             handler
                 .logger
-                .error_log(&error, "Logged ERROR for operator input".to_string());
+                .error_log(&error, format!("Logged {} in pasword input", ERR_NEEDMOREPARAMS));
             handler.send_response(error);
         };
         if let Some(false) = handler.client_connection.is_registered {
-            let error = ClientHandler::response_from("ERR_NOOPERHOST");
+            let error = ClientHandler::response_from(ERR_NOOPERHOST);
             handler
                 .logger
-                .error_log(&error, "Logged ERROR for operator input".to_string());
+                .error_log(&error, format!("Logged {} in pasword input", ERR_NOOPERHOST));
             handler.send_response(error);
         }
         let user = data.user;
@@ -63,24 +64,24 @@ impl OperatorMessage {
 
         if let Some(u) = handler.client_connection.username.to_owned() {
             if user == u && Some(pass) != handler.client_connection.password {
-                let error = ClientHandler::response_from("ERR_PASSWDMISMATCH");
+                let error = ClientHandler::response_from(ERR_PASSWDMISMATCH);
                 handler
                     .logger
-                    .error_log(&error, "Logged ERROR for operator input".to_string());
+                    .error_log(&error, format!("Logged {} in pasword input", ERR_PASSWDMISMATCH));
                 handler.send_response(error);
             } else {
                 handler.client_connection.is_operator = Some(true);
-                let res = ClientHandler::response_from("RPL_YOUREOPER");
+                let res = ClientHandler::response_from(RPL_YOUREOPER);
                 handler.send_response(res);
                 handler
                     .logger
                     .info_log("Logged INFO for operator input".to_string());
             }
         } else {
-            let error = ClientHandler::response_from("ERR_NOOPERHOST");
+            let error = ClientHandler::response_from(ERR_NOOPERHOST);
             handler
                 .logger
-                .error_log(&error, "Logged ERROR for operator input".to_string());
+                .error_log(&error, format!("Logged {} in pasword input", ERR_NOOPERHOST));
             handler.send_response(error);
         }
     }

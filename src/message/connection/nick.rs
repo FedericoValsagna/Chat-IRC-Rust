@@ -1,6 +1,6 @@
 use crate::{
     message::Message,
-    parser::{self, command::Command},
+    parser::{self, command::Command}, utils::constants::{ERR_NONICKNAMEGIVEN, ERR_PASSNEEDEDFIRST},
 };
 use std::{
     collections::HashMap,
@@ -55,10 +55,10 @@ impl NickMessage {
         data: NickMessage,
     ) -> bool {
         if !Self::valid_params(&data) {
-            let error = ClientHandler::response_from("ERR_NONICKNAMEGIVEN");
+            let error = ClientHandler::response_from(ERR_NONICKNAMEGIVEN);
             handler
                 .logger
-                .error_log(&error, "Logged ERROR in nick input".to_string());
+                .error_log(&error, format!("Logged {} in pasword input", ERR_NONICKNAMEGIVEN));
             handler.send_response(error);
             return false;
         }
@@ -74,10 +74,10 @@ impl NickMessage {
                 .info_log("Logged INFO for nick input".to_string());
             return true;
         } else {
-            let error = ClientHandler::response_from("ERR_PASSNEEDEDFIRST");
+            let error = ClientHandler::response_from(ERR_PASSNEEDEDFIRST);
             handler
                 .logger
-                .error_log(&error, "Logged ERROR for nick input".to_string());
+                .error_log(&error, format!("Logged {} in pasword input", ERR_PASSNEEDEDFIRST));
             handler.send_response(error);
             return false;
         }

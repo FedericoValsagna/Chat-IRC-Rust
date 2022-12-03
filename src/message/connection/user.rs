@@ -146,7 +146,7 @@ impl UserMessage {
             let error = ClientHandler::response_from(ERR_ALREADYREGISTRED);
             handler
                 .logger
-                .error_log(&error, format!("Logged {} in pasword input", ERR_NEEDMOREPARAMS));
+                .error_log(&error, format!("Logged {} in pasword input", ERR_ALREADYREGISTRED));
             handler.send_response(error);
             return false;
         }
