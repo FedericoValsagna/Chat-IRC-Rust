@@ -2,7 +2,9 @@ use crate::channel::ChannelMap;
 use crate::client_handler::handler_client::ClientHandler;
 use crate::parser;
 use crate::parser::command::Command;
-use crate::utils::constants::{ERR_NEEDMOREPARAMS, ERR_INVITEONLYCHAN, ERR_BADCHANNELKEY, ERR_NOSUCHCHANNEL};
+use crate::utils::constants::{
+    ERR_BADCHANNELKEY, ERR_INVITEONLYCHAN, ERR_NEEDMOREPARAMS, ERR_NOSUCHCHANNEL,
+};
 use crate::{channel::Channel, message::Message};
 use std::collections::hash_map::RandomState;
 use std::collections::HashMap;

@@ -12,9 +12,9 @@ use std::{
 };
 
 /// This struct models whois query message in our server.  
-/// `command`: a command representing the action to be performed. 
-/// `server`: the server from which the information will be extracted. 
-/// `nickmasks`: the representation of the masks of the nickname. 
+/// `command`: a command representing the action to be performed.
+/// `server`: the server from which the information will be extracted.
+/// `nickmasks`: the representation of the masks of the nickname.
 /// `params`: the params of the given message.  
 #[derive(PartialEq, Eq, Debug)]
 pub struct WhoIsQueryMessage {
@@ -78,9 +78,10 @@ impl WhoIsQueryMessage {
         if WhoIsQueryMessage::validate_params_amount(data.params) {
             let res = ClientHandler::response_from(ERR_NONICKNAMEGIVEN);
             if let Err(e) = handler.stream.write_all(res.as_bytes()) {
-                handler
-                    .logger
-                    .error_log(&e.to_string(), format!("Logged {} for whois input", ERR_NONICKNAMEGIVEN));
+                handler.logger.error_log(
+                    &e.to_string(),
+                    format!("Logged {} for whois input", ERR_NONICKNAMEGIVEN),
+                );
                 return false;
             }
         }
@@ -99,9 +100,10 @@ impl WhoIsQueryMessage {
                 } else {
                     let res = ClientHandler::response_from(ERR_NOSUCHNICK);
                     if let Err(e) = handler.stream.write_all(res.as_bytes()) {
-                        handler
-                            .logger
-                            .error_log(&e.to_string(), format!("Logged {} for whois input", ERR_NOSUCHNICK));
+                        handler.logger.error_log(
+                            &e.to_string(),
+                            format!("Logged {} for whois input", ERR_NOSUCHNICK),
+                        );
                         return false;
                     }
                 };

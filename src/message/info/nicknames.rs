@@ -9,7 +9,6 @@ use std::collections::HashMap;
 use std::io::Write;
 use std::sync::{Arc, Mutex};
 
-
 /// This struct models nicknames message in our server.  
 /// `command`: a command representing the action to be performed.  
 /// `params`: the params of the given message.  

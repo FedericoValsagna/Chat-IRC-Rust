@@ -4,11 +4,13 @@ use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
-use crate::utils::constants::{ERR_NEEDMOREPARAMS, RPL_UMODE, ERR_NOTONCHANNEL, ERR_CHANOPRIVSNEEDED, ERR_UNKNOWNMODE, ERR_USERSDONTMATCH, ERR_INVALIDUSERLIMIT, ERR_NOSUCHNICK, SEND_RES_ERR};
+use crate::utils::constants::{
+    ERR_CHANOPRIVSNEEDED, ERR_INVALIDUSERLIMIT, ERR_NEEDMOREPARAMS, ERR_NOSUCHNICK,
+    ERR_NOTONCHANNEL, ERR_UNKNOWNMODE, ERR_USERSDONTMATCH, RPL_UMODE, SEND_RES_ERR,
+};
 use crate::{channel::Channel, utils::constants::CRLF};
 use std::collections::HashMap;
 use std::io::Write;
-
 
 /// Struct to represent the MODE message. Used to change the mode of a user or channel
 /// `name`: Its the name of the channel or username whose mode is to be changed.

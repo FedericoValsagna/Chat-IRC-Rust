@@ -47,9 +47,10 @@ impl ListMessage {
     pub fn handle_listmsg(handler: &mut ClientHandler, data: ListMessage) -> bool {
         if ListMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
-            handler
-                .logger
-                .error_log(&error, format!("Logged {} for list input", ERR_NEEDMOREPARAMS));
+            handler.logger.error_log(
+                &error,
+                format!("Logged {} for list input", ERR_NEEDMOREPARAMS),
+            );
             handler.stream.write_all(error.as_bytes()).unwrap();
             return false;
         }
@@ -88,7 +89,7 @@ impl ListMessage {
                 channels_to_list.push(key.to_string())
             }
         });
-        return format!("{} {:?}",RPL_LISTEND, channels_to_list);
+        return format!("{} {:?}", RPL_LISTEND, channels_to_list);
     }
 }
 

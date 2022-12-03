@@ -1,5 +1,5 @@
 use crate::client_handler::handler_client::ClientHandler;
-use crate::utils::constants::{RPL_WHOREPLY, RPL_ENDOFWHO};
+use crate::utils::constants::{RPL_ENDOFWHO, RPL_WHOREPLY};
 use crate::{
     client_handler::handler_client::ClientMap,
     message::Message,
@@ -10,9 +10,9 @@ use std::io::Write;
 use std::sync::{Arc, Mutex};
 
 /// This struct models who query message in our server.  
-/// `command`: a command representing the action to be performed. 
-/// `query`: query which returns a list of information. 
-/// `oper_flag`: a flag to know if the user has oper priviligies. 
+/// `command`: a command representing the action to be performed.
+/// `query`: query which returns a list of information.
+/// `oper_flag`: a flag to know if the user has oper priviligies.
 /// `params`: the params of the given message.  
 #[derive(PartialEq, Eq, Debug)]
 pub struct WhoQueryMessage {
