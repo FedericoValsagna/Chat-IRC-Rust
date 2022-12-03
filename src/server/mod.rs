@@ -1,6 +1,7 @@
 use std::{thread::JoinHandle, collections::HashMap};
 
 use crate::utils::constants::ROOT_PORT;
+use std::sync::mpsc;
 
 /// Struct used for modeling a server connection to our program
 ///
@@ -8,8 +9,9 @@ pub struct Server {
     pub port: String,
     pub is_online: bool,
     pub client_handles: Vec<Option<JoinHandle<()>>>,
-    pub sender: std::sync::mpsc::Sender<String>,
-    pub receiver: std::sync::mpsc::Receiver<String>,
+    pub sender: mpsc::Sender<String>,
+    pub receiver: mpsc::Receiver<String>,
+    pub root_sender: Option<mpsc::Sender<String>>,
     // pub message_listener: Option<JoinHandle<()>>,
     // pub message_sender: Option<JoinHandle<()>>,
 }
@@ -41,14 +43,15 @@ impl Drop for Server {
 impl Server {
     /// Creates an instance of a new server. Spawns a channel to communicate
     /// between servers.
-    pub fn new(port: &str) -> Server {
-        let (sender, receiver) = std::sync::mpsc::channel();
+    pub fn new(port: &str, root_sender: Option<mpsc::Sender<String>>) -> Server {
+        let (sender, receiver) = mpsc::channel();
         Server {
             port: port.to_owned(),
             is_online: true,
             client_handles: vec![],
             sender,
             receiver,
+            root_sender,
         }
     }
 }
@@ -58,7 +61,7 @@ impl RootServer {
         if port != ROOT_PORT {
             return None;
         }
-        let root = Server::new(ROOT_PORT);
+        let root = Server::new(ROOT_PORT, None);
         Some(RootServer {
             servers: HashMap::new(),
             root,
