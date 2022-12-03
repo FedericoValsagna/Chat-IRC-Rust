@@ -3,6 +3,7 @@ use crate::client_handler::handler_client::ClientHandler;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
+use crate::utils::constants::{ERR_NEEDMOREPARAMS, ERR_NOTONCHANNEL};
 use std::io::Write;
 
 #[derive(PartialEq, Eq, Debug)]
@@ -39,7 +40,7 @@ impl PartMessage {
     pub fn handle_partmsg(handler: &mut ClientHandler, data: PartMessage) -> bool {
         let mut handler_channels = handler.channels.lock().unwrap();
         if PartMessage::validate_params_amount(data.params.to_owned()) {
-            let error = ClientHandler::response_from("ERR_NEEDMOREPARAMS");
+            let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
             handler
                 .logger
                 .error_log(&error, "Logged ERROR for part input".to_string());
@@ -56,14 +57,14 @@ impl PartMessage {
                             .info_log("Logged INFO for part input".to_string());
                         return;
                     }
-                    let error = ClientHandler::response_from("ERR_NOTONCHANNEL");
+                    let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
                     handler
                         .logger
                         .error_log(&error, "Logged ERROR for part input".to_string());
                     handler.stream.write_all(error.as_bytes()).unwrap();
                 }
             } else {
-                let error = ClientHandler::response_from("ERR_NOSUCHCHANNEL");
+                let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
                 handler
                     .logger
                     .error_log(&error, "Logged ERROR for part input".to_string());

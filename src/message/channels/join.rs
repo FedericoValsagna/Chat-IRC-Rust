@@ -2,6 +2,7 @@ use crate::channel::ChannelMap;
 use crate::client_handler::handler_client::ClientHandler;
 use crate::parser;
 use crate::parser::command::Command;
+use crate::utils::constants::{ERR_NEEDMOREPARAMS, ERR_INVITEONLYCHAN, ERR_BADCHANNELKEY, ERR_NOSUCHCHANNEL};
 use crate::{channel::Channel, message::Message};
 use std::collections::hash_map::RandomState;
 use std::collections::HashMap;
@@ -45,7 +46,7 @@ impl JoinMessage {
         data: JoinMessage,
     ) -> Option<String> {
         if JoinMessage::validate_params_amount(data.params.to_owned()) {
-            let error = ClientHandler::response_from("ERR_NEEDMOREPARAMS");
+            let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
             return Some(error);
         }
 
@@ -57,7 +58,7 @@ impl JoinMessage {
             data.channels.iter().for_each(|(key, value)| {
                 if let Some(Some(channel)) = handler_channels.get_mut(key) {
                     if channel.is_invite_only {
-                        response = Some(ClientHandler::response_from("ERR_INVITEONLYCHAN"));
+                        response = Some(ClientHandler::response_from(ERR_INVITEONLYCHAN));
                         return;
                     }
                     match &channel.key {
@@ -69,11 +70,11 @@ impl JoinMessage {
                                     response = Self::add_client_to_channel(client_nick, channel);
                                 } else {
                                     response =
-                                        Some(ClientHandler::response_from("ERR_BADCHANNELKEY"));
+                                        Some(ClientHandler::response_from(ERR_BADCHANNELKEY));
                                 }
                             } else {
                                 // If no key was provided, we'll send bad channel key error as well
-                                response = Some(ClientHandler::response_from("ERR_BADCHANNELKEY"));
+                                response = Some(ClientHandler::response_from(ERR_BADCHANNELKEY));
                             }
                         }
                         None => {
@@ -82,7 +83,7 @@ impl JoinMessage {
                         }
                     }
                 } else {
-                    response = Some(ClientHandler::response_from("ERR_NOSUCHCHANNEL"));
+                    response = Some(ClientHandler::response_from(ERR_NOSUCHCHANNEL));
                 }
             });
             response

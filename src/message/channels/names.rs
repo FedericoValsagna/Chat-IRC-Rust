@@ -3,6 +3,7 @@ use crate::client_handler::handler_client::ClientHandler;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
+use crate::utils::constants::RPL_NAMREPLY;
 use std::collections::hash_map::RandomState;
 use std::collections::HashMap;
 use std::io::Write;
@@ -43,7 +44,7 @@ impl NamesMessage {
         channels: MutexGuard<HashMap<String, Option<Channel>, RandomState>>,
     ) -> String {
         let mut chanmem_to_list: Vec<String> = vec![];
-        chanmem_to_list.push(String::from("RPL_NAMREPLY"));
+        chanmem_to_list.push(String::from(RPL_NAMREPLY));
         channels.iter().for_each(|(name, channel)| {
             if let Some(channel) = channel {
                 if cls.is_empty() || cls.contains(name) {
