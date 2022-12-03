@@ -141,16 +141,10 @@ impl KickMessage {
                 });
             }
             let nick = result[0].nickname.as_ref().unwrap();
-            let mut is_nick_found = false;
-            for (_key, val) in handler_channels.iter_mut() {
-                let channel = val.as_mut().unwrap();
-                if channel.members.contains(nick) {
-                    channel.remove(nick);
-                    is_nick_found = true;
-                    return Ok(());
-                }
-            }
-            if !is_nick_found {
+            let is_removed = Self::remove_member_from_channel(handler_channels, nick);
+            if is_removed {
+                return Ok(());
+            } else {
                 let error = ClientHandler::response_from("ERR_NOTONCHANNEL");
                 logger.error_log(&error, "Logged ERROR for kick input".to_string());
                 return Err(Error {
@@ -161,10 +155,54 @@ impl KickMessage {
         }
         Ok(())
     }
+
+    fn remove_member_from_channel(handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>>>, nick: &String) -> bool {
+        for (_key, val) in handler_channels.iter_mut() {
+            let channel = val.as_mut().unwrap();
+            if channel.members.contains(nick) {
+                channel.remove(nick);
+                return true;
+            }
+        }
+        return false;
+    }
 }
 
 #[cfg(test)]
 mod kick_tests {
+    use std::{sync::{Arc, Mutex}, collections::HashMap};
+
+    use crate::channel::Channel;
+
+    use super::KickMessage;
+
     #[test]
-    fn test01() {}
+    fn test_remove_member_from_channel() {
+
+        let mut bar = Channel::new(None, &"mickey_mouse".to_string());
+        bar.topic = "this is a topic".to_string();
+
+        let handler_channels = Arc::new(Mutex::new(HashMap::from(
+            [("#bar".to_string(), Some(bar)); 1],
+        )));
+
+        let is_removed = KickMessage::remove_member_from_channel(&mut handler_channels.lock().unwrap(), &"mickey_mouse".to_string());
+    
+        assert!(is_removed);
+    }
+
+    #[test]
+    fn test_no_remove_member_from_channel() {
+
+        let mut bar = Channel::new(None, &"mickey_mouse".to_string());
+        bar.topic = "this is a topic".to_string();
+
+        let handler_channels = Arc::new(Mutex::new(HashMap::from(
+            [("#bar".to_string(), Some(bar)); 1],
+        )));
+
+        let is_removed = KickMessage::remove_member_from_channel(&mut handler_channels.lock().unwrap(), &"donald_duck".to_string());
+    
+        assert!(!is_removed);
+    }
 }
