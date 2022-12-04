@@ -121,9 +121,13 @@ impl PrivateMessage {
                     let away_data = client_data.lock().unwrap();
 
                     if let Some(msg) = away_data.get(name) {
-                        if let Some(away_msg) = msg {
-                            let mut msg = format!("PRIVMSG {} {}", name, away_msg);
-                            Self::send_response(&mut msg, sender.1)?;
+                        match msg {
+                            Some(away_msg) => {
+                                let mut msg = format!("PRIVMSG {} {}", name, away_msg);
+                                Self::send_response(&mut msg, sender.1)?;
+                                println!("Setting away status")
+                            }
+                            None => println!("Unsetting away status"),
                         }
                     }
                 }
