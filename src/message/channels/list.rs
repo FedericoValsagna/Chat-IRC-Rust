@@ -89,7 +89,7 @@ impl ListMessage {
     fn log_list(logger: &mut Logger) {
         logger.info_log("Logged INFO for list input".to_string());
     }
-    
+
     fn log_need_more_params(logger: &mut Logger, error: &String) {
         logger.error_log(
             error,

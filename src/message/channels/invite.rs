@@ -142,41 +142,37 @@ impl InviteMessage {
     fn log_inviting(logger: &mut Logger) {
         logger.info_log(format!("Logged {} for invite input", RPL_INVITING));
     }
-    
+
     fn log_invite_sent(logger: &mut Logger) {
         logger.info_log("Logged INFO for invite input".to_string());
     }
-    
+
     fn log_add_existing_chan(logger: &mut Logger) {
         logger.info_log("ADDING TO EXISTING CHANNELS".to_string());
     }
-    
+
     fn log_oper_priv_needed(logger: &mut Logger, error: &String) {
         logger.error_log(
             error,
             format!("Logged {} for invite input", ERR_CHANOPRIVSNEEDED),
         );
     }
-    
+
     fn log_not_on_channel(logger: &mut Logger, error: &String) {
         logger.error_log(
             error,
             format!("Logged {} for invite input", ERR_NOTONCHANNEL),
         );
     }
-    
+
     fn log_no_such_nick(logger: &mut Logger, error: &String) {
-        logger.error_log(
-            error,
-            format!("Logged {} for invite input", ERR_NOSUCHNICK),
-        );
+        logger.error_log(error, format!("Logged {} for invite input", ERR_NOSUCHNICK));
     }
-    
+
     fn log_need_more_params(logger: &mut Logger, error: &String) {
         logger.error_log(
             error,
             format!("Logged {} for invite input", ERR_NEEDMOREPARAMS),
         );
     }
-    
 }

@@ -81,11 +81,11 @@ impl PartMessage {
     fn log_not_on_channel(logger: &mut Logger, error: &String) {
         logger.error_log(error, "Logged ERROR for part input".to_string());
     }
-    
+
     fn log_part_channel(logger: &mut Logger) {
         logger.info_log("Logged INFO for part input".to_string());
     }
-    
+
     fn log_need_more_params(logger: &mut Logger, error: &String) {
         logger.error_log(error, "Logged ERROR for part input".to_string());
     }
