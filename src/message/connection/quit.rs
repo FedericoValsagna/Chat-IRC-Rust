@@ -1,4 +1,5 @@
 use crate::client_handler::handler_client::{ClientHandler, ClientMap};
+use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
@@ -71,8 +72,9 @@ impl QuitMessage {
             clients.remove(nick);
         }
         handler.db.stop();
-        handler
-            .logger
-            .info_log("Logged INFO for quit input".to_string());
+        Self::log_processed_quit(&mut handler.logger);
+    }
+    fn log_processed_quit(logger: &mut Logger) {
+        logger.info_log("Logged INFO for quit input".to_string());
     }
 }

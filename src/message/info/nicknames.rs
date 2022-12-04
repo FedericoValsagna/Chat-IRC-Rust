@@ -1,4 +1,5 @@
 use crate::client_handler::handler_client::ClientHandler;
+use crate::logger::Logger;
 use crate::utils::constants::RPL_NICKNAMES;
 use crate::{
     client_handler::handler_client::ClientMap,
@@ -46,9 +47,7 @@ impl NicknamesMessage {
     pub fn handle_nicknamesmsg(clients: &ClientMap, handler: &mut ClientHandler) {
         let res = Self::display_nicknames(clients);
         handler.stream.write_all(res.as_bytes()).unwrap();
-        handler
-            .logger
-            .info_log("Logged INFO for nicknames input".to_string());
+        Self::log_nicknames_display(&mut handler.logger);
     }
 
     /// This function is in charge of displaying the nicknames.  
@@ -60,6 +59,10 @@ impl NicknamesMessage {
         });
         let res = nicknames_list.join(" ");
         ClientHandler::response_from(&res)
+    }
+
+    fn log_nicknames_display(logger: &mut Logger) {
+        logger.info_log("Logged INFO for nicknames input".to_string());
     }
 }
 

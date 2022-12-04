@@ -1,5 +1,6 @@
 use crate::{
     client_handler::handler_client::ClientHandler,
+    logger::Logger,
     message::Message,
     parser::{self, command::Command},
     threads::signals::Signal,
@@ -52,58 +53,28 @@ impl Message for UserMessage {
 impl UserMessage {
     /// This function is in charge of registring the user.  
     pub fn save_user(handler: &mut ClientHandler) {
-        let mut nick_to_write = "";
-        let mut host_to_write = "";
-        let mut user_to_write = "";
-        let mut realname_to_write = "";
-        let mut server_to_write = "";
-        let mut pass_to_write = "";
-        let mut is_registred_to_write = "";
-        let mut is_oper_to_write = "";
+        let nick_to_write = Self::attribute_to_write(handler.client_connection.nickname.as_ref());
+        let host_to_write = Self::attribute_to_write(handler.client_connection.hostname.as_ref());
+        let user_to_write = Self::attribute_to_write(handler.client_connection.username.as_ref());
+        let realname_to_write =
+            Self::attribute_to_write(handler.client_connection.realname.as_ref());
+        let server_to_write = Self::attribute_to_write(handler.client_connection.server.as_ref());
+        let pass_to_write = Self::attribute_to_write(handler.client_connection.password.as_ref());
+        let is_registred_to_write =
+            Self::bool_attribute_to_write(handler.client_connection.is_operator);
+        let is_oper_to_write = Self::bool_attribute_to_write(handler.client_connection.is_operator);
 
-        if let Some(nick) = &handler.client_connection.nickname {
-            nick_to_write = nick;
-        };
-        if let Some(pass) = &handler.client_connection.password {
-            pass_to_write = pass;
-        };
-        if let Some(name) = &handler.client_connection.username {
-            user_to_write = name;
-        };
-        if let Some(name) = &handler.client_connection.realname {
-            realname_to_write = name;
-        };
-        if let Some(name) = &handler.client_connection.hostname {
-            host_to_write = name;
-        };
-        if let Some(name) = &handler.client_connection.server {
-            server_to_write = name;
-        };
-        if let Some(name) = &handler.client_connection.is_registered {
-            let registry: &str = match name {
-                true => "true",
-                false => "false",
-            };
-            is_registred_to_write = registry;
-        };
-        if let Some(name) = &handler.client_connection.is_operator {
-            let oper: &str = match name {
-                true => "true",
-                false => "false",
-            };
-            is_oper_to_write = oper;
-        };
-        let data_to_write = format!(
-            "{},{},{},{},{},{},{},{}\n",
+        let mut data_to_write = Self::registration_data_to_write(
             nick_to_write,
             host_to_write,
             user_to_write,
             realname_to_write,
             server_to_write,
             pass_to_write,
-            is_registred_to_write,
-            is_oper_to_write
         );
+
+        data_to_write += &Self::additional_data_to_write(is_registred_to_write, is_oper_to_write);
+
         if let Ok(sender) = handler.db.sender.lock() {
             if let Err(err) = sender.send(Signal::DataToWrite(data_to_write)) {
                 eprintln!("Error sending data to dbmanager: {err:?}");
@@ -135,20 +106,14 @@ impl UserMessage {
     pub fn handle_usermsg(handler: &mut ClientHandler, data: UserMessage) -> bool {
         if !Self::valid_params(&data) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
-            handler.logger.error_log(
-                &error,
-                format!("Logged {} in pasword input", ERR_NEEDMOREPARAMS),
-            );
+            Self::log_need_more_params(&mut handler.logger, &error);
             handler.send_response(error);
             return false;
         }
 
         if Self::handle_already_registred(handler.client_connection.is_registered) {
             let error = ClientHandler::response_from(ERR_ALREADYREGISTRED);
-            handler.logger.error_log(
-                &error,
-                format!("Logged {} in pasword input", ERR_ALREADYREGISTRED),
-            );
+            Self::log_already_registred(&mut handler.logger, &error);
             handler.send_response(error);
             return false;
         }
@@ -157,29 +122,18 @@ impl UserMessage {
         if let Ok(sender) = handler.db.sender.lock() {
             if Self::amount_of_registered_users(&sender) == 1 {
                 handler.client_connection.is_operator = Some(true);
-                handler
-                    .logger
-                    .info_log("New user set as operator".to_string());
+                Self::log_user_as_oper(&mut handler.logger);
             } else {
-                handler.logger.error_log(
-                    "Error when requesting data from database",
-                    "Logged ERROR for user input".to_string(),
-                );
-                return false;
+                Self::log_no_oper_priv_given(&mut handler.logger);
             }
         }
 
-        handler.client_connection.username = Some(data.username);
-        handler.client_connection.hostname = Some(data.hostname);
-        handler.client_connection.realname = Some(data.realname);
-        handler.client_connection.server = Some(data.servername);
-        handler.client_connection.is_registered = Some(true);
+        Self::build_client(handler, data);
 
         UserMessage::save_user(handler);
 
-        handler
-            .logger
-            .info_log("Logged INFO for user input".to_string());
+        Self::log_saved_user(&mut handler.logger);
+
         true
     }
 
@@ -190,8 +144,84 @@ impl UserMessage {
     fn valid_params(data: &UserMessage) -> bool {
         !UserMessage::validate_params_amount(data.params.to_owned())
     }
-}
 
+    fn registration_data_to_write(
+        nick_to_write: String,
+        host_to_write: String,
+        user_to_write: String,
+        realname_to_write: String,
+        server_to_write: String,
+        pass_to_write: String,
+    ) -> String {
+        let data_to_write = format!(
+            "{},{},{},{},{},{},",
+            nick_to_write,
+            host_to_write,
+            user_to_write,
+            realname_to_write,
+            server_to_write,
+            pass_to_write
+        );
+        data_to_write
+    }
+
+    fn additional_data_to_write(is_registred_to_write: String, is_oper_to_write: String) -> String {
+        let data_to_write = format!("{},{}\n", is_registred_to_write, is_oper_to_write);
+        data_to_write
+    }
+
+    fn bool_attribute_to_write(is_true: Option<bool>) -> String {
+        if let Some(att) = is_true {
+            match att {
+                true => "true".to_string(),
+                false => "false".to_string(),
+            }
+        } else {
+            "false".to_string()
+        }
+    }
+
+    fn attribute_to_write(attribute: Option<&String>) -> String {
+        if let Some(att) = attribute {
+            return att.to_string();
+        };
+        "".to_string()
+    }
+
+    fn log_already_registred(logger: &mut Logger, error: &str) {
+        logger.error_log(
+            error,
+            format!("Logged {} in pasword input", ERR_ALREADYREGISTRED),
+        );
+    }
+
+    fn log_need_more_params(logger: &mut Logger, error: &str) {
+        logger.error_log(
+            error,
+            format!("Logged {} in pasword input", ERR_NEEDMOREPARAMS),
+        );
+    }
+
+    fn build_client(handler: &mut ClientHandler, data: UserMessage) {
+        handler.client_connection.username = Some(data.username);
+        handler.client_connection.hostname = Some(data.hostname);
+        handler.client_connection.realname = Some(data.realname);
+        handler.client_connection.server = Some(data.servername);
+        handler.client_connection.is_registered = Some(true);
+    }
+
+    fn log_saved_user(logger: &mut Logger) {
+        logger.info_log("Logged INFO for user input".to_string());
+    }
+
+    fn log_no_oper_priv_given(logger: &mut Logger) {
+        logger.info_log("Logged INFO for user input".to_string());
+    }
+
+    fn log_user_as_oper(logger: &mut Logger) {
+        logger.info_log("New user set as operator".to_string());
+    }
+}
 #[cfg(test)]
 mod user_tests {
     use crate::parser::command;
