@@ -75,7 +75,8 @@ impl WhoQueryMessage {
             }
         });
         let mut res = res.join(" ");
-        res.push_str(&format!(" {}", RPL_ENDOFWHO));
+        res += " ";
+        res += RPL_ENDOFWHO;
         res
     }
 
