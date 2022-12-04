@@ -134,7 +134,7 @@ impl InterfaceHandler {
                         sender.send(buf).unwrap();
                     } else {
                         // the server was closed, therefore the socket is broken
-                        //sender.send("ERR_SERVERCLOSED".to_string()).unwrap();
+                        sender.send("ERR_SERVERCLOSED".to_string()).unwrap();
                         println!("Connection to the server lost");
                         break;
                     }
@@ -177,12 +177,7 @@ impl InterfaceHandler {
                         }
                         ServerMessage::Quit(msg) => {
                             msg.write_to(socket).unwrap();
-                            let line_to_write = format!(
-                                "QUIT:: {} => {}",
-                                self.get_nickname().unwrap(),
-                                msg.params.join(" ")
-                            );
-                            Ok(Some(line_to_write))
+                            Ok(None)
                         }
                         ServerMessage::PrivMsg(msg) => {
                             let line_to_write = format!(
