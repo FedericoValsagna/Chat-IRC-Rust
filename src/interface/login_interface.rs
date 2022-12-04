@@ -377,7 +377,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                         {
                                             let parameters = msg.params;
                                             let client_clone_lock = client_clone.lock().unwrap();
-                                            let line_to_write = format!("QUIT:: {} => {}: {}", parameters[0], client_clone_lock.get_nickname().unwrap(), parameters[1..].join(" "));
+                                            let line_to_write = format!("QUIT:: {}: {}", client_clone_lock.get_nickname().unwrap(), parameters[1..].join(" "));
                                             update_viewport(&chat_history_label, &line_to_write);
                                             main_chatroom_window.close();
                                         }

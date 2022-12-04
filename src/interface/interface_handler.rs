@@ -134,7 +134,7 @@ impl InterfaceHandler {
                         sender.send(buf).unwrap();
                     } else {
                         // the server was closed, therefore the socket is broken
-                        sender.send("ERR_SERVERCLOSED".to_string()).unwrap();
+                        //sender.send("ERR_SERVERCLOSED".to_string()).unwrap();
                         println!("Connection to the server lost");
                         break;
                     }

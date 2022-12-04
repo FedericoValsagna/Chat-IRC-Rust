@@ -49,7 +49,9 @@ fn server_run(address: &str) -> std::io::Result<()> {
                 let map_data = Arc::clone(&map_data);
                 let mut handler = handler;
                 thread::spawn(move || loop {
-                    handler.handle(&map, &map_data);
+                    if !handler.handle(&map, &map_data) {
+                        break;
+                    }
                 });
             }
             Err(error) => {

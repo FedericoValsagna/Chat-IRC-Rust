@@ -67,7 +67,7 @@ impl ClientHandler {
         })
     }
 
-    pub fn handle(&mut self, clients: &ClientMap, clients_data: &ClientMessageStatus) {
+    pub fn handle(&mut self, clients: &ClientMap, clients_data: &ClientMessageStatus) -> bool {
         println!("Current password: {:?}", self.client_connection.password);
         println!("Current nickname: {:?}", self.client_connection.nickname);
         println!(
@@ -149,7 +149,9 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::Quit(data) => {
-                            QuitMessage::handle_quitmsg(clients, self, data);
+                            if QuitMessage::handle_quitmsg(clients, self, data) {
+                                return false;
+                            }
                         }
                         ServerMessage::Names(data) => {
                             NamesMessage::handle_namesmsg(self, data);
@@ -217,6 +219,7 @@ impl ClientHandler {
         }
         self.db.stop();
         self.logger.stop();
+        true
     }
 
     pub fn send_response(&mut self, res: String) {
