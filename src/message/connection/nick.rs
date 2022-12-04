@@ -1,7 +1,9 @@
 use crate::{
+    db::dbmanager::DatabaseManager,
+    logger::Logger,
     message::Message,
     parser::{self, command::Command},
-    utils::constants::{ERR_NONICKNAMEGIVEN, ERR_PASSNEEDEDFIRST, ERR_NICKCOLLISION}, db::dbmanager::DatabaseManager, logger::Logger,
+    utils::constants::{ERR_NICKCOLLISION, ERR_NONICKNAMEGIVEN, ERR_PASSNEEDEDFIRST},
 };
 use std::{
     collections::HashMap,
@@ -61,16 +63,18 @@ impl NickMessage {
             handler.send_response(error);
             return false;
         }
-        if !Self::was_pass_input_first(&data.nickname, handler.client_connection.password.to_owned(), clients, handler.stream.try_clone().unwrap()) {
+        if !Self::was_pass_input_first(
+            &data.nickname,
+            handler.client_connection.password.to_owned(),
+            clients,
+            handler.stream.try_clone().unwrap(),
+        ) {
             let error = ClientHandler::response_from(ERR_PASSNEEDEDFIRST);
             Self::log_pass_needed_first(&mut handler.logger, &error);
             handler.send_response(error);
             return false;
         }
-        if Self::valid_nick_input(
-            &data.nickname,
-            clients
-        ) {
+        if Self::valid_nick_input(&data.nickname, clients) {
             handler.client_connection.nickname = Some(data.nickname);
             Self::log_saved_nick(&mut handler.logger);
             true
@@ -86,10 +90,7 @@ impl NickMessage {
         !NickMessage::validate_params_amount(data.params.to_owned())
     }
 
-    fn valid_nick_input<R: Write>(
-        nick: &String,
-        clients: &Arc<Mutex<HashMap<String, R>>>,
-    ) -> bool {
+    fn valid_nick_input<R: Write>(nick: &String, clients: &Arc<Mutex<HashMap<String, R>>>) -> bool {
         if DatabaseManager::client_is_registered(nick.to_string()) {
             let mut clients = clients.lock().unwrap();
             clients.remove(nick);
@@ -102,7 +103,8 @@ impl NickMessage {
         nick: &String,
         password: Option<String>,
         clients: &Arc<Mutex<HashMap<String, R>>>,
-        stream: R,) -> bool {
+        stream: R,
+    ) -> bool {
         if let Some(_pass) = password {
             let mut clients = clients.lock().unwrap();
             clients.insert(nick.to_string(), stream);
@@ -117,25 +119,24 @@ impl NickMessage {
             format!("Logged {} in pasword input", ERR_NICKCOLLISION),
         );
     }
-    
+
     fn log_saved_nick(logger: &mut Logger) {
         logger.info_log("Logged INFO for nick input".to_string());
     }
-    
+
     fn log_pass_needed_first(logger: &mut Logger, error: &String) {
         logger.error_log(
             error,
             format!("Logged {} in pasword input", ERR_PASSNEEDEDFIRST),
         );
     }
-    
+
     fn log_no_nickname_given(logger: &mut Logger, error: &String) {
         logger.error_log(
             error,
             format!("Logged {} in pasword input", ERR_NONICKNAMEGIVEN),
         );
     }
-    
 }
 #[cfg(test)]
 mod nick_tests {
@@ -184,8 +185,12 @@ mod nick_tests {
         let map = ClientMapMock::new();
         let stream = MockTcpStream::new();
 
-        let is_valid_nick =
-            NickMessage::was_pass_input_first(&"mickey_mouse".to_string(), None, &map.clients, stream);
+        let is_valid_nick = NickMessage::was_pass_input_first(
+            &"mickey_mouse".to_string(),
+            None,
+            &map.clients,
+            stream,
+        );
 
         assert!(!is_valid_nick)
     }

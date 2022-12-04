@@ -111,7 +111,7 @@ impl WhoIsQueryMessage {
             format!("Logged {} for whois input", ERR_NOSUCHNICK),
         );
     }
-    
+
     fn log_error_in_stream(logger: &mut Logger, e: std::io::Error) {
         logger.error_log(&e.to_string(), "Logged ERROR for whois input".to_string());
     }

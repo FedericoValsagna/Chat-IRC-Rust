@@ -74,7 +74,7 @@ impl PasswordMessage {
             format!("Logged {} in pasword input", ERR_ALREADYREGISTRED),
         );
     }
-    
+
     fn log_need_more_params(logger: &mut Logger, error: &String) {
         logger.error_log(
             error,
