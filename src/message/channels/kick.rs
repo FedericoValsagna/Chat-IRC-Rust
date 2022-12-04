@@ -72,9 +72,7 @@ impl KickMessage {
         {
             handler.stream.write_all(error.message.as_bytes()).unwrap();
         } else {
-            handler
-                .logger
-                .info_log("Logged INFO for kick input".to_string());
+            Self::log_kick_operation(&mut handler.logger);
         }
         true
     }
@@ -181,6 +179,10 @@ impl KickMessage {
             }
         }
         false
+    }
+
+    fn log_kick_operation(logger: &mut Logger) {
+        logger.info_log("Logged INFO for kick input".to_string());
     }
 }
 

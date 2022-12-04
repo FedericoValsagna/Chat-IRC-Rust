@@ -30,3 +30,4 @@ pub const RPL_TOPIC: &str = "RPL_TOPIC";
 pub const RPL_NICKNAMES: &str = "RPL_NICKNAMES";
 pub const RPL_WHOREPLY: &str = "RPL_WHOREPLY";
 pub const RPL_ENDOFWHO: &str = "RPL_ENDOFWHO";
+pub const ERR_NICKCOLLISION: &str = "ERR_NICKCOLLISION";
