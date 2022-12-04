@@ -41,6 +41,10 @@ impl<W: Write> ClientMapMock<W> {
             clients: Arc::new(Mutex::new(HashMap::new())),
         }
     }
+
+    pub fn insert(&mut self, k: String, v: W) {
+        self.clients.lock().unwrap().insert(k, v);
+    }
 }
 
 impl MockTcpStream {

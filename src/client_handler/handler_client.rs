@@ -256,7 +256,7 @@ impl Client {
             res.push_str(&nick);
         }
         if let Some(name) = &client.realname {
-            let name = format!("REALNAME: {}", name);
+            let name = format!("REALNAME: {},", name);
             res.push_str(&name);
         }
         res.pop(); // get rid of new line that breaks reading res

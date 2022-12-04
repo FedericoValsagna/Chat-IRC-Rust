@@ -57,10 +57,10 @@ impl AwayMessage {
                 .to_string(),
         ) {
             handler.client_connection.is_away = Some(true);
-            return true;
+            true
         } else {
             handler.client_connection.is_away = Some(false);
-            return false;
+            false
         }
     }
 
@@ -74,10 +74,10 @@ impl AwayMessage {
                 .lock()
                 .unwrap()
                 .insert(nick_receiver, Some(msg));
-            return true;
+            true
         } else {
             clients_data.lock().unwrap().insert(nick_receiver, None);
-            return false;
+            false
         }
     }
 }

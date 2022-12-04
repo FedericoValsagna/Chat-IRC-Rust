@@ -3,11 +3,16 @@ use crate::client_handler::handler_client::ClientHandler;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
+use crate::utils::constants::RPL_NAMREPLY;
 use std::collections::hash_map::RandomState;
 use std::collections::HashMap;
 use std::io::Write;
 use std::sync::MutexGuard;
 
+/// This struct models a Names operation in our server.  
+/// `command`: a command representing the action to be performed.  
+/// `channels`: the channels to be named.  
+/// `params`: the params of the given message  
 #[derive(PartialEq, Eq, Debug)]
 pub struct NamesMessage {
     pub command: Command,
@@ -15,6 +20,7 @@ pub struct NamesMessage {
     pub params: Vec<String>,
 }
 
+/// This is the common trait for Names Message.  
 impl Message for NamesMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
         self.write_data(stream, &self.command, &self.params)?;
@@ -38,12 +44,13 @@ impl Message for NamesMessage {
 }
 
 impl NamesMessage {
+    /// This function is in charge of retrieving the required names.  
     pub fn get_required_names(
         cls: &Vec<String>,
         channels: MutexGuard<HashMap<String, Option<Channel>, RandomState>>,
     ) -> String {
         let mut chanmem_to_list: Vec<String> = vec![];
-        chanmem_to_list.push(String::from("RPL_NAMREPLY"));
+        chanmem_to_list.push(String::from(RPL_NAMREPLY));
         channels.iter().for_each(|(name, channel)| {
             if let Some(channel) = channel {
                 if cls.is_empty() || cls.contains(name) {
@@ -58,6 +65,7 @@ impl NamesMessage {
         chanmem_to_list.join(" ")
     }
 
+    /// This function is in charge of processing the names message.  
     pub fn handle_namesmsg(handler: &mut ClientHandler, data: NamesMessage) {
         let channels = handler.channels.lock().unwrap();
         let res: String;
@@ -71,5 +79,53 @@ impl NamesMessage {
         handler
             .logger
             .info_log("Logged INFO for names input".to_string());
+    }
+}
+
+#[cfg(test)]
+mod names_tests {
+
+    use std::{
+        collections::{HashMap, HashSet},
+        sync::{Arc, Mutex},
+    };
+
+    use crate::channel::Channel;
+
+    use super::NamesMessage;
+
+    #[test]
+    fn test_get_required_names() {
+        let channel_01 = Channel {
+            members: vec!["mickey_mouse".to_string(), "donald_duck".to_string()],
+            key: Some("first_channel".to_string()),
+            topic: "some_topic".to_string(),
+            is_invite_only: true,
+            is_private: false,
+            is_secret: false,
+            is_topic_settable_only_for_opers: false,
+            is_moderated: true,
+            user_limit: 0,
+            banned_clients: vec![],
+            operators: HashSet::<String>::new(),
+            moderated_speak_permission_clients: HashSet::<String>::new(),
+            pending_invited_members: HashSet::<String>::new(),
+        };
+
+        let channels = Arc::new(Mutex::new(HashMap::new()));
+        channels
+            .lock()
+            .unwrap()
+            .insert("first_channel".to_string(), Some(channel_01));
+
+        let response = NamesMessage::get_required_names(
+            &vec!["first_channel".to_string()],
+            channels.lock().unwrap(),
+        );
+
+        assert_eq!(
+            response,
+            "RPL_NAMREPLY first_channel mickey_mouse donald_duck |"
+        )
     }
 }

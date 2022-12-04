@@ -3,6 +3,7 @@ use crate::{
     message::Message,
     parser::{self, command::Command},
     threads::signals::Signal,
+    utils::constants::{ERR_ALREADYREGISTRED, ERR_NEEDMOREPARAMS},
 };
 use std::io::Write;
 use std::sync::{mpsc, mpsc::Sender, MutexGuard};
@@ -132,19 +133,28 @@ impl UserMessage {
 
     /// This function is in charge of processing the User Message.
     pub fn handle_usermsg(handler: &mut ClientHandler, data: UserMessage) -> bool {
-        if let Some(value) = Self::handle_already_registred(handler) {
-            return value;
+        if !Self::valid_params(&data) {
+            let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
+            handler.logger.error_log(
+                &error,
+                format!("Logged {} in pasword input", ERR_NEEDMOREPARAMS),
+            );
+            handler.send_response(error);
+            return false;
         }
-        if let Some(value) = Self::handle_params(&data, handler) {
-            return value;
+
+        if Self::handle_already_registred(handler.client_connection.is_registered) {
+            let error = ClientHandler::response_from(ERR_ALREADYREGISTRED);
+            handler.logger.error_log(
+                &error,
+                format!("Logged {} in pasword input", ERR_ALREADYREGISTRED),
+            );
+            handler.send_response(error);
+            return false;
         }
 
         // The line below will set as oper user to the first registered user.
         if let Ok(sender) = handler.db.sender.lock() {
-            println!(
-                "usuarios registrados: {}",
-                Self::amount_of_registered_users(&sender)
-            );
             if Self::amount_of_registered_users(&sender) == 1 {
                 handler.client_connection.is_operator = Some(true);
                 handler
@@ -155,6 +165,7 @@ impl UserMessage {
                     "Error when requesting data from database",
                     "Logged ERROR for user input".to_string(),
                 );
+                return false;
             }
         }
 
@@ -163,35 +174,55 @@ impl UserMessage {
         handler.client_connection.realname = Some(data.realname);
         handler.client_connection.server = Some(data.servername);
         handler.client_connection.is_registered = Some(true);
+
         UserMessage::save_user(handler);
-        println!("handler client: {:?}", handler.client_connection);
+
         handler
             .logger
             .info_log("Logged INFO for user input".to_string());
         true
     }
 
-    fn handle_already_registred(handler: &mut ClientHandler) -> Option<bool> {
-        if let Some(true) = handler.client_connection.is_registered {
-            let error = ClientHandler::response_from("ERR_ALREADYREGISTRED");
-            handler
-                .logger
-                .error_log(&error, "Logged ERROR for user input".to_string());
-            handler.send_response(error);
-            return Some(false);
-        }
-        None
+    fn handle_already_registred(is_registred: Option<bool>) -> bool {
+        is_registred.unwrap()
     }
 
-    fn handle_params(data: &UserMessage, handler: &mut ClientHandler) -> Option<bool> {
-        if UserMessage::validate_params_amount(data.params.to_owned()) {
-            let error = ClientHandler::response_from("ERR_NEEDMOREPARAMS");
-            handler
-                .logger
-                .error_log(&error, "Logged ERROR for user input".to_string());
-            handler.send_response(error);
-            return Some(false);
-        }
-        None
+    fn valid_params(data: &UserMessage) -> bool {
+        !UserMessage::validate_params_amount(data.params.to_owned())
+    }
+}
+
+#[cfg(test)]
+mod user_tests {
+    use crate::parser::command;
+
+    use super::UserMessage;
+
+    #[test]
+    fn test_valid_amount_of_params() {
+        let user_data: UserMessage = UserMessage {
+            command: command::Command::User,
+            username: "mickey_mouse".to_string(),
+            hostname: "127.0.0.1".to_string(),
+            servername: "server01".to_string(),
+            realname: "john_doe".to_string(),
+            params: vec![
+                "mickey_mouse".to_string(),
+                "127.0.0.1".to_string(),
+                "server01".to_string(),
+                "john_doe".to_string(),
+            ],
+        };
+
+        let are_params_valid = UserMessage::valid_params(&user_data);
+
+        assert!(are_params_valid)
+    }
+
+    #[test]
+    fn test_user_already_registred() {
+        UserMessage::handle_already_registred(Some(false));
+
+        assert!(!UserMessage::handle_already_registred(Some(false)))
     }
 }
