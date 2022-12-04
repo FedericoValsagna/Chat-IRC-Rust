@@ -83,14 +83,14 @@ impl ListMessage {
                 channels_to_list.push(key.to_string())
             }
         });
-        return format!("{} {:?}", RPL_LISTEND, channels_to_list);
+        format!("{} {:?}", RPL_LISTEND, channels_to_list)
     }
 
     fn log_list(logger: &mut Logger) {
         logger.info_log("Logged INFO for list input".to_string());
     }
 
-    fn log_need_more_params(logger: &mut Logger, error: &String) {
+    fn log_need_more_params(logger: &mut Logger, error: &str) {
         logger.error_log(
             error,
             format!("Logged {} for list input", ERR_NEEDMOREPARAMS),

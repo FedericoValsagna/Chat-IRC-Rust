@@ -88,18 +88,18 @@ impl OperatorMessage {
         logger.info_log("Logged INFO for operator input".to_string());
     }
 
-    fn log_pass_mismatch(logger: &mut Logger, error: &String) {
+    fn log_pass_mismatch(logger: &mut Logger, error: &str) {
         logger.error_log(
             error,
             format!("Logged {} in pasword input", ERR_PASSWDMISMATCH),
         );
     }
 
-    fn log_no_oper_host(logger: &mut Logger, error: &String) {
+    fn log_no_oper_host(logger: &mut Logger, error: &str) {
         logger.error_log(error, format!("Logged {} in pasword input", ERR_NOOPERHOST));
     }
 
-    fn log_need_more_params(logger: &mut Logger, error: &String) {
+    fn log_need_more_params(logger: &mut Logger, error: &str) {
         logger.error_log(
             error,
             format!("Logged {} in pasword input", ERR_NEEDMOREPARAMS),

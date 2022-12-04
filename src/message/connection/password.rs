@@ -68,14 +68,14 @@ impl PasswordMessage {
         !matches!(is_registred, Some(true))
     }
 
-    fn log_already_registred(logger: &mut Logger, error: &String) {
+    fn log_already_registred(logger: &mut Logger, error: &str) {
         logger.error_log(
             error,
             format!("Logged {} in pasword input", ERR_ALREADYREGISTRED),
         );
     }
 
-    fn log_need_more_params(logger: &mut Logger, error: &String) {
+    fn log_need_more_params(logger: &mut Logger, error: &str) {
         logger.error_log(
             error,
             format!("Logged {} in pasword input", ERR_NEEDMOREPARAMS),

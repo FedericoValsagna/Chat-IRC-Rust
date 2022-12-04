@@ -173,11 +173,11 @@ impl UserMessage {
     fn bool_attribute_to_write(is_true: Option<bool>) -> String {
         if let Some(att) = is_true {
             match att {
-                true => return "true".to_string(),
-                false => return "false".to_string(),
-            };
+                true => "true".to_string(),
+                false => "false".to_string(),
+            }
         } else {
-            return "false".to_string();
+            "false".to_string()
         }
     }
 
@@ -188,14 +188,14 @@ impl UserMessage {
         "".to_string()
     }
 
-    fn log_already_registred(logger: &mut Logger, error: &String) {
+    fn log_already_registred(logger: &mut Logger, error: &str) {
         logger.error_log(
             error,
             format!("Logged {} in pasword input", ERR_ALREADYREGISTRED),
         );
     }
 
-    fn log_need_more_params(logger: &mut Logger, error: &String) {
+    fn log_need_more_params(logger: &mut Logger, error: &str) {
         logger.error_log(
             error,
             format!("Logged {} in pasword input", ERR_NEEDMOREPARAMS),

@@ -113,7 +113,7 @@ impl NickMessage {
         false
     }
 
-    fn log_nick_collision(logger: &mut Logger, error: &String) {
+    fn log_nick_collision(logger: &mut Logger, error: &str) {
         logger.error_log(
             error,
             format!("Logged {} in pasword input", ERR_NICKCOLLISION),
@@ -124,14 +124,14 @@ impl NickMessage {
         logger.info_log("Logged INFO for nick input".to_string());
     }
 
-    fn log_pass_needed_first(logger: &mut Logger, error: &String) {
+    fn log_pass_needed_first(logger: &mut Logger, error: &str) {
         logger.error_log(
             error,
             format!("Logged {} in pasword input", ERR_PASSNEEDEDFIRST),
         );
     }
 
-    fn log_no_nickname_given(logger: &mut Logger, error: &String) {
+    fn log_no_nickname_given(logger: &mut Logger, error: &str) {
         logger.error_log(
             error,
             format!("Logged {} in pasword input", ERR_NONICKNAMEGIVEN),
