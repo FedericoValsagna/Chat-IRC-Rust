@@ -1,5 +1,6 @@
 use crate::channel::Channel;
 use crate::client_handler::handler_client::ClientHandler;
+use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
@@ -47,10 +48,7 @@ impl ListMessage {
     pub fn handle_listmsg(handler: &mut ClientHandler, data: ListMessage) -> bool {
         if ListMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
-            handler.logger.error_log(
-                &error,
-                format!("Logged {} for list input", ERR_NEEDMOREPARAMS),
-            );
+            Self::log_need_more_params(&mut handler.logger, &error);
             handler.stream.write_all(error.as_bytes()).unwrap();
             return false;
         }
@@ -62,17 +60,13 @@ impl ListMessage {
                 let c = channels.keys().cloned().collect::<Vec<String>>();
                 let res = ClientHandler::response_from(&format!("{} {:?}", RPL_LIST, c));
                 handler.stream.write_all(res.as_bytes()).unwrap();
-                handler
-                    .logger
-                    .info_log("Logged INFO for list input".to_string());
+                Self::log_list(&mut handler.logger);
                 return false;
             }
             let res_msg = Self::list_channels(channels, cls);
             let res = ClientHandler::response_from(&res_msg);
             handler.stream.write_all(res.as_bytes()).unwrap();
-            handler
-                .logger
-                .info_log("Logged INFO for list input".to_string());
+            Self::log_list(&mut handler.logger);
             return false;
         }
         true
@@ -90,6 +84,17 @@ impl ListMessage {
             }
         });
         return format!("{} {:?}", RPL_LISTEND, channels_to_list);
+    }
+
+    fn log_list(logger: &mut Logger) {
+        logger.info_log("Logged INFO for list input".to_string());
+    }
+    
+    fn log_need_more_params(logger: &mut Logger, error: &String) {
+        logger.error_log(
+            error,
+            format!("Logged {} for list input", ERR_NEEDMOREPARAMS),
+        );
     }
 }
 
