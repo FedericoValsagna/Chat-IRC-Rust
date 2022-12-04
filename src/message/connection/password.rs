@@ -1,4 +1,5 @@
 use crate::client_handler::handler_client::ClientHandler;
+use crate::logger::Logger;
 use crate::utils::constants::{ERR_ALREADYREGISTRED, ERR_NEEDMOREPARAMS};
 use crate::{
     message::Message,
@@ -46,19 +47,13 @@ impl PasswordMessage {
     pub fn handle_passmsg(handler: &mut ClientHandler, data: PasswordMessage) -> Option<String> {
         if !Self::valid_params(&data) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
-            handler.logger.error_log(
-                &error,
-                format!("Logged {} in pasword input", ERR_NEEDMOREPARAMS),
-            );
+            Self::log_need_more_params(&mut handler.logger, &error);
             handler.send_response(error);
         }
 
         if !Self::valid_registration(handler.client_connection.is_registered) {
             let error = ClientHandler::response_from(ERR_ALREADYREGISTRED);
-            handler.logger.error_log(
-                &error,
-                format!("Logged {} in pasword input", ERR_ALREADYREGISTRED),
-            );
+            Self::log_already_registred(&mut handler.logger, &error);
             handler.send_response(error);
         }
 
@@ -71,6 +66,20 @@ impl PasswordMessage {
 
     fn valid_registration(is_registred: Option<bool>) -> bool {
         !matches!(is_registred, Some(true))
+    }
+
+    fn log_already_registred(logger: &mut Logger, error: &String) {
+        logger.error_log(
+            error,
+            format!("Logged {} in pasword input", ERR_ALREADYREGISTRED),
+        );
+    }
+    
+    fn log_need_more_params(logger: &mut Logger, error: &String) {
+        logger.error_log(
+            error,
+            format!("Logged {} in pasword input", ERR_NEEDMOREPARAMS),
+        );
     }
 }
 
