@@ -20,6 +20,7 @@ pub struct InterfaceHandler {
     current_selected_chat: Option<String>,
     names_display_modes: Option<NamesDisplayMode>,
     chats: HashMap<String, Vec<ChatMessage>>,
+    pub nickname_collision: bool,
 }
 #[derive(Debug)]
 pub struct ChatMessage {
@@ -42,6 +43,7 @@ impl InterfaceHandler {
             current_selected_chat: None,
             names_display_modes: Some(NamesDisplayMode::NicksOfChannels),
             chats: HashMap::<String, Vec<ChatMessage>>::new(),
+            nickname_collision: false,
         }
     }
 

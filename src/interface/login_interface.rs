@@ -149,7 +149,8 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     // main_register_window events
     //
 
-    submit_register_button.connect_clicked(glib::clone!(@weak client ,@weak main_chatroom_window, @weak main_error_window, @weak error_explaination_label, @weak register_hostname_input, @weak chat_history_label, @weak channels_tree, @weak nicks_tree, @weak channel_join_button => move |_| {
+    submit_register_button.connect_clicked(glib::clone!(@weak client ,@weak main_chatroom_window, @weak main_error_window, @weak register_nickname_input, @weak error_explaination_label, @weak register_hostname_input, @weak chat_history_label, @weak channels_tree, @weak nicks_tree, @weak channel_join_button, @weak nickname_collision_window => move |_| {
+        println!("Entre al evento del boton");
         let nickname = register_nickname_input.text().to_string();
         let username = register_username_input.text().to_string();
         let realname = register_realname_input.text().to_string();
@@ -184,17 +185,23 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                         receiver.attach(None, move |text| {
                             println!("Incoming text from server to client: {:?}", text);
                             if text_is_an_error(&text){
-                                let response = error_message_from_error(&text);
-                                match response {
-                                    Some(response) => {
-                                        error_explaination_label.set_label(&response);
-                                        main_error_window.show();
-                                        main_chatroom_window.close();
+                                match text.as_str() {
+                                    "ERR_NICKCOLLISION" => {
+                                        if let Ok(mut client) = client_clone.lock() {
+                                            println!("Se esta setteando nickname_collision");
+                                            client.nickname_collision = true;
+                                            nickname_collision_window.show();
+                                        }
                                     }
-                                    None => {
-                                        return glib::Continue(true);
+                                    _ => {
+                                        if let Some(response) = error_message_from_error(&text){
+                                            error_explaination_label.set_label(&response);
+                                            main_error_window.show();
+                                            main_chatroom_window.close();
+                                        }
                                     }
                                 }
+                                return glib::Continue(true);
                             }
 
                             if text_is_a_reply(&text){
@@ -587,42 +594,46 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     // nickname_collision_window events
     //
     nickname_collision_button.connect_clicked(
-        glib::clone!(@weak client, @weak main_error_window => move |_|{
+        glib::clone!(@weak client, @weak main_error_window, @weak register_nickname_input, @weak submit_register_button => move |_|{
             let nickname = nickname_collision_input.text().to_string();
             if nickname.is_empty() || !is_a_valid_nickname(&nickname){
                 main_error_window.show();
             }
-            else{
-                {
-                    let mut client_lock = client.lock().unwrap();
-                    let parameters = format!("{} {:?}", &nickname, 0);
-                    let message = format!("NICK {}", &parameters);
-                    match client_lock.send_message(&message){
-                        Ok(_) => {
-                            client_lock.set_nickname(&nickname);
-                            nickname_collision_window.hide();
-                        }
-                        Err(e) => {
-                            println!("{:?}", e);
-                        }
-                    }
-                }
+            else {
+                register_nickname_input.set_text(nickname.as_str());
+                submit_register_button.emit_clicked();
+                nickname_collision_window.hide();
+                // let parameters = format!("{} {:?}", &nickname, 0);
+                // let message = format!("NICK {}", &parameters);
+                // match client.send_message(&message){
+                //     Ok(_) => {
+                //         client.set_nickname(&nickname);
+                //         client.nickname_collision = false;
+                //         nickname_collision_window.hide();
+                //     }
+                //     Err(e) => {
+                //         println!("{:?}", e);
+                //     }
+                // }
             }
         }),
     );
 
     main_chatroom_window.connect_delete_event(glib::clone!(@weak chat_input, @weak client => @default-return gtk::Inhibit(false), move |window,_| {
-
-        {
-            let msg = chat_input.text();
-            let mut msg = msg.as_str();
-            if msg.is_empty() || &msg.to_string()[..3] != "QUIT" {
-                msg = "QUIT "
+            if let Ok(mut client) = client.lock() {
+                if !client.nickname_collision {
+                    println!("Entra aca!");
+                    let msg = chat_input.text();
+                    let mut msg = msg.as_str();
+                    if msg.is_empty() || &msg.to_string()[..3] != "QUIT" {
+                        msg = "QUIT "
+                    }
+                    _ = client.send_message(msg);
+                    window.connect_destroy(|_| exit(0));
+                } else {
+                    println!("Entra hereee <3");
+                }
             }
-            let mut client = client.lock().unwrap();
-            _ = client.send_message(msg);
-        }
-        window.connect_destroy(|_| exit(0));
         gtk::Inhibit(false)
     }));
 }
