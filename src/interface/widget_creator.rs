@@ -1,5 +1,5 @@
 use gtk::{prelude::*, CellRendererText, CheckButton, ListStore, TreeView, TreeViewColumn};
-use gtk::{ApplicationWindow, Button, Entry, Label, MenuBar, Viewport};
+use gtk::{ApplicationWindow, Button, Entry, Label, Viewport};
 
 /// Returns all the ApplicationWindows of the application
 pub fn create_windows(
@@ -73,7 +73,6 @@ pub fn main_error_window_widgets(builder: &gtk::Builder) -> Option<(Label, Butto
 }
 
 pub type MainchatroomWidgets = (
-    MenuBar,
     Viewport,
     Label,
     Entry,
@@ -90,7 +89,6 @@ pub type MainchatroomWidgets = (
 
 /// Returns all the widgets of the main_chatroom_window
 pub fn main_chatroom_window_widgets(builder: &gtk::Builder) -> Option<MainchatroomWidgets> {
-    let _chat_menu_bar: MenuBar = builder.object("chat_menu_bar")?;
     let _chatlog_viewport: Viewport = builder.object("chatlog_viewport")?;
     let chat_history_label: Label = builder.object("chat_history_label")?;
     let chat_input: Entry = builder.object("chat_input")?;
@@ -104,7 +102,6 @@ pub fn main_chatroom_window_widgets(builder: &gtk::Builder) -> Option<Mainchatro
     let channel_new_button: Button = builder.object("channel_new_button")?;
     let channel_buttons_box: gtk::Box = builder.object("channel_buttons_box")?;
     Some((
-        _chat_menu_bar,
         _chatlog_viewport,
         chat_history_label,
         chat_input,

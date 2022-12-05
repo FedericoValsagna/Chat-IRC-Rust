@@ -58,7 +58,6 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
 
     // main_chatroom_box widgets
     let (
-        _chat_menu_bar,
         _chatlog_viewport,
         chat_history_label,
         chat_input,
@@ -211,7 +210,8 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                 match reply[0].as_str() {
                                     "RPL_TOPIC" => {
                                         let chan_topic = reply[1..].join(" ");
-                                        update_viewport(&chat_history_label, &chan_topic);
+                                        let line_to_write = format!("Channel topic is: {chan_topic}");
+                                        update_viewport(&chat_history_label, &line_to_write);
                                         if let Ok(mut client_clone_lock) = client_clone.lock() {
                                             client_clone_lock.set_names_display_modes(&NamesDisplayMode::JoinedChannels);
                                             client_clone_lock.msg("NAMES ", &chat_history_label);
@@ -222,12 +222,6 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                         if let Ok(mut client_clone_lock) = client_clone.lock() {
                                             client_clone_lock.msg("NAMES ", &chat_history_label);
                                         }
-                                    }
-                                    "RPL_LIST" => {
-                                        let channels_list = &reply[1..].join(" ");
-                                        let channels_list = get_channels_from_list_message(channels_list);
-                                        let channels_model = create_and_fill_model(&channels_list);
-                                        channels_tree.set_model(Some(&channels_model));
                                     }
                                     "RPL_NAMREPLY" => {
                                         {
@@ -372,11 +366,33 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                 if let Some(first_character) = user_input.chars().next() {
                     if first_character == '/' {
                         // Text is a command
-                        let user_input = &user_input[1..];
-                        client_clone.msg(user_input, &chat_history_label);
+                        let mut user_input = user_input[1..].to_string();
+                        let user_input_split = user_input.split(' ').collect::<Vec<&str>>();
+                        let user_input_split = clear_empty_parameters(&user_input_split);
+                        if user_input_split.is_empty() {
+                            update_viewport(&chat_history_label, &"Invalid command".to_string());
+                            return;
+                        }
+                        let command = &user_input_split[0];
+                        let valid_commands = vec!["OPER", "MODE", "QUIT", "NOTICE", "PART", "INVITE", "MODE", "KICK", "AWAY", "LIST"];
+                        if !valid_commands.contains(&command.as_str()) {
+                            update_viewport(&chat_history_label, &"Invalid command".to_string());
+                            return;
+                        }
+                        if user_input_split.len() == 1 {
+                            match command.as_str() {
+                                "LIST" => {
+                                    user_input = "LIST  ".to_string();
+                                }
+                                _ => {
+                                    user_input = format!("{command} ");
+                                }
+                            }
+                        }
+                        client_clone.msg(&user_input, &chat_history_label);
                         // Some commands require aditiona logic post sending
-                        let index = utility_functions::get_space_index(user_input);
-                        let command = utility_functions::command_from_line(user_input, index);
+                        let index = utility_functions::get_space_index(&user_input);
+                        let command = utility_functions::command_from_line(&user_input, index);
                         let command = command.as_str();
                         match command {
                             "PART" => {
@@ -498,7 +514,12 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     // main_error_window events
     //
 
-    close_error_button.connect_clicked(glib::clone!(@weak main_error_window => move |_|{
+    close_error_button.connect_clicked(glib::clone!(@weak main_error_window, @weak error_explaination_label => move |_|{
+        if error_explaination_label.text() == "Server closed" {
+            main_error_window.close();
+            main_chatroom_window.connect_destroy(|_| exit(0));
+            main_error_window.connect_destroy(|_| exit(0));
+        }
         main_error_window.hide();
     }));
 
