@@ -15,7 +15,7 @@ use crate::{
         },
         info::who::WhoQueryMessage,
         info::{nicknames::NicknamesMessage, whois::WhoIsQueryMessage},
-        ServerMessage,
+        ServerMessage, server::server_quit::ServerQuitMessage,
     },
     server::Server,
     utils::{constants::CRLF, utility_functions::line_ends_with_crlf},
@@ -376,6 +376,13 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             },
             params,
         })),
+        Command::ServerQuit => {
+            Ok(ServerMessage::ServerQuit(ServerQuitMessage {
+                command: parsed_command,
+                server_port: params[0].to_owned(),
+                params,
+            }))
+        },
         _ => Err(Error {}),
     }
 }

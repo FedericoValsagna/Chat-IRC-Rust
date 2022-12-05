@@ -19,6 +19,7 @@ use crate::message::info::nicknames::NicknamesMessage;
 use crate::message::info::who::WhoQueryMessage;
 use crate::message::info::whois::WhoIsQueryMessage;
 use crate::message::ServerMessage;
+use crate::message::server::server_quit::ServerQuitMessage;
 use crate::threads::signals::Signal;
 use crate::utils::constants::CRLF;
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser};
@@ -202,6 +203,14 @@ impl ClientHandler {
                         ServerMessage::Away(data) => {
                             AwayMessage::handle_awaymsg(self, data, clients_data);
                         }
+                        ServerMessage::ServerQuit(data) => {
+                            if let Err(err) = ServerQuitMessage::handle_squit(data, &self.server, self.client_connection.is_operator) {
+                                let res = Self::response_from(&err.name);
+                                self.logger.error_log(&err.name.to_string(), err.message);
+                                self.send_response(res);
+                            }
+                        }
+
                     }
                 }
                 Err(_) => {

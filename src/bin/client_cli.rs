@@ -105,6 +105,9 @@ fn client_run(command: &str, value: &str, socket: &mut TcpStream) -> std::io::Re
             ServerMessage::Mode(msg) => {
                 write_to_socket(msg, socket);
             }
+            ServerMessage::ServerQuit(msg) => {
+                write_to_socket(msg, socket);
+            }
         },
         _ => {
             println!("error");
