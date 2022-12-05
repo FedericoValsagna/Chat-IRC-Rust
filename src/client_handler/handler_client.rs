@@ -53,7 +53,7 @@ pub type ClientMessageStatus = Arc<Mutex<HashMap<String, Option<String>>>>;
 
 impl ClientHandler {
     pub fn new(stream: TcpStream, channels: ChannelMap) -> Result<Self, Error> {
-        let client_connection = Self::new_connection_from();
+        let client_connection = Self::new_client();
         let db = DatabaseManager::new();
         let logger = Logger::new();
 
@@ -240,7 +240,7 @@ impl ClientHandler {
         res
     }
 
-    pub fn new_connection_from() -> Client {
+    pub fn new_client() -> Client {
         Client {
             nickname: None,
             hostname: None,
