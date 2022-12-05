@@ -13,6 +13,9 @@ pub struct Client {
     pub socket: Option<TcpStream>,
     pub is_registered: Option<bool>,
     pub is_operator: Option<bool>,
+    pub is_away: Option<bool>,
+    pub is_invisible: Option<bool>,
+    pub is_server_notice_receiver: Option<bool>,
 }
 
 pub type ClientMap = Arc<Mutex<HashMap<String, TcpStream>>>;
@@ -26,7 +29,7 @@ impl Client {
             res.push_str(&nick);
         }
         if let Some(name) = &client.realname {
-            let name = format!("REALNAME: {}", name);
+            let name = format!("REALNAME: {},", name);
             res.push_str(&name);
         }
         res.pop(); // get rid of new line that breaks reading res

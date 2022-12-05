@@ -127,7 +127,7 @@ impl WhoIsQueryMessage {
 #[cfg(test)]
 mod who_is_tests {
 
-    use crate::{client_handler::handler_client::Client, message::Message};
+    use crate::{client_handler::client::Client, message::Message};
 
     use super::WhoIsQueryMessage;
 

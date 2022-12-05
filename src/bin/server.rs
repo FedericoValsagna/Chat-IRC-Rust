@@ -2,7 +2,7 @@
 //! It reads lines received through stdout and sends them through the socket
 use krusty_krab::channel::ChannelMap;
 use krusty_krab::client_handler::client::ClientMap;
-use krusty_krab::client_handler::handler_client::ClientHandler;
+use krusty_krab::client_handler::handler_client::{ClientHandler, ClientMessageStatus};
 use krusty_krab::errors::error::Error;
 use krusty_krab::parser;
 use krusty_krab::server::{RootServer, Server};
@@ -47,10 +47,11 @@ pub fn start() -> Result<(), Error> {
 
 fn server_run(address: &str, port: &str) -> std::io::Result<()> {
     let listener = TcpListener::bind(address)?;
-    let map: ClientMap = Arc::new(Mutex::new(HashMap::new()));
+    let clients: ClientMap = Arc::new(Mutex::new(HashMap::new()));
     let channels: ChannelMap = Arc::new(Mutex::new(HashMap::new()));
     let mut root = RootServer::new("root_server", port);
     let mut server: Option<Server> = None;
+    let client_satus: ClientMessageStatus = Arc::new(Mutex::new(HashMap::new()));
     if root.is_none() {
         let name = format!("server_{}", port);
         server = Some(Server::new(&name, port, "1"));
@@ -78,7 +79,8 @@ fn server_run(address: &str, port: &str) -> std::io::Result<()> {
             } else {
                 connect_client(
                     &channels,
-                    &map,
+                    &clients,
+                    &client_satus,
                     connection,
                     &mut handles,
                     &root_server.root.sender,
@@ -86,7 +88,7 @@ fn server_run(address: &str, port: &str) -> std::io::Result<()> {
             }
         } else if let Some(mut server) = server.take() {
             server.read_from_recv();
-            connect_client(&channels, &map, connection, &mut handles, &server.sender);
+            connect_client(&channels, &clients, &client_satus, connection, &mut handles, &server.sender);
             println!("debug2");
         }
     }
@@ -96,7 +98,8 @@ fn server_run(address: &str, port: &str) -> std::io::Result<()> {
 
 fn connect_client(
     channels: &ChannelMap,
-    client_map: &ClientMap,
+    clients: &ClientMap,
+    client_status: &ClientMessageStatus,
     connection: TcpStream,
     handles: &mut Vec<JoinHandle<()>>,
     server_sender: &Arc<Mutex<Sender<String>>>,
@@ -105,10 +108,11 @@ fn connect_client(
     let server_sender = Arc::clone(server_sender);
     match ClientHandler::new(connection, channels, server_sender) {
         Ok(handler) => {
-            let map = Arc::clone(client_map);
+            let clients = Arc::clone(clients);
+            let client_status = Arc::clone(client_status);
             let mut handler = handler;
             let handle = thread::spawn(move || loop {
-                if handler.handle(&map) {
+                if handler.handle(&clients, &client_status) {
                     break;
                 }
             });
