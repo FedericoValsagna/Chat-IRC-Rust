@@ -112,7 +112,6 @@ impl InterfaceHandler {
         Ok(receiver)
     }
 
-
     /// Sends to the server the message associated with the string passed by parameter. If the given message has a client side response is returned in this function.
     pub fn send_message(&mut self, line: &str) -> Result<Option<String>, std::io::Error> {
         match &mut self.socket {
