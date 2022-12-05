@@ -56,7 +56,6 @@ fn server_run(address: &str, port: &str) -> std::io::Result<()> {
         let name = format!("server_{}", port);
         server = Some(Server::new(&name, port, "1"));
     }
-    let mut handles = vec![];
     for stream in listener.incoming() {
         println!("New connection received!: {:?}", stream);
         let mut connection: TcpStream = stream?;
@@ -82,17 +81,16 @@ fn server_run(address: &str, port: &str) -> std::io::Result<()> {
                     &clients,
                     &client_satus,
                     connection,
-                    &mut handles,
+                    &mut root_server.root.client_handles,
                     &root_server.root.sender,
                 );
             }
         } else if let Some(mut server) = server.take() {
             server.read_from_recv();
-            connect_client(&channels, &clients, &client_satus, connection, &mut handles, &server.sender);
+            connect_client(&channels, &clients, &client_satus, connection, &mut server.client_handles, &server.sender);
             println!("debug2");
         }
     }
-    join_handles(handles);
     Ok(())
 }
 
@@ -101,7 +99,7 @@ fn connect_client(
     clients: &ClientMap,
     client_status: &ClientMessageStatus,
     connection: TcpStream,
-    handles: &mut Vec<JoinHandle<()>>,
+    handles: &mut Vec<Option<JoinHandle<()>>>,
     server_sender: &Arc<Mutex<Sender<String>>>,
 ) {
     let channels = Arc::clone(channels);
@@ -111,27 +109,17 @@ fn connect_client(
             let clients = Arc::clone(clients);
             let client_status = Arc::clone(client_status);
             let mut handler = handler;
-            let handle = thread::spawn(move || loop {
+            let handle = Some(thread::spawn(move || loop {
                 if handler.handle(&clients, &client_status) {
                     break;
                 }
-            });
+            }));
             handles.push(handle);
         }
         Err(error) => {
             eprintln!("Could not create handler for client, with error: {error:?}");
         }
     };
-}
-
-fn join_handles(handles: Vec<JoinHandle<()>>) {
-    for thread in handles {
-        if let Err(err) = thread.join() {
-            eprintln!("Error joining thread: {err:?}");
-        } else {
-            println!("closed thread!");
-        }
-    }
 }
 
 /// Spawns a new server that will be a child of the root server.
