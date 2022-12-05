@@ -86,20 +86,25 @@ impl Server {
                         break;
                     }
                     Signal::DataToWrite(mut data) => {
-                        let address = root_address.lock().unwrap();
-                        let socket = TcpStream::connect(&*address);
-                        if let Ok(mut stream) = socket {
-                            data.push_str(CRLF);
-                            if let Err(error) = stream.write_all(data.as_bytes()) {
-                                eprintln!("Error sending message to root: {error:?}");
-                            }
-                        }
+                        println!("Recibi {}", data);
+                        Self::write_to(&root_address, &mut data)
                     }
-                    _ => todo!() 
+                    _ => continue
                 }
             }
         }));
         self.is_online = true;
+    }
+
+    fn write_to(address: &Arc<Mutex<String>>, data: &mut String) {
+        let address = address.lock().unwrap();
+        let socket = TcpStream::connect(&*address);
+        if let Ok(mut stream) = socket {
+            data.push_str(CRLF);
+            if let Err(error) = stream.write_all(data.as_bytes()) {
+                eprintln!("Error sending message to root: {error:?}");
+            }
+        }
     }
 }
 
