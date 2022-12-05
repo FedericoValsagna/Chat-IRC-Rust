@@ -1,3 +1,4 @@
+use super::client::{Client, ClientMap};
 use crate::channel::ChannelMap;
 use crate::logger::Logger;
 use crate::message::channels::invite::InviteMessage;
@@ -17,8 +18,9 @@ use crate::message::ServerMessage;
 use crate::utils::constants::CRLF;
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser};
 use std::io::BufReader;
+use std::sync::mpsc::Sender;
+use std::sync::{Arc, Mutex};
 use std::{io::Write, net::TcpStream};
-use super::client::{Client, ClientMap};
 
 pub struct ClientHandler {
     pub db: DatabaseManager,
@@ -26,10 +28,15 @@ pub struct ClientHandler {
     pub stream: TcpStream,
     pub client_connection: Client,
     pub channels: ChannelMap,
+    pub server: Arc<Mutex<Sender<String>>>,
 }
 
 impl ClientHandler {
-    pub fn new(stream: TcpStream, channels: ChannelMap) -> Result<Self, Error> {
+    pub fn new(
+        stream: TcpStream,
+        channels: ChannelMap,
+        server: Arc<Mutex<Sender<String>>>,
+    ) -> Result<Self, Error> {
         let client_connection = Self::new_connection_from(stream.try_clone().unwrap());
         let db = DatabaseManager::new();
         let logger = Logger::new();
@@ -40,6 +47,7 @@ impl ClientHandler {
             stream,
             client_connection,
             channels,
+            server,
         })
     }
 
@@ -126,9 +134,7 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::Quit(data) => {
-                            if QuitMessage::handle_quitmsg(clients, self, data) {
-                                break;
-                            }
+                            QuitMessage::handle_quitmsg(clients, self, data);
                         }
                         ServerMessage::Names(data) => {
                             NamesMessage::handle_namesmsg(self, data);
