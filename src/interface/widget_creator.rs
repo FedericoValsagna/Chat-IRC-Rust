@@ -1,5 +1,5 @@
 use gtk::{prelude::*, CellRendererText, CheckButton, ListStore, TreeView, TreeViewColumn};
-use gtk::{ApplicationWindow, Button, Entry, Label, MenuBar, Viewport};
+use gtk::{ApplicationWindow, Button, Entry, Label, Viewport};
 
 /// Returns all the ApplicationWindows of the application
 pub fn create_windows(
@@ -72,8 +72,8 @@ pub fn main_error_window_widgets(builder: &gtk::Builder) -> Option<(Label, Butto
     Some((error_explaination_label, close_error_button))
 }
 
+/// All the widgets of the Main chatroom window
 pub type MainchatroomWidgets = (
-    MenuBar,
     Viewport,
     Label,
     Entry,
@@ -90,7 +90,6 @@ pub type MainchatroomWidgets = (
 
 /// Returns all the widgets of the main_chatroom_window
 pub fn main_chatroom_window_widgets(builder: &gtk::Builder) -> Option<MainchatroomWidgets> {
-    let _chat_menu_bar: MenuBar = builder.object("chat_menu_bar")?;
     let _chatlog_viewport: Viewport = builder.object("chatlog_viewport")?;
     let chat_history_label: Label = builder.object("chat_history_label")?;
     let chat_input: Entry = builder.object("chat_input")?;
@@ -104,7 +103,6 @@ pub fn main_chatroom_window_widgets(builder: &gtk::Builder) -> Option<Mainchatro
     let channel_new_button: Button = builder.object("channel_new_button")?;
     let channel_buttons_box: gtk::Box = builder.object("channel_buttons_box")?;
     Some((
-        _chat_menu_bar,
         _chatlog_viewport,
         chat_history_label,
         chat_input,
@@ -140,6 +138,7 @@ pub fn channel_key_window_widgets(builder: &gtk::Builder) -> Option<(Entry, Butt
     ))
 }
 
+/// All the widgets of the Channel creation window
 type ChannelCreationWindowWidgets = (
     Entry,
     Entry,
@@ -205,6 +204,7 @@ pub fn windows_application_setup(
     first_window.show();
 }
 
+/// Creates the list store with the entries given by parameter
 pub fn create_and_fill_model(entries: &[String]) -> ListStore {
     // Creation of a model with two rows.
     let model = ListStore::new(&[u32::static_type(), String::static_type()]);
@@ -216,6 +216,7 @@ pub fn create_and_fill_model(entries: &[String]) -> ListStore {
     model
 }
 
+/// Appends a column to a treeview
 pub fn append_column(tree: &TreeView, id: i32) {
     let column = TreeViewColumn::new();
     let cell = CellRendererText::new();
@@ -226,6 +227,7 @@ pub fn append_column(tree: &TreeView, id: i32) {
     tree.append_column(&column);
 }
 
+/// Creates the treeview
 pub fn create_and_setup_view() -> TreeView {
     // Creating the tree view.
     let tree = TreeView::new();

@@ -155,7 +155,7 @@ pub fn joinable_channels(message: String, client_nickname: &str) -> Vec<String> 
 }
 
 /// Receives a vector of strings and returns a new vector which contains the same values without the empty strings.
-fn clear_empty_parameters(parameters: &Vec<&str>) -> Vec<String> {
+pub fn clear_empty_parameters(parameters: &Vec<&str>) -> Vec<String> {
     let mut filtered_parameters = Vec::<String>::new();
     for parameter in parameters {
         if parameter != &"" {
