@@ -6,8 +6,8 @@ use std::process::exit;
 use std::sync::Arc;
 use std::sync::Mutex;
 
-use gtk::prelude::*;
 use gtk;
+use gtk::prelude::*;
 use krusty_krab::parser::{self, cmd_params_from};
 
 use krusty_krab::interface::{
@@ -36,6 +36,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         main_chatroom_window,
         nickname_collision_window,
         channel_creation_window,
+        channel_key_window,
     ) = create_windows(&builder);
 
     //login_register_window widgets
@@ -74,22 +75,23 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     ) = main_chatroom_window_widgets(&builder);
 
     let (
-        channel_creation_name_input, 
-        channel_creation_key_input, 
-        channel_creation_topic_input, 
-        channel_creation_user_limit_input, 
-        channel_creation_topic_checkbox, 
-        channel_creation_invite_checkbox, 
+        channel_creation_name_input,
+        channel_creation_key_input,
+        channel_creation_topic_input,
+        channel_creation_user_limit_input,
+        channel_creation_topic_checkbox,
+        channel_creation_invite_checkbox,
         channel_creation_private_checkbox,
         channel_creation_secret_checkbox,
         channel_creation_moderated_checkbox,
         channel_creation_accept_button,
-        channel_creation_cancel_button
+        channel_creation_cancel_button,
     ) = channel_creation_window_widgets(&builder);
 
     let (nickname_collision_input, nickname_collision_button) =
         nickname_collision_window_widgets(&builder);
 
+    let (channel_key_input, channel_key_accept_button, channel_key_cancel_button) = channel_key_window_widgets(&builder);
     //
     //
     // Listview setups
@@ -129,6 +131,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         &main_chatroom_window,
         &nickname_collision_window,
         &channel_creation_window,
+        &channel_key_window,
     );
 
     /* value */
@@ -149,7 +152,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     // main_register_window events
     //
 
-    submit_register_button.connect_clicked(glib::clone!(@weak client ,@weak main_chatroom_window, @weak main_error_window, @weak register_nickname_input, @weak error_explaination_label, @weak register_hostname_input, @weak chat_history_label, @weak channels_tree, @weak nicks_tree, @weak channel_join_button, @weak nickname_collision_window => move |_| {
+    submit_register_button.connect_clicked(glib::clone!(@weak client ,@weak main_chatroom_window, @weak main_error_window, @weak register_nickname_input, @weak error_explaination_label, @weak register_hostname_input, @weak chat_history_label, @weak channels_tree, @weak nicks_tree, @weak channel_join_button, @weak nickname_collision_window, @weak channel_key_window => move |_| {
         println!("Entre al evento del boton");
         let nickname = register_nickname_input.text().to_string();
         let username = register_username_input.text().to_string();
@@ -193,11 +196,13 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                             nickname_collision_window.show();
                                         }
                                     }
+                                    "ERR_BADCHANNELKEY" => {
+                                        channel_key_window.show();
+                                    }
                                     _ => {
                                         if let Some(response) = error_message_from_error(&text){
                                             error_explaination_label.set_label(&response);
                                             main_error_window.show();
-                                            main_chatroom_window.close();
                                         }
                                     }
                                 }
@@ -361,7 +366,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         let user_input = &chat_input.text().to_string();
         if !user_input.is_empty() {
             {
-                
+
                 let mut client_clone = client.lock().unwrap();
                 if let Some(first_character) = user_input.chars().next() {
                     if first_character == '/' {
@@ -428,8 +433,8 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                             }
                             "<-" => {
                                 channel_join_button.set_label("Join?");
-                                println!("Estoy aquii <3");
                                 let message = format!("JOIN {}", selected_channel);
+                                client_lock.set_current_selected_chat(&selected_channel);
                                 client_lock.send_message(&message).unwrap();
                             }
                             _ => {}
@@ -498,6 +503,21 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         }
     }));
 
+    main_chatroom_window.connect_delete_event(glib::clone!(@weak chat_input, @weak client => @default-return gtk::Inhibit(false), move |window,_| {
+        if let Ok(mut client) = client.lock() {
+            if !client.nickname_collision {
+                let msg = chat_input.text();
+                let mut msg = msg.as_str();
+                if msg.is_empty() || &msg.to_string()[..3] != "QUIT" {
+                    msg = "QUIT "
+                }
+                _ = client.send_message(msg);
+                window.connect_destroy(|_| exit(0));
+            }
+        }
+    gtk::Inhibit(false)
+    }));
+
     //
     // main_error_window events
     //
@@ -506,12 +526,11 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         main_error_window.hide();
     }));
 
-
     //
     // channel_creation_window events
     //
 
-    channel_creation_accept_button.connect_clicked(glib::clone!(@weak client => move |_| {
+    channel_creation_accept_button.connect_clicked(glib::clone!(@weak client, @weak channel_creation_name_input, @weak channel_creation_window => move |_| {
         let name = channel_creation_name_input.text();
         let name = name.as_str();
         let key = channel_creation_key_input.text();
@@ -537,9 +556,9 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         if user_limit.is_empty() {
             user_limit = "10";
         }
-        
+
         let mut commands = "+".to_string();
-        
+
         if is_topic_settable_only_by_operators {
             commands += "t";
         }
@@ -556,14 +575,14 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             commands += "m";
         }
 
-        
+
         let client_lock_result = client.lock();
         if let Ok(mut client_lock) = client_lock_result {
 
             // Send JOIN message to create channel
             let mut message = format!("JOIN {name}");
             if !key.is_empty() {
-                message += format!(" {key}").as_str();
+                message += format!(",{key}").as_str();
             }
             _ = client_lock.send_message(&message);
 
@@ -582,13 +601,16 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             _ = client_lock.send_message(&message);
         }
 
-        
-
-    }));
-
-    channel_creation_cancel_button.connect_clicked(glib::clone!(@weak channel_creation_window => move |_| {
         channel_creation_window.hide();
+
+
     }));
+
+    channel_creation_cancel_button.connect_clicked(
+        glib::clone!(@weak channel_creation_window => move |_| {
+            channel_creation_window.hide();
+        }),
+    );
 
     //
     // nickname_collision_window events
@@ -603,37 +625,26 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                 register_nickname_input.set_text(nickname.as_str());
                 submit_register_button.emit_clicked();
                 nickname_collision_window.hide();
-                // let parameters = format!("{} {:?}", &nickname, 0);
-                // let message = format!("NICK {}", &parameters);
-                // match client.send_message(&message){
-                //     Ok(_) => {
-                //         client.set_nickname(&nickname);
-                //         client.nickname_collision = false;
-                //         nickname_collision_window.hide();
-                //     }
-                //     Err(e) => {
-                //         println!("{:?}", e);
-                //     }
-                // }
             }
         }),
     );
 
-    main_chatroom_window.connect_delete_event(glib::clone!(@weak chat_input, @weak client => @default-return gtk::Inhibit(false), move |window,_| {
-            if let Ok(mut client) = client.lock() {
-                if !client.nickname_collision {
-                    println!("Entra aca!");
-                    let msg = chat_input.text();
-                    let mut msg = msg.as_str();
-                    if msg.is_empty() || &msg.to_string()[..3] != "QUIT" {
-                        msg = "QUIT "
-                    }
-                    _ = client.send_message(msg);
-                    window.connect_destroy(|_| exit(0));
-                } else {
-                    println!("Entra hereee <3");
-                }
+    //
+    // channel_key_window events
+    //
+
+    channel_key_accept_button.connect_clicked(glib::clone!(@weak client, @weak channel_creation_name_input, @weak channel_key_window => move |_| {
+        if let Ok(mut client) = client.lock() {
+            if let Some(channel_name) = client.get_current_selected_chat() {
+                let key = channel_key_input.text();
+                let message = format!("JOIN {channel_name},{key}");
+                _ = client.send_message(message.as_str());
+                channel_key_window.hide();
             }
-        gtk::Inhibit(false)
+        };
+    }));
+
+    channel_key_cancel_button.connect_clicked(glib::clone!(@weak channel_key_window => move |_| {
+        channel_key_window.hide();
     }));
 }

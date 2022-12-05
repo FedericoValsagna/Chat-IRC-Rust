@@ -267,13 +267,9 @@ impl InterfaceHandler {
                             msg.write_to(socket)?;
                             Ok(None)
                         }
-                        _ => {
-                            Ok(Some("Couldn't find message type".to_string()))
-                        }
+                        _ => Ok(Some("Couldn't find message type".to_string())),
                     },
-                    _ => {
-                        Ok(Some("Couldn't find message type".to_string()))
-                    }
+                    _ => Ok(Some("Couldn't find message type".to_string())),
                 }
             }
             None => Ok(None),
@@ -327,7 +323,7 @@ impl InterfaceHandler {
         Ok(())
     }
 
-    pub fn send_privmsg(&mut self, chat_to_send: &String) -> Result<String, std::io::Error>{
+    pub fn send_privmsg(&mut self, chat_to_send: &String) -> Result<String, std::io::Error> {
         let command = "PRIVMSG";
         let receiver = self.get_current_selected_chat();
         match receiver {
@@ -342,16 +338,11 @@ impl InterfaceHandler {
                             Ok("".to_string())
                         }
                     }
-                    Err(e) => {
-                        Err(e)
-                    }
-                    _ => {Ok("".to_string())}
-                } 
+                    Err(e) => Err(e),
+                    _ => Ok("".to_string()),
+                }
             }
-            None => {
-                Ok("".to_string())
-            }
+            None => Ok("".to_string()),
         }
     }
-
 }
