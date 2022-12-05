@@ -1,9 +1,10 @@
+use crate::client_handler::handler_client::ClientHandler;
 use crate::{
+    client_handler::client::ClientMap,
     message::Message,
-    parser::{self, command::Command}, client_handler::client::ClientMap,
+    parser::{self, command::Command},
 };
 use std::io::Write;
-use crate::client_handler::handler_client::ClientHandler;
 
 #[derive(PartialEq, Eq, Debug)]
 pub struct NickMessage {
