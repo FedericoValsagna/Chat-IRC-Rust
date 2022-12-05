@@ -80,7 +80,6 @@ impl QuitMessage {
                 &clients,
             );
         }
-        handler.client_connection.socket = None;
         if let Some(nick) = &handler.client_connection.nickname {
             clients.remove(nick);
         }

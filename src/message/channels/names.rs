@@ -1,10 +1,11 @@
 use crate::channel::Channel;
 use crate::client_handler::handler_client::ClientHandler;
+use crate::errors::error::Error;
 use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
-use crate::utils::constants::RPL_NAMREPLY;
+use crate::utils::constants::{ERR_NONICKNAMEGIVEN, RPL_NAMREPLY};
 use std::collections::hash_map::RandomState;
 use std::collections::HashMap;
 use std::io::Write;
@@ -49,11 +50,16 @@ impl NamesMessage {
     pub fn get_required_names(
         cls: &Vec<String>,
         channels: MutexGuard<HashMap<String, Option<Channel>, RandomState>>,
+        nickname: String,
     ) -> String {
         let mut chanmem_to_list: Vec<String> = vec![];
         chanmem_to_list.push(String::from(RPL_NAMREPLY));
         channels.iter().for_each(|(name, channel)| {
             if let Some(channel) = channel {
+                if (channel.is_private || channel.is_secret) && !channel.members.contains(&nickname)
+                {
+                    return;
+                }
                 if cls.is_empty() || cls.contains(name) {
                     let mut name = name.to_string();
                     name.push(' ');
@@ -67,17 +73,25 @@ impl NamesMessage {
     }
 
     /// This function is in charge of processing the names message.  
-    pub fn handle_namesmsg(handler: &mut ClientHandler, data: NamesMessage) {
+    pub fn handle_namesmsg(handler: &mut ClientHandler, data: NamesMessage) -> Result<(), Error> {
         let channels = handler.channels.lock().unwrap();
         let res: String;
-        if let Some(cls) = &data.channels {
-            res = Self::get_required_names(cls, channels);
+        if let (Some(cls), Some(nickname)) =
+            (&data.channels, handler.client_connection.nickname.clone())
+        {
+            res = Self::get_required_names(cls, channels, nickname);
+        } else if let Some(nickname) = handler.client_connection.nickname.clone() {
+            res = Self::get_required_names(&vec![], channels, nickname);
         } else {
-            res = Self::get_required_names(&vec![], channels);
+            return Err(Error {
+                name: ERR_NONICKNAMEGIVEN.to_string(),
+                message: "Connection doesn't know the nickname".to_string(),
+            });
         }
         let res = ClientHandler::response_from(&res);
         handler.stream.write_all(res.as_bytes()).unwrap();
         Self::log_info_operation(&mut handler.logger);
+        Ok(())
     }
 
     fn log_info_operation(logger: &mut Logger) {
@@ -124,6 +138,7 @@ mod names_tests {
         let response = NamesMessage::get_required_names(
             &vec!["first_channel".to_string()],
             channels.lock().unwrap(),
+            "mickey_mouse".to_string(),
         );
 
         assert_eq!(

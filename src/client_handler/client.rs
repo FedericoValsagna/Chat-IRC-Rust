@@ -10,7 +10,6 @@ pub struct Client {
     pub realname: Option<String>,
     pub server: Option<String>,
     pub password: Option<String>,
-    pub socket: Option<TcpStream>,
     pub is_registered: Option<bool>,
     pub is_operator: Option<bool>,
     pub is_away: Option<bool>,

@@ -147,7 +147,6 @@ mod who_is_tests {
             realname: Some("john_doe".to_string()),
             server: Some("server01".to_string()),
             password: Some("secret_pass".to_string()),
-            socket: None,
             is_registered: Some(true),
             is_operator: Some(true),
             is_away: Some(false),

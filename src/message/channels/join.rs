@@ -57,45 +57,50 @@ impl JoinMessage {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
             return Some(error);
         }
-
         let mut handler_channels = channels.lock().unwrap();
-        if handler_channels.get(data.params[0].as_str()).is_none() {
-            Self::create_channel_from_scratch(client_nick.as_ref(), &mut handler_channels, data)
-        } else {
-            let mut response = Some(String::new());
-            data.channels.iter().for_each(|(key, value)| {
-                if let Some(Some(channel)) = handler_channels.get_mut(key) {
-                    if channel.is_invite_only {
-                        response = Some(ClientHandler::response_from(ERR_INVITEONLYCHAN));
-                        return;
-                    }
-                    match &channel.key {
-                        Some(k) => {
-                            // if channel has a key, check if the passed key is correct
-                            // if its correct, add the client to the channel, otherwise send error
-                            if let Some(received_value) = value {
-                                if k == received_value {
-                                    response = Self::add_client_to_channel(client_nick, channel);
-                                } else {
-                                    response =
-                                        Some(ClientHandler::response_from(ERR_BADCHANNELKEY));
-                                }
+        let mut response = Some(String::new());
+        data.channels.iter().for_each(|(key, value)| {
+            if handler_channels.get(key.as_str()).is_none() {
+                println!("1: name: {:?}, key {:?}", key, value);
+                response = Self::create_channel_from_scratch(
+                    client_nick.as_ref(),
+                    &mut handler_channels,
+                    key.to_string(),
+                    value,
+                );
+            } else if let Some(Some(channel)) = handler_channels.get_mut(key) {
+                if channel.is_invite_only {
+                    println!("2: name: {:?}, key {:?}", key, value);
+                    response = Some(ClientHandler::response_from(ERR_INVITEONLYCHAN));
+                    return;
+                }
+                match &channel.key {
+                    Some(k) => {
+                        // if channel has a key, check if the passed key is correct
+                        // if its correct, add the client to the channel, otherwise send error
+                        println!("3: name: {:?}, key {:?}", key, value);
+                        if let Some(received_value) = value {
+                            println!("4: name: {:?}, key {:?}", key, value);
+                            if k == received_value {
+                                response = Self::add_client_to_channel(client_nick, channel);
                             } else {
-                                // If no key was provided, we'll send bad channel key error as well
                                 response = Some(ClientHandler::response_from(ERR_BADCHANNELKEY));
                             }
-                        }
-                        None => {
-                            // Channel has no key
-                            response = Self::add_client_to_channel(client_nick, channel);
+                        } else {
+                            // If no key was provided, we'll send bad channel key error as well
+                            response = Some(ClientHandler::response_from(ERR_BADCHANNELKEY));
                         }
                     }
-                } else {
-                    response = Some(ClientHandler::response_from(ERR_NOSUCHCHANNEL));
+                    None => {
+                        // Channel has no key
+                        response = Self::add_client_to_channel(client_nick, channel);
+                    }
                 }
-            });
-            response
-        }
+            } else {
+                response = Some(ClientHandler::response_from(ERR_NOSUCHCHANNEL));
+            }
+        });
+        response
     }
 
     /// This ifunction is in charge of adding a client to a specific channel.  
@@ -116,12 +121,13 @@ impl JoinMessage {
     fn create_channel_from_scratch(
         client_nick: Option<&String>,
         handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>, RandomState>>,
-        data: JoinMessage,
+        channel_name: String,
+        channel_key: &Option<String>,
     ) -> Option<String> {
         if let Some(client_nick) = client_nick {
             handler_channels.insert(
-                data.params[0].to_string(),
-                Some(Channel::new(None, client_nick)),
+                channel_name,
+                Some(Channel::new(channel_key.clone(), client_nick)),
             );
             println!("New channel created");
             Some(ClientHandler::response_from("RPL_TOPIC"))
@@ -139,7 +145,7 @@ mod join_tests {
         sync::{Arc, Mutex},
     };
 
-    use crate::{channel::Channel, parser::command};
+    use crate::channel::Channel;
 
     use super::JoinMessage;
 
@@ -165,21 +171,11 @@ mod join_tests {
             [("#bar".to_string(), Some(bar)); 1],
         )));
 
-        let channels = Arc::new(Mutex::new(HashMap::from([(
-            "#bar".to_string(),
-            Some("#bar".to_string()),
-        )])));
-
-        let join_data = JoinMessage {
-            command: command::Command::Join,
-            channels: channels.lock().unwrap().to_owned(),
-            params: vec!["bar".to_string()],
-        };
-
         let response = JoinMessage::create_channel_from_scratch(
             Some(&"donald_duck".to_string()),
             &mut handler_channels.lock().unwrap(),
-            join_data,
+            "bar".to_string(),
+            &None,
         );
 
         assert_eq!(response.unwrap(), "RPL_TOPIC\r\n")
