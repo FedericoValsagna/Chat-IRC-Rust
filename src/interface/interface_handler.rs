@@ -5,7 +5,7 @@ use std::{
     str,
 };
 
-use gtk::glib::{self, Receiver};
+use gtk::{glib::{self, Receiver}, Label};
 
 use crate::{
     interface::display_modes::NamesDisplayMode,
@@ -13,6 +13,8 @@ use crate::{
     parser,
     utils::utility_functions::{self, line_ends_with_crlf},
 };
+
+use super::complementary_functions::update_viewport;
 
 pub struct InterfaceHandler {
     pub socket: Option<TcpStream>,
@@ -156,8 +158,23 @@ impl InterfaceHandler {
         Ok(receiver)
     }
 
+    pub fn msg(&mut self, line: &str, chat_history_label: &Label) {
+        match self.send_message(line) {
+            Ok(Some(reply)) => {
+                update_viewport(&chat_history_label, &reply)
+            }
+            Ok(None) => {
+                return;
+            }
+            Err(_) => {
+                let reply = "Conection failed when sending the message".to_string();
+                update_viewport(&chat_history_label, &reply)
+            }
+        }
+    }
+
     /// Sends to the server the message associated with the string passed by parameter. If the given message has a client side response is returned in this function.
-    pub fn send_message(&mut self, line: &str) -> Result<Option<String>, std::io::Error> {
+    fn send_message(&mut self, line: &str) -> Result<Option<String>, std::io::Error> {
         match self.socket.as_mut() {
             Some(socket) => {
                 let index = utility_functions::get_space_index(line);

@@ -145,7 +145,7 @@ mod join_tests {
         sync::{Arc, Mutex},
     };
 
-    use crate::{channel::Channel};
+    use crate::channel::Channel;
 
     use super::JoinMessage;
 
