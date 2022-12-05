@@ -154,7 +154,14 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::Names(data) => {
-                            NamesMessage::handle_namesmsg(self, data);
+                            match NamesMessage::handle_namesmsg(self, data) {
+                                Ok(_) => self.logger.info_log("Logged INFO for Names Message".to_string()),
+                                Err(error) => {
+                                    let res_msg = Self::response_from(&error.name);
+                                    self.send_response(res_msg);
+                                    self.logger.error_log(&error.name, error.message);
+                                }
+                            };
                         }
                         ServerMessage::Who(data) => {
                             if !WhoQueryMessage::handle_whomsg(clients, self, data) {
