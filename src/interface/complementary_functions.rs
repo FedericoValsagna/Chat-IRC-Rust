@@ -58,14 +58,14 @@ pub fn set_chat_on_label(chat_label: &Label, chat_to_write: &String) {
 /// Receives a string which contains the LIST reply without the reply keyword and returns a vector of strings with the names of the channels
 pub fn get_channels_from_list_message(message: &str) -> Vec<String> {
     let mut channel_names = Vec::<String>::new();
-    let words = message.split('\\');
-    for word in words {
-        if word.chars().nth(1) != Some('#') {
-            continue;
-        }
-        let word_without_initial_quote = &word[1..]; // "#channel -> #channel
-        channel_names.push(word_without_initial_quote.to_string());
+    
+    let channels = message.split("|");
+    for channel in channels {
+        // Here properties[0] is the channel name and properties[1] is the topic
+        let properties = channel.split(":").collect::<Vec<&str>>();
+        channel_names.push(properties[0].to_string());
     }
+
     channel_names.sort();
     channel_names
 }

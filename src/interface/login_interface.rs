@@ -229,7 +229,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                         }
                                     }
                                     "RPL_LIST" => {
-                                        let channels_list = format!("{:?}", &reply[1..]);
+                                        let channels_list = &reply[1..].join(" ");
                                         let channels_list = get_channels_from_list_message(&channels_list);
                                         let channels_model = create_and_fill_model(&channels_list);
                                         channels_tree.set_model(Some(&channels_model));
