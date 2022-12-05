@@ -72,6 +72,7 @@ pub fn main_error_window_widgets(builder: &gtk::Builder) -> Option<(Label, Butto
     Some((error_explaination_label, close_error_button))
 }
 
+/// All the widgets of the Main chatroom window
 pub type MainchatroomWidgets = (
     Viewport,
     Label,
@@ -137,6 +138,7 @@ pub fn channel_key_window_widgets(builder: &gtk::Builder) -> Option<(Entry, Butt
     ))
 }
 
+/// All the widgets of the Channel creation window
 type ChannelCreationWindowWidgets = (
     Entry,
     Entry,
@@ -202,6 +204,7 @@ pub fn windows_application_setup(
     first_window.show();
 }
 
+/// Creates the list store with the entries given by parameter
 pub fn create_and_fill_model(entries: &[String]) -> ListStore {
     // Creation of a model with two rows.
     let model = ListStore::new(&[u32::static_type(), String::static_type()]);
@@ -213,6 +216,7 @@ pub fn create_and_fill_model(entries: &[String]) -> ListStore {
     model
 }
 
+/// Appends a column to a treeview
 pub fn append_column(tree: &TreeView, id: i32) {
     let column = TreeViewColumn::new();
     let cell = CellRendererText::new();
@@ -223,6 +227,7 @@ pub fn append_column(tree: &TreeView, id: i32) {
     tree.append_column(&column);
 }
 
+/// Creates the treeview
 pub fn create_and_setup_view() -> TreeView {
     // Creating the tree view.
     let tree = TreeView::new();
