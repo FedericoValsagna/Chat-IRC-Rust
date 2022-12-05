@@ -2,6 +2,7 @@ use gtk::gio;
 use gtk::glib::{self};
 use krusty_krab::message::ServerMessage;
 use krusty_krab::utils::utility_functions;
+use std::process::exit;
 use std::sync::Arc;
 use std::sync::Mutex;
 
@@ -188,6 +189,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                     Some(response) => {
                                         error_explaination_label.set_label(&response);
                                         main_error_window.show();
+                                        main_chatroom_window.close();
                                     }
                                     None => {
                                         return glib::Continue(true);
@@ -310,11 +312,17 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                     }
                                     ServerMessage::Quit(msg) => {
                                         {
+                                            let mut client_clone_lock = client_clone.lock().unwrap();
                                             let parameters = msg.params;
-                                            let client_clone_lock = client_clone.lock().unwrap();
-                                            let line_to_write = format!("QUIT:: {} => {}: {}", parameters[0], client_clone_lock.get_nickname().unwrap(), parameters[1..].join(" "));
-                                            update_viewport(&chat_history_label, &line_to_write);
-                                            main_chatroom_window.close();
+                                            let sender = &parameters[0];
+                                            let message = &parameters[1..].join(" ");
+                                            client_clone_lock.update_chat(&sender.to_string(), message, &sender.to_string());
+                                            if let Some(current_selected_chat) = client_clone_lock.get_current_selected_chat() {
+                                                if &current_selected_chat == sender {
+                                                    let line_to_write = format!("{}: {}", sender, message);
+                                                    update_viewport(&chat_history_label, &line_to_write);
+                                                }
+                                            }
                                         }
                                     }
                                     _ => {
@@ -342,7 +350,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     // main_chatroom events
     //
 
-    chat_input_button.connect_clicked(glib::clone!(@weak client, @weak main_chatroom_window, @weak chat_history_label,  => move |_|{
+    chat_input_button.connect_clicked(glib::clone!(@weak client, @weak main_chatroom_window, @weak chat_history_label, @weak chat_input  => move |_|{
         let user_input = &chat_input.text().to_string();
         if !user_input.is_empty() {
             {
@@ -362,6 +370,10 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                 match command {
                                     "PART" => {
                                         _ = client_clone.send_message("NAMES ");
+                                    }
+                                    "QUIT" => {
+                                        main_chatroom_window.close();
+                                        return
                                     }
                                     _  => {}
                                 }
@@ -574,7 +586,6 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     //
     // nickname_collision_window events
     //
-
     nickname_collision_button.connect_clicked(
         glib::clone!(@weak client, @weak main_error_window => move |_|{
             let nickname = nickname_collision_input.text().to_string();
@@ -599,4 +610,19 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             }
         }),
     );
+
+    main_chatroom_window.connect_delete_event(glib::clone!(@weak chat_input, @weak client => @default-return gtk::Inhibit(false), move |window,_| {
+
+        {
+            let msg = chat_input.text();
+            let mut msg = msg.as_str();
+            if msg.is_empty() || &msg.to_string()[..3] != "QUIT" {
+                msg = "QUIT "
+            }
+            let mut client = client.lock().unwrap();
+            _ = client.send_message(msg);
+        }
+        window.connect_destroy(|_| exit(0));
+        gtk::Inhibit(false)
+    }));
 }

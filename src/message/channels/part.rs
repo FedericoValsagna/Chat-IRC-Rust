@@ -1,5 +1,6 @@
 use crate::channel::Channel;
 use crate::client_handler::handler_client::ClientHandler;
+use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
@@ -47,9 +48,7 @@ impl PartMessage {
         let mut handler_channels = handler.channels.lock().unwrap();
         if PartMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
-            handler
-                .logger
-                .error_log(&error, "Logged ERROR for part input".to_string());
+            Self::log_need_more_params(&mut handler.logger, &error);
             handler.stream.write_all(error.as_bytes()).unwrap();
             return false;
         }
@@ -58,22 +57,16 @@ impl PartMessage {
                 if let Some(nick) = &handler.client_connection.nickname {
                     if channel.members.contains(nick) {
                         Self::remove_member_from_channel(channel, nick.to_string());
-                        handler
-                            .logger
-                            .info_log("Logged INFO for part input".to_string());
+                        Self::log_part_channel(&mut handler.logger);
                         return;
                     }
                     let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
-                    handler
-                        .logger
-                        .error_log(&error, "Logged ERROR for part input".to_string());
+                    Self::log_not_on_channel(&mut handler.logger, &error);
                     handler.stream.write_all(error.as_bytes()).unwrap();
                 }
             } else {
                 let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
-                handler
-                    .logger
-                    .error_log(&error, "Logged ERROR for part input".to_string());
+                Self::log_not_on_channel(&mut handler.logger, &error);
                 handler.stream.write_all(error.as_bytes()).unwrap();
             }
         });
@@ -83,6 +76,18 @@ impl PartMessage {
     /// This ifunction is in charge of removing a member from a given channel.  
     fn remove_member_from_channel(channel: &mut Channel, nick: String) {
         channel.remove(&nick);
+    }
+
+    fn log_not_on_channel(logger: &mut Logger, error: &str) {
+        logger.error_log(error, "Logged ERROR for part input".to_string());
+    }
+
+    fn log_part_channel(logger: &mut Logger) {
+        logger.info_log("Logged INFO for part input".to_string());
+    }
+
+    fn log_need_more_params(logger: &mut Logger, error: &str) {
+        logger.error_log(error, "Logged ERROR for part input".to_string());
     }
 }
 

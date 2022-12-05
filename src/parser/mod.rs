@@ -134,14 +134,10 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             params,
         })),
         Command::Quit => {
-            let quit_text = if params.is_empty() {
-                "".to_string()
-            } else {
-                params[0..].join(" ")
-            };
+            let quit_text = params[0..].join(" ");
             Ok(ServerMessage::Quit(QuitMessage {
                 command: parsed_command,
-                quit: quit_text,
+                quit: Some(quit_text),
                 params,
             }))
         }

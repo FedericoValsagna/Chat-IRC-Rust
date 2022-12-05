@@ -1,4 +1,5 @@
 use crate::client_handler::handler_client::{ClientHandler, ClientMap};
+use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
@@ -13,7 +14,7 @@ use std::{collections::HashMap, net::TcpStream};
 #[derive(PartialEq, Eq, Debug)]
 pub struct QuitMessage {
     pub command: Command,
-    pub quit: String,
+    pub quit: Option<String>,
     pub params: Vec<String>,
 }
 
@@ -63,16 +64,31 @@ impl QuitMessage {
     }
 
     /// This function is in charge of processing the quit message with returning a response.  
-    pub fn handle_quitmsg(clients: &ClientMap, handler: &mut ClientHandler, data: QuitMessage) {
+    pub fn handle_quitmsg(
+        clients: &ClientMap,
+        handler: &mut ClientHandler,
+        data: QuitMessage,
+    ) -> bool {
         let mut clients = clients.lock().unwrap();
-        Self::send_message(&handler.client_connection.nickname, data.quit, &clients);
-        let _stream_killed = handler.stream.shutdown(std::net::Shutdown::Both);
+        if let Some(quit_msg) = data.quit {
+            println!("OK");
+            Self::send_message(&handler.client_connection.nickname, quit_msg, &clients);
+        } else {
+            Self::send_message(
+                &handler.client_connection.nickname,
+                "user disconnected".to_string(),
+                &clients,
+            );
+        }
+        handler.client_connection.socket = None;
         if let Some(nick) = &handler.client_connection.nickname {
             clients.remove(nick);
         }
-        handler.db.stop();
         handler
             .logger
             .info_log("Logged INFO for quit input".to_string());
+        handler.db.stop();
+        handler.logger.stop();
+        true
     }
 }

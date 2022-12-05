@@ -185,14 +185,8 @@ impl InterfaceHandler {
                             Ok(None)
                         }
                         ServerMessage::Quit(msg) => {
-                            if let Some(nick) = self.nickname.as_ref() {
-                                let line_to_write =
-                                    format!("QUIT:: {} => {}", nick, msg.params.join(" "));
-                                msg.write_to(socket)?;
-                                Ok(Some(line_to_write))
-                            } else {
-                                Ok(None)
-                            }
+                            msg.write_to(socket).unwrap();
+                            Ok(None)
                         }
                         ServerMessage::PrivMsg(msg) => {
                             if let Some(nick) = self.nickname.as_ref() {

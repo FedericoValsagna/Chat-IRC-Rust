@@ -1,4 +1,5 @@
 use crate::client_handler::handler_client::ClientHandler;
+use crate::logger::Logger;
 use crate::utils::constants::{RPL_ENDOFWHO, RPL_WHOREPLY};
 use crate::{
     client_handler::handler_client::ClientMap,
@@ -74,7 +75,8 @@ impl WhoQueryMessage {
             }
         });
         let mut res = res.join(" ");
-        res.push_str(&format!(" {}", RPL_ENDOFWHO));
+        res += " ";
+        res += RPL_ENDOFWHO;
         res
     }
 
@@ -88,12 +90,14 @@ impl WhoQueryMessage {
         let res = WhoQueryMessage::build_response(users);
         let res = ClientHandler::response_from(&res);
         if let Err(e) = handler.stream.write_all(res.as_bytes()) {
-            handler
-                .logger
-                .error_log(&e.to_string(), "Logged INFO for who input".to_string());
+            Self::log_error_in_stream(&mut handler.logger, e);
             return false;
         }
         true
+    }
+
+    fn log_error_in_stream(logger: &mut Logger, e: std::io::Error) {
+        logger.error_log(&e.to_string(), "Logged ERROR for who input".to_string());
     }
 }
 

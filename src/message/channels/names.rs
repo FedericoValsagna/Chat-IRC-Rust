@@ -1,5 +1,6 @@
 use crate::channel::Channel;
 use crate::client_handler::handler_client::ClientHandler;
+use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
@@ -76,9 +77,11 @@ impl NamesMessage {
         }
         let res = ClientHandler::response_from(&res);
         handler.stream.write_all(res.as_bytes()).unwrap();
-        handler
-            .logger
-            .info_log("Logged INFO for names input".to_string());
+        Self::log_info_operation(&mut handler.logger);
+    }
+
+    fn log_info_operation(logger: &mut Logger) {
+        logger.info_log("Logged INFO for names input".to_string());
     }
 }
 

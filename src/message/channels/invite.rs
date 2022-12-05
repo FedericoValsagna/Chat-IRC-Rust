@@ -1,4 +1,5 @@
 use crate::client_handler::handler_client::{ClientHandler, ClientMap};
+use crate::logger::Logger;
 use crate::parser;
 use crate::parser::command::Command;
 use crate::utils::constants::{
@@ -55,10 +56,7 @@ impl InviteMessage {
 
         if InviteMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
-            handler.logger.error_log(
-                &error,
-                format!("Logged {} for invite input", ERR_NEEDMOREPARAMS),
-            );
+            Self::log_need_more_params(&mut handler.logger, &error);
             handler.stream.write_all(error.as_bytes()).unwrap();
             return false;
         }
@@ -67,28 +65,19 @@ impl InviteMessage {
         if let Some(client_inviter_nickname) = &handler.client_connection.nickname {
             if !clients_lock.contains_key(client_inviter_nickname) {
                 let error = ClientHandler::response_from(ERR_NOSUCHNICK);
-                handler.logger.error_log(
-                    &error,
-                    format!("Logged {} for invite input", ERR_NOSUCHNICK),
-                );
+                Self::log_no_such_nick(&mut handler.logger, &error);
                 handler.stream.write_all(error.as_bytes()).unwrap();
                 return false;
             }
         } else {
             let error = ClientHandler::response_from(ERR_NOSUCHNICK);
-            handler.logger.error_log(
-                &error,
-                format!("Logged {} for invite input", ERR_NOSUCHNICK),
-            );
+            Self::log_no_such_nick(&mut handler.logger, &error);
             handler.stream.write_all(error.as_bytes()).unwrap();
             return false;
         }
         if !clients_lock.contains_key(&data.nickname) {
             let error = ClientHandler::response_from(ERR_NOSUCHNICK);
-            handler.logger.error_log(
-                &error,
-                format!("Logged {} for invite input", ERR_NOSUCHNICK),
-            );
+            Self::log_no_such_nick(&mut handler.logger, &error);
             handler.stream.write_all(error.as_bytes()).unwrap();
             return false;
         }
@@ -96,52 +85,36 @@ impl InviteMessage {
             if let Some(client_inviter_nickname) = &handler.client_connection.nickname {
                 if !channel.members.contains(client_inviter_nickname) {
                     let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
-                    handler.logger.error_log(
-                        &error,
-                        format!("Logged {} for invite input", ERR_NOTONCHANNEL),
-                    );
+                    Self::log_not_on_channel(&mut handler.logger, &error);
                     handler.stream.write_all(error.as_bytes()).unwrap();
                     return false;
                 }
 
                 if channel.is_invite_only && !channel.operators.contains(client_inviter_nickname) {
                     let error = ClientHandler::response_from(ERR_CHANOPRIVSNEEDED);
-                    handler.logger.error_log(
-                        &error,
-                        format!("Logged {} for invite input", ERR_CHANOPRIVSNEEDED),
-                    );
+                    Self::log_oper_priv_needed(&mut handler.logger, &error);
                     handler.stream.write_all(error.as_bytes()).unwrap();
                     return false;
                 }
                 if channel.members.contains(&data.nickname) {
                     let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
-                    handler.logger.error_log(
-                        &error,
-                        format!("Logged {} for invite input", ERR_NOTONCHANNEL),
-                    );
+                    Self::log_not_on_channel(&mut handler.logger, &error);
                     handler.stream.write_all(error.as_bytes()).unwrap();
                     return false;
                 }
 
-                handler
-                    .logger
-                    .info_log("ADDING TO EXISTING CHANNELS".to_string());
+                Self::log_add_existing_chan(&mut handler.logger);
 
                 channel
                     .pending_invited_members
                     .insert(data.nickname.to_string());
                 let res = ClientHandler::response_from(RPL_INVITING);
                 handler.stream.write_all(res.as_bytes()).unwrap();
-                handler
-                    .logger
-                    .info_log("Logged INFO for invite input".to_string());
+                Self::log_invite_sent(&mut handler.logger);
                 return false;
             } else {
                 let error = ClientHandler::response_from(ERR_NOSUCHNICK);
-                handler.logger.error_log(
-                    &error,
-                    format!("Logged {} for invite input", ERR_NOSUCHNICK),
-                );
+                Self::log_no_such_nick(&mut handler.logger, &error);
                 handler.stream.write_all(error.as_bytes()).unwrap();
                 return false;
             }
@@ -159,12 +132,47 @@ impl InviteMessage {
                     .insert(data.nickname.to_string());
                 let res = ClientHandler::response_from(RPL_INVITING);
                 handler.stream.write_all(res.as_bytes()).unwrap();
-                handler
-                    .logger
-                    .info_log(format!("Logged {} for invite input", RPL_INVITING));
+                Self::log_inviting(&mut handler.logger);
                 return false;
             }
         }
         true
+    }
+
+    fn log_inviting(logger: &mut Logger) {
+        logger.info_log(format!("Logged {} for invite input", RPL_INVITING));
+    }
+
+    fn log_invite_sent(logger: &mut Logger) {
+        logger.info_log("Logged INFO for invite input".to_string());
+    }
+
+    fn log_add_existing_chan(logger: &mut Logger) {
+        logger.info_log("ADDING TO EXISTING CHANNELS".to_string());
+    }
+
+    fn log_oper_priv_needed(logger: &mut Logger, error: &str) {
+        logger.error_log(
+            error,
+            format!("Logged {} for invite input", ERR_CHANOPRIVSNEEDED),
+        );
+    }
+
+    fn log_not_on_channel(logger: &mut Logger, error: &str) {
+        logger.error_log(
+            error,
+            format!("Logged {} for invite input", ERR_NOTONCHANNEL),
+        );
+    }
+
+    fn log_no_such_nick(logger: &mut Logger, error: &str) {
+        logger.error_log(error, format!("Logged {} for invite input", ERR_NOSUCHNICK));
+    }
+
+    fn log_need_more_params(logger: &mut Logger, error: &str) {
+        logger.error_log(
+            error,
+            format!("Logged {} for invite input", ERR_NEEDMOREPARAMS),
+        );
     }
 }

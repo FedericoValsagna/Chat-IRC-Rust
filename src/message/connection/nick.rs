@@ -1,7 +1,9 @@
 use crate::{
+    db::dbmanager::DatabaseManager,
+    logger::Logger,
     message::Message,
     parser::{self, command::Command},
-    utils::constants::{ERR_NONICKNAMEGIVEN, ERR_PASSNEEDEDFIRST},
+    utils::constants::{ERR_NICKCOLLISION, ERR_NONICKNAMEGIVEN, ERR_PASSNEEDEDFIRST},
 };
 use std::{
     collections::HashMap,
@@ -57,30 +59,28 @@ impl NickMessage {
     ) -> bool {
         if !Self::valid_params(&data) {
             let error = ClientHandler::response_from(ERR_NONICKNAMEGIVEN);
-            handler.logger.error_log(
-                &error,
-                format!("Logged {} in pasword input", ERR_NONICKNAMEGIVEN),
-            );
+            Self::log_no_nickname_given(&mut handler.logger, &error);
             handler.send_response(error);
             return false;
         }
-        if Self::valid_nick_input(
+        if !Self::was_pass_input_first(
             &data.nickname,
             handler.client_connection.password.to_owned(),
             clients,
             handler.stream.try_clone().unwrap(),
         ) {
+            let error = ClientHandler::response_from(ERR_PASSNEEDEDFIRST);
+            Self::log_pass_needed_first(&mut handler.logger, &error);
+            handler.send_response(error);
+            return false;
+        }
+        if Self::valid_nick_input(&data.nickname, clients) {
             handler.client_connection.nickname = Some(data.nickname);
-            handler
-                .logger
-                .info_log("Logged INFO for nick input".to_string());
+            Self::log_saved_nick(&mut handler.logger);
             true
         } else {
-            let error = ClientHandler::response_from(ERR_PASSNEEDEDFIRST);
-            handler.logger.error_log(
-                &error,
-                format!("Logged {} in pasword input", ERR_PASSNEEDEDFIRST),
-            );
+            let error = ClientHandler::response_from(ERR_NICKCOLLISION);
+            Self::log_nick_collision(&mut handler.logger, &error);
             handler.send_response(error);
             false
         }
@@ -90,7 +90,16 @@ impl NickMessage {
         !NickMessage::validate_params_amount(data.params.to_owned())
     }
 
-    fn valid_nick_input<R: Write>(
+    fn valid_nick_input<R: Write>(nick: &String, clients: &Arc<Mutex<HashMap<String, R>>>) -> bool {
+        if DatabaseManager::client_is_registered(nick.to_string()) {
+            let mut clients = clients.lock().unwrap();
+            clients.remove(nick);
+            return false;
+        }
+        true
+    }
+
+    fn was_pass_input_first<R: Write>(
         nick: &String,
         password: Option<String>,
         clients: &Arc<Mutex<HashMap<String, R>>>,
@@ -103,8 +112,32 @@ impl NickMessage {
         }
         false
     }
-}
 
+    fn log_nick_collision(logger: &mut Logger, error: &str) {
+        logger.error_log(
+            error,
+            format!("Logged {} in pasword input", ERR_NICKCOLLISION),
+        );
+    }
+
+    fn log_saved_nick(logger: &mut Logger) {
+        logger.info_log("Logged INFO for nick input".to_string());
+    }
+
+    fn log_pass_needed_first(logger: &mut Logger, error: &str) {
+        logger.error_log(
+            error,
+            format!("Logged {} in pasword input", ERR_PASSNEEDEDFIRST),
+        );
+    }
+
+    fn log_no_nickname_given(logger: &mut Logger, error: &str) {
+        logger.error_log(
+            error,
+            format!("Logged {} in pasword input", ERR_NONICKNAMEGIVEN),
+        );
+    }
+}
 #[cfg(test)]
 mod nick_tests {
 
@@ -152,8 +185,12 @@ mod nick_tests {
         let map = ClientMapMock::new();
         let stream = MockTcpStream::new();
 
-        let is_valid_nick =
-            NickMessage::valid_nick_input(&"mickey_mouse".to_string(), None, &map.clients, stream);
+        let is_valid_nick = NickMessage::was_pass_input_first(
+            &"mickey_mouse".to_string(),
+            None,
+            &map.clients,
+            stream,
+        );
 
         assert!(!is_valid_nick)
     }
@@ -163,7 +200,7 @@ mod nick_tests {
         let map = ClientMapMock::new();
         let stream = MockTcpStream::new();
 
-        let is_valid_nick = NickMessage::valid_nick_input(
+        let is_valid_nick = NickMessage::was_pass_input_first(
             &"mickey_mouse".to_string(),
             Some("secret_pass".to_string()),
             &map.clients,
