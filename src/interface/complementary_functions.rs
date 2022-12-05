@@ -51,6 +51,7 @@ pub fn update_viewport(chat_history_label: &Label, line_to_write: &String) {
     let new_chat = chat_until_now.to_owned() + "\n" + line_to_write;
     chat_history_label.set_label(&new_chat);
 }
+
 pub fn set_chat_on_label(chat_label: &Label, chat_to_write: &String) {
     chat_label.set_label(&chat_to_write.to_string());
 }
@@ -58,11 +59,10 @@ pub fn set_chat_on_label(chat_label: &Label, chat_to_write: &String) {
 /// Receives a string which contains the LIST reply without the reply keyword and returns a vector of strings with the names of the channels
 pub fn get_channels_from_list_message(message: &str) -> Vec<String> {
     let mut channel_names = Vec::<String>::new();
-    
-    let channels = message.split("|");
+
+    let channels = message.split('|');
     for channel in channels {
-        // Here properties[0] is the channel name and properties[1] is the topic
-        let properties = channel.split(":").collect::<Vec<&str>>();
+        let properties = channel.split(':').collect::<Vec<&str>>();
         channel_names.push(properties[0].to_string());
     }
 

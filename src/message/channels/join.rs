@@ -126,7 +126,7 @@ impl JoinMessage {
     ) -> Option<String> {
         if let Some(client_nick) = client_nick {
             handler_channels.insert(
-                channel_name.to_string(),
+                channel_name,
                 Some(Channel::new(channel_key.clone(), client_nick)),
             );
             println!("New channel created");
@@ -145,7 +145,7 @@ mod join_tests {
         sync::{Arc, Mutex},
     };
 
-    use crate::{channel::Channel, parser::command};
+    use crate::{channel::Channel};
 
     use super::JoinMessage;
 

@@ -132,10 +132,10 @@ impl TopicMessage {
                     Ok(res) => Ok(res),
                 }
             } else {
-                return Err(Error {
+                Err(Error {
                     name: ERR_NOSUCHCHANNEL.to_string(),
                     message: "There is not a channel with that name".to_string(),
-                });
+                })
             }
         } else {
             Err(Error {

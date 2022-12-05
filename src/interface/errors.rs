@@ -1,5 +1,4 @@
-pub fn error_message_from_error(error: &String) -> Option<String> {
-    let error = error.as_str();
+pub fn error_message_from_error(error: &str) -> Option<String> {
     match error {
         "ERR_SERVERCLOSED" => Some("Server closed".to_string()),
         "ERR_ALREADYREGISTRED" => Some("You may not reregister".to_string()),

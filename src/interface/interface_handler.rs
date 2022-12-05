@@ -84,11 +84,11 @@ impl InterfaceHandler {
 
     /// Gets the client associated nickname
     pub fn get_nickname(&self) -> Option<String> {
-        //self.nickname.clone().map(|nickname| nickname.to_string())
-        match self.nickname.as_ref() {
-            Some(nick) => Some(nick.to_string()),
-            None => None,
-        }
+        self.nickname.as_ref().map(|nick| nick.to_string())
+        // match self.nickname.as_ref() {
+        //     Some(nick) => Some(nick.to_string()),
+        //     None => None,
+        // }
     }
     /// Sets the chat to be shown in the display
     pub fn set_current_selected_chat(&mut self, nickname: &String) {
@@ -267,7 +267,6 @@ impl InterfaceHandler {
                             msg.write_to(socket)?;
                             Ok(None)
                         }
-                        _ => Ok(Some("Couldn't find message type".to_string())),
                     },
                     _ => Ok(Some("Couldn't find message type".to_string())),
                 }
@@ -332,7 +331,7 @@ impl InterfaceHandler {
                 match self.send_message(&message) {
                     Ok(Some(message)) => {
                         if let Some(nickname) = self.get_nickname() {
-                            self.update_chat(&nickname, &chat_to_send, &receiver);
+                            self.update_chat(&nickname, chat_to_send, &receiver);
                             Ok(message)
                         } else {
                             Ok("".to_string())

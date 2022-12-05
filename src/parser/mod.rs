@@ -351,7 +351,7 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             message: if params.is_empty() {
                 None
             } else {
-                Some(params.join(" ").to_string())
+                Some(params.join(" "))
             },
             params,
         })),

@@ -74,10 +74,7 @@ pub fn main_error_window_widgets(builder: &gtk::Builder) -> (Label, Button) {
     (error_explaination_label, close_error_button)
 }
 
-/// Returns all the widgets of the main_chatroom_window
-pub fn main_chatroom_window_widgets(
-    builder: &gtk::Builder,
-) -> (
+pub type MainchatroomWidgets = (
     MenuBar,
     Viewport,
     Label,
@@ -91,7 +88,11 @@ pub fn main_chatroom_window_widgets(
     gtk::Box,
     gtk::Box,
     gtk::Box,
-) {
+);
+/// Returns all the widgets of the main_chatroom_window
+pub fn main_chatroom_window_widgets(
+    builder: &gtk::Builder,
+) -> MainchatroomWidgets {
     let _chat_menu_bar: MenuBar = builder.object("chat_menu_bar").unwrap();
     let _chatlog_viewport: Viewport = builder.object("chatlog_viewport").unwrap();
     let chat_history_label: Label = builder.object("chat_history_label").unwrap();
@@ -134,7 +135,11 @@ pub fn channel_key_window_widgets(builder: &gtk::Builder) -> (Entry, Button, But
     let channel_key_input: Entry = builder.object("channel_key_input").unwrap();
     let channel_key_accept_button: Button = builder.object("channel_key_accept_button").unwrap();
     let channel_key_cancel_button: Button = builder.object("channel_key_cancel_button").unwrap();
-    (channel_key_input, channel_key_accept_button, channel_key_cancel_button)
+    (
+        channel_key_input,
+        channel_key_accept_button,
+        channel_key_cancel_button,
+    )
 }
 
 /// Returns all the widgets of the channel_creation_window
@@ -190,25 +195,33 @@ pub fn channel_creation_window_widgets(
     )
 }
 
+
 /// Sets the application for all the windows of the application
 pub fn windows_application_setup(
     application: &gtk::Application,
-    login_register_window: &gtk::ApplicationWindow,
-    main_register_window: &gtk::ApplicationWindow,
-    main_error_window: &gtk::ApplicationWindow,
-    main_chatroom_window: &gtk::ApplicationWindow,
-    nickname_collision_window: &gtk::ApplicationWindow,
-    channel_creation_window: &gtk::ApplicationWindow,
-    channel_key_window: &gtk::ApplicationWindow,
+    // login_register_window: &gtk::ApplicationWindow,
+    // main_register_window: &gtk::ApplicationWindow,
+    // main_error_window: &gtk::ApplicationWindow,
+    // main_chatroom_window: &gtk::ApplicationWindow,
+    // nickname_collision_window: &gtk::ApplicationWindow,
+    // channel_creation_window: &gtk::ApplicationWindow,
+    // channel_key_window: &gtk::ApplicationWindow,
+    windows: Vec<&ApplicationWindow>,
+    first_window: &ApplicationWindow,
 ) {
-    login_register_window.set_application(Some(application));
-    main_register_window.set_application(Some(application));
-    main_error_window.set_application(Some(application));
-    main_chatroom_window.set_application(Some(application));
-    nickname_collision_window.set_application(Some(application));
-    channel_creation_window.set_application(Some(application));
-    channel_key_window.set_application(Some(application));
-    login_register_window.show();
+    // login_register_window.set_application(Some(application));
+    // main_register_window.set_application(Some(application));
+    // main_error_window.set_application(Some(application));
+    // main_chatroom_window.set_application(Some(application));
+    // nickname_collision_window.set_application(Some(application));
+    // channel_creation_window.set_application(Some(application));
+    // channel_key_window.set_application(Some(application));
+    // login_register_window.show();
+
+    for window in windows {
+        window.set_application(Some(application));
+    }
+    first_window.show();
 }
 
 pub fn create_and_fill_model(entries: &[String]) -> ListStore {

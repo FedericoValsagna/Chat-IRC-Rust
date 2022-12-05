@@ -5,8 +5,6 @@ use krusty_krab::utils::utility_functions;
 use std::process::exit;
 use std::sync::Arc;
 use std::sync::Mutex;
-
-use gtk;
 use gtk::prelude::*;
 use krusty_krab::parser::{self, cmd_params_from};
 
@@ -91,7 +89,8 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     let (nickname_collision_input, nickname_collision_button) =
         nickname_collision_window_widgets(&builder);
 
-    let (channel_key_input, channel_key_accept_button, channel_key_cancel_button) = channel_key_window_widgets(&builder);
+    let (channel_key_input, channel_key_accept_button, channel_key_cancel_button) =
+        channel_key_window_widgets(&builder);
     //
     //
     // Listview setups
@@ -123,15 +122,11 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     nicks_box.reorder_child(&list_users_button, -1);
 
     // Setting up the windows and running the login/register window
+    let windows = vec![&login_register_window, &main_register_window, &main_error_window, &main_chatroom_window, &nickname_collision_window, &channel_creation_window, &channel_key_window];
     windows_application_setup(
         application,
+        windows,
         &login_register_window,
-        &main_register_window,
-        &main_error_window,
-        &main_chatroom_window,
-        &nickname_collision_window,
-        &channel_creation_window,
-        &channel_key_window,
     );
 
     /* value */
@@ -230,7 +225,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                     }
                                     "RPL_LIST" => {
                                         let channels_list = &reply[1..].join(" ");
-                                        let channels_list = get_channels_from_list_message(&channels_list);
+                                        let channels_list = get_channels_from_list_message(channels_list);
                                         let channels_model = create_and_fill_model(&channels_list);
                                         channels_tree.set_model(Some(&channels_model));
                                     }
@@ -376,8 +371,8 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                             Ok(line_option) => {
 
                                 // Some commands require aditiona logic post sending
-                                let index = utility_functions::get_space_index(&user_input);
-                                let command = utility_functions::command_from_line(&user_input, index);
+                                let index = utility_functions::get_space_index(user_input);
+                                let command = utility_functions::command_from_line(user_input, index);
                                 let command = command.as_str();
                                 match command {
                                     "PART" => {
@@ -549,7 +544,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         if name.is_empty() {
             println!("Must input a name");
             // Show error
-            return ();
+            return;
         }
         let name = "#".to_string() + name;
         let name = name.as_str();
