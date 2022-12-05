@@ -154,7 +154,9 @@ impl ClientHandler {
                         }
                         ServerMessage::Names(data) => {
                             match NamesMessage::handle_namesmsg(self, data) {
-                                Ok(_) => self.logger.info_log("Logged INFO for Names Message".to_string()),
+                                Ok(_) => self
+                                    .logger
+                                    .info_log("Logged INFO for Names Message".to_string()),
                                 Err(error) => {
                                     let res_msg = Self::response_from(&error.name);
                                     self.send_response(res_msg);
