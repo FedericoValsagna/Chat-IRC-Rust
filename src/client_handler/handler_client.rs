@@ -19,6 +19,7 @@ use crate::message::info::nicknames::NicknamesMessage;
 use crate::message::info::who::WhoQueryMessage;
 use crate::message::info::whois::WhoIsQueryMessage;
 use crate::message::ServerMessage;
+use crate::threads::signals::Signal;
 use crate::utils::constants::CRLF;
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser};
 use std::io::BufReader;
@@ -33,7 +34,7 @@ pub struct ClientHandler {
     pub stream: TcpStream,
     pub client_connection: Client,
     pub channels: ChannelMap,
-    pub server: Arc<Mutex<Sender<String>>>,
+    pub server: Arc<Mutex<Sender<Signal>>>,
 }
 
 pub type ClientMessageStatus = Arc<Mutex<HashMap<String, Option<String>>>>;
@@ -42,7 +43,7 @@ impl ClientHandler {
     pub fn new(
         stream: TcpStream,
         channels: ChannelMap,
-        server: Arc<Mutex<Sender<String>>>,
+        server: Arc<Mutex<Sender<Signal>>>,
     ) -> Result<Self, Error> {
         let client_connection = Self::new_connection_from(stream.try_clone().unwrap());
         let db = DatabaseManager::new();

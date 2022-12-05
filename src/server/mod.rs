@@ -1,4 +1,6 @@
-use crate::utils::constants::ROOT_PORT;
+use crate::threads::signals::Signal;
+use crate::utils::constants::{ROOT_PORT, CRLF};
+use std::net::TcpStream;
 use std::sync::mpsc;
 use std::{
     collections::HashMap,
@@ -6,6 +8,7 @@ use std::{
     thread,
     thread::JoinHandle,
 };
+use std::io::Write;
 
 /// Struct used for modeling a server connection to our program
 ///
@@ -16,9 +19,10 @@ pub struct Server {
     pub address: String,
     pub is_online: bool,
     pub client_handles: Vec<Option<JoinHandle<()>>>,
-    pub sender: Arc<Mutex<mpsc::Sender<String>>>,
-    pub receiver: Arc<Mutex<mpsc::Receiver<String>>>,
+    pub sender: Arc<Mutex<mpsc::Sender<Signal>>>,
+    pub receiver: Arc<Mutex<mpsc::Receiver<Signal>>>,
     pub root_address: String,
+    pub receiver_thread: Option<JoinHandle<()>>,
 }
 
 pub struct RootServer {
@@ -36,9 +40,14 @@ impl Drop for Server {
     fn drop(&mut self) {
         for thread in self.client_handles.iter_mut() {
             if let Some(thread) = thread.take() {
-                if thread.join().is_ok() {
-                    println!("Server at port {} closed!", self.port);
+                if thread.join().is_err() {
+                    println!("Error closing client thread at server {}", self.name);
                 };
+            }
+        }
+        if let Some(thread) = self.receiver_thread.take() {
+            if thread.join().is_err() {
+                println!("Error while closing receiver thread from {}", self.name);
             }
         }
         self.is_online = false;
@@ -62,18 +71,34 @@ impl Server {
             sender: Arc::new(Mutex::new(sender)),
             receiver: Arc::new(Mutex::new(receiver)),
             root_address,
+            receiver_thread: None,
         }
     }
 
     pub fn read_from_recv(&mut self) {
         let receiver = Arc::clone(&self.receiver);
-        let _handle = thread::spawn(move || loop {
+        let root_address = Arc::new(Mutex::new(self.root_address.to_owned()));
+        self.receiver_thread = Some(thread::spawn(move || loop {
             let receiver = receiver.lock().unwrap();
             if let Ok(msg) = receiver.recv() {
-                println!("recibi {}", msg);
+                match msg {
+                    Signal::Terminate => {
+                        break;
+                    }
+                    Signal::DataToWrite(mut data) => {
+                        let address = root_address.lock().unwrap();
+                        let socket = TcpStream::connect(&*address);
+                        if let Ok(mut stream) = socket {
+                            data.push_str(CRLF);
+                            if let Err(error) = stream.write_all(data.as_bytes()) {
+                                eprintln!("Error sending message to root: {error:?}");
+                            }
+                        }
+                    }
+                    _ => todo!() 
+                }
             }
-            // Use self.root_address to send message to root
-        });
+        }));
         self.is_online = true;
     }
 }

@@ -6,6 +6,7 @@ use krusty_krab::client_handler::handler_client::{ClientHandler, ClientMessageSt
 use krusty_krab::errors::error::Error;
 use krusty_krab::parser;
 use krusty_krab::server::{RootServer, Server};
+use krusty_krab::threads::signals::Signal;
 use krusty_krab::utils::constants::ROOT_PORT;
 use std::collections::HashMap;
 use std::env::args;
@@ -88,7 +89,6 @@ fn server_run(address: &str, port: &str) -> std::io::Result<()> {
         } else if let Some(mut server) = server.take() {
             server.read_from_recv();
             connect_client(&channels, &clients, &client_satus, connection, &mut server.client_handles, &server.sender);
-            println!("debug2");
         }
     }
     Ok(())
@@ -100,7 +100,7 @@ fn connect_client(
     client_status: &ClientMessageStatus,
     connection: TcpStream,
     handles: &mut Vec<Option<JoinHandle<()>>>,
-    server_sender: &Arc<Mutex<Sender<String>>>,
+    server_sender: &Arc<Mutex<Sender<Signal>>>,
 ) {
     let channels = Arc::clone(channels);
     let server_sender = Arc::clone(server_sender);
