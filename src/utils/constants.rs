@@ -3,6 +3,8 @@ pub const MAX_MSG_LENGTH: u32 = 520;
 pub const ROOT_PORT: &str = "8080";
 pub const HEADERS: &str =
     "nickname,hostname,username,realname,server,password,isRegistred,isOperator\n";
+
+// Response constants
 pub const ERR_NEEDMOREPARAMS: &str = "ERR_NEEDMOREPARAMS";
 pub const ERR_ALREADYREGISTRED: &str = "ERR_ALREADYREGISTRED";
 pub const ERR_NONICKNAMEGIVEN: &str = "ERR_NONICKNAMEGIVEN";
@@ -32,3 +34,6 @@ pub const RPL_NICKNAMES: &str = "RPL_NICKNAMES";
 pub const RPL_WHOREPLY: &str = "RPL_WHOREPLY";
 pub const RPL_ENDOFWHO: &str = "RPL_ENDOFWHO";
 pub const ERR_NICKCOLLISION: &str = "ERR_NICKCOLLISION";
+pub const ERR_SERVERMSGFAILED: &str = "ERR_SERVERMSGFAILED";
+pub const ERR_SERVERALREADYCONNECTED: &str = "ERR_SERVERALREADYCONNECTED";
+pub const ERR_CONNECTIONTOROOT: &str = "ERR_CONNECTIONTOROOT";
