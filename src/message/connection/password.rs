@@ -1,10 +1,16 @@
 use crate::client_handler::handler_client::ClientHandler;
+use crate::logger::Logger;
+use crate::utils::constants::{ERR_ALREADYREGISTRED, ERR_NEEDMOREPARAMS};
 use crate::{
     message::Message,
     parser::{self, command::Command},
 };
 use std::io::Write;
 
+/// This struct models a password message in our server.  
+/// `command`: a command representing the action to be performed.  
+/// `password`: the password to be registred.  
+/// `params`: the params of the given message.  
 #[derive(PartialEq, Eq, Debug)]
 pub struct PasswordMessage {
     pub command: Command,
@@ -12,6 +18,7 @@ pub struct PasswordMessage {
     pub params: Vec<String>,
 }
 
+/// This is the common trait for Password Message.  
 impl Message for PasswordMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
         self.write_data(stream, &self.command, &self.params)?;
@@ -36,44 +43,87 @@ impl Message for PasswordMessage {
 }
 
 impl PasswordMessage {
-    //pub fn process_password(
-    //    data: &mut Vec<String>,
-    //    stream: &mut dyn Write,
-    //    client: &mut Client,
-    //    message: &PasswordMessage,
-    //) {
-    //    if data.len() != 1 {
-    //        println!("ERR_NEEDMOREPARAMS");
-    //        return;
-    //    };
-    //
-    //    let pass = data.pop().unwrap();
-    //    client.password = Some(pass);
-    //
-    //    if message.write_to(stream).is_ok() {
-    //        println!("ALL OK!");
-    //    }
-    //}
-
+    /// This function is in charge of processing the password message with returning a response.  
     pub fn handle_passmsg(handler: &mut ClientHandler, data: PasswordMessage) -> Option<String> {
-        if PasswordMessage::validate_params_amount(data.params.to_owned()) {
-            let error = ClientHandler::response_from("ERR_NEEDMOREPARAMS");
-            handler
-                .logger
-                .error_log(&error, "Logged ERROR in pasword input".to_string());
+        if !Self::valid_params(&data) {
+            let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
+            Self::log_need_more_params(&mut handler.logger, &error);
             handler.send_response(error);
-            return None;
-        };
+        }
 
-        if let Some(true) = handler.client_connection.is_registered {
-            let error = ClientHandler::response_from("ERR_ALREADYREGISTRED");
-            handler
-                .logger
-                .error_log(&error, "Logged ERROR in pasword input".to_string());
+        if !Self::valid_registration(handler.client_connection.is_registered) {
+            let error = ClientHandler::response_from(ERR_ALREADYREGISTRED);
+            Self::log_already_registred(&mut handler.logger, &error);
             handler.send_response(error);
-            return None;
-        };
+        }
 
         Some(data.password)
+    }
+
+    fn valid_params(data: &PasswordMessage) -> bool {
+        !PasswordMessage::validate_params_amount(data.params.to_owned())
+    }
+
+    fn valid_registration(is_registred: Option<bool>) -> bool {
+        !matches!(is_registred, Some(true))
+    }
+
+    fn log_already_registred(logger: &mut Logger, error: &str) {
+        logger.error_log(
+            error,
+            format!("Logged {} in pasword input", ERR_ALREADYREGISTRED),
+        );
+    }
+
+    fn log_need_more_params(logger: &mut Logger, error: &str) {
+        logger.error_log(
+            error,
+            format!("Logged {} in pasword input", ERR_NEEDMOREPARAMS),
+        );
+    }
+}
+
+#[cfg(test)]
+mod password_tests {
+    use crate::parser::command;
+
+    use super::PasswordMessage;
+
+    #[test]
+    fn test_valid_amount_of_params() {
+        let password_data: PasswordMessage = PasswordMessage {
+            command: command::Command::Pass,
+            password: "secret_password".to_string(),
+            params: vec!["secret_password".to_string()],
+        };
+
+        let are_params_valid = PasswordMessage::valid_params(&password_data);
+
+        assert!(are_params_valid)
+    }
+
+    #[test]
+    fn test_invalid_amount_of_params() {
+        let password_data: PasswordMessage = PasswordMessage {
+            command: command::Command::Pass,
+            password: "secret_password and_something_else".to_string(),
+            params: vec![
+                "secret_password".to_string(),
+                "and_something_else".to_string(),
+            ],
+        };
+
+        let are_params_valid = PasswordMessage::valid_params(&password_data);
+
+        assert!(!are_params_valid)
+    }
+
+    #[test]
+    fn test_valid_registration() {
+        let is_registred_user = Some(true);
+
+        let are_params_valid = PasswordMessage::valid_registration(is_registred_user);
+
+        assert!(!are_params_valid)
     }
 }

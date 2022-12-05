@@ -3,10 +3,12 @@ use self::command::Command;
 use crate::{
     message::{
         channels::{
-            invite::InviteMessage, join::JoinMessage, list::ListMessage, names::NamesMessage,
-            part::PartMessage,
+            invite::InviteMessage, join::JoinMessage, kick::KickMessage, list::ListMessage,
+            mode::ModeMessage, names::NamesMessage, part::PartMessage, topic::TopicMessage,
         },
-        communication::{notice_msg::NoticeMessage, priv_msg::PrivateMessage},
+        communication::{
+            away_msg::AwayMessage, notice_msg::NoticeMessage, priv_msg::PrivateMessage,
+        },
         connection::{
             nick::NickMessage, oper::OperatorMessage, password::PasswordMessage, quit::QuitMessage,
             user::UserMessage,
@@ -142,14 +144,10 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             params,
         })),
         Command::Quit => {
-            let quit_text = if params.is_empty() {
-                "".to_string()
-            } else {
-                params[0..].join(" ")
-            };
+            let quit_text = params[0..].join(" ");
             Ok(ServerMessage::Quit(QuitMessage {
                 command: parsed_command,
-                quit: quit_text,
+                quit: Some(quit_text),
                 params,
             }))
         }
@@ -330,8 +328,52 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                 }))
             }
         }
+        Command::Topic => {
+            if params.len() == 1 {
+                Ok(ServerMessage::Topic(TopicMessage {
+                    command: parsed_command,
+                    channel: params[0].to_string(),
+                    topic: None,
+                    params,
+                }))
+            } else {
+                let topic = &params[1..].join(" ");
+                Ok(ServerMessage::Topic(TopicMessage {
+                    command: parsed_command,
+                    channel: params[0].to_string(),
+                    topic: Some(topic.to_string()),
+                    params,
+                }))
+            }
+        }
         Command::Nicknames => Ok(ServerMessage::Nicknames(NicknamesMessage {
             command: parsed_command,
+            params,
+        })),
+        Command::Kick => Ok(ServerMessage::Kick(KickMessage {
+            command: parsed_command,
+            channel: params[0].to_string(),
+            user: params[1].to_string(),
+            params,
+        })),
+        Command::Away => Ok(ServerMessage::Away(AwayMessage {
+            command: parsed_command,
+            message: if params.is_empty() {
+                None
+            } else {
+                Some(params[0].to_string())
+            },
+            params,
+        })),
+        Command::Mode => Ok(ServerMessage::Mode(ModeMessage {
+            command: parsed_command,
+            name: params[0].to_owned(),
+            sub_commands: params[1].to_owned(),
+            additional_keyword: if params.len() < 3 {
+                None
+            } else {
+                Some(params[2].to_owned())
+            },
             params,
         })),
         _ => Err(Error {}),

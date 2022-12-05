@@ -1,17 +1,25 @@
 use crate::client_handler::client::ClientMap;
 use crate::client_handler::handler_client::ClientHandler;
+use crate::logger::Logger;
+use crate::utils::constants::RPL_NICKNAMES;
 use crate::{
     message::Message,
     parser::{self, command::Command},
 };
+use std::collections::HashMap;
 use std::io::Write;
+use std::sync::{Arc, Mutex};
 
+/// This struct models nicknames message in our server.  
+/// `command`: a command representing the action to be performed.  
+/// `params`: the params of the given message.  
 #[derive(PartialEq, Eq, Debug)]
 pub struct NicknamesMessage {
     pub command: Command,
     pub params: Vec<String>,
 }
 
+/// This is the common trait for Nicknames Message.  
 impl Message for NicknamesMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
         self.write_data(stream, &self.command, &self.params)?;
@@ -35,18 +43,45 @@ impl Message for NicknamesMessage {
 }
 
 impl NicknamesMessage {
+    /// This function is in charge of processing the nicknames message returning a response.  
     pub fn handle_nicknamesmsg(clients: &ClientMap, handler: &mut ClientHandler) {
-        let clients = clients.lock().unwrap();
+        let res = Self::display_nicknames(clients);
+        handler.stream.write_all(res.as_bytes()).unwrap();
+        Self::log_nicknames_display(&mut handler.logger);
+    }
+
+    /// This function is in charge of displaying the nicknames.  
+    fn display_nicknames<R: Write>(clients: &Arc<Mutex<HashMap<String, R>>>) -> String {
         let mut nicknames_list: Vec<String> = vec![];
-        nicknames_list.push(String::from("RPL_NICKNAMES"));
-        clients.iter().for_each(|(nickname, _)| {
+        nicknames_list.push(String::from(RPL_NICKNAMES));
+        clients.lock().unwrap().iter().for_each(|(nickname, _)| {
             nicknames_list.push(nickname.to_string());
         });
         let res = nicknames_list.join(" ");
-        let res = ClientHandler::response_from(&res);
-        handler.stream.write_all(res.as_bytes()).unwrap();
-        handler
-            .logger
-            .info_log("Logged INFO for nicknames input".to_string());
+        ClientHandler::response_from(&res)
+    }
+
+    fn log_nicknames_display(logger: &mut Logger) {
+        logger.info_log("Logged INFO for nicknames input".to_string());
+    }
+}
+
+#[cfg(test)]
+mod nicknames_tests {
+
+    use crate::mocks::{ClientMapMock, MockTcpStream};
+
+    use super::NicknamesMessage;
+
+    #[test]
+    fn test_display_nicknames() {
+        let mut map = ClientMapMock::new();
+        let stream = MockTcpStream::new();
+
+        map.insert("mickey_mouse".to_string(), stream);
+
+        let nicknames = NicknamesMessage::display_nicknames(&map.clients);
+
+        assert_eq!(nicknames, "RPL_NICKNAMES mickey_mouse\r\n")
     }
 }

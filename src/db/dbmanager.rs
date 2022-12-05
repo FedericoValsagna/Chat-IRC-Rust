@@ -6,6 +6,8 @@ use std::sync::Mutex;
 use std::sync::{mpsc, Arc};
 use std::thread;
 
+use crate::utils::constants::HEADERS;
+
 /// Entity in charge of managing requests to the database
 /// `write_thread`: thread dedicated to writing to the database
 /// `file_name`: name of the file to write to (WIP, maybe we need more than one file?)
@@ -45,7 +47,9 @@ impl DatabaseManager {
                         match File::options().create_new(true).append(true).open("users") {
                             Ok(file) => {
                                 let mut file = file;
-                                if let Err(error) = file.write_all(data.as_bytes()) {
+                                let mut headers = HEADERS.to_string();
+                                headers = headers + &data.to_string();
+                                if let Err(error) = file.write_all(headers.as_bytes()) {
                                     println!("Error while writing to database: {:?}", error);
                                     break;
                                 }
@@ -151,7 +155,7 @@ impl DatabaseManager {
         let file = match File::open("users") {
             Ok(file) => file,
             Err(_) => {
-                return -1;
+                return 1; // cuando llego aca es porque el archivo todavia no estaba creado
             }
         };
 
@@ -175,23 +179,45 @@ impl DatabaseManager {
         let mut reader: BufReader<File> = BufReader::new(file);
         let mut res = vec![];
         let mut line = String::new();
+        let headers = HEADERS.to_string();
         while let Ok(is_eof) = reader.read_line(&mut line) {
+            let v_line: Vec<&str> = line.split('\n').collect();
+            if headers == v_line[0] {
+                continue;
+            }
             if is_eof == 0 {
                 break;
             }
+            line.pop();
             let data: Vec<&str> = line.split(',').collect();
             let nick = data[0];
-            if query.iter().any(|query_nick| query_nick == nick) {
+            let user = data[2];
+            let registry: bool = match data[6] {
+                "true" => true,
+                "false" => false,
+                _ => false,
+            };
+            let oper: bool = match data[7] {
+                "true" => true,
+                "false" => false,
+                _ => false,
+            };
+            if query.iter().any(|query_nick| query_nick == nick)
+                || query.iter().any(|query_user| query_user == user)
+            {
                 res.push(Client {
                     nickname: Some(data[0].to_string()),
-                    hostname: None,
-                    username: None,
-                    realname: Some(data[2].to_string()),
-                    server: None,
-                    password: Some(data[1].to_string()),
+                    hostname: Some(data[1].to_string()),
+                    username: Some(data[2].to_string()),
+                    realname: Some(data[3].to_string()),
+                    server: Some(data[4].to_string()),
+                    password: Some(data[5].to_string()),
                     socket: None,
-                    is_registered: None,
-                    is_operator: None,
+                    is_registered: Some(registry),
+                    is_operator: Some(oper),
+                    is_away: None,
+                    is_invisible: None,
+                    is_server_notice_receiver: None,
                 });
             }
             line = String::new();

@@ -1,11 +1,24 @@
-use crate::client_handler::handler_client::ClientHandler;
 use crate::{
     client_handler::client::ClientMap,
+    db::dbmanager::DatabaseManager,
+    logger::Logger,
     message::Message,
     parser::{self, command::Command},
+    utils::constants::{ERR_NICKCOLLISION, ERR_NONICKNAMEGIVEN, ERR_PASSNEEDEDFIRST},
 };
-use std::io::Write;
+use std::{
+    collections::HashMap,
+    io::Write,
+    sync::{Arc, Mutex},
+};
 
+use crate::client_handler::handler_client::ClientHandler;
+
+/// This struct models a nick message in our server.  
+/// `command`: a command representing the action to be performed.  
+/// `nickname`: the nickname to be registred.  
+/// `hopcount`: number to indicate how far away a nick is from it's home server.  
+/// `params`: the params of the given message.  
 #[derive(PartialEq, Eq, Debug)]
 pub struct NickMessage {
     pub command: Command,
@@ -14,6 +27,7 @@ pub struct NickMessage {
     pub params: Vec<String>,
 }
 
+/// This is the common trait for Nick Message.  
 impl Message for NickMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
         self.write_data(stream, &self.command, &self.params)?;
@@ -38,40 +52,165 @@ impl Message for NickMessage {
 }
 
 impl NickMessage {
+    /// This function is in charge of processing the nick message with returning a response.  
     pub fn handle_nickmsg(
         clients: &ClientMap,
         handler: &mut ClientHandler,
         data: NickMessage,
     ) -> bool {
-        if NickMessage::validate_params_amount(data.params.to_owned()) {
-            let error = ClientHandler::response_from("ERR_NONICKNAMEGIVEN");
-            handler
-                .logger
-                .error_log(&error, "Logged ERROR in nick input".to_string());
+        if !Self::valid_params(&data) {
+            let error = ClientHandler::response_from(ERR_NONICKNAMEGIVEN);
+            Self::log_no_nickname_given(&mut handler.logger, &error);
             handler.send_response(error);
             return false;
-        };
-
-        if let Some(_pass) = &handler.client_connection.password {
-            let nick = data.nickname;
-            handler.client_connection.nickname = Some(nick);
-            let handle_nick = handler.client_connection.nickname.to_owned();
-            if let Some(nick) = handle_nick {
-                let socket = handler.stream.try_clone().unwrap();
-                let mut clients = clients.lock().unwrap();
-                clients.insert(nick, socket);
-                handler
-                    .logger
-                    .info_log("Logged INFO for nick input".to_string());
-            }
+        }
+        if !Self::was_pass_input_first(
+            &data.nickname,
+            handler.client_connection.password.to_owned(),
+            clients,
+            handler.stream.try_clone().unwrap(),
+        ) {
+            let error = ClientHandler::response_from(ERR_PASSNEEDEDFIRST);
+            Self::log_pass_needed_first(&mut handler.logger, &error);
+            handler.send_response(error);
+            return false;
+        }
+        if Self::valid_nick_input(&data.nickname, clients) {
+            handler.client_connection.nickname = Some(data.nickname);
+            Self::log_saved_nick(&mut handler.logger);
             true
         } else {
-            let error = ClientHandler::response_from("ERR_PASSNEEDEDFIRST");
-            handler
-                .logger
-                .error_log(&error, "Logged ERROR for nick input".to_string());
+            let error = ClientHandler::response_from(ERR_NICKCOLLISION);
+            Self::log_nick_collision(&mut handler.logger, &error);
             handler.send_response(error);
             false
         }
+    }
+
+    fn valid_params(data: &NickMessage) -> bool {
+        !NickMessage::validate_params_amount(data.params.to_owned())
+    }
+
+    fn valid_nick_input<R: Write>(nick: &String, clients: &Arc<Mutex<HashMap<String, R>>>) -> bool {
+        if DatabaseManager::client_is_registered(nick.to_string()) {
+            let mut clients = clients.lock().unwrap();
+            clients.remove(nick);
+            return false;
+        }
+        true
+    }
+
+    fn was_pass_input_first<R: Write>(
+        nick: &String,
+        password: Option<String>,
+        clients: &Arc<Mutex<HashMap<String, R>>>,
+        stream: R,
+    ) -> bool {
+        if let Some(_pass) = password {
+            let mut clients = clients.lock().unwrap();
+            clients.insert(nick.to_string(), stream);
+            return true;
+        }
+        false
+    }
+
+    fn log_nick_collision(logger: &mut Logger, error: &str) {
+        logger.error_log(
+            error,
+            format!("Logged {} in pasword input", ERR_NICKCOLLISION),
+        );
+    }
+
+    fn log_saved_nick(logger: &mut Logger) {
+        logger.info_log("Logged INFO for nick input".to_string());
+    }
+
+    fn log_pass_needed_first(logger: &mut Logger, error: &str) {
+        logger.error_log(
+            error,
+            format!("Logged {} in pasword input", ERR_PASSNEEDEDFIRST),
+        );
+    }
+
+    fn log_no_nickname_given(logger: &mut Logger, error: &str) {
+        logger.error_log(
+            error,
+            format!("Logged {} in pasword input", ERR_NONICKNAMEGIVEN),
+        );
+    }
+}
+#[cfg(test)]
+mod nick_tests {
+
+    use crate::{
+        mocks::{ClientMapMock, MockTcpStream},
+        parser::command,
+    };
+
+    use super::NickMessage;
+
+    #[test]
+    fn test_valid_amount_of_params() {
+        let nick_data: NickMessage = NickMessage {
+            command: command::Command::Nick,
+            nickname: "mickey_mouse".to_string(),
+            hopcount: 0,
+            params: vec!["mickey_mouse".to_string(), 0.to_string()],
+        };
+
+        let are_params_valid = NickMessage::valid_params(&nick_data);
+
+        assert!(are_params_valid)
+    }
+
+    #[test]
+    fn test_invalid_amount_of_params() {
+        let nick_data: NickMessage = NickMessage {
+            command: command::Command::Nick,
+            nickname: "mickey_mouse and something else".to_string(),
+            hopcount: 0,
+            params: vec![
+                "mickey_mouse".to_string(),
+                "and something else".to_string(),
+                0.to_string(),
+            ],
+        };
+
+        let are_params_valid = NickMessage::valid_params(&nick_data);
+
+        assert!(!are_params_valid)
+    }
+
+    #[test]
+    fn test_password_input_needed_first() {
+        let map = ClientMapMock::new();
+        let stream = MockTcpStream::new();
+
+        let is_valid_nick = NickMessage::was_pass_input_first(
+            &"mickey_mouse".to_string(),
+            None,
+            &map.clients,
+            stream,
+        );
+
+        assert!(!is_valid_nick)
+    }
+
+    #[test]
+    fn test_nick_processed() {
+        let map = ClientMapMock::new();
+        let stream = MockTcpStream::new();
+
+        let is_valid_nick = NickMessage::was_pass_input_first(
+            &"mickey_mouse".to_string(),
+            Some("secret_pass".to_string()),
+            &map.clients,
+            stream,
+        );
+
+        let is_nick_added = map.clients.lock().unwrap().contains_key("mickey_mouse");
+
+        assert!(is_valid_nick);
+        assert!(is_nick_added);
     }
 }

@@ -1,9 +1,16 @@
+use crate::channel::Channel;
 use crate::client_handler::handler_client::ClientHandler;
+use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
+use crate::utils::constants::{ERR_NEEDMOREPARAMS, ERR_NOTONCHANNEL};
 use std::io::Write;
 
+/// This struct models a Names operation in our server.  
+/// `command`: a command representing the action to be performed.  
+/// `channels`: the channels from which the user will be removed.  
+/// `params`: the params of the given message  
 #[derive(PartialEq, Eq, Debug)]
 pub struct PartMessage {
     pub command: Command,
@@ -11,6 +18,7 @@ pub struct PartMessage {
     pub params: Vec<String>,
 }
 
+/// This is the common trait for Part Message.  
 impl Message for PartMessage {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
         self.write_data(stream, &self.command, &self.params)?;
@@ -35,13 +43,12 @@ impl Message for PartMessage {
 }
 
 impl PartMessage {
+    /// This function is in charge of processing the part message.  
     pub fn handle_partmsg(handler: &mut ClientHandler, data: PartMessage) -> bool {
         let mut handler_channels = handler.channels.lock().unwrap();
         if PartMessage::validate_params_amount(data.params.to_owned()) {
-            let error = ClientHandler::response_from("ERR_NEEDMOREPARAMS");
-            handler
-                .logger
-                .error_log(&error, "Logged ERROR for part input".to_string());
+            let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
+            Self::log_need_more_params(&mut handler.logger, &error);
             handler.stream.write_all(error.as_bytes()).unwrap();
             return false;
         }
@@ -49,26 +56,70 @@ impl PartMessage {
             if let Some(Some(channel)) = &mut handler_channels.get_mut(name) {
                 if let Some(nick) = &handler.client_connection.nickname {
                     if channel.members.contains(nick) {
-                        channel.remove(nick);
-                        handler
-                            .logger
-                            .info_log("Logged INFO for part input".to_string());
+                        Self::remove_member_from_channel(channel, nick.to_string());
+                        Self::log_part_channel(&mut handler.logger);
                         return;
                     }
-                    let error = ClientHandler::response_from("ERR_NOTONCHANNEL");
-                    handler
-                        .logger
-                        .error_log(&error, "Logged ERROR for part input".to_string());
+                    let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
+                    Self::log_not_on_channel(&mut handler.logger, &error);
                     handler.stream.write_all(error.as_bytes()).unwrap();
                 }
             } else {
-                let error = ClientHandler::response_from("ERR_NOSUCHCHANNEL");
-                handler
-                    .logger
-                    .error_log(&error, "Logged ERROR for part input".to_string());
+                let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
+                Self::log_not_on_channel(&mut handler.logger, &error);
                 handler.stream.write_all(error.as_bytes()).unwrap();
             }
         });
         true
+    }
+
+    /// This ifunction is in charge of removing a member from a given channel.  
+    fn remove_member_from_channel(channel: &mut Channel, nick: String) {
+        channel.remove(&nick);
+    }
+
+    fn log_not_on_channel(logger: &mut Logger, error: &str) {
+        logger.error_log(error, "Logged ERROR for part input".to_string());
+    }
+
+    fn log_part_channel(logger: &mut Logger) {
+        logger.info_log("Logged INFO for part input".to_string());
+    }
+
+    fn log_need_more_params(logger: &mut Logger, error: &str) {
+        logger.error_log(error, "Logged ERROR for part input".to_string());
+    }
+}
+
+#[cfg(test)]
+mod part_tests {
+
+    use std::collections::HashSet;
+
+    use crate::channel::Channel;
+
+    use super::PartMessage;
+
+    #[test]
+    fn test_remove_member_from_channel() {
+        let mut channel_01 = Channel {
+            members: vec!["mickey_mouse".to_string(), "donald_duck".to_string()],
+            key: Some("first_channel".to_string()),
+            topic: "some_topic".to_string(),
+            is_invite_only: true,
+            is_private: false,
+            is_secret: false,
+            is_topic_settable_only_for_opers: false,
+            is_moderated: true,
+            user_limit: 0,
+            banned_clients: vec![],
+            operators: HashSet::<String>::new(),
+            moderated_speak_permission_clients: HashSet::<String>::new(),
+            pending_invited_members: HashSet::<String>::new(),
+        };
+
+        PartMessage::remove_member_from_channel(&mut channel_01, "mickey_mouse".to_string());
+
+        assert_eq!(channel_01.members.len(), 1)
     }
 }
