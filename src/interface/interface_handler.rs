@@ -5,7 +5,10 @@ use std::{
     str,
 };
 
-use gtk::{glib::{self, Receiver}, Label};
+use gtk::{
+    glib::{self, Receiver},
+    Label,
+};
 
 use crate::{
     interface::display_modes::NamesDisplayMode,
@@ -160,15 +163,11 @@ impl InterfaceHandler {
 
     pub fn msg(&mut self, line: &str, chat_history_label: &Label) {
         match self.send_message(line) {
-            Ok(Some(reply)) => {
-                update_viewport(&chat_history_label, &reply)
-            }
-            Ok(None) => {
-                return;
-            }
+            Ok(Some(reply)) => update_viewport(chat_history_label, &reply),
+            Ok(None) => {}
             Err(_) => {
                 let reply = "Conection failed when sending the message".to_string();
-                update_viewport(&chat_history_label, &reply)
+                update_viewport(chat_history_label, &reply)
             }
         }
     }

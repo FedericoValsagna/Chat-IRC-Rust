@@ -5,7 +5,7 @@ use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
-use crate::utils::constants::{RPL_NAMREPLY, ERR_NONICKNAMEGIVEN};
+use crate::utils::constants::{ERR_NONICKNAMEGIVEN, RPL_NAMREPLY};
 use std::collections::hash_map::RandomState;
 use std::collections::HashMap;
 use std::io::Write;
@@ -56,7 +56,8 @@ impl NamesMessage {
         chanmem_to_list.push(String::from(RPL_NAMREPLY));
         channels.iter().for_each(|(name, channel)| {
             if let Some(channel) = channel {
-                if (channel.is_private || channel.is_secret) && !channel.members.contains(&nickname) {
+                if (channel.is_private || channel.is_secret) && !channel.members.contains(&nickname)
+                {
                     return;
                 }
                 if cls.is_empty() || cls.contains(name) {
@@ -72,15 +73,17 @@ impl NamesMessage {
     }
 
     /// This function is in charge of processing the names message.  
-    pub fn handle_namesmsg(handler: &mut ClientHandler, data: NamesMessage) -> Result<(),Error> {
+    pub fn handle_namesmsg(handler: &mut ClientHandler, data: NamesMessage) -> Result<(), Error> {
         let channels = handler.channels.lock().unwrap();
         let res: String;
-        if let (Some(cls), Some(nickname)) = (&data.channels, handler.client_connection.nickname.clone()){
+        if let (Some(cls), Some(nickname)) =
+            (&data.channels, handler.client_connection.nickname.clone())
+        {
             res = Self::get_required_names(cls, channels, nickname);
         } else if let Some(nickname) = handler.client_connection.nickname.clone() {
             res = Self::get_required_names(&vec![], channels, nickname);
         } else {
-            return Err(Error{
+            return Err(Error {
                 name: ERR_NONICKNAMEGIVEN.to_string(),
                 message: "Connection doesn't know the nickname".to_string(),
             });

@@ -12,26 +12,25 @@ pub fn create_windows(
     ApplicationWindow,
     ApplicationWindow,
     ApplicationWindow,
-)>{
+)> {
     let login_register_window: ApplicationWindow = builder.object("login_register_window")?;
     let main_register_window: ApplicationWindow = builder.object("main_register_window")?;
     let main_error_window: ApplicationWindow = builder.object("main_error_window")?;
     let main_chatroom_window: ApplicationWindow = builder.object("main_chatroom_window")?;
     let nickname_collision_window: ApplicationWindow =
         builder.object("nickname_collision_window")?;
-    let channel_creation_window: ApplicationWindow =
-        builder.object("channel_creation_window")?;
+    let channel_creation_window: ApplicationWindow = builder.object("channel_creation_window")?;
     let channel_key_window: ApplicationWindow = builder.object("channel_key_window")?;
 
-    Some(
-        (login_register_window,
+    Some((
+        login_register_window,
         main_register_window,
         main_error_window,
         main_chatroom_window,
         nickname_collision_window,
         channel_creation_window,
-        channel_key_window),
-    )
+        channel_key_window,
+    ))
 }
 
 /// Returns all the widgets of the login_register_window
@@ -41,10 +40,9 @@ pub fn login_register_window_widgets(builder: &gtk::Builder) -> Option<Button> {
     Some(register_button)
 }
 
+pub type MainRegisterWindowWidgets = (Entry, Entry, Entry, Entry, Entry, Entry, Entry, Button);
 /// Returns all the widgets of the main_register_window
-pub fn main_register_window_widgets(
-    builder: &gtk::Builder,
-) -> Option<(Entry, Entry, Entry, Entry, Entry, Entry, Entry, Button)> {
+pub fn main_register_window_widgets(builder: &gtk::Builder) -> Option<MainRegisterWindowWidgets> {
     let register_nickname_input: Entry = builder.object("register_nickname_input")?;
     let register_username_input: Entry = builder.object("register_username_input")?;
     let register_realname_input: Entry = builder.object("register_realname_input")?;
@@ -140,26 +138,27 @@ pub fn channel_key_window_widgets(builder: &gtk::Builder) -> Option<(Entry, Butt
     ))
 }
 
+type ChannelCreationWindowWidgets = (
+    Entry,
+    Entry,
+    Entry,
+    Entry,
+    CheckButton,
+    CheckButton,
+    CheckButton,
+    CheckButton,
+    CheckButton,
+    Button,
+    Button,
+);
+
 /// Returns all the widgets of the channel_creation_window
 pub fn channel_creation_window_widgets(
     builder: &gtk::Builder,
-) -> Option<(
-    Entry,
-    Entry,
-    Entry,
-    Entry,
-    CheckButton,
-    CheckButton,
-    CheckButton,
-    CheckButton,
-    CheckButton,
-    Button,
-    Button,
-)> {
+) -> Option<ChannelCreationWindowWidgets> {
     let channel_creation_name_input: Entry = builder.object("channel_creation_name_input")?;
     let channel_creation_key_input: Entry = builder.object("channel_creation_key_input")?;
-    let channel_creation_topic_input: Entry =
-        builder.object("channel_creation_topic_input")?;
+    let channel_creation_topic_input: Entry = builder.object("channel_creation_topic_input")?;
     let channel_creation_user_limit_input: Entry =
         builder.object("channel_creation_user_limit_input")?;
     let channel_creation_topic_checkbox: CheckButton =
@@ -170,9 +169,8 @@ pub fn channel_creation_window_widgets(
         builder.object("channel_creation_private_checkbox")?;
     let channel_creation_secret_checkbox: CheckButton =
         builder.object("channel_creation_secret_checkbox")?;
-    let channel_creation_moderated_checkbox: CheckButton = builder
-        .object("channel_creation_moderated_checkbox")
-        ?;
+    let channel_creation_moderated_checkbox: CheckButton =
+        builder.object("channel_creation_moderated_checkbox")?;
     let channel_creation_accept_button: Button =
         builder.object("channel_creation_accept_button")?;
     let channel_creation_cancel_button: Button =

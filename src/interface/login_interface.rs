@@ -1,12 +1,12 @@
 use gtk::gio;
 use gtk::glib::{self};
+use gtk::prelude::*;
 use krusty_krab::message::ServerMessage;
+use krusty_krab::parser::{self, cmd_params_from};
 use krusty_krab::utils::utility_functions;
 use std::process::exit;
 use std::sync::Arc;
 use std::sync::Mutex;
-use gtk::prelude::*;
-use krusty_krab::parser::{self, cmd_params_from};
 
 use krusty_krab::interface::{
     complementary_functions::*, display_modes::NamesDisplayMode, errors::*, interface_handler::*,
@@ -53,7 +53,8 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     ) = main_register_window_widgets(&builder).expect("Corrupted XML File");
 
     // main_error_window widgets
-    let (error_explaination_label, close_error_button) = main_error_window_widgets(&builder).expect("Corrupt XML File");
+    let (error_explaination_label, close_error_button) =
+        main_error_window_widgets(&builder).expect("Corrupt XML File");
 
     // main_chatroom_box widgets
     let (
@@ -122,12 +123,16 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     nicks_box.reorder_child(&list_users_button, -1);
 
     // Setting up the windows and running the login/register window
-    let windows = vec![&login_register_window, &main_register_window, &main_error_window, &main_chatroom_window, &nickname_collision_window, &channel_creation_window, &channel_key_window];
-    windows_application_setup(
-        application,
-        windows,
+    let windows = vec![
         &login_register_window,
-    );
+        &main_register_window,
+        &main_error_window,
+        &main_chatroom_window,
+        &nickname_collision_window,
+        &channel_creation_window,
+        &channel_key_window,
+    ];
+    windows_application_setup(application, windows, &login_register_window);
 
     /* value */
 
@@ -159,16 +164,15 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         if nickname.is_empty() || username.is_empty() || server.is_empty()|| password.is_empty() || !is_a_valid_nickname(&nickname) || !is_valid_ip_v4(&server) ||  !is_valid_ip_v4(&hostname) {
             error_explaination_label.set_label("Check out there aren't any empty fields, the IP is valid and Nick has less than 9 characters");
             main_error_window.show();
-        } else {
-            if let Ok(mut client_lock) = client.lock() {
+        } else if let Ok(mut client_lock) = client.lock() {
                 match client_lock.client_run(&address){
                     Ok(receiver) => {
                         match client_lock.login(&username, &realname, &nickname, &password, &hostname, &server){
                             Ok(()) => {
                                 client_lock.set_nickname(&nickname);
                                 client_lock.set_names_display_modes(&NamesDisplayMode::JoinedChannels);
-                                _ = client_lock.msg("NAMES ", &chat_history_label);
-                                _ = client_lock.msg("WHO ", &chat_history_label);
+                                client_lock.msg("NAMES ", &chat_history_label);
+                                client_lock.msg("WHO ", &chat_history_label);
                                 main_chatroom_window.show_all();
                                 main_register_window.hide();
                             }
@@ -333,7 +337,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                                         let line_to_write = format!("{}: {}", sender, message);
                                                         update_viewport(&chat_history_label, &line_to_write);
                                                     }
-                                                }   
+                                                }
                                             }
                                         }
                                     }
@@ -355,7 +359,6 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                     }
                 }
             }
-        }
     }));
 
     //
@@ -377,7 +380,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                         let command = command.as_str();
                         match command {
                             "PART" => {
-                                _ = client_clone.msg("NAMES ", &chat_history_label);
+                                client_clone.msg("NAMES ", &chat_history_label);
                             }
                             "QUIT" => {
                                 main_chatroom_window.close();
@@ -468,13 +471,15 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         channel_creation_window.show();
     }));
 
-    list_users_button.connect_clicked(glib::clone!(@weak nicks_tree, @weak client, @weak chat_history_label => move |_| {
-        {
-            if let Ok(mut client_lock) = client.lock() {
-                client_lock.msg("WHO ", &chat_history_label);
-            };
-        }
-    }));
+    list_users_button.connect_clicked(
+        glib::clone!(@weak nicks_tree, @weak client, @weak chat_history_label => move |_| {
+            {
+                if let Ok(mut client_lock) = client.lock() {
+                    client_lock.msg("WHO ", &chat_history_label);
+                };
+            }
+        }),
+    );
 
     main_chatroom_window.connect_delete_event(glib::clone!(@weak chat_input, @weak client, @weak chat_history_label => @default-return gtk::Inhibit(false), move |window,_| {
         if let Ok(mut client) = client.lock() {
