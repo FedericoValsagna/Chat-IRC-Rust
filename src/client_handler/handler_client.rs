@@ -32,7 +32,6 @@ pub struct Client {
     pub realname: Option<String>,
     pub server: Option<String>,
     pub password: Option<String>,
-    pub socket: Option<TcpStream>,
     pub is_registered: Option<bool>,
     pub is_operator: Option<bool>,
     pub is_away: Option<bool>,
@@ -54,7 +53,7 @@ pub type ClientMessageStatus = Arc<Mutex<HashMap<String, Option<String>>>>;
 
 impl ClientHandler {
     pub fn new(stream: TcpStream, channels: ChannelMap) -> Result<Self, Error> {
-        let client_connection = Self::new_connection_from(stream.try_clone().unwrap());
+        let client_connection = Self::new_client();
         let db = DatabaseManager::new();
         let logger = Logger::new();
 
@@ -154,7 +153,16 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::Names(data) => {
-                            NamesMessage::handle_namesmsg(self, data);
+                            match NamesMessage::handle_namesmsg(self, data) {
+                                Ok(_) => self
+                                    .logger
+                                    .info_log("Logged INFO for Names Message".to_string()),
+                                Err(error) => {
+                                    let res_msg = Self::response_from(&error.name);
+                                    self.send_response(res_msg);
+                                    self.logger.error_log(&error.name, error.message);
+                                }
+                            };
                         }
                         ServerMessage::Who(data) => {
                             if !WhoQueryMessage::handle_whomsg(clients, self, data) {
@@ -232,7 +240,7 @@ impl ClientHandler {
         res
     }
 
-    pub fn new_connection_from(stream: TcpStream) -> Client {
+    pub fn new_client() -> Client {
         Client {
             nickname: None,
             hostname: None,
@@ -240,7 +248,6 @@ impl ClientHandler {
             realname: None,
             server: None,
             password: None,
-            socket: Some(stream),
             is_registered: Some(false),
             is_operator: Some(false),
             is_away: Some(false),
