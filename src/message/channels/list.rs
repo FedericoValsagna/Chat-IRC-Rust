@@ -54,11 +54,28 @@ impl ListMessage {
         }
 
         let channels = handler.channels.lock().unwrap();
-        if let Some(cls) = &data.channels {
-            // TODO: improve parsing data so I can check by None in Option<>
+        if let (Some(cls), Some(client_nickname)) =
+            (&data.channels, handler.client_connection.nickname.clone())
+        {
             if cls.len() == 1 && cls.contains(&"".to_string()) {
-                let c = channels.keys().cloned().collect::<Vec<String>>();
-                let res = ClientHandler::response_from(&format!("{} {:?}", RPL_LIST, c));
+                let mut message = format!("{} ", RPL_LIST);
+
+                for (channel_name, channel) in channels.iter() {
+                    if let Some(channel) = channel {
+                        if channel.is_secret && !channel.members.contains(&client_nickname) {
+                            continue;
+                        }
+                        if channel.is_private && !channel.members.contains(&client_nickname) {
+                            message += format!("{}-PRV|", channel_name).as_str();
+                        } else {
+                            message += format!("{}:{}|", channel_name, channel.topic).as_str();
+                        }
+                    }
+                }
+                //Remove the last pipe
+                message = message[..message.len() - 1].to_string();
+
+                let res = ClientHandler::response_from(message.as_str());
                 handler.stream.write_all(res.as_bytes()).unwrap();
                 Self::log_list(&mut handler.logger);
                 return false;
