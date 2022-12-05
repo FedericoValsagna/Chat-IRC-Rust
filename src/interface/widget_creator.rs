@@ -87,7 +87,7 @@ pub type MainchatroomWidgets = (
     gtk::Box,
     gtk::Box,
 );
-    
+
 /// Returns all the widgets of the main_chatroom_window
 pub fn main_chatroom_window_widgets(builder: &gtk::Builder) -> Option<MainchatroomWidgets> {
     let _chat_menu_bar: MenuBar = builder.object("chat_menu_bar")?;

@@ -309,7 +309,7 @@ impl InterfaceHandler {
         //
         // Send Nick message
         //
-        let message_parameters = format!("{} {}", nickname, 0); //Verificar que esté correcto que hardcodee un 0 en el hopcount
+        let message_parameters = format!("{} {}", nickname, 0);
         let command = format!("NICK {}", &message_parameters);
         match self.send_message(&command) {
             Ok(_) => {}
@@ -332,26 +332,37 @@ impl InterfaceHandler {
         Ok(())
     }
 
-    pub fn send_privmsg(&mut self, chat_to_send: &String) -> Result<String, std::io::Error> {
+    // pub fn send_privmsg(&mut self, chat_to_send: &String) -> Result<String, std::io::Error> {
+    //     let command = "PRIVMSG";
+    //     let receiver = self.get_current_selected_chat();
+    //     match receiver {
+    //         Some(receiver) => {
+    //             let message = format!("{} {} {}", command, receiver, chat_to_send);
+    //             match self.send_message(&message) {
+    //                 Ok(Some(message)) => {
+    //                     if let Some(nickname) = self.get_nickname() {
+    //                         self.update_chat(&nickname, chat_to_send, &receiver);
+    //                         Ok(message)
+    //                     } else {
+    //                         Ok("".to_string())
+    //                     }
+    //                 }
+    //                 Err(e) => Err(e),
+    //                 _ => Ok("".to_string()),
+    //             }
+    //         }
+    //         None => Ok("".to_string()),
+    //     }
+    // }
+
+    pub fn send_privmsg(&mut self, chat_to_send: &String, chat_history_label: &Label) {
         let command = "PRIVMSG";
-        let receiver = self.get_current_selected_chat();
-        match receiver {
-            Some(receiver) => {
-                let message = format!("{} {} {}", command, receiver, chat_to_send);
-                match self.send_message(&message) {
-                    Ok(Some(message)) => {
-                        if let Some(nickname) = self.get_nickname() {
-                            self.update_chat(&nickname, chat_to_send, &receiver);
-                            Ok(message)
-                        } else {
-                            Ok("".to_string())
-                        }
-                    }
-                    Err(e) => Err(e),
-                    _ => Ok("".to_string()),
-                }
+        if let Some(receiver) = self.current_selected_chat.clone() {
+            let message = format!("{} {} {}", command, receiver, chat_to_send);
+            self.msg(&message, chat_history_label);
+            if let Some(nickname) = self.get_nickname() {
+                self.update_chat(&nickname, chat_to_send, &receiver);
             }
-            None => Ok("".to_string()),
-        }
+        };
     }
 }

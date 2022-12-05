@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use gtk::prelude::LabelExt;
 use gtk::Label;
 
-/// Receives a string containing a reply from the server and returns a boolean which indicates if the reply is an Error or not. 
+/// Receives a string containing a reply from the server and returns a boolean which indicates if the reply is an Error or not.
 pub fn text_is_an_error(text: &String) -> bool {
     if text.len() < 4 {
         return false;
@@ -11,7 +11,7 @@ pub fn text_is_an_error(text: &String) -> bool {
     text[..4] == *"ERR_"
 }
 
-/// Receives a string containing a reply from the server and returns a boolean which indicates if the reply is a Reply or not. 
+/// Receives a string containing a reply from the server and returns a boolean which indicates if the reply is a Reply or not.
 pub fn text_is_a_reply(text: &String) -> bool {
     if text.len() < 4 {
         return false;

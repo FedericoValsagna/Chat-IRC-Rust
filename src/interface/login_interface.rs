@@ -390,9 +390,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                         }
                     } else {
                         // Text is a privmsg
-                        if let Ok(line_to_write_on_chat) = client_clone.send_privmsg(user_input) {
-                            update_viewport(&chat_history_label, &line_to_write_on_chat);
-                        }
+                        client_clone.send_privmsg(user_input, &chat_history_label);
                     }
                 }
             }
@@ -508,7 +506,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     // channel_creation_window events
     //
 
-    channel_creation_accept_button.connect_clicked(glib::clone!(@weak client, @weak channel_creation_name_input, @weak channel_creation_window, @weak chat_history_label => move |_| {
+    channel_creation_accept_button.connect_clicked(glib::clone!(@weak client, @weak channel_creation_window, @weak chat_history_label, @weak channel_creation_name_input, @weak channel_creation_key_input, @weak channel_creation_topic_input, @weak channel_creation_user_limit_input, @weak channel_creation_topic_checkbox, @weak channel_creation_invite_checkbox, @weak channel_creation_private_checkbox, @weak channel_creation_secret_checkbox, @weak channel_creation_moderated_checkbox => move |_| {
         let name = channel_creation_name_input.text();
         let name = name.as_str();
         let key = channel_creation_key_input.text();
@@ -579,13 +577,32 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             client_lock.msg(&message, &chat_history_label);
         }
 
+
+        channel_creation_name_input.set_text("");
+        channel_creation_key_input.set_text("");
+        channel_creation_topic_input.set_text("");
+        channel_creation_user_limit_input.set_text("");
+        channel_creation_topic_checkbox.set_active(false);
+        channel_creation_invite_checkbox.set_active(false);
+        channel_creation_private_checkbox.set_active(false);
+        channel_creation_secret_checkbox.set_active(false);
+        channel_creation_moderated_checkbox.set_active(false);
         channel_creation_window.hide();
 
 
     }));
 
     channel_creation_cancel_button.connect_clicked(
-        glib::clone!(@weak channel_creation_window => move |_| {
+        glib::clone!(@weak channel_creation_window, @weak channel_creation_name_input, @weak channel_creation_key_input, @weak channel_creation_topic_input, @weak channel_creation_user_limit_input, @weak channel_creation_topic_checkbox, @weak channel_creation_invite_checkbox, @weak channel_creation_private_checkbox, @weak channel_creation_secret_checkbox, @weak channel_creation_moderated_checkbox => move |_| {
+            channel_creation_name_input.set_text("");
+            channel_creation_key_input.set_text("");
+            channel_creation_topic_input.set_text("");
+            channel_creation_user_limit_input.set_text("");
+            channel_creation_topic_checkbox.set_active(false);
+            channel_creation_invite_checkbox.set_active(false);
+            channel_creation_private_checkbox.set_active(false);
+            channel_creation_secret_checkbox.set_active(false);
+            channel_creation_moderated_checkbox.set_active(false);
             channel_creation_window.hide();
         }),
     );
