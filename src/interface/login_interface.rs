@@ -384,8 +384,15 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                 "LIST" => {
                                     user_input = "LIST  ".to_string();
                                 }
-                                _ => {
+                                "QUIT" => {
                                     user_input = format!("{command} ");
+                                }
+                                "AWAY" => {
+                                    user_input = format!("{command} ");
+                                }
+                                _ => {
+                                    update_viewport(&chat_history_label, &"Invalid command".to_string());
+                                    return;
                                 }
                             }
                         }
@@ -514,14 +521,16 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     // main_error_window events
     //
 
-    close_error_button.connect_clicked(glib::clone!(@weak main_error_window, @weak error_explaination_label => move |_|{
-        if error_explaination_label.text() == "Server closed" {
-            main_error_window.close();
-            main_chatroom_window.connect_destroy(|_| exit(0));
-            main_error_window.connect_destroy(|_| exit(0));
-        }
-        main_error_window.hide();
-    }));
+    close_error_button.connect_clicked(
+        glib::clone!(@weak main_error_window, @weak error_explaination_label => move |_|{
+            if error_explaination_label.text() == "Server closed" {
+                main_error_window.close();
+                main_chatroom_window.connect_destroy(|_| exit(0));
+                main_error_window.connect_destroy(|_| exit(0));
+            }
+            main_error_window.hide();
+        }),
+    );
 
     //
     // channel_creation_window events
