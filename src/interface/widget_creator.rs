@@ -87,6 +87,7 @@ pub type MainchatroomWidgets = (
     gtk::Box,
     gtk::Box,
 );
+    
 /// Returns all the widgets of the main_chatroom_window
 pub fn main_chatroom_window_widgets(builder: &gtk::Builder) -> Option<MainchatroomWidgets> {
     let _chat_menu_bar: MenuBar = builder.object("chat_menu_bar")?;
@@ -127,6 +128,7 @@ pub fn nickname_collision_window_widgets(builder: &gtk::Builder) -> Option<(Entr
     Some((nickname_collision_input, nickname_collision_button))
 }
 
+/// Returns all the widgets of the channel_key_window
 pub fn channel_key_window_widgets(builder: &gtk::Builder) -> Option<(Entry, Button, Button)> {
     let channel_key_input: Entry = builder.object("channel_key_input")?;
     let channel_key_accept_button: Button = builder.object("channel_key_accept_button")?;

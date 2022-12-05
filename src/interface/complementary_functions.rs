@@ -3,6 +3,7 @@ use std::collections::HashSet;
 use gtk::prelude::LabelExt;
 use gtk::Label;
 
+/// Receives a string containing a reply from the server and returns a boolean which indicates if the reply is an Error or not. 
 pub fn text_is_an_error(text: &String) -> bool {
     if text.len() < 4 {
         return false;
@@ -10,6 +11,7 @@ pub fn text_is_an_error(text: &String) -> bool {
     text[..4] == *"ERR_"
 }
 
+/// Receives a string containing a reply from the server and returns a boolean which indicates if the reply is a Reply or not. 
 pub fn text_is_a_reply(text: &String) -> bool {
     if text.len() < 4 {
         return false;
@@ -17,6 +19,7 @@ pub fn text_is_a_reply(text: &String) -> bool {
     text[..4] == *"RPL_"
 }
 
+/// Receives the nickname chosen by the user and returns a boolean validating it
 pub fn is_a_valid_nickname(nickname: &str) -> bool {
     let nickname_length = nickname.chars().count();
 
@@ -27,6 +30,7 @@ pub fn is_a_valid_nickname(nickname: &str) -> bool {
     !nickname.contains(' ')
 }
 
+/// Receives the ip chosen by the user and returns a boolean validating it
 pub fn is_valid_ip_v4(ip_string: &str) -> bool {
     let ip_numbers_strings = ip_string.split('.').collect::<Vec<&str>>();
 
@@ -46,12 +50,14 @@ pub fn is_valid_ip_v4(ip_string: &str) -> bool {
     true
 }
 
+/// Receives the widget containing the chats and updates it, keeping the previous chat while adding the line sent in the second parameter
 pub fn update_viewport(chat_history_label: &Label, line_to_write: &String) {
     let chat_until_now = &chat_history_label.text().to_string();
     let new_chat = chat_until_now.to_owned() + "\n" + line_to_write;
     chat_history_label.set_label(&new_chat);
 }
 
+/// Receives the widget containing the chats and replaces it with the chat sent in the second parameter
 pub fn set_chat_on_label(chat_label: &Label, chat_to_write: &String) {
     chat_label.set_label(&chat_to_write.to_string());
 }
@@ -149,7 +155,7 @@ pub fn joinable_channels(message: String, client_nickname: &str) -> Vec<String> 
 }
 
 /// Receives a vector of strings and returns a new vector which contains the same values without the empty strings.
-pub fn clear_empty_parameters(parameters: &Vec<&str>) -> Vec<String> {
+fn clear_empty_parameters(parameters: &Vec<&str>) -> Vec<String> {
     let mut filtered_parameters = Vec::<String>::new();
     for parameter in parameters {
         if parameter != &"" {

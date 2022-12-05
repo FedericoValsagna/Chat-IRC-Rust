@@ -90,10 +90,6 @@ impl InterfaceHandler {
     /// Gets the client associated nickname
     pub fn get_nickname(&self) -> Option<String> {
         self.nickname.as_ref().map(|nick| nick.to_string())
-        // match self.nickname.as_ref() {
-        //     Some(nick) => Some(nick.to_string()),
-        //     None => None,
-        // }
     }
     /// Sets the chat to be shown in the display
     pub fn set_current_selected_chat(&mut self, nickname: &String) {
@@ -267,8 +263,6 @@ impl InterfaceHandler {
                         }
                         ServerMessage::Topic(msg) => {
                             msg.write_to(socket)?;
-                            //let line_to_write = format!("TOPIC:: {}'s topic is:", msg.params[0]);
-                            //Ok(Some(line_to_write))
                             Ok(None)
                         }
                         ServerMessage::Mode(msg) => {
