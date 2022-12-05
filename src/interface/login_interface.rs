@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::sync::Mutex;
 
 use gtk::prelude::*;
-use gtk::{self as gtk};
+use gtk;
 use krusty_krab::parser::{self, cmd_params_from};
 
 use krusty_krab::interface::{
@@ -34,6 +34,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         main_error_window,
         main_chatroom_window,
         nickname_collision_window,
+        channel_creation_window,
     ) = create_windows(&builder);
 
     //login_register_window widgets
@@ -65,9 +66,25 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         chatlog_display_label,
         list_users_button,
         channel_join_button,
+        channel_new_button,
         channels_box,
         nicks_box,
+        channel_buttons_box,
     ) = main_chatroom_window_widgets(&builder);
+
+    let (
+        channel_creation_name_input, 
+        channel_creation_key_input, 
+        channel_creation_topic_input, 
+        channel_creation_user_limit_input, 
+        channel_creation_topic_checkbox, 
+        channel_creation_invite_checkbox, 
+        channel_creation_private_checkbox,
+        channel_creation_secret_checkbox,
+        channel_creation_moderated_checkbox,
+        channel_creation_accept_button,
+        channel_creation_cancel_button
+    ) = channel_creation_window_widgets(&builder);
 
     let (nickname_collision_input, nickname_collision_button) =
         nickname_collision_window_widgets(&builder);
@@ -87,7 +104,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
 
     channels_box.add(&channels_tree);
     chatbox_sidepanels_box.add(&channels_box);
-    channels_box.reorder_child(&channel_join_button, -1);
+    channels_box.reorder_child(&channel_buttons_box, -1);
 
     // Nicks listview
 
@@ -110,6 +127,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         &main_error_window,
         &main_chatroom_window,
         &nickname_collision_window,
+        &channel_creation_window,
     );
 
     /* value */
@@ -127,8 +145,9 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     );
 
     //
-    // main_register_window buttons
+    // main_register_window events
     //
+
     submit_register_button.connect_clicked(glib::clone!(@weak client ,@weak main_chatroom_window, @weak main_error_window, @weak error_explaination_label, @weak register_hostname_input, @weak chat_history_label, @weak channels_tree, @weak nicks_tree, @weak channel_join_button => move |_| {
         let nickname = register_nickname_input.text().to_string();
         let username = register_username_input.text().to_string();
@@ -320,8 +339,9 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     }));
 
     //
-    // main_chatroom buttons
+    // main_chatroom events
     //
+
     chat_input_button.connect_clicked(glib::clone!(@weak client, @weak main_chatroom_window, @weak chat_history_label,  => move |_|{
         let user_input = &chat_input.text().to_string();
         if !user_input.is_empty() {
@@ -376,13 +396,26 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                 let selected_channel = model.value(&iter, 1).get::<String>().unwrap();
                 {
                     let mut client_lock = client.lock().unwrap();
-                    client_lock.set_current_selected_chat(&selected_channel);
-                    client_lock.set_names_display_modes(&NamesDisplayMode::NicksOfChannels);
-                    let line_to_send = format!("NAMES {}", &selected_channel);
-                    client_lock.send_message(&line_to_send).unwrap();
+                    if let Some(button_label) = channel_join_button.label() {
+                        match button_label.as_str() {
+                            "Join?" => {
+                                client_lock.set_current_selected_chat(&selected_channel);
+                                client_lock.set_names_display_modes(&NamesDisplayMode::NicksOfChannels);
+                                let line_to_send = format!("NAMES {}", &selected_channel);
+                                client_lock.send_message(&line_to_send).unwrap();
 
-                    let chat_to_show = client_lock.show_chat_from(&selected_channel);
-                    set_chat_on_label(&chat_history_label, &chat_to_show);
+                                let chat_to_show = client_lock.show_chat_from(&selected_channel);
+                                set_chat_on_label(&chat_history_label, &chat_to_show);
+                            }
+                            "<-" => {
+                                channel_join_button.set_label("Join?");
+                                println!("Estoy aquii <3");
+                                let message = format!("JOIN {}", selected_channel);
+                                client_lock.send_message(&message).unwrap();
+                            }
+                            _ => {}
+                        }
+                    }
                 }
 
                 chatlog_display_label.set_text(selected_channel.as_str());
@@ -435,6 +468,10 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         }
     }));
 
+    channel_new_button.connect_clicked(glib::clone!(@weak channel_creation_window => move |_| {
+        channel_creation_window.show();
+    }));
+
     list_users_button.connect_clicked(glib::clone!(@weak nicks_tree, @weak client => move |_| {
         {
             let mut client = client.lock().unwrap();
@@ -443,14 +480,99 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     }));
 
     //
-    // main_error_window buttons
+    // main_error_window events
     //
+
     close_error_button.connect_clicked(glib::clone!(@weak main_error_window => move |_|{
         main_error_window.hide();
     }));
 
+
     //
-    // nickname_collision_window buttons
+    // channel_creation_window events
+    //
+
+    channel_creation_accept_button.connect_clicked(glib::clone!(@weak client => move |_| {
+        let name = channel_creation_name_input.text();
+        let name = name.as_str();
+        let key = channel_creation_key_input.text();
+        let key = key.as_str();
+        let topic = channel_creation_topic_input.text();
+        let topic = topic.as_str();
+        let user_limit = channel_creation_user_limit_input.text();
+        let mut user_limit = user_limit.as_str();
+
+        let is_topic_settable_only_by_operators = channel_creation_topic_checkbox.is_active();
+        let is_invite_only = channel_creation_invite_checkbox.is_active();
+        let is_private = channel_creation_private_checkbox.is_active();
+        let is_secret = channel_creation_secret_checkbox.is_active();
+        let is_moderated = channel_creation_moderated_checkbox.is_active();
+
+        if name.is_empty() {
+            println!("Must input a name");
+            // Show error
+            return ();
+        }
+        let name = "#".to_string() + name;
+        let name = name.as_str();
+        if user_limit.is_empty() {
+            user_limit = "10";
+        }
+        
+        let mut commands = "+".to_string();
+        
+        if is_topic_settable_only_by_operators {
+            commands += "t";
+        }
+        if is_invite_only {
+            commands += "i";
+        }
+        if is_private {
+            commands += "p";
+        }
+        if is_secret {
+            commands += "s";
+        }
+        if is_moderated {
+            commands += "m";
+        }
+
+        
+        let client_lock_result = client.lock();
+        if let Ok(mut client_lock) = client_lock_result {
+
+            // Send JOIN message to create channel
+            let mut message = format!("JOIN {name}");
+            if !key.is_empty() {
+                message += format!(" {key}").as_str();
+            }
+            _ = client_lock.send_message(&message);
+
+            // Change topic if it was specified
+            if !topic.is_empty() {
+                let message = format!("TOPIC {name} {topic}");
+                _ = client_lock.send_message(&message);
+            }
+
+            // Send MODE message to set user limit
+            let message = format!("MODE {name} +l {user_limit}");
+            _ = client_lock.send_message(&message);
+
+            // Send MODE message with other subcommands
+            let message = format!("MODE {name} {commands}");
+            _ = client_lock.send_message(&message);
+        }
+
+        
+
+    }));
+
+    channel_creation_cancel_button.connect_clicked(glib::clone!(@weak channel_creation_window => move |_| {
+        channel_creation_window.hide();
+    }));
+
+    //
+    // nickname_collision_window events
     //
 
     nickname_collision_button.connect_clicked(

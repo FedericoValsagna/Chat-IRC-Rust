@@ -1,10 +1,11 @@
-use gtk::{prelude::*, CellRendererText, ListStore, TreeView, TreeViewColumn};
+use gtk::{prelude::*, CellRendererText, ListStore, TreeView, TreeViewColumn, CheckButton};
 use gtk::{ApplicationWindow, Button, Entry, Label, MenuBar, Viewport};
 
 /// Returns all the ApplicationWindows of the application
 pub fn create_windows(
     builder: &gtk::Builder,
 ) -> (
+    ApplicationWindow,
     ApplicationWindow,
     ApplicationWindow,
     ApplicationWindow,
@@ -17,6 +18,7 @@ pub fn create_windows(
     let main_chatroom_window: ApplicationWindow = builder.object("main_chatroom_window").unwrap();
     let nickname_collision_window: ApplicationWindow =
         builder.object("nickname_collision_window").unwrap();
+    let channel_creation_window: ApplicationWindow = builder.object("channel_creation_window").unwrap();
 
     (
         login_register_window,
@@ -24,6 +26,7 @@ pub fn create_windows(
         main_error_window,
         main_chatroom_window,
         nickname_collision_window,
+        channel_creation_window,
     )
 }
 
@@ -80,6 +83,8 @@ pub fn main_chatroom_window_widgets(
     Label,
     Button,
     Button,
+    Button,
+    gtk::Box,
     gtk::Box,
     gtk::Box,
 ) {
@@ -94,6 +99,8 @@ pub fn main_chatroom_window_widgets(
     let nicks_box: gtk::Box = builder.object("nicks_box").unwrap();
     let list_users_button: Button = builder.object("list_users_button").unwrap();
     let channel_join_button: Button = builder.object("channel_join_button").unwrap();
+    let channel_new_button: Button = builder.object("channel_new_button").unwrap();
+    let channel_buttons_box: gtk::Box = builder.object("channel_buttons_box").unwrap();
     (
         _chat_menu_bar,
         _chatlog_viewport,
@@ -104,8 +111,10 @@ pub fn main_chatroom_window_widgets(
         chatlog_display_label,
         list_users_button,
         channel_join_button,
+        channel_new_button,
         channels_box,
         nicks_box,
+        channel_buttons_box,
     )
 }
 
@@ -117,6 +126,37 @@ pub fn nickname_collision_window_widgets(builder: &gtk::Builder) -> (Entry, Butt
     (nickname_collision_input, nickname_collision_button)
 }
 
+/// Returns all the widgets of the channel_creation_window
+pub fn channel_creation_window_widgets(builder: &gtk::Builder) -> (Entry, Entry, Entry, Entry, CheckButton, CheckButton, CheckButton, CheckButton, CheckButton, Button, Button) {
+    let channel_creation_name_input: Entry = builder.object("channel_creation_name_input").unwrap();
+    let channel_creation_key_input: Entry = builder.object("channel_creation_key_input").unwrap();
+    let channel_creation_topic_input: Entry = builder.object("channel_creation_topic_input").unwrap();
+    let channel_creation_user_limit_input: Entry = builder.object("channel_creation_user_limit_input").unwrap();
+    let channel_creation_topic_checkbox: CheckButton = builder.object("channel_creation_topic_checkbox").unwrap();
+    let channel_creation_invite_checkbox: CheckButton = builder.object("channel_creation_invite_checkbox").unwrap();
+    let channel_creation_private_checkbox: CheckButton = builder.object("channel_creation_private_checkbox").unwrap();
+    let channel_creation_secret_checkbox: CheckButton = builder.object("channel_creation_secret_checkbox").unwrap();
+    let channel_creation_moderated_checkbox: CheckButton = builder.object("channel_creation_moderated_checkbox").unwrap();
+    let channel_creation_accept_button: Button = builder.object("channel_creation_accept_button").unwrap();
+    let channel_creation_cancel_button: Button = builder.object("channel_creation_cancel_button").unwrap();
+
+    (
+        channel_creation_name_input, 
+        channel_creation_key_input, 
+        channel_creation_topic_input, 
+        channel_creation_user_limit_input, 
+        channel_creation_topic_checkbox, 
+        channel_creation_invite_checkbox, 
+        channel_creation_private_checkbox,
+        channel_creation_secret_checkbox,
+        channel_creation_moderated_checkbox,
+        channel_creation_accept_button,
+        channel_creation_cancel_button
+    )
+
+
+}
+
 /// Sets the application for all the windows of the application
 pub fn windows_application_setup(
     application: &gtk::Application,
@@ -125,12 +165,14 @@ pub fn windows_application_setup(
     main_error_window: &gtk::ApplicationWindow,
     main_chatroom_window: &gtk::ApplicationWindow,
     nickname_collision_window: &gtk::ApplicationWindow,
+    channel_creation_window: &gtk::ApplicationWindow,
 ) {
     login_register_window.set_application(Some(application));
     main_register_window.set_application(Some(application));
     main_error_window.set_application(Some(application));
     main_chatroom_window.set_application(Some(application));
     nickname_collision_window.set_application(Some(application));
+    channel_creation_window.set_application(Some(application));
     login_register_window.show();
 }
 

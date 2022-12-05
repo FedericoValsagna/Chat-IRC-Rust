@@ -5,7 +5,7 @@ use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
 use crate::utils::constants::{
-    ERR_CHANOPRIVSNEEDED, ERR_NEEDMOREPARAMS, ERR_NOTONCHANNEL, RPL_NOTOPIC, RPL_TOPIC,
+    ERR_CHANOPRIVSNEEDED, ERR_NEEDMOREPARAMS, ERR_NOTONCHANNEL, RPL_NOTOPIC, RPL_TOPIC, ERR_NOSUCHCHANNEL,
 };
 use std::collections::HashMap;
 use std::io::Write;
@@ -123,12 +123,24 @@ impl TopicMessage {
             });
         }
 
-        let oper_check = handler.client_connection.is_operator.unwrap();
-
-        match Self::set_topic(&mut channels, oper_check, data.topic, &data.channel) {
-            Err(error) => Err(error),
-            Ok(res) => Ok(res),
+        if let Some(nick) = nick {
+            if let Some(Some(channel)) = channels.get(&data.channel) {
+                let oper_check = channel.operators.contains(nick);
+                match Self::set_topic(&mut channels, oper_check, data.topic, &data.channel) {
+                    Err(error) => Err(error),
+                    Ok(res) => Ok(res),
+                }
+            } else {
+                return Err(Error {
+                    name: ERR_NOSUCHCHANNEL.to_string(),
+                    message: "There is not a channel with that name".to_string(),
+                })
+            }
+        } else {
+            Err(Error { name: "connection_no_nick".to_string(), message: "There is not a nickname in the connection".to_string() })
         }
+
+
     }
 }
 
