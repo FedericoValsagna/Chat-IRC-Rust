@@ -177,12 +177,7 @@ impl InterfaceHandler {
                         }
                         ServerMessage::Quit(msg) => {
                             msg.write_to(socket).unwrap();
-                            let line_to_write = format!(
-                                "QUIT:: {} => {}",
-                                self.get_nickname().unwrap(),
-                                msg.params.join(" ")
-                            );
-                            Ok(Some(line_to_write))
+                            Ok(None)
                         }
                         ServerMessage::PrivMsg(msg) => {
                             let line_to_write = format!(
