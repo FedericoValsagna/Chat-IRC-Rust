@@ -1,4 +1,4 @@
-use crate::channel::Channel;
+use crate::channel::{Channel, ChannelMap};
 use crate::client_handler::handler_client::ClientHandler;
 use crate::logger::Logger;
 use crate::message::Message;
@@ -6,6 +6,7 @@ use crate::parser;
 use crate::parser::command::Command;
 use crate::utils::constants::{ERR_NEEDMOREPARAMS, ERR_NOTONCHANNEL};
 use std::io::Write;
+use std::net::TcpStream;
 
 /// This struct models a Names operation in our server.  
 /// `command`: a command representing the action to be performed.  
@@ -44,30 +45,30 @@ impl Message for PartMessage {
 
 impl PartMessage {
     /// This function is in charge of processing the part message.  
-    pub fn handle_partmsg(handler: &mut ClientHandler, data: PartMessage) -> bool {
-        let mut handler_channels = handler.channels.lock().unwrap();
+    pub fn handle_partmsg(data: PartMessage, channels: ChannelMap, logger: &mut Logger, stream: &mut TcpStream, nickname: Option<&String>) -> bool {
+        let mut handler_channels = channels.lock().unwrap();
         if PartMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
-            Self::log_need_more_params(&mut handler.logger, &error);
-            handler.stream.write_all(error.as_bytes()).unwrap();
+            Self::log_need_more_params(logger, &error);
+            stream.write_all(error.as_bytes()).unwrap();
             return false;
         }
         data.channels.iter().for_each(|name| {
             if let Some(Some(channel)) = &mut handler_channels.get_mut(name) {
-                if let Some(nick) = &handler.client_connection.nickname {
-                    if channel.members.contains(nick) {
+                if let Some(nick) = nickname {
+                    if channel.members.contains(&nick) {
                         Self::remove_member_from_channel(channel, nick.to_string());
-                        Self::log_part_channel(&mut handler.logger);
+                        Self::log_part_channel(logger);
                         return;
                     }
                     let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
-                    Self::log_not_on_channel(&mut handler.logger, &error);
-                    handler.stream.write_all(error.as_bytes()).unwrap();
+                    Self::log_not_on_channel(logger, &error);
+                    stream.write_all(error.as_bytes()).unwrap();
                 }
             } else {
                 let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
-                Self::log_not_on_channel(&mut handler.logger, &error);
-                handler.stream.write_all(error.as_bytes()).unwrap();
+                Self::log_not_on_channel(logger, &error);
+                stream.write_all(error.as_bytes()).unwrap();
             }
         });
         true

@@ -47,36 +47,36 @@ impl Message for OperatorMessage {
 
 impl OperatorMessage {
     /// This function is in charge of processing the operator message with returning a response.  
-    pub fn handle_opermsg(handler: &mut ClientHandler, data: OperatorMessage) {
+    pub fn handle_opermsg(logger: &mut Logger, data: OperatorMessage, is_registered: Option<bool>, username: Option<String>, password: Option<String>, is_operator: Option<bool>) -> Result<String, String> {
         if !Self::valid_params(&data) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
-            Self::log_need_more_params(&mut handler.logger, &error);
-            handler.send_response(error);
+            Self::log_need_more_params(logger, &error);
+            return Err(error)
         }
 
-        if let Some(false) = handler.client_connection.is_registered {
+        if let Some(false) = is_registered {
             let error = ClientHandler::response_from(ERR_NOOPERHOST);
-            Self::log_no_oper_host(&mut handler.logger, &error);
-            handler.send_response(error);
+            Self::log_no_oper_host(logger, &error);
+            return Err(error)
         }
         let user = data.user;
         let pass = data.password;
 
-        if let Some(u) = handler.client_connection.username.to_owned() {
-            if user == u && Some(pass) != handler.client_connection.password {
+        if let Some(u) = username.to_owned() {
+            if user == u && Some(pass) != password {
                 let error = ClientHandler::response_from(ERR_PASSWDMISMATCH);
-                Self::log_pass_mismatch(&mut handler.logger, &error);
-                handler.send_response(error);
+                Self::log_pass_mismatch(logger, &error);
+                return Err(error)
             } else {
-                handler.client_connection.is_operator = Some(true);
+                is_operator = Some(true);
                 let res = ClientHandler::response_from(RPL_YOUREOPER);
-                Self::log_saved_oper(&mut handler.logger);
-                handler.send_response(res);
+                Self::log_saved_oper(logger);
+                return Ok(res)
             }
         } else {
             let error = ClientHandler::response_from(ERR_NOOPERHOST);
-            Self::log_no_oper_host(&mut handler.logger, &error);
-            handler.send_response(error);
+            Self::log_no_oper_host(logger, &error);
+            return Err(error)
         }
     }
 

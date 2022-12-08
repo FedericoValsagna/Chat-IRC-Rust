@@ -1,4 +1,4 @@
-use crate::channel::Channel;
+use crate::channel::{Channel, ChannelMap};
 use crate::client_handler::handler_client::ClientHandler;
 use crate::logger::Logger;
 use crate::message::Message;
@@ -7,6 +7,7 @@ use crate::parser::command::Command;
 use crate::utils::constants::{ERR_NEEDMOREPARAMS, RPL_LIST, RPL_LISTEND};
 use std::collections::HashMap;
 use std::io::Write;
+use std::net::TcpStream;
 use std::sync::MutexGuard;
 
 /// This struct models a List operation in our server.  
@@ -45,17 +46,17 @@ impl Message for ListMessage {
 
 impl ListMessage {
     /// This function is in charge of processing the list message.  
-    pub fn handle_listmsg(handler: &mut ClientHandler, data: ListMessage) -> bool {
+    pub fn handle_listmsg(data: ListMessage, logger: &mut Logger, stream: &mut TcpStream, channels: ChannelMap, nickname: Option<String>) -> bool {
         if ListMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
-            Self::log_need_more_params(&mut handler.logger, &error);
-            handler.stream.write_all(error.as_bytes()).unwrap();
+            Self::log_need_more_params(logger, &error);
+            stream.write_all(error.as_bytes()).unwrap();
             return false;
         }
 
-        let channels = handler.channels.lock().unwrap();
+        let channels = channels.lock().unwrap();
         if let (Some(cls), Some(client_nickname)) =
-            (&data.channels, handler.client_connection.nickname.clone())
+            (&data.channels, nickname)
         {
             if cls.len() == 1 && cls.contains(&"".to_string()) {
                 let mut message = format!("{} ", RPL_LIST);
@@ -76,14 +77,14 @@ impl ListMessage {
                 message = message[..message.len() - 1].to_string();
 
                 let res = ClientHandler::response_from(message.as_str());
-                handler.stream.write_all(res.as_bytes()).unwrap();
-                Self::log_list(&mut handler.logger);
+                stream.write_all(res.as_bytes()).unwrap();
+                Self::log_list(logger);
                 return false;
             }
             let res_msg = Self::list_channels(channels, cls);
             let res = ClientHandler::response_from(&res_msg);
-            handler.stream.write_all(res.as_bytes()).unwrap();
-            Self::log_list(&mut handler.logger);
+            stream.write_all(res.as_bytes()).unwrap();
+            Self::log_list(logger);
             return false;
         }
         true

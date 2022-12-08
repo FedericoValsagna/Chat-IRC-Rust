@@ -1,4 +1,4 @@
-use crate::channel::Channel;
+use crate::channel::{Channel, ChannelMap};
 use crate::client_handler::handler_client::{ClientHandler, ClientMap, ClientMessageStatus};
 use crate::errors::error::Error;
 use crate::parser;
@@ -50,13 +50,15 @@ impl PrivateMessage {
     /// Handles the private message and calls send_message method
     pub fn handle_privmsg(
         clients: &ClientMap,
-        handler: &mut ClientHandler,
         data: PrivateMessage,
         clients_data: &ClientMessageStatus,
+        nickname: Option<String>,
+        stream: TcpStream,
+        channels: ChannelMap
     ) -> Result<(), Error> {
-        if let (Ok(clients), Ok(channels)) = (clients.lock(), handler.channels.lock()) {
-            if let Some(sender_nick) = &handler.client_connection.nickname {
-                let sender = (sender_nick, &handler.stream);
+        if let (Ok(clients), Ok(channels)) = (clients.lock(), channels.lock()) {
+            if let Some(sender_nick) = nickname {
+                let sender = (&sender_nick, &stream);
 
                 Self::send_message(
                     sender,

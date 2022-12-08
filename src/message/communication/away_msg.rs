@@ -42,24 +42,23 @@ impl Message for AwayMessage {
 impl AwayMessage {
     /// This function is in charge of processing the away message returning a response.
     pub fn handle_awaymsg(
-        handler: &mut ClientHandler,
         data: AwayMessage,
         clients_data: &ClientMessageStatus,
+        nickname: Option<String>,
+        is_away: Option<bool>
     ) -> bool {
         if Self::valid_away_status(
             data,
             clients_data,
-            handler
-                .client_connection
-                .nickname
+                nickname
                 .as_ref()
                 .unwrap()
                 .to_string(),
         ) {
-            handler.client_connection.is_away = Some(true);
+            is_away = Some(true);
             true
         } else {
-            handler.client_connection.is_away = Some(false);
+            is_away = Some(false);
             false
         }
     }

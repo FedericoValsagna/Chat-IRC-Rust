@@ -8,6 +8,7 @@ use crate::{
 };
 use std::collections::HashMap;
 use std::io::Write;
+use std::net::TcpStream;
 use std::sync::{Arc, Mutex};
 
 /// This struct models nicknames message in our server.  
@@ -44,10 +45,10 @@ impl Message for NicknamesMessage {
 
 impl NicknamesMessage {
     /// This function is in charge of processing the nicknames message returning a response.  
-    pub fn handle_nicknamesmsg(clients: &ClientMap, handler: &mut ClientHandler) {
+    pub fn handle_nicknamesmsg(clients: &ClientMap, logger: &mut Logger, stream: &mut TcpStream) {
         let res = Self::display_nicknames(clients);
-        handler.stream.write_all(res.as_bytes()).unwrap();
-        Self::log_nicknames_display(&mut handler.logger);
+        stream.write_all(res.as_bytes()).unwrap();
+        Self::log_nicknames_display(logger);
     }
 
     /// This function is in charge of displaying the nicknames.  

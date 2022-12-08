@@ -1,3 +1,4 @@
+use crate::channel::ChannelMap;
 use crate::client_handler::handler_client::{ClientHandler, ClientMap};
 use crate::logger::Logger;
 use crate::parser;
@@ -7,6 +8,7 @@ use crate::utils::constants::{
 };
 use crate::{channel::Channel, message::Message};
 use std::io::Write;
+use std::net::TcpStream;
 
 /// This struct models an Invite operation in our server.  
 /// `command`: a command representing the action to be performed.  
@@ -49,73 +51,76 @@ impl InviteMessage {
     /// This function is in charge of processing the invite mesasage.  
     pub fn handle_invitemsg(
         clients: &ClientMap,
-        handler: &mut ClientHandler,
         data: InviteMessage,
+        channels: ChannelMap,
+        logger: &mut Logger,
+        stream: &mut TcpStream,
+        nickname: Option<&String>
     ) -> bool {
-        let mut channels_lock = handler.channels.lock().unwrap();
+        let mut channels_lock = channels.lock().unwrap();
 
         if InviteMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
-            Self::log_need_more_params(&mut handler.logger, &error);
-            handler.stream.write_all(error.as_bytes()).unwrap();
+            Self::log_need_more_params(logger, &error);
+            stream.write_all(error.as_bytes()).unwrap();
             return false;
         }
         let clients_lock = clients.lock().unwrap();
 
-        if let Some(client_inviter_nickname) = &handler.client_connection.nickname {
+        if let Some(client_inviter_nickname) = nickname {
             if !clients_lock.contains_key(client_inviter_nickname) {
                 let error = ClientHandler::response_from(ERR_NOSUCHNICK);
-                Self::log_no_such_nick(&mut handler.logger, &error);
-                handler.stream.write_all(error.as_bytes()).unwrap();
+                Self::log_no_such_nick(logger, &error);
+                stream.write_all(error.as_bytes()).unwrap();
                 return false;
             }
         } else {
             let error = ClientHandler::response_from(ERR_NOSUCHNICK);
-            Self::log_no_such_nick(&mut handler.logger, &error);
-            handler.stream.write_all(error.as_bytes()).unwrap();
+            Self::log_no_such_nick(logger, &error);
+            stream.write_all(error.as_bytes()).unwrap();
             return false;
         }
         if !clients_lock.contains_key(&data.nickname) {
             let error = ClientHandler::response_from(ERR_NOSUCHNICK);
-            Self::log_no_such_nick(&mut handler.logger, &error);
-            handler.stream.write_all(error.as_bytes()).unwrap();
+            Self::log_no_such_nick(logger, &error);
+            stream.write_all(error.as_bytes()).unwrap();
             return false;
         }
         if let Some(Some(channel)) = channels_lock.get_mut(&data.channel) {
-            if let Some(client_inviter_nickname) = &handler.client_connection.nickname {
-                if !channel.members.contains(client_inviter_nickname) {
+            if let Some(client_inviter_nickname) = nickname {
+                if !channel.members.contains(&client_inviter_nickname) {
                     let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
-                    Self::log_not_on_channel(&mut handler.logger, &error);
-                    handler.stream.write_all(error.as_bytes()).unwrap();
+                    Self::log_not_on_channel(logger, &error);
+                    stream.write_all(error.as_bytes()).unwrap();
                     return false;
                 }
 
                 if channel.is_invite_only && !channel.operators.contains(client_inviter_nickname) {
                     let error = ClientHandler::response_from(ERR_CHANOPRIVSNEEDED);
-                    Self::log_oper_priv_needed(&mut handler.logger, &error);
-                    handler.stream.write_all(error.as_bytes()).unwrap();
+                    Self::log_oper_priv_needed(logger, &error);
+                    stream.write_all(error.as_bytes()).unwrap();
                     return false;
                 }
                 if channel.members.contains(&data.nickname) {
                     let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
-                    Self::log_not_on_channel(&mut handler.logger, &error);
-                    handler.stream.write_all(error.as_bytes()).unwrap();
+                    Self::log_not_on_channel(logger, &error);
+                    stream.write_all(error.as_bytes()).unwrap();
                     return false;
                 }
 
-                Self::log_add_existing_chan(&mut handler.logger);
+                Self::log_add_existing_chan(logger);
 
                 channel
                     .pending_invited_members
                     .insert(data.nickname.to_string());
                 let res = ClientHandler::response_from(RPL_INVITING);
-                handler.stream.write_all(res.as_bytes()).unwrap();
-                Self::log_invite_sent(&mut handler.logger);
+                stream.write_all(res.as_bytes()).unwrap();
+                Self::log_invite_sent(logger);
                 return false;
             } else {
                 let error = ClientHandler::response_from(ERR_NOSUCHNICK);
-                Self::log_no_such_nick(&mut handler.logger, &error);
-                handler.stream.write_all(error.as_bytes()).unwrap();
+                Self::log_no_such_nick(logger, &error);
+                stream.write_all(error.as_bytes()).unwrap();
                 return false;
             }
         } else {
@@ -131,8 +136,8 @@ impl InviteMessage {
                     .pending_invited_members
                     .insert(data.nickname.to_string());
                 let res = ClientHandler::response_from(RPL_INVITING);
-                handler.stream.write_all(res.as_bytes()).unwrap();
-                Self::log_inviting(&mut handler.logger);
+                stream.write_all(res.as_bytes()).unwrap();
+                Self::log_inviting(logger);
                 return false;
             }
         }

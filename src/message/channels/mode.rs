@@ -1,3 +1,4 @@
+use crate::channel::ChannelMap;
 use crate::client_handler::handler_client::ClientHandler;
 use crate::errors::error::Error;
 use crate::logger::Logger;
@@ -52,14 +53,14 @@ impl Message for ModeMessage {
 
 impl ModeMessage {
     /// Function to be called in order to perform the MODE message. It returns an empty result if Ok and an error to be logged with send_error_response
-    pub fn handle_modemsg(handler: &mut ClientHandler, data: ModeMessage) -> Result<String, Error> {
-        let client_nickname = ModeMessage::get_nickname(handler)?;
+    pub fn handle_modemsg(data: ModeMessage, nickname: Option<String>, channels: ChannelMap, is_invisible: Option<bool>, is_server_notice_receiver: Option<bool>, is_operator: Option<bool>) -> Result<String, Error> {
+        let client_nickname = ModeMessage::get_nickname(nickname)?;
 
         if let Some(channel_identifier_character) = data.name.chars().next() {
             if channel_identifier_character == '#' || channel_identifier_character == '&' {
-                ModeMessage::handle_channel_mode(handler, &data, &client_nickname)?;
+                ModeMessage::handle_channel_mode(&data, &client_nickname, channels)?;
             } else {
-                ModeMessage::handle_nickname_mode(handler, &data, &client_nickname)?;
+                ModeMessage::handle_nickname_mode(&data, &client_nickname, is_invisible, is_server_notice_receiver, is_operator)?;
             }
         } else {
             return Err(Error {
@@ -72,11 +73,11 @@ impl ModeMessage {
 
     /// Handles the message when the parameter is a channel
     fn handle_channel_mode(
-        handler: &mut ClientHandler,
         data: &ModeMessage,
         nickname: &String,
+        channels: ChannelMap
     ) -> Result<(), Error> {
-        if let Ok(mut channels) = handler.channels.lock() {
+        if let Ok(mut channels) = channels.lock() {
             let channel = ModeMessage::get_channel(&mut channels, data)?;
 
             if !channel.members.contains(nickname) {
@@ -160,9 +161,11 @@ impl ModeMessage {
 
     /// Handles the message when the parameter is a username
     fn handle_nickname_mode(
-        handler: &mut ClientHandler,
         data: &ModeMessage,
         nickname: &String,
+        is_invisible: Option<bool>,
+        is_server_notice_receiver: Option<bool>,
+        is_operator: Option<bool>
     ) -> Result<(), Error> {
         if nickname != &data.name {
             return Err(Error {
@@ -186,15 +189,15 @@ impl ModeMessage {
                 for character_command in character_commands.chars() {
                     match character_command {
                         'i' => {
-                            handler.client_connection.is_invisible = Some(toggle_option);
+                            is_invisible = Some(toggle_option);
                         }
                         's' => {
-                            handler.client_connection.is_server_notice_receiver =
+                            is_server_notice_receiver =
                                 Some(toggle_option);
                         }
                         'o' => {
                             if plus_minus_character == '-' {
-                                handler.client_connection.is_operator = Some(false);
+                                is_operator = Some(false);
                             }
                         }
                         _ => {
@@ -332,8 +335,8 @@ impl ModeMessage {
     }
 
     // Gets the nickname of the ClientHandler connection
-    fn get_nickname(handler: &ClientHandler) -> Result<String, Error> {
-        match handler.client_connection.nickname.as_ref() {
+    fn get_nickname(nickname: Option<String>) -> Result<String, Error> {
+        match nickname {
             Some(nickname) => Ok(nickname.to_string()),
             None => Err(Error {
                 name: ERR_NOSUCHNICK.to_owned(),

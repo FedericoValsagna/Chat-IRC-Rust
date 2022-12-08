@@ -1,4 +1,4 @@
-use crate::channel::Channel;
+use crate::channel::{Channel, ChannelMap};
 use crate::client_handler::handler_client::ClientHandler;
 use crate::errors::error::Error;
 use crate::message::Message;
@@ -104,8 +104,9 @@ impl TopicMessage {
 
     /// Handles the flow when the topic message is called.
     pub fn handle_topicmsg(
-        handler: &mut ClientHandler,
         data: TopicMessage,
+        nickname: Option<String>,
+        channels: ChannelMap
     ) -> Result<String, Error> {
         if Self::validate_params_amount(data.params.to_owned()) {
             return Err(Error {
@@ -114,19 +115,18 @@ impl TopicMessage {
             });
         }
 
-        let nick = &handler.client_connection.nickname;
-        let mut channels = handler.channels.lock().unwrap();
+        let mut channels = channels.lock().unwrap();
 
-        if !Self::check_member(&mut channels, nick, &data.channel) {
+        if !Self::check_member(&mut channels, &nickname, &data.channel) {
             return Err(Error {
                 name: ERR_NOTONCHANNEL.to_string(),
                 message: "Topic message failed: not on channel".to_string(),
             });
         }
 
-        if let Some(nick) = nick {
+        if let Some(nick) = nickname {
             if let Some(Some(channel)) = channels.get(&data.channel) {
-                let oper_check = channel.operators.contains(nick);
+                let oper_check = channel.operators.contains(&nick);
                 match Self::set_topic(&mut channels, oper_check, data.topic, &data.channel) {
                     Err(error) => Err(error),
                     Ok(res) => Ok(res),

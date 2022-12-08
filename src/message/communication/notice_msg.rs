@@ -71,10 +71,10 @@ impl NoticeMessage {
         res
     }
 
-    pub fn handle_noticemsg(clients: &ClientMap, handler: &ClientHandler, data: NoticeMessage) {
+    pub fn handle_noticemsg(clients: &ClientMap, data: NoticeMessage, nickname: Option<String>) {
         let clients = clients.lock().unwrap();
         NoticeMessage::send_message(
-            &handler.client_connection.nickname,
+            &nickname,
             data.recievers,
             data.text,
             &clients,

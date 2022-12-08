@@ -8,6 +8,7 @@ use crate::{
 };
 use std::collections::HashMap;
 use std::io::Write;
+use std::net::TcpStream;
 use std::sync::{Arc, Mutex};
 
 /// This struct models who query message in our server.  
@@ -83,14 +84,15 @@ impl WhoQueryMessage {
     /// This function is in charge of processing the who message.  
     pub fn handle_whomsg(
         clients: &ClientMap,
-        handler: &mut ClientHandler,
         data: WhoQueryMessage,
+        logger: &mut Logger,
+        stream: &mut TcpStream
     ) -> bool {
         let users = WhoQueryMessage::get_users_from_query(&data.query, clients);
         let res = WhoQueryMessage::build_response(users);
         let res = ClientHandler::response_from(&res);
-        if let Err(e) = handler.stream.write_all(res.as_bytes()) {
-            Self::log_error_in_stream(&mut handler.logger, e);
+        if let Err(e) = stream.write_all(res.as_bytes()) {
+            Self::log_error_in_stream(logger, e);
             return false;
         }
         true

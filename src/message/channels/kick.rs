@@ -1,5 +1,6 @@
-use crate::channel::Channel;
+use crate::channel::{Channel, ChannelMap};
 use crate::client_handler::handler_client::ClientHandler;
+use crate::db::dbmanager::DatabaseManager;
 use crate::errors::error::Error;
 use crate::logger::Logger;
 use crate::message::Message;
@@ -10,6 +11,7 @@ use crate::utils::constants::{ERR_CHANOPRIVSNEEDED, ERR_NOSUCHCHANNEL, ERR_NOTON
 use std::collections::hash_map::RandomState;
 use std::collections::HashMap;
 use std::io::Write;
+use std::net::TcpStream;
 use std::sync::mpsc::Sender;
 use std::sync::{mpsc, MutexGuard};
 
@@ -52,27 +54,26 @@ impl Message for KickMessage {
 
 impl KickMessage {
     /// This function is in char of processing the Kick Message.
-    pub fn handle_kickmsg(handler: &mut ClientHandler, data: KickMessage) -> bool {
-        let mut handler_channels = handler.channels.lock().unwrap();
-        if let Err(error) = Self::handle_params(&data, &mut handler.logger) {
-            handler.stream.write_all(error.message.as_bytes()).unwrap();
+    pub fn handle_kickmsg(data: KickMessage, logger: &mut Logger, channels: ChannelMap, stream: &mut TcpStream, db: DatabaseManager, is_oper: Option<bool>) -> bool {
+        let mut handler_channels = channels.lock().unwrap();
+        if let Err(error) = Self::handle_params(&data, logger) {
+            stream.write_all(error.message.as_bytes()).unwrap();
         };
         if let Err(error) =
-            Self::handle_no_such_channel(&data, &mut handler.logger, &handler_channels)
+            Self::handle_no_such_channel(&data, logger, &handler_channels)
         {
-            handler.stream.write_all(error.message.as_bytes()).unwrap();
+            stream.write_all(error.message.as_bytes()).unwrap();
         };
-        let is_oper = handler.client_connection.is_operator.unwrap();
-        if let Err(error) = Self::handle_oper_priviligies_needed(&mut handler.logger, is_oper) {
-            handler.stream.write_all(error.message.as_bytes()).unwrap();
+        if let Err(error) = Self::handle_oper_priviligies_needed(logger, is_oper.unwrap()) {
+            stream.write_all(error.message.as_bytes()).unwrap();
         };
-        let db_sender = handler.db.sender.lock().unwrap();
+        let db_sender = db.sender.lock().unwrap();
         if let Err(error) =
-            Self::handle_not_on_channel(data, &mut handler.logger, &mut handler_channels, db_sender)
+            Self::handle_not_on_channel(data, logger, &mut handler_channels, db_sender)
         {
-            handler.stream.write_all(error.message.as_bytes()).unwrap();
+            stream.write_all(error.message.as_bytes()).unwrap();
         } else {
-            Self::log_kick_operation(&mut handler.logger);
+            Self::log_kick_operation(logger);
         }
         true
     }
