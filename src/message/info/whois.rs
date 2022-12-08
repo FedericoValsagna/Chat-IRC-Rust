@@ -1,7 +1,7 @@
 use crate::client_handler::client::Client;
 use crate::client_handler::handler_client::ClientHandler;
 use crate::logger::Logger;
-use crate::utils::constants::{ERR_NONICKNAMEGIVEN, ERR_NOSUCHNICK};
+use crate::errors::error_res::{ERR_NONICKNAMEGIVEN, ERR_NOSUCHNICK};
 use crate::{
     message::Message,
     parser::{self, command::Command},

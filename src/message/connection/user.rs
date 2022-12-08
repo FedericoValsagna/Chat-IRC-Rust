@@ -4,7 +4,7 @@ use crate::{
     message::Message,
     parser::{self, command::Command},
     threads::signals::Signal,
-    utils::constants::{ERR_ALREADYREGISTRED, ERR_NEEDMOREPARAMS},
+    errors::error_res::{ERR_ALREADYREGISTRED, ERR_NEEDMOREPARAMS},
 };
 use std::io::Write;
 use std::sync::{mpsc, mpsc::Sender, MutexGuard};

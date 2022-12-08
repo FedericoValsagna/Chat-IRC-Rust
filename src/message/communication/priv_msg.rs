@@ -4,6 +4,7 @@ use crate::client_handler::handler_client::{ClientHandler, ClientMessageStatus};
 use crate::errors::error::Error;
 use crate::parser;
 use crate::utils::constants::CRLF;
+use crate::errors::error_res::ERR_NOSUCHNICK;
 use crate::{message::Message, parser::command::Command};
 use std::io::Write;
 use std::{collections::HashMap, net::TcpStream};
@@ -205,7 +206,7 @@ impl PrivateMessage {
                     map.push((nick.to_owned(), Some(client)));
                 }
                 None => {
-                    let mut error_msg = format!("ERR_NOSUCHNICK: {}", nick);
+                    let mut error_msg = format!("{}: {}", ERR_NOSUCHNICK, nick);
                     Self::send_response(&mut error_msg, sender)?;
                     map.push((nick.to_owned(), None));
                 }

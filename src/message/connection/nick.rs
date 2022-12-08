@@ -4,7 +4,7 @@ use crate::{
     logger::Logger,
     message::Message,
     parser::{self, command::Command},
-    utils::constants::{ERR_NICKCOLLISION, ERR_NONICKNAMEGIVEN, ERR_PASSNEEDEDFIRST},
+    errors::error_res::{ERR_NICKCOLLISION, ERR_NONICKNAMEGIVEN, ERR_PASSNEEDEDFIRST},
 };
 use std::{
     collections::HashMap,

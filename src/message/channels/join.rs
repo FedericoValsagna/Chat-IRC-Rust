@@ -2,7 +2,7 @@ use crate::channel::ChannelMap;
 use crate::client_handler::handler_client::ClientHandler;
 use crate::parser;
 use crate::parser::command::Command;
-use crate::utils::constants::{
+use crate::errors::error_res::{
     ERR_BADCHANNELKEY, ERR_INVITEONLYCHAN, ERR_NEEDMOREPARAMS, ERR_NOSUCHCHANNEL,
 };
 use crate::{channel::Channel, message::Message};

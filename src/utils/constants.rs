@@ -5,35 +5,15 @@ pub const HEADERS: &str =
     "nickname,hostname,username,realname,server,password,isRegistred,isOperator\n";
 
 // Response constants
-pub const ERR_NEEDMOREPARAMS: &str = "ERR_NEEDMOREPARAMS";
-pub const ERR_ALREADYREGISTRED: &str = "ERR_ALREADYREGISTRED";
-pub const ERR_NONICKNAMEGIVEN: &str = "ERR_NONICKNAMEGIVEN";
-pub const ERR_PASSNEEDEDFIRST: &str = "ERR_PASSNEEDEDFIRST";
-pub const ERR_NOOPERHOST: &str = "ERR_NOOPERHOST";
-pub const ERR_PASSWDMISMATCH: &str = "ERR_PASSWDMISMATCH";
+
 pub const RPL_YOUREOPER: &str = "RPL_YOUREOPER";
-pub const ERR_NOSUCHNICK: &str = "ERR_NOSUCHNICK";
-pub const ERR_NOTONCHANNEL: &str = "ERR_NOTONCHANNEL";
-pub const ERR_CHANOPRIVSNEEDED: &str = "ERR_CHANOPRIVSNEEDED";
-pub const ERR_USERONCHANNEL: &str = "ERR_USERONCHANNEL";
 pub const RPL_INVITING: &str = "RPL_INVITING";
-pub const ERR_INVITEONLYCHAN: &str = "ERR_INVITEONLYCHAN";
-pub const ERR_BADCHANNELKEY: &str = "ERR_BADCHANNELKEY";
-pub const ERR_NOSUCHCHANNEL: &str = "ERR_NOSUCHCHANNEL";
 pub const RPL_LIST: &str = "RPL_LIST";
 pub const RPL_LISTEND: &str = "RPL_LISTEND";
 pub const RPL_UMODE: &str = "RPL_UMODE";
-pub const ERR_UNKNOWNMODE: &str = "ERR_UNKNOWNMODE";
-pub const ERR_USERSDONTMATCH: &str = "ERR_USERSDONTMATCH";
-pub const ERR_INVALIDUSERLIMIT: &str = "ERR_INVALIDUSERLIMIT";
-pub const SEND_RES_ERR: &str = "SEND_RES_ERR";
 pub const RPL_NAMREPLY: &str = "RPL_NAMREPLY";
 pub const RPL_NOTOPIC: &str = "RPL_NOTOPIC";
 pub const RPL_TOPIC: &str = "RPL_TOPIC";
 pub const RPL_NICKNAMES: &str = "RPL_NICKNAMES";
 pub const RPL_WHOREPLY: &str = "RPL_WHOREPLY";
 pub const RPL_ENDOFWHO: &str = "RPL_ENDOFWHO";
-pub const ERR_NICKCOLLISION: &str = "ERR_NICKCOLLISION";
-pub const ERR_SERVERMSGFAILED: &str = "ERR_SERVERMSGFAILED";
-pub const ERR_SERVERALREADYCONNECTED: &str = "ERR_SERVERALREADYCONNECTED";
-pub const ERR_CONNECTIONTOROOT: &str = "ERR_CONNECTIONTOROOT";

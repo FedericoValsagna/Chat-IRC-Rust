@@ -4,7 +4,7 @@ use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
-use crate::utils::constants::{ERR_NEEDMOREPARAMS, ERR_NOTONCHANNEL};
+use crate::errors::error_res::{ERR_NEEDMOREPARAMS, ERR_NOTONCHANNEL};
 use std::io::Write;
 
 /// This struct models a Names operation in our server.  
