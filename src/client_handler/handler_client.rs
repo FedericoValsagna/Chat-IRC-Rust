@@ -18,7 +18,8 @@ use crate::message::connection::{
 use crate::message::info::nicknames::NicknamesMessage;
 use crate::message::info::who::WhoQueryMessage;
 use crate::message::info::whois::WhoIsQueryMessage;
-use crate::message::ServerMessage;
+use crate::message::{ServerMessage, server};
+use crate::message::server::server::ServerMsg;
 use crate::message::server::server_quit::ServerQuitMessage;
 use crate::threads::signals::Signal;
 use crate::utils::constants::CRLF;
@@ -60,6 +61,7 @@ impl ClientHandler {
     }
 
     pub fn handle(&mut self, clients: &ClientMap, clients_data: &ClientMessageStatus) -> bool {
+        // TODO: remove these prints or use logger instead
         println!("Current password: {:?}", self.client_connection.password);
         println!("Current nickname: {:?}", self.client_connection.nickname);
         println!(
@@ -72,12 +74,10 @@ impl ClientHandler {
         let mut reader = BufReader::new(self.stream.try_clone().unwrap());
         self.db.start_write();
         self.logger.start_logging();
-        println!("channels: {:?}", self.channels.lock().unwrap().keys());
         loop {
             let message = parser::message_from(&mut reader);
             match message {
                 Ok(data) => {
-                    println!("New message incoming");
                     match data {
                         ServerMessage::PrivMsg(data) => {
                             if let Err(error) =
@@ -218,8 +218,10 @@ impl ClientHandler {
                                 self.send_response(res);
                             }
                         }
-                        ServerMessage::Server(_data) => {
-                            continue;
+                        ServerMessage::Server(data) => {
+                            if let Err(err) = ServerMsg::handle_server(&data.name, &data.server_port, &self.server, &self.client_connection.is_operator) {
+                                self.logger.error_log(&err.name.to_string(), err.message);
+                            }
                         }
 
                     }

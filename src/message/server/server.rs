@@ -1,8 +1,8 @@
 use crate::{
     message::Message,
-    parser::{self, command::Command},
+    parser::{self, command::Command}, errors::error::{Error, self}, threads::signals::Signal,
 };
-use std::io::Write;
+use std::{io::Write, sync::{Arc, Mutex, mpsc::Sender, MutexGuard}};
 
 /// This struct models nicknames message in our server.  
 /// `command`: a command representing the action to be performed.  
@@ -36,6 +36,43 @@ impl Message for ServerMsg {
 
     fn validate_params_amount(params: Vec<String>) -> bool {
         !params.is_empty()
+    }
+}
+
+impl ServerMsg {
+    pub fn handle_server(name: &str, port: &str, server: &Arc<Mutex<Sender<Signal>>>, is_oper: &Option<bool>) -> Result<(), Error> {
+        // check if root
+        Self::validate_is_oper(is_oper)?;
+        if let Ok(server_sender) = server.lock() {
+            Self::send_server_to_root(server_sender, port, name)?;
+        }
+        Ok(())
+    }
+
+    fn validate_is_oper(is_oper: &Option<bool>) -> Result<(), Error> {
+        println!("ENTRE ACá");
+        match is_oper {
+            Some(is_oper) => {
+                if *is_oper {
+                    return Ok(());
+                }
+                println!("err 1");
+                Err(error::no_oper_host())
+            }
+            None => {
+                println!("err 2");
+                Err(error::no_oper_host())
+            }
+        }
+    }
+
+    fn send_server_to_root(sender: MutexGuard<Sender<Signal>>, port: &str, name: &str) -> Result<(), Error> {
+        let server_msg = format!("SERVER {} {}", port, name);
+        let signal = Signal::DataToWrite(server_msg);
+        if let Err(_) = sender.send(signal) {
+            return Err(error::server_msg_failed());
+        }
+        Ok(())
     }
 }
 
