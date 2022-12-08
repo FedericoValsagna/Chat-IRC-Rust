@@ -218,6 +218,9 @@ impl ClientHandler {
                                 self.send_response(res);
                             }
                         }
+                        ServerMessage::Server(_data) => {
+                            continue;
+                        }
 
                     }
                 }

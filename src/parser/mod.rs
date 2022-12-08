@@ -1,4 +1,6 @@
 pub mod command;
+use gtk::glib::format_size_full;
+
 use self::command::Command;
 use crate::{
     message::{
@@ -15,7 +17,7 @@ use crate::{
         },
         info::who::WhoQueryMessage,
         info::{nicknames::NicknamesMessage, whois::WhoIsQueryMessage},
-        ServerMessage, server::server_quit::ServerQuitMessage,
+        ServerMessage, server::{server_quit::ServerQuitMessage, server::ServerMsg},
     },
     server::Server,
     utils::{constants::CRLF, utility_functions::line_ends_with_crlf},
@@ -61,15 +63,6 @@ pub fn message_from(reader: &mut BufReader<TcpStream>) -> Result<ServerMessage, 
         Err(_) => return Err(Error {}),
     }
     Err(Error {})
-}
-
-pub fn server_from(buf: &str) -> Option<Server> {
-    let msg: Vec<&str> = buf.split(' ').collect();
-    if msg[0] != "SERVER" {
-        return None;
-    }
-    let server_name = format!("server_{}", msg[2]);
-    Some(Server::new(&server_name, msg[2], msg[1]))
 }
 
 pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
@@ -383,7 +376,16 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                 params,
             }))
         },
-        _ => Err(Error {}),
+        Command::Server => {
+            let name = format!("server_{}", params[0]);
+            Ok(ServerMessage::Server(ServerMsg {
+                command: parsed_command,
+                server_port: params[0].to_owned(),
+                hop_count: params[1].to_owned(),
+                name,
+                params,
+            }))
+        }
     }
 }
 
