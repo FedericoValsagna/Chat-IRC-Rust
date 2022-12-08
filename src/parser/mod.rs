@@ -1,5 +1,4 @@
 pub mod command;
-use gtk::glib::format_size_full;
 
 use self::command::Command;
 use crate::{
@@ -19,7 +18,6 @@ use crate::{
         info::{nicknames::NicknamesMessage, whois::WhoIsQueryMessage},
         ServerMessage, server::{server_quit::ServerQuitMessage, server::ServerMsg},
     },
-    server::Server,
     utils::{constants::CRLF, utility_functions::line_ends_with_crlf},
 };
 
