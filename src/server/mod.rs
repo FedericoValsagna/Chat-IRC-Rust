@@ -1,3 +1,4 @@
+use crate::errors::error::{Error, self};
 use crate::threads::signals::Signal;
 use crate::utils::constants::{ROOT_PORT, CRLF};
 use std::net::TcpStream;
@@ -15,24 +16,17 @@ use std::io::Write;
 pub struct Server {
     pub name: String,
     pub port: String,
-    pub hopcount: String,
+    pub hopcount: i32,
     pub address: String,
     pub is_online: bool,
+    pub is_root: bool,
+    pub connected_servers: Option<HashMap<String, Server>>,
     pub client_handles: Vec<Option<JoinHandle<()>>>,
     pub sender: Arc<Mutex<mpsc::Sender<Signal>>>,
     pub receiver: Arc<Mutex<mpsc::Receiver<Signal>>>,
     pub root_address: String,
     pub receiver_thread: Option<JoinHandle<()>>,
 }
-
-pub struct RootServer {
-    pub servers: HashMap<String, Server>,
-    pub root: Server,
-}
-
-pub trait ServerConnection {}
-impl ServerConnection for Server {}
-impl ServerConnection for RootServer {}
 
 /// Implement Drop trait for server. This way, when the server
 /// is dropped, the server thread will be closed
@@ -57,16 +51,22 @@ impl Drop for Server {
 impl Server {
     /// Creates an instance of a new server. Spawns a channel to communicate
     /// between servers.
-    pub fn new(name: &str, port: &str, hopcount: &str) -> Server {
+    pub fn new(port: &str) -> Server {
+        let is_root = port == ROOT_PORT;
+        let hopcount = if is_root { 0 } else { 1 };
         let (sender, receiver) = mpsc::channel();
         let address = format!("0.0.0.0:{}", port);
         let root_address = format!("0.0.0.0:{}", ROOT_PORT);
+        let connected_servers = if is_root { Some(HashMap::new()) } else { None };
+        let name = format!("server_{}", port);
         Server {
-            name: name.to_owned(),
+            name,
             port: port.to_owned(),
-            hopcount: hopcount.to_owned(),
+            hopcount,
             address,
             is_online: false,
+            is_root,
+            connected_servers,
             client_handles: vec![],
             sender: Arc::new(Mutex::new(sender)),
             receiver: Arc::new(Mutex::new(receiver)),
@@ -76,6 +76,9 @@ impl Server {
     }
 
     pub fn read_from_recv(&mut self) {
+        if self.is_online {
+            return;
+        }
         let receiver = Arc::clone(&self.receiver);
         let root_address = Arc::new(Mutex::new(self.root_address.to_owned()));
         self.receiver_thread = Some(thread::spawn(move || loop {
@@ -105,22 +108,5 @@ impl Server {
                 eprintln!("Error sending message to root: {error:?}");
             }
         }
-    }
-}
-
-impl RootServer {
-    pub fn new(name: &str, port: &str) -> Option<RootServer> {
-        if port != ROOT_PORT {
-            return None;
-        }
-        let root = Server::new(name, ROOT_PORT, "0");
-        Some(RootServer {
-            servers: HashMap::new(),
-            root,
-        })
-    }
-
-    pub fn add_server(&mut self, port: &str, server: Server) {
-        self.servers.insert(port.to_string(), server);
     }
 }
