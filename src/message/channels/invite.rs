@@ -1,11 +1,11 @@
 use crate::client_handler::client::ClientMap;
 use crate::client_handler::handler_client::ClientHandler;
-use crate::logger::Logger;
-use crate::parser;
-use crate::parser::command::Command;
 use crate::errors::error_res::{
     ERR_CHANOPRIVSNEEDED, ERR_NEEDMOREPARAMS, ERR_NOSUCHNICK, ERR_NOTONCHANNEL,
 };
+use crate::logger::Logger;
+use crate::parser;
+use crate::parser::command::Command;
 use crate::utils::constants::RPL_INVITING;
 use crate::{channel::Channel, message::Message};
 use std::io::Write;

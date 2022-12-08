@@ -1,8 +1,13 @@
 use crate::{
+    errors::error::{self, Error},
     message::Message,
-    parser::{self, command::Command}, errors::error::{Error, self}, threads::signals::Signal,
+    parser::{self, command::Command},
+    threads::signals::Signal,
 };
-use std::{io::Write, sync::{Arc, Mutex, mpsc::Sender, MutexGuard}};
+use std::{
+    io::Write,
+    sync::{mpsc::Sender, Arc, Mutex, MutexGuard},
+};
 
 /// This struct models nicknames message in our server.  
 /// `command`: a command representing the action to be performed.  
@@ -40,7 +45,12 @@ impl Message for ServerMsg {
 }
 
 impl ServerMsg {
-    pub fn handle_server(name: &str, port: &str, server: &Arc<Mutex<Sender<Signal>>>, is_oper: &Option<bool>) -> Result<(), Error> {
+    pub fn handle_server(
+        name: &str,
+        port: &str,
+        server: &Arc<Mutex<Sender<Signal>>>,
+        is_oper: &Option<bool>,
+    ) -> Result<(), Error> {
         // check if root
         Self::validate_is_oper(is_oper)?;
         if let Ok(server_sender) = server.lock() {
@@ -66,7 +76,11 @@ impl ServerMsg {
         }
     }
 
-    fn send_server_to_root(sender: MutexGuard<Sender<Signal>>, port: &str, name: &str) -> Result<(), Error> {
+    fn send_server_to_root(
+        sender: MutexGuard<Sender<Signal>>,
+        port: &str,
+        name: &str,
+    ) -> Result<(), Error> {
         let server_msg = format!("SERVER {} {}", port, name);
         let signal = Signal::DataToWrite(server_msg);
         if sender.send(signal).is_err() {
@@ -77,5 +91,4 @@ impl ServerMsg {
 }
 
 #[cfg(test)]
-mod server_msg_tests {
-}
+mod server_msg_tests {}

@@ -1,5 +1,6 @@
 use crate::threads::signals::Signal;
-use crate::utils::constants::{ROOT_PORT, CRLF};
+use crate::utils::constants::{CRLF, ROOT_PORT};
+use std::io::Write;
 use std::net::TcpStream;
 use std::sync::mpsc;
 use std::{
@@ -8,7 +9,6 @@ use std::{
     thread,
     thread::JoinHandle,
 };
-use std::io::Write;
 
 /// Struct used for modeling a server connection to our program
 ///
@@ -91,7 +91,7 @@ impl Server {
                         println!("Recibi {}", data);
                         Self::write_to(&root_address, &mut data)
                     }
-                    _ => continue
+                    _ => continue,
                 }
             }
         }));

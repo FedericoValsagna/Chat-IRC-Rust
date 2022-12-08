@@ -1,10 +1,10 @@
 use crate::{
     client_handler::handler_client::ClientHandler,
+    errors::error_res::{ERR_ALREADYREGISTRED, ERR_NEEDMOREPARAMS},
     logger::Logger,
     message::Message,
     parser::{self, command::Command},
     threads::signals::Signal,
-    errors::error_res::{ERR_ALREADYREGISTRED, ERR_NEEDMOREPARAMS},
 };
 use std::io::Write;
 use std::sync::{mpsc, mpsc::Sender, MutexGuard};

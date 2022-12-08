@@ -18,9 +18,9 @@ use crate::message::connection::{
 use crate::message::info::nicknames::NicknamesMessage;
 use crate::message::info::who::WhoQueryMessage;
 use crate::message::info::whois::WhoIsQueryMessage;
-use crate::message::ServerMessage;
 use crate::message::server::server_msg::ServerMsg;
 use crate::message::server::server_quit::ServerQuitMessage;
+use crate::message::ServerMessage;
 use crate::threads::signals::Signal;
 use crate::utils::constants::CRLF;
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser};
@@ -77,155 +77,155 @@ impl ClientHandler {
         loop {
             let message = parser::message_from(&mut reader);
             match message {
-                Ok(data) => {
-                    match data {
-                        ServerMessage::PrivMsg(data) => {
-                            if let Err(error) =
-                                PrivateMessage::handle_privmsg(clients, self, data, clients_data)
-                            {
-                                self.logger.error_log(&error.name, error.message)
-                            } else {
-                                self.logger.info_log("OK_PRIVMSG".to_string());
-                            }
+                Ok(data) => match data {
+                    ServerMessage::PrivMsg(data) => {
+                        if let Err(error) =
+                            PrivateMessage::handle_privmsg(clients, self, data, clients_data)
+                        {
+                            self.logger.error_log(&error.name, error.message)
+                        } else {
+                            self.logger.info_log("OK_PRIVMSG".to_string());
                         }
-                        ServerMessage::Notice(data) => {
-                            NoticeMessage::handle_noticemsg(clients, self, data);
+                    }
+                    ServerMessage::Notice(data) => {
+                        NoticeMessage::handle_noticemsg(clients, self, data);
+                    }
+                    ServerMessage::Pass(data) => {
+                        if let Some(pass) = PasswordMessage::handle_passmsg(self, data) {
+                            self.client_connection.password = Some(pass);
+                            self.logger
+                                .info_log("Logged INFO for pasword input".to_string());
                         }
-                        ServerMessage::Pass(data) => {
-                            if let Some(pass) = PasswordMessage::handle_passmsg(self, data) {
-                                self.client_connection.password = Some(pass);
-                                self.logger
-                                    .info_log("Logged INFO for pasword input".to_string());
-                            }
-                        }
-                        ServerMessage::Nick(data) => {
-                            if !NickMessage::handle_nickmsg(clients, self, data) {
-                                continue;
-                            }
-                        }
-                        ServerMessage::User(data) => {
-                            if !UserMessage::handle_usermsg(self, data) {
-                                continue;
-                            }
-                        }
-                        ServerMessage::Operator(data) => {
-                            OperatorMessage::handle_opermsg(self, data);
+                    }
+                    ServerMessage::Nick(data) => {
+                        if !NickMessage::handle_nickmsg(clients, self, data) {
                             continue;
                         }
-                        ServerMessage::Join(data) => {
-                            if let Some(res) = JoinMessage::handle_joinmsg(
-                                &mut self.channels,
-                                &self.client_connection.nickname,
-                                data,
-                            ) {
-                                self.logger
-                                    .info_log("Logged INFO for join input".to_string());
-                                self.send_response(res);
-                            } else {
-                                break;
-                            }
-                        }
-                        ServerMessage::Part(data) => {
-                            if !PartMessage::handle_partmsg(self, data) {
-                                continue;
-                            }
-                        }
-                        ServerMessage::Invite(data) => {
-                            if !InviteMessage::handle_invitemsg(clients, self, data) {
-                                continue;
-                            }
-                        }
-                        ServerMessage::List(data) => {
-                            if !ListMessage::handle_listmsg(self, data) {
-                                continue;
-                            }
-                        }
-                        ServerMessage::Quit(data) => {
-                            if QuitMessage::handle_quitmsg(clients, self, data) {
-                                return false;
-                            }
-                        }
-                        ServerMessage::Names(data) => {
-                            match NamesMessage::handle_namesmsg(self, data) {
-                                Ok(_) => self
-                                    .logger
-                                    .info_log("Logged INFO for Names Message".to_string()),
-                                Err(error) => {
-                                    let res_msg = Self::response_from(&error.name);
-                                    self.send_response(res_msg);
-                                    self.logger.error_log(&error.name, error.message);
-                                }
-                            };
-                        }
-                        ServerMessage::Who(data) => {
-                            if !WhoQueryMessage::handle_whomsg(clients, self, data) {
-                                continue;
-                            }
-                        }
-                        ServerMessage::WhoIs(data) => {
-                            if !WhoIsQueryMessage::handle_whoismsg(self, data) {
-                                continue;
-                            }
-                        }
-                        ServerMessage::Topic(data) => {
-                            match TopicMessage::handle_topicmsg(self, data) {
-                                Err(error) => {
-                                    let res_msg = Self::response_from(&error.name);
-                                    self.send_response(res_msg);
-                                    self.logger.error_log(&error.name, error.message);
-                                }
-                                Ok(res) => {
-                                    let res_msg = Self::response_from(&res);
-                                    self.send_response(res_msg);
-                                    let log = format!("TOPIC_RES: {:?}", res);
-                                    self.logger.info_log(log);
-                                }
-                            }
-                        }
-                        ServerMessage::Nicknames(_data) => {
-                            NicknamesMessage::handle_nicknamesmsg(clients, self);
-                        }
-                        ServerMessage::Mode(data) => {
-                            match ModeMessage::handle_modemsg(self, data) {
-                                Ok(reply) => {
-                                    if let Err(error) =
-                                        ModeMessage::send_reply(reply, &mut self.stream)
-                                    {
-                                        self.logger.error_log(&error.name, error.message);
-                                    }
-                                }
-                                Err(error) => {
-                                    if let Err(err) = ModeMessage::send_error_response(
-                                        error,
-                                        &mut self.stream,
-                                        &mut self.logger,
-                                    ) {
-                                        self.logger.error_log(&err.name, err.message);
-                                    }
-                                }
-                            }
-                        }
-                        ServerMessage::Kick(data) => {
-                            KickMessage::handle_kickmsg(self, data);
-                        }
-                        ServerMessage::Away(data) => {
-                            AwayMessage::handle_awaymsg(self, data, clients_data);
-                        }
-                        ServerMessage::ServerQuit(data) => {
-                            if let Err(err) = ServerQuitMessage::handle_squit(data, &self.server, self.client_connection.is_operator) {
-                                let res = Self::response_from(&err.name);
-                                self.logger.error_log(&err.name.to_string(), err.message);
-                                self.send_response(res);
-                            }
-                        }
-                        ServerMessage::Server(data) => {
-                            if let Err(err) = ServerMsg::handle_server(&data.name, &data.server_port, &self.server, &self.client_connection.is_operator) {
-                                self.logger.error_log(&err.name.to_string(), err.message);
-                            }
-                        }
-
                     }
-                }
+                    ServerMessage::User(data) => {
+                        if !UserMessage::handle_usermsg(self, data) {
+                            continue;
+                        }
+                    }
+                    ServerMessage::Operator(data) => {
+                        OperatorMessage::handle_opermsg(self, data);
+                        continue;
+                    }
+                    ServerMessage::Join(data) => {
+                        if let Some(res) = JoinMessage::handle_joinmsg(
+                            &mut self.channels,
+                            &self.client_connection.nickname,
+                            data,
+                        ) {
+                            self.logger
+                                .info_log("Logged INFO for join input".to_string());
+                            self.send_response(res);
+                        } else {
+                            break;
+                        }
+                    }
+                    ServerMessage::Part(data) => {
+                        if !PartMessage::handle_partmsg(self, data) {
+                            continue;
+                        }
+                    }
+                    ServerMessage::Invite(data) => {
+                        if !InviteMessage::handle_invitemsg(clients, self, data) {
+                            continue;
+                        }
+                    }
+                    ServerMessage::List(data) => {
+                        if !ListMessage::handle_listmsg(self, data) {
+                            continue;
+                        }
+                    }
+                    ServerMessage::Quit(data) => {
+                        if QuitMessage::handle_quitmsg(clients, self, data) {
+                            return false;
+                        }
+                    }
+                    ServerMessage::Names(data) => {
+                        match NamesMessage::handle_namesmsg(self, data) {
+                            Ok(_) => self
+                                .logger
+                                .info_log("Logged INFO for Names Message".to_string()),
+                            Err(error) => {
+                                let res_msg = Self::response_from(&error.name);
+                                self.send_response(res_msg);
+                                self.logger.error_log(&error.name, error.message);
+                            }
+                        };
+                    }
+                    ServerMessage::Who(data) => {
+                        if !WhoQueryMessage::handle_whomsg(clients, self, data) {
+                            continue;
+                        }
+                    }
+                    ServerMessage::WhoIs(data) => {
+                        if !WhoIsQueryMessage::handle_whoismsg(self, data) {
+                            continue;
+                        }
+                    }
+                    ServerMessage::Topic(data) => match TopicMessage::handle_topicmsg(self, data) {
+                        Err(error) => {
+                            let res_msg = Self::response_from(&error.name);
+                            self.send_response(res_msg);
+                            self.logger.error_log(&error.name, error.message);
+                        }
+                        Ok(res) => {
+                            let res_msg = Self::response_from(&res);
+                            self.send_response(res_msg);
+                            let log = format!("TOPIC_RES: {:?}", res);
+                            self.logger.info_log(log);
+                        }
+                    },
+                    ServerMessage::Nicknames(_data) => {
+                        NicknamesMessage::handle_nicknamesmsg(clients, self);
+                    }
+                    ServerMessage::Mode(data) => match ModeMessage::handle_modemsg(self, data) {
+                        Ok(reply) => {
+                            if let Err(error) = ModeMessage::send_reply(reply, &mut self.stream) {
+                                self.logger.error_log(&error.name, error.message);
+                            }
+                        }
+                        Err(error) => {
+                            if let Err(err) = ModeMessage::send_error_response(
+                                error,
+                                &mut self.stream,
+                                &mut self.logger,
+                            ) {
+                                self.logger.error_log(&err.name, err.message);
+                            }
+                        }
+                    },
+                    ServerMessage::Kick(data) => {
+                        KickMessage::handle_kickmsg(self, data);
+                    }
+                    ServerMessage::Away(data) => {
+                        AwayMessage::handle_awaymsg(self, data, clients_data);
+                    }
+                    ServerMessage::ServerQuit(data) => {
+                        if let Err(err) = ServerQuitMessage::handle_squit(
+                            data,
+                            &self.server,
+                            self.client_connection.is_operator,
+                        ) {
+                            let res = Self::response_from(&err.name);
+                            self.logger.error_log(&err.name.to_string(), err.message);
+                            self.send_response(res);
+                        }
+                    }
+                    ServerMessage::Server(data) => {
+                        if let Err(err) = ServerMsg::handle_server(
+                            &data.name,
+                            &data.server_port,
+                            &self.server,
+                            &self.client_connection.is_operator,
+                        ) {
+                            self.logger.error_log(&err.name.to_string(), err.message);
+                        }
+                    }
+                },
                 Err(_) => {
                     continue;
                 }

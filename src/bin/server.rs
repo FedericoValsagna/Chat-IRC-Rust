@@ -50,7 +50,14 @@ fn server_run(address: &str, port: &str) -> std::io::Result<()> {
         println!("New connection received!: {:?}", stream);
         let connection: TcpStream = stream?;
         server.read_from_recv();
-        connect_client(&channels, &clients, &client_satus, connection, &mut server.client_handles, &server.sender);
+        connect_client(
+            &channels,
+            &clients,
+            &client_satus,
+            connection,
+            &mut server.client_handles,
+            &server.sender,
+        );
     }
     Ok(())
 }

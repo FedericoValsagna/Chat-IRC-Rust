@@ -1,8 +1,14 @@
 use crate::{
+    errors::error,
+    errors::error::Error,
     message::Message,
-    parser::{self, command::Command}, threads::signals::Signal, errors::error::Error, errors::error,
+    parser::{self, command::Command},
+    threads::signals::Signal,
 };
-use std::{io::Write, sync::{Arc, Mutex, mpsc::Sender, MutexGuard}};
+use std::{
+    io::Write,
+    sync::{mpsc::Sender, Arc, Mutex, MutexGuard},
+};
 
 /// This struct models nicknames message in our server.  
 /// `command`: a command representing the action to be performed.  
@@ -38,13 +44,17 @@ impl Message for ServerQuitMessage {
 }
 
 impl ServerQuitMessage {
-    pub fn handle_squit(data: ServerQuitMessage, server: &Arc<Mutex<Sender<Signal>>>, is_oper: Option<bool>) -> Result<(), Error> {
+    pub fn handle_squit(
+        data: ServerQuitMessage,
+        server: &Arc<Mutex<Sender<Signal>>>,
+        is_oper: Option<bool>,
+    ) -> Result<(), Error> {
         Self::validate_operator(is_oper)?;
         let sender = server.lock().unwrap();
         Self::send_signal_to_server(sender, &data.server_port)?;
         Ok(())
     }
-    
+
     fn validate_operator(oper: Option<bool>) -> Result<(), Error> {
         if let Some(is_oper) = oper {
             if is_oper {
@@ -66,5 +76,4 @@ impl ServerQuitMessage {
 }
 
 #[cfg(test)]
-mod server_quit_tests {
-}
+mod server_quit_tests {}

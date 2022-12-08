@@ -1,10 +1,10 @@
 use crate::{
     client_handler::client::ClientMap,
     db::dbmanager::DatabaseManager,
+    errors::error_res::{ERR_NICKCOLLISION, ERR_NONICKNAMEGIVEN, ERR_PASSNEEDEDFIRST},
     logger::Logger,
     message::Message,
     parser::{self, command::Command},
-    errors::error_res::{ERR_NICKCOLLISION, ERR_NONICKNAMEGIVEN, ERR_PASSNEEDEDFIRST},
 };
 use std::{
     collections::HashMap,

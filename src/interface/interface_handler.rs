@@ -281,9 +281,7 @@ impl InterfaceHandler {
                             msg.write_to(socket)?;
                             Ok(None)
                         }
-                        _ => {
-                            Ok(None)
-                        }
+                        _ => Ok(None),
                     },
                     _ => Ok(Some("Couldn't find message type".to_string())),
                 }
