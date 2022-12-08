@@ -54,7 +54,7 @@ impl Message for UserMessage {
 
 impl UserMessage {
     /// This function is in charge of registring the user.  
-    pub fn save_user(nickname: Option<String>, hostname: Option<String>, username: Option<String>, realname: Option<String>, server: Option<String>, password: Option<String>, is_operator: Option<bool>, db: DatabaseManager) {
+    pub fn save_user(nickname: Option<String>, hostname: Option<String>, username: Option<String>, realname: Option<String>, server: Option<String>, password: Option<String>, is_operator: Option<bool>, db: &DatabaseManager) {
         let nick_to_write = Self::attribute_to_write(nickname.as_ref());
         let host_to_write = Self::attribute_to_write(hostname.as_ref());
         let user_to_write = Self::attribute_to_write(username.as_ref());
@@ -105,7 +105,8 @@ impl UserMessage {
     }
 
     /// This function is in charge of processing the User Message.
-    pub fn handle_usermsg(logger: &mut Logger, data: UserMessage, is_registered: Option<bool>, is_operator: Option<bool>, db: DatabaseManager) -> Result<bool, String> {
+    pub fn handle_usermsg(logger: &mut Logger, data: &UserMessage, is_registered: Option<bool>, db: &DatabaseManager) -> Result<Option<bool>, String> {
+        let mut is_operator = None;
         if !Self::valid_params(&data) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
             Self::log_need_more_params(logger, &error);
@@ -130,13 +131,7 @@ impl UserMessage {
             }
         }
 
-        // Self::build_client(handler, data);
-
-        // UserMessage::save_user(handler);
-
-        // Self::log_saved_user(logger);
-
-        Ok(true)
+        Ok(is_operator)
     }
 
     fn handle_already_registred(is_registred: Option<bool>) -> bool {

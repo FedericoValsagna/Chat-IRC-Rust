@@ -47,7 +47,7 @@ impl Message for OperatorMessage {
 
 impl OperatorMessage {
     /// This function is in charge of processing the operator message with returning a response.  
-    pub fn handle_opermsg(logger: &mut Logger, data: OperatorMessage, is_registered: Option<bool>, username: Option<String>, password: Option<String>, is_operator: Option<bool>) -> Result<String, String> {
+    pub fn handle_opermsg(logger: &mut Logger, data: OperatorMessage, is_registered: Option<bool>, username: Option<String>, password: Option<String>) -> Result<Option<bool>, String> {
         if !Self::valid_params(&data) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
             Self::log_need_more_params(logger, &error);
@@ -68,10 +68,9 @@ impl OperatorMessage {
                 Self::log_pass_mismatch(logger, &error);
                 return Err(error)
             } else {
-                is_operator = Some(true);
                 let res = ClientHandler::response_from(RPL_YOUREOPER);
                 Self::log_saved_oper(logger);
-                return Ok(res)
+                return Ok(Some(true))
             }
         } else {
             let error = ClientHandler::response_from(ERR_NOOPERHOST);

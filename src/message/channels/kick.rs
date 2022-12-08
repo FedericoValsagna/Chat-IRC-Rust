@@ -54,7 +54,7 @@ impl Message for KickMessage {
 
 impl KickMessage {
     /// This function is in char of processing the Kick Message.
-    pub fn handle_kickmsg(data: KickMessage, logger: &mut Logger, channels: ChannelMap, stream: &mut TcpStream, db: DatabaseManager, is_oper: Option<bool>) -> bool {
+    pub fn handle_kickmsg(data: KickMessage, logger: &mut Logger, channels: ChannelMap, stream: &mut TcpStream, db: &DatabaseManager, is_oper: Option<bool>) -> bool {
         let mut handler_channels = channels.lock().unwrap();
         if let Err(error) = Self::handle_params(&data, logger) {
             stream.write_all(error.message.as_bytes()).unwrap();

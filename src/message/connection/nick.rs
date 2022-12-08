@@ -57,9 +57,8 @@ impl NickMessage {
         logger: &mut Logger,
         data: NickMessage,
         password: Option<String>,
-        nickname: Option<String>,
         stream: TcpStream
-    ) -> Result<bool, String> {
+    ) -> Result<Option<String>, String> {
         if !Self::valid_params(&data) {
             let error = ClientHandler::response_from(ERR_NONICKNAMEGIVEN);
             Self::log_no_nickname_given(logger, &error);
@@ -76,9 +75,8 @@ impl NickMessage {
             return Err(error); 
         }
         if Self::valid_nick_input(&data.nickname, clients) {
-            nickname = Some(data.nickname);
             Self::log_saved_nick(logger);
-            Ok(true)
+            Ok(Some(data.nickname))
         } else {
             let error = ClientHandler::response_from(ERR_NICKCOLLISION);
             Self::log_nick_collision(logger, &error);

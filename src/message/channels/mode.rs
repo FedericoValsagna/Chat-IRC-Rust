@@ -167,54 +167,55 @@ impl ModeMessage {
         is_server_notice_receiver: Option<bool>,
         is_operator: Option<bool>
     ) -> Result<(), Error> {
-        if nickname != &data.name {
-            return Err(Error {
-                name: ERR_USERSDONTMATCH.to_string(),
-                message: "Cant change mode for other users".to_string(),
-            });
-        }
+        Ok(())
+        // if nickname != &data.name {
+        //     return Err(Error {
+        //         name: ERR_USERSDONTMATCH.to_string(),
+        //         message: "Cant change mode for other users".to_string(),
+        //     });
+        // }
 
-        match data.sub_commands.chars().next() {
-            Some(plus_minus_character) => {
-                if !(plus_minus_character == '+' || plus_minus_character == '-') {
-                    return Err(Error {
-                        name: ERR_UNKNOWNMODE.to_string(),
-                        message: "Invalid mode".to_string(),
-                    });
-                }
+        // match data.sub_commands.chars().next() {
+        //     Some(plus_minus_character) => {
+        //         if !(plus_minus_character == '+' || plus_minus_character == '-') {
+        //             return Err(Error {
+        //                 name: ERR_UNKNOWNMODE.to_string(),
+        //                 message: "Invalid mode".to_string(),
+        //             });
+        //         }
 
-                let toggle_option = plus_minus_character == '+'; // Will be true if char is '+' and false if char is '-'
-                let character_commands = &data.sub_commands[1..];
+        //         let toggle_option = plus_minus_character == '+'; // Will be true if char is '+' and false if char is '-'
+        //         let character_commands = &data.sub_commands[1..];
 
-                for character_command in character_commands.chars() {
-                    match character_command {
-                        'i' => {
-                            is_invisible = Some(toggle_option);
-                        }
-                        's' => {
-                            is_server_notice_receiver =
-                                Some(toggle_option);
-                        }
-                        'o' => {
-                            if plus_minus_character == '-' {
-                                is_operator = Some(false);
-                            }
-                        }
-                        _ => {
-                            return Err(Error {
-                                name: ERR_UNKNOWNMODE.to_string(),
-                                message: "Invalid mode".to_string(),
-                            });
-                        }
-                    }
-                }
-                Ok(())
-            }
-            None => Err(Error {
-                name: ERR_UNKNOWNMODE.to_string(),
-                message: "Invalid mode".to_string(),
-            }),
-        }
+        //         for character_command in character_commands.chars() {
+        //             match character_command {
+        //                 'i' => {
+        //                     is_invisible = Some(toggle_option);
+        //                 }
+        //                 's' => {
+        //                     is_server_notice_receiver =
+        //                         Some(toggle_option);
+        //                 }
+        //                 'o' => {
+        //                     if plus_minus_character == '-' {
+        //                         is_operator = Some(false);
+        //                     }
+        //                 }
+        //                 _ => {
+        //                     return Err(Error {
+        //                         name: ERR_UNKNOWNMODE.to_string(),
+        //                         message: "Invalid mode".to_string(),
+        //                     });
+        //                 }
+        //             }
+        //         }
+        //         Ok(())
+        //     }
+        //     None => Err(Error {
+        //         name: ERR_UNKNOWNMODE.to_string(),
+        //         message: "Invalid mode".to_string(),
+        //     }),
+        // }
     }
 
     /// Changes the operation status for the user sent in additional parameter. It returns an error if the user doesn't belong to the channel

@@ -44,9 +44,8 @@ impl AwayMessage {
     pub fn handle_awaymsg(
         data: AwayMessage,
         clients_data: &ClientMessageStatus,
-        nickname: Option<String>,
-        is_away: Option<bool>
-    ) -> bool {
+        nickname: Option<String>
+    ) -> Option<bool> {
         if Self::valid_away_status(
             data,
             clients_data,
@@ -55,11 +54,9 @@ impl AwayMessage {
                 .unwrap()
                 .to_string(),
         ) {
-            is_away = Some(true);
-            true
+            Some(true)
         } else {
-            is_away = Some(false);
-            false
+            Some(false)
         }
     }
 
