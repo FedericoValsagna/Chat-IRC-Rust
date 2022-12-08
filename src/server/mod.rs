@@ -1,4 +1,3 @@
-use crate::errors::error::{Error, self};
 use crate::threads::signals::Signal;
 use crate::utils::constants::{ROOT_PORT, CRLF};
 use std::net::TcpStream;

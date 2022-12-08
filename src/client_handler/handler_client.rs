@@ -18,8 +18,8 @@ use crate::message::connection::{
 use crate::message::info::nicknames::NicknamesMessage;
 use crate::message::info::who::WhoQueryMessage;
 use crate::message::info::whois::WhoIsQueryMessage;
-use crate::message::{ServerMessage, server};
-use crate::message::server::server::ServerMsg;
+use crate::message::ServerMessage;
+use crate::message::server::server_msg::ServerMsg;
 use crate::message::server::server_quit::ServerQuitMessage;
 use crate::threads::signals::Signal;
 use crate::utils::constants::CRLF;

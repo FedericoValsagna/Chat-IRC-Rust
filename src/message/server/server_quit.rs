@@ -1,6 +1,6 @@
 use crate::{
     message::Message,
-    parser::{self, command::Command}, threads::signals::Signal, errors::error::Error, errors::{error_res::{ERR_NOOPERHOST, ERR_SERVERMSGFAILED}, error},
+    parser::{self, command::Command}, threads::signals::Signal, errors::error::Error, errors::error,
 };
 use std::{io::Write, sync::{Arc, Mutex, mpsc::Sender, MutexGuard}};
 
@@ -58,8 +58,7 @@ impl ServerQuitMessage {
 
     fn send_signal_to_server(sender: MutexGuard<Sender<Signal>>, port: &str) -> Result<(), Error> {
         let msg = format!("SQUIT {}", port);
-        if let Err(error) = sender.send(Signal::DataToWrite(msg)) {
-            let message = format!("Failed to send data to root server channel: {}", error);
+        if sender.send(Signal::DataToWrite(msg)).is_err() {
             return Err(error::server_msg_failed());
         }
         Ok(())

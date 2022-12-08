@@ -26,7 +26,7 @@ use self::connection::user::UserMessage;
 use self::info::nicknames::NicknamesMessage;
 use self::info::who::WhoQueryMessage;
 use self::info::whois::WhoIsQueryMessage;
-use self::server::server::ServerMsg;
+use self::server::server_msg::ServerMsg;
 use self::server::server_quit::ServerQuitMessage;
 
 #[derive(PartialEq, Eq, Debug)]

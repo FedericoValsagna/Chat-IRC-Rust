@@ -16,7 +16,7 @@ use crate::{
         },
         info::who::WhoQueryMessage,
         info::{nicknames::NicknamesMessage, whois::WhoIsQueryMessage},
-        ServerMessage, server::{server_quit::ServerQuitMessage, server::ServerMsg},
+        ServerMessage, server::{server_quit::ServerQuitMessage, server_msg::ServerMsg},
     },
     utils::{constants::CRLF, utility_functions::line_ends_with_crlf},
 };

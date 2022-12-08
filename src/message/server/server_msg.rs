@@ -69,7 +69,7 @@ impl ServerMsg {
     fn send_server_to_root(sender: MutexGuard<Sender<Signal>>, port: &str, name: &str) -> Result<(), Error> {
         let server_msg = format!("SERVER {} {}", port, name);
         let signal = Signal::DataToWrite(server_msg);
-        if let Err(_) = sender.send(signal) {
+        if sender.send(signal).is_err() {
             return Err(error::server_msg_failed());
         }
         Ok(())
