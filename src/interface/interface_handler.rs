@@ -339,7 +339,7 @@ impl InterfaceHandler {
         // Send User message
         //
         let message_parameters = format!("{} {} {} {}", username, hostname, server, realname);
-        let command = format!("USER, {}", &message_parameters);
+        let command = format!("USER {}", &message_parameters);
         match self.send_message(&command) {
             Ok(_) => {}
             Err(error) => {
