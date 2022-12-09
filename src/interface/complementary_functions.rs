@@ -1,5 +1,4 @@
 use std::collections::HashSet;
-
 use gtk::prelude::LabelExt;
 use gtk::Label;
 

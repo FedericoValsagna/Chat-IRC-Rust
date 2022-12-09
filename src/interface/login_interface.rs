@@ -215,6 +215,15 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                         if let Ok(mut client_clone_lock) = client_clone.lock() {
                                             client_clone_lock.set_names_display_modes(&NamesDisplayMode::JoinedChannels);
                                             client_clone_lock.msg("NAMES ", &chat_history_label);
+                                            
+                                        }
+                                    }
+                                    "RPL_NOTOPIC" => {
+                                        let line_to_write = format!("No channel topic set");
+                                        update_viewport(&chat_history_label, &line_to_write);
+                                        if let Ok(mut client_clone_lock) = client_clone.lock() {
+                                            client_clone_lock.set_names_display_modes(&NamesDisplayMode::JoinedChannels);
+                                            client_clone_lock.msg("NAMES ", &chat_history_label);
                                         }
                                     }
                                     "RPL_INVITING" => {
@@ -374,7 +383,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                             return;
                         }
                         let command = &user_input_split[0];
-                        let valid_commands = vec!["OPER", "MODE", "QUIT", "NOTICE", "PART", "INVITE", "MODE", "KICK", "AWAY", "LIST"];
+                        let valid_commands = vec!["OPER", "MODE", "QUIT", "NOTICE", "PART", "INVITE", "MODE", "KICK", "AWAY", "LIST", "WHO", "TOPIC"];
                         if !valid_commands.contains(&command.as_str()) {
                             update_viewport(&chat_history_label, &"Invalid command".to_string());
                             return;
@@ -388,6 +397,9 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                     user_input = format!("{command} ");
                                 }
                                 "AWAY" => {
+                                    user_input = format!("{command} ");
+                                }
+                                "WHO" => {
                                     user_input = format!("{command} ");
                                 }
                                 _ => {
@@ -603,8 +615,10 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             client_lock.msg(&message, &chat_history_label);
 
             // Send MODE message with other subcommands
-            let message = format!("MODE {name} {commands}");
-            client_lock.msg(&message, &chat_history_label);
+            if commands.len() > 1 {
+                let message = format!("MODE {name} {commands}");
+                client_lock.msg(&message, &chat_history_label);
+            }
         }
 
 
