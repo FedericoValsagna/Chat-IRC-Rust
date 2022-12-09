@@ -54,7 +54,7 @@ impl PrivateMessage {
         clients_data: &ClientMessageStatus,
         nickname: Option<String>,
         stream: TcpStream,
-        channels: ChannelMap
+        channels: ChannelMap,
     ) -> Result<(), Error> {
         if let (Ok(clients), Ok(channels)) = (clients.lock(), channels.lock()) {
             if let Some(sender_nick) = nickname {

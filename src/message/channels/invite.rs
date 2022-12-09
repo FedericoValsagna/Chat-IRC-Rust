@@ -55,7 +55,7 @@ impl InviteMessage {
         channels: ChannelMap,
         logger: &mut Logger,
         stream: &mut TcpStream,
-        nickname: Option<&String>
+        nickname: Option<&String>,
     ) -> bool {
         let mut channels_lock = channels.lock().unwrap();
 

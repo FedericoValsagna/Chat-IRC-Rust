@@ -74,12 +74,16 @@ impl NamesMessage {
     }
 
     /// This function is in charge of processing the names message.  
-    pub fn handle_namesmsg(data: NamesMessage, channels: ChannelMap, nickname: Option<&String>, stream: &mut TcpStream, logger: &mut Logger) -> Result<(), Error> {
+    pub fn handle_namesmsg(
+        data: NamesMessage,
+        channels: ChannelMap,
+        nickname: Option<&String>,
+        stream: &mut TcpStream,
+        logger: &mut Logger,
+    ) -> Result<(), Error> {
         let channels = channels.lock().unwrap();
         let res: String;
-        if let (Some(cls), Some(nickname)) =
-            (&data.channels, nickname)
-        {
+        if let (Some(cls), Some(nickname)) = (&data.channels, nickname) {
             res = Self::get_required_names(cls, channels, nickname.to_string());
         } else if let Some(nickname) = nickname {
             res = Self::get_required_names(&vec![], channels, nickname.to_string());

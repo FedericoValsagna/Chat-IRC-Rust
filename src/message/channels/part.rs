@@ -45,7 +45,13 @@ impl Message for PartMessage {
 
 impl PartMessage {
     /// This function is in charge of processing the part message.  
-    pub fn handle_partmsg(data: PartMessage, channels: ChannelMap, logger: &mut Logger, stream: &mut TcpStream, nickname: Option<&String>) -> bool {
+    pub fn handle_partmsg(
+        data: PartMessage,
+        channels: ChannelMap,
+        logger: &mut Logger,
+        stream: &mut TcpStream,
+        nickname: Option<&String>,
+    ) -> bool {
         let mut handler_channels = channels.lock().unwrap();
         if PartMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);

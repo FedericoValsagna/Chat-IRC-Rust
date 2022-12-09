@@ -77,7 +77,12 @@ impl WhoIsQueryMessage {
     }
 
     /// This function is in charge of processing the whois message.  
-    pub fn handle_whoismsg(data: WhoIsQueryMessage, logger: &mut Logger, stream: &mut TcpStream, db: &DatabaseManager) -> bool {
+    pub fn handle_whoismsg(
+        data: WhoIsQueryMessage,
+        logger: &mut Logger,
+        stream: &mut TcpStream,
+        db: &DatabaseManager,
+    ) -> bool {
         if WhoIsQueryMessage::validate_params_amount(data.params) {
             let res = ClientHandler::response_from(ERR_NONICKNAMEGIVEN);
             if let Err(e) = stream.write_all(res.as_bytes()) {

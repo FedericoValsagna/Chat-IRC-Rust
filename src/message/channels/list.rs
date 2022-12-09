@@ -46,7 +46,13 @@ impl Message for ListMessage {
 
 impl ListMessage {
     /// This function is in charge of processing the list message.  
-    pub fn handle_listmsg(data: ListMessage, logger: &mut Logger, stream: &mut TcpStream, channels: ChannelMap, nickname: Option<String>) -> bool {
+    pub fn handle_listmsg(
+        data: ListMessage,
+        logger: &mut Logger,
+        stream: &mut TcpStream,
+        channels: ChannelMap,
+        nickname: Option<String>,
+    ) -> bool {
         if ListMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
             Self::log_need_more_params(logger, &error);
@@ -55,9 +61,7 @@ impl ListMessage {
         }
 
         let channels = channels.lock().unwrap();
-        if let (Some(cls), Some(client_nickname)) =
-            (&data.channels, nickname)
-        {
+        if let (Some(cls), Some(client_nickname)) = (&data.channels, nickname) {
             if cls.len() == 1 && cls.contains(&"".to_string()) {
                 let mut message = format!("{} ", RPL_LIST);
 

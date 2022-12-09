@@ -3,9 +3,7 @@ use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
-use crate::utils::constants::{
-    ERR_NEEDMOREPARAMS, ERR_NOOPERHOST, ERR_PASSWDMISMATCH,
-};
+use crate::utils::constants::{ERR_NEEDMOREPARAMS, ERR_NOOPERHOST, ERR_PASSWDMISMATCH};
 use std::io::Write;
 
 /// This struct models an operator message in our server.  
@@ -47,17 +45,23 @@ impl Message for OperatorMessage {
 
 impl OperatorMessage {
     /// This function is in charge of processing the operator message with returning a response.  
-    pub fn handle_opermsg(logger: &mut Logger, data: OperatorMessage, is_registered: Option<bool>, username: Option<String>, password: Option<String>) -> Result<Option<bool>, String> {
+    pub fn handle_opermsg(
+        logger: &mut Logger,
+        data: OperatorMessage,
+        is_registered: Option<bool>,
+        username: Option<String>,
+        password: Option<String>,
+    ) -> Result<Option<bool>, String> {
         if !Self::valid_params(&data) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
             Self::log_need_more_params(logger, &error);
-            return Err(error)
+            return Err(error);
         }
 
         if let Some(false) = is_registered {
             let error = ClientHandler::response_from(ERR_NOOPERHOST);
             Self::log_no_oper_host(logger, &error);
-            return Err(error)
+            return Err(error);
         }
         let user = data.user;
         let pass = data.password;

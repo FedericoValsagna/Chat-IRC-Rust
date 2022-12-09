@@ -73,11 +73,6 @@ impl NoticeMessage {
 
     pub fn handle_noticemsg(clients: &ClientMap, data: NoticeMessage, nickname: Option<String>) {
         let clients = clients.lock().unwrap();
-        NoticeMessage::send_message(
-            &nickname,
-            data.recievers,
-            data.text,
-            &clients,
-        );
+        NoticeMessage::send_message(&nickname, data.recievers, data.text, &clients);
     }
 }

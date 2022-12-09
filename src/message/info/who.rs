@@ -86,7 +86,7 @@ impl WhoQueryMessage {
         clients: &ClientMap,
         data: WhoQueryMessage,
         logger: &mut Logger,
-        stream: &mut TcpStream
+        stream: &mut TcpStream,
     ) -> bool {
         let users = WhoQueryMessage::get_users_from_query(&data.query, clients);
         let res = WhoQueryMessage::build_response(users);

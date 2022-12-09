@@ -55,7 +55,11 @@ type ModeOptions = (Option<bool>, Option<bool>, Option<bool>);
 
 impl ModeMessage {
     /// Function to be called in order to perform the MODE message. It returns an empty result if Ok and an error to be logged with send_error_response
-    pub fn handle_modemsg(data: ModeMessage, nickname: Option<String>, channels: ChannelMap) -> Result<ModeOptions, Error> {
+    pub fn handle_modemsg(
+        data: ModeMessage,
+        nickname: Option<String>,
+        channels: ChannelMap,
+    ) -> Result<ModeOptions, Error> {
         let client_nickname = ModeMessage::get_nickname(nickname)?;
         let mut values = None;
 
@@ -79,7 +83,7 @@ impl ModeMessage {
     fn handle_channel_mode(
         data: &ModeMessage,
         nickname: &String,
-        channels: ChannelMap
+        channels: ChannelMap,
     ) -> Result<(), Error> {
         if let Ok(mut channels) = channels.lock() {
             let channel = ModeMessage::get_channel(&mut channels, data)?;
@@ -164,10 +168,7 @@ impl ModeMessage {
     }
 
     /// Handles the message when the parameter is a username
-    fn handle_nickname_mode(
-        data: &ModeMessage,
-        nickname: &String
-    ) -> Result<ModeOptions, Error> {
+    fn handle_nickname_mode(data: &ModeMessage, nickname: &String) -> Result<ModeOptions, Error> {
         if nickname != &data.name {
             return Err(Error {
                 name: ERR_USERSDONTMATCH.to_string(),
@@ -196,8 +197,7 @@ impl ModeMessage {
                             is_invisible = Some(toggle_option);
                         }
                         's' => {
-                            is_server_notice_receiver =
-                                Some(toggle_option);
+                            is_server_notice_receiver = Some(toggle_option);
                         }
                         'o' => {
                             if plus_minus_character == '-' {

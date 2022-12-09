@@ -44,16 +44,9 @@ impl AwayMessage {
     pub fn handle_awaymsg(
         data: AwayMessage,
         clients_data: &ClientMessageStatus,
-        nickname: Option<String>
+        nickname: Option<String>,
     ) -> Option<bool> {
-        if Self::valid_away_status(
-            data,
-            clients_data,
-                nickname
-                .as_ref()
-                .unwrap()
-                .to_string(),
-        ) {
+        if Self::valid_away_status(data, clients_data, nickname.as_ref().unwrap().to_string()) {
             Some(true)
         } else {
             Some(false)

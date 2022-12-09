@@ -3,12 +3,13 @@ use crate::{
     logger::Logger,
     message::Message,
     parser::{self, command::Command},
-    utils::constants::{ERR_NICKCOLLISION, ERR_NONICKNAMEGIVEN, ERR_PASSNEEDEDFIRST}
+    utils::constants::{ERR_NICKCOLLISION, ERR_NONICKNAMEGIVEN, ERR_PASSNEEDEDFIRST},
 };
 use std::{
     collections::HashMap,
     io::Write,
-    sync::{Arc, Mutex}, net::TcpStream,
+    net::TcpStream,
+    sync::{Arc, Mutex},
 };
 
 use crate::client_handler::handler_client::{ClientHandler, ClientMap};
@@ -57,12 +58,12 @@ impl NickMessage {
         logger: &mut Logger,
         data: NickMessage,
         password: Option<String>,
-        stream: TcpStream
+        stream: TcpStream,
     ) -> Result<Option<String>, String> {
         if !Self::valid_params(&data) {
             let error = ClientHandler::response_from(ERR_NONICKNAMEGIVEN);
             Self::log_no_nickname_given(logger, &error);
-            return Err(error); 
+            return Err(error);
         }
         if !Self::was_pass_input_first(
             &data.nickname,
@@ -72,7 +73,7 @@ impl NickMessage {
         ) {
             let error = ClientHandler::response_from(ERR_PASSNEEDEDFIRST);
             Self::log_pass_needed_first(logger, &error);
-            return Err(error); 
+            return Err(error);
         }
         if Self::valid_nick_input(&data.nickname, clients) {
             Self::log_saved_nick(logger);
@@ -80,7 +81,7 @@ impl NickMessage {
         } else {
             let error = ClientHandler::response_from(ERR_NICKCOLLISION);
             Self::log_nick_collision(logger, &error);
-            Err(error) 
+            Err(error)
         }
     }
 

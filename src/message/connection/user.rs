@@ -1,10 +1,11 @@
 use crate::{
     client_handler::handler_client::ClientHandler,
+    db::dbmanager::DatabaseManager,
     logger::Logger,
     message::Message,
     parser::{self, command::Command},
     threads::signals::Signal,
-    utils::constants::{ERR_ALREADYREGISTRED, ERR_NEEDMOREPARAMS}, db::dbmanager::DatabaseManager,
+    utils::constants::{ERR_ALREADYREGISTRED, ERR_NEEDMOREPARAMS},
 };
 use std::io::Write;
 use std::sync::{mpsc, mpsc::Sender, MutexGuard};
@@ -52,16 +53,23 @@ impl Message for UserMessage {
 
 impl UserMessage {
     /// This function is in charge of registring the user.  
-    pub fn save_user(nickname: Option<String>, hostname: Option<String>, username: Option<String>, realname: Option<String>, server: Option<String>, password: Option<String>, is_operator: Option<bool>, db: &DatabaseManager) {
+    pub fn save_user(
+        nickname: Option<String>,
+        hostname: Option<String>,
+        username: Option<String>,
+        realname: Option<String>,
+        server: Option<String>,
+        password: Option<String>,
+        is_operator: Option<bool>,
+        db: &DatabaseManager,
+    ) {
         let nick_to_write = Self::attribute_to_write(nickname.as_ref());
         let host_to_write = Self::attribute_to_write(hostname.as_ref());
         let user_to_write = Self::attribute_to_write(username.as_ref());
-        let realname_to_write =
-            Self::attribute_to_write(realname.as_ref());
+        let realname_to_write = Self::attribute_to_write(realname.as_ref());
         let server_to_write = Self::attribute_to_write(server.as_ref());
         let pass_to_write = Self::attribute_to_write(password.as_ref());
-        let is_registred_to_write =
-            Self::bool_attribute_to_write(is_operator);
+        let is_registred_to_write = Self::bool_attribute_to_write(is_operator);
         let is_oper_to_write = Self::bool_attribute_to_write(is_operator);
 
         let mut data_to_write = Self::registration_data_to_write(
@@ -103,7 +111,12 @@ impl UserMessage {
     }
 
     /// This function is in charge of processing the User Message.
-    pub fn handle_usermsg(logger: &mut Logger, data: &UserMessage, is_registered: Option<bool>, db: &DatabaseManager) -> Result<Option<bool>, String> {
+    pub fn handle_usermsg(
+        logger: &mut Logger,
+        data: &UserMessage,
+        is_registered: Option<bool>,
+        db: &DatabaseManager,
+    ) -> Result<Option<bool>, String> {
         let mut is_operator = None;
         if !Self::valid_params(data) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);

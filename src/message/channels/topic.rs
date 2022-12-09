@@ -105,7 +105,7 @@ impl TopicMessage {
     pub fn handle_topicmsg(
         data: TopicMessage,
         nickname: Option<String>,
-        channels: ChannelMap
+        channels: ChannelMap,
     ) -> Result<String, Error> {
         if Self::validate_params_amount(data.params.to_owned()) {
             return Err(Error {

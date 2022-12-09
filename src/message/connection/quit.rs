@@ -68,17 +68,13 @@ impl QuitMessage {
         clients: &ClientMap,
         data: QuitMessage,
         logger: &mut Logger,
-        nickname: Option<String>
+        nickname: Option<String>,
     ) -> bool {
         let mut clients = clients.lock().unwrap();
         if let Some(quit_msg) = data.quit {
             Self::send_message(&nickname, quit_msg, &clients);
         } else {
-            Self::send_message(
-                &nickname,
-                "user disconnected".to_string(),
-                &clients,
-            );
+            Self::send_message(&nickname, "user disconnected".to_string(), &clients);
         }
         if let Some(nick) = &nickname {
             clients.remove(nick);
