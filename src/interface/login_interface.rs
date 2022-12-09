@@ -228,9 +228,6 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                     }
                                     "RPL_INVITING" => {
                                         update_viewport(&chat_history_label, &String::from("Inviting friend to the channel"));
-                                        if let Ok(mut client_clone_lock) = client_clone.lock() {
-                                            client_clone_lock.msg("NAMES ", &chat_history_label);
-                                        }
                                     }
                                     "RPL_NAMREPLY" => {
                                         {
@@ -415,7 +412,12 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                         let command = command.as_str();
                         match command {
                             "PART" => {
+                                client_clone.set_names_display_modes(&NamesDisplayMode::JoinedChannels);
                                 client_clone.msg("NAMES ", &chat_history_label);
+                                client_clone.msg("WHO ", &chat_history_label);
+                                client_clone.set_current_selected_chat(None);
+                                chatlog_display_label.set_text("");
+                                chat_history_label.set_text("");
                             }
                             "QUIT" => {
                                 main_chatroom_window.close();
@@ -440,7 +442,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                 if let (Ok(selected_channel), Ok(mut client_lock), Some(button_label)) = (model.value(&iter, 1).get::<String>(), client.lock(), channel_join_button.label()) {
                     match button_label.as_str() {
                         "Join?" => {
-                            client_lock.set_current_selected_chat(&selected_channel);
+                            client_lock.set_current_selected_chat(Some(&selected_channel));
                             client_lock.set_names_display_modes(&NamesDisplayMode::NicksOfChannels);
                             let line_to_send = format!("NAMES {}", &selected_channel);
                             client_lock.msg(&line_to_send, &chat_history_label);
@@ -451,8 +453,9 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                         "<-" => {
                             channel_join_button.set_label("Join?");
                             let message = format!("JOIN {}", selected_channel);
-                            client_lock.set_current_selected_chat(&selected_channel);
+                            client_lock.set_current_selected_chat(Some(&selected_channel));
                             client_lock.msg(&message, &chat_history_label);
+                            
                         }
                         _ => {}
                     }
@@ -470,7 +473,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             let selection = tree_view.selection();
             if let Some((model, iter)) = selection.selected() {
                 if let (Ok(selected_nickname), Ok(mut client_lock)) = (model.value(&iter, 1).get::<String>(), client.lock()){
-                    client_lock.set_current_selected_chat(&selected_nickname);
+                    client_lock.set_current_selected_chat(Some(&selected_nickname));
                     let chat_to_show = client_lock.show_chat_from(&selected_nickname);
                     set_chat_on_label(&chat_history_label, &chat_to_show);
                     chatlog_display_label.set_text(selected_nickname.as_str());
