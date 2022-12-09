@@ -18,7 +18,7 @@ use crate::message::info::nicknames::NicknamesMessage;
 use crate::message::info::who::WhoQueryMessage;
 use crate::message::info::whois::WhoIsQueryMessage;
 use crate::message::ServerMessage;
-use crate::utils::constants::CRLF;
+use crate::utils::constants::{CRLF, RPL_UMODE};
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser};
 use std::io::BufReader;
 use std::sync::{Arc, Mutex};
@@ -218,24 +218,19 @@ impl ClientHandler {
                             NicknamesMessage::handle_nicknamesmsg(clients, &mut self.logger, &mut self.stream.try_clone().unwrap());
                         }
                         ServerMessage::Mode(data) => {
-                            match ModeMessage::handle_modemsg(data, self.client_connection.nickname.clone(), self.channels.clone(), self.client_connection.is_invisible, self.client_connection.is_server_notice_receiver, self.client_connection.is_operator) {
-                                Ok(reply) => {
-                                    if let Err(error) =
-                                        ModeMessage::send_reply(reply, &mut self.stream)
-                                    {
-                                        self.logger.error_log(&error.name, error.message);
-                                    }
-                                }
-                                Err(error) => {
-                                    if let Err(err) = ModeMessage::send_error_response(
-                                        error,
-                                        &mut self.stream,
-                                        &mut self.logger,
-                                    ) {
-                                        self.logger.error_log(&err.name, err.message);
-                                    }
-                                }
+                            match ModeMessage::handle_modemsg(data, self.client_connection.nickname.clone(), self.channels.clone()) {
+                                Ok((is_invisible, is_server_notice, is_oper)) => {
+                                    self.client_connection.is_invisible = is_invisible;
+                                    self.client_connection.is_server_notice_receiver = is_server_notice;
+                                    self.client_connection.is_operator = is_oper;
+                                    self.logger.info_log(RPL_UMODE.to_string());
+                                },
+                                Err(res) => {
+                                    self.send_response(res.name.clone());
+                                    self.logger.error_log(&res.name, res.message);
+                                },
                             }
+
                         }
                         ServerMessage::Kick(data) => {
                             KickMessage::handle_kickmsg(data, &mut self.logger, self.channels.clone(), &mut self.stream.try_clone().unwrap(), &self.db, self.client_connection.is_operator);
@@ -310,7 +305,7 @@ impl Client {
 
 #[cfg(test)]
 mod handler_tests {
-    use std::{sync::{Arc, Mutex}, collections::HashMap};
+    use std::{sync::{Arc, Mutex}, collections::HashMap, net::{TcpListener, TcpStream}, io::Write};
 
     use crate::{parser::command, mocks::{ClientMapMock, MockTcpStream}, channel::Channel};
 
@@ -319,18 +314,25 @@ mod handler_tests {
     #[test]
     fn test01() {
 
-        // let map = ClientMapMock::new();
-        // let stream = MockTcpStream::new();
-        // let map_data: ClientMessageStatus = Arc::new(Mutex::new(HashMap::new()));
-        // let mut bar = Channel::new(None, &"mickey_mouse".to_string());
-        // bar.topic = "this is a topic".to_string();
+        let map = ClientMapMock::new();
+        let stream = MockTcpStream::new();
+        let map_data: ClientMessageStatus = Arc::new(Mutex::new(HashMap::new()));
+        let mut bar = Channel::new(None, &"mickey_mouse".to_string());
+        bar.topic = "this is a topic".to_string();
 
-        // let handler_channels = Arc::new(Mutex::new(HashMap::from(
-        //     [("#bar".to_string(), Some(bar)); 1],
-        // )));
+        let handler_channels = Arc::new(Mutex::new(HashMap::from(
+            [("#bar".to_string(), Some(bar)); 1],
+        )));
 
-        // let client_handler = ClientHandler::new(stream, handler_channels);
+        let mut stream = TcpStream::connect("0.0.0.0:8080").unwrap();
+    
+        stream.write_all(b"PASS password");
 
-        // let can_handle = client_handler.handle(map.clients, map_data);
+        let mut client_handler = ClientHandler::new(stream, handler_channels).unwrap();
+
+        let can_handle = client_handler.handle(&map.clients, &map_data);
+
+        println!("CAN HANDLE?: {}", can_handle);
+
     }
 }
