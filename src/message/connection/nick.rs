@@ -3,7 +3,7 @@ use crate::{
     logger::Logger,
     message::Message,
     parser::{self, command::Command},
-    utils::constants::{ERR_NICKCOLLISION, ERR_NONICKNAMEGIVEN, ERR_PASSNEEDEDFIRST}, errors::error::Error,
+    utils::constants::{ERR_NICKCOLLISION, ERR_NONICKNAMEGIVEN, ERR_PASSNEEDEDFIRST}
 };
 use std::{
     collections::HashMap,
@@ -66,7 +66,7 @@ impl NickMessage {
         }
         if !Self::was_pass_input_first(
             &data.nickname,
-            password.to_owned(),
+            password,
             clients,
             stream.try_clone().unwrap(),
         ) {

@@ -56,7 +56,7 @@ impl PartMessage {
         data.channels.iter().for_each(|name| {
             if let Some(Some(channel)) = &mut handler_channels.get_mut(name) {
                 if let Some(nick) = nickname {
-                    if channel.members.contains(&nick) {
+                    if channel.members.contains(nick) {
                         Self::remove_member_from_channel(channel, nick.to_string());
                         Self::log_part_channel(logger);
                         return;

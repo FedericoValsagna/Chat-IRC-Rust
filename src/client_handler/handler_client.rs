@@ -18,7 +18,7 @@ use crate::message::info::nicknames::NicknamesMessage;
 use crate::message::info::who::WhoQueryMessage;
 use crate::message::info::whois::WhoIsQueryMessage;
 use crate::message::ServerMessage;
-use crate::utils::constants::{CRLF, RPL_UMODE};
+use crate::utils::constants::{CRLF, RPL_UMODE, RPL_YOUREOPER};
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser};
 use std::io::BufReader;
 use std::sync::{Arc, Mutex};
@@ -139,6 +139,7 @@ impl ClientHandler {
                             match OperatorMessage::handle_opermsg(&mut self.logger, data, self.client_connection.is_registered, self.client_connection.username.clone(), self.client_connection.password.clone()) {
                                 Ok(is_oper) => {
                                     self.client_connection.is_operator = is_oper;
+                                    self.send_response(ClientHandler::response_from(RPL_YOUREOPER))
                                 },
                                 Err(res) => self.send_response(res),
                             }

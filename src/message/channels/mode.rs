@@ -7,7 +7,7 @@ use crate::parser;
 use crate::parser::command::Command;
 use crate::utils::constants::{
     ERR_CHANOPRIVSNEEDED, ERR_INVALIDUSERLIMIT, ERR_NEEDMOREPARAMS, ERR_NOSUCHNICK,
-    ERR_NOTONCHANNEL, ERR_UNKNOWNMODE, ERR_USERSDONTMATCH, RPL_UMODE, SEND_RES_ERR,
+    ERR_NOTONCHANNEL, ERR_UNKNOWNMODE, ERR_USERSDONTMATCH, SEND_RES_ERR,
 };
 use crate::{channel::Channel, utils::constants::CRLF};
 use std::collections::HashMap;
@@ -51,9 +51,11 @@ impl Message for ModeMessage {
     }
 }
 
+type ModeOptions = (Option<bool>, Option<bool>, Option<bool>);
+
 impl ModeMessage {
     /// Function to be called in order to perform the MODE message. It returns an empty result if Ok and an error to be logged with send_error_response
-    pub fn handle_modemsg(data: ModeMessage, nickname: Option<String>, channels: ChannelMap) -> Result<(Option<bool>, Option<bool>, Option<bool>), Error> {
+    pub fn handle_modemsg(data: ModeMessage, nickname: Option<String>, channels: ChannelMap) -> Result<ModeOptions, Error> {
         let client_nickname = ModeMessage::get_nickname(nickname)?;
         let mut values = None;
 
@@ -165,7 +167,7 @@ impl ModeMessage {
     fn handle_nickname_mode(
         data: &ModeMessage,
         nickname: &String
-    ) -> Result<(Option<bool>, Option<bool>, Option<bool>), Error> {
+    ) -> Result<ModeOptions, Error> {
         if nickname != &data.name {
             return Err(Error {
                 name: ERR_USERSDONTMATCH.to_string(),
@@ -340,7 +342,7 @@ impl ModeMessage {
     // Gets the nickname of the ClientHandler connection
     fn get_nickname(nickname: Option<String>) -> Result<String, Error> {
         match nickname {
-            Some(nickname) => Ok(nickname.to_string()),
+            Some(nickname) => Ok(nickname),
             None => Err(Error {
                 name: ERR_NOSUCHNICK.to_owned(),
                 message: "There is not a nickname in the username handling this connection"

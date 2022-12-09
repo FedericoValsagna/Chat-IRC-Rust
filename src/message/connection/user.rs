@@ -1,5 +1,3 @@
-use gtk::gdk::keys::constants::Option;
-
 use crate::{
     client_handler::handler_client::ClientHandler,
     logger::Logger,
@@ -107,7 +105,7 @@ impl UserMessage {
     /// This function is in charge of processing the User Message.
     pub fn handle_usermsg(logger: &mut Logger, data: &UserMessage, is_registered: Option<bool>, db: &DatabaseManager) -> Result<Option<bool>, String> {
         let mut is_operator = None;
-        if !Self::valid_params(&data) {
+        if !Self::valid_params(data) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
             Self::log_need_more_params(logger, &error);
             // handler.send_response(error);
@@ -197,10 +195,6 @@ impl UserMessage {
             error,
             format!("Logged {} in pasword input", ERR_NEEDMOREPARAMS),
         );
-    }
-
-    fn log_saved_user(logger: &mut Logger) {
-        logger.info_log("Logged INFO for user input".to_string());
     }
 
     fn log_no_oper_priv_given(logger: &mut Logger) {

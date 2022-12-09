@@ -1,4 +1,4 @@
-use crate::client_handler::handler_client::{ClientHandler, ClientMessageStatus};
+use crate::client_handler::handler_client::ClientMessageStatus;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;

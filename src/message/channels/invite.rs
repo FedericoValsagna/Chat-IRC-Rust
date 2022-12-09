@@ -88,7 +88,7 @@ impl InviteMessage {
         }
         if let Some(Some(channel)) = channels_lock.get_mut(&data.channel) {
             if let Some(client_inviter_nickname) = nickname {
-                if !channel.members.contains(&client_inviter_nickname) {
+                if !channel.members.contains(client_inviter_nickname) {
                     let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
                     Self::log_not_on_channel(logger, &error);
                     stream.write_all(error.as_bytes()).unwrap();

@@ -4,7 +4,7 @@ use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
 use crate::utils::constants::{
-    ERR_NEEDMOREPARAMS, ERR_NOOPERHOST, ERR_PASSWDMISMATCH, RPL_YOUREOPER,
+    ERR_NEEDMOREPARAMS, ERR_NOOPERHOST, ERR_PASSWDMISMATCH,
 };
 use std::io::Write;
 
@@ -62,20 +62,19 @@ impl OperatorMessage {
         let user = data.user;
         let pass = data.password;
 
-        if let Some(u) = username.to_owned() {
+        if let Some(u) = username {
             if user == u && Some(pass) != password {
                 let error = ClientHandler::response_from(ERR_PASSWDMISMATCH);
                 Self::log_pass_mismatch(logger, &error);
-                return Err(error)
+                Err(error)
             } else {
-                let res = ClientHandler::response_from(RPL_YOUREOPER);
                 Self::log_saved_oper(logger);
-                return Ok(Some(true))
+                Ok(Some(true))
             }
         } else {
             let error = ClientHandler::response_from(ERR_NOOPERHOST);
             Self::log_no_oper_host(logger, &error);
-            return Err(error)
+            Err(error)
         }
     }
 

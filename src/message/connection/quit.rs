@@ -1,4 +1,4 @@
-use crate::client_handler::handler_client::{ClientHandler, ClientMap};
+use crate::client_handler::handler_client::ClientMap;
 use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
@@ -6,8 +6,6 @@ use crate::parser::command::Command;
 use crate::utils::constants::CRLF;
 use std::io::Write;
 use std::{collections::HashMap, net::TcpStream};
-
-use super::nick;
 
 /// This struct models a quit operation in our server.  
 /// `command`: a command representing the action to be performed.  
