@@ -1,4 +1,4 @@
-use crate::client_handler::handler_client::Client;
+use crate::client_handler::client::Client;
 use std::sync::mpsc::Sender;
 
 /// Different signals to send to threads. DataToWrite signal
@@ -10,4 +10,6 @@ pub enum Signal {
     AmountOfRecords(Sender<i32>),
     GetClientData((Vec<String>, Sender<Vec<Client>>)),
     Terminate,
+    ServerSignal(String),
+    ServerQuitSignal(String),
 }

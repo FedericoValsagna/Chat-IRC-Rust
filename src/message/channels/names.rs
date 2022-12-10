@@ -1,11 +1,12 @@
 use crate::channel::Channel;
 use crate::client_handler::handler_client::ClientHandler;
 use crate::errors::error::Error;
+use crate::errors::error_res::ERR_NONICKNAMEGIVEN;
 use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
-use crate::utils::constants::{ERR_NONICKNAMEGIVEN, RPL_NAMREPLY};
+use crate::utils::constants::RPL_NAMREPLY;
 use std::collections::hash_map::RandomState;
 use std::collections::HashMap;
 use std::io::Write;

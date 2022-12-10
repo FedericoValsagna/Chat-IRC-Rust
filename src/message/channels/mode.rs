@@ -1,13 +1,14 @@
 use crate::client_handler::handler_client::ClientHandler;
 use crate::errors::error::Error;
+use crate::errors::error_res::{
+    ERR_CHANOPRIVSNEEDED, ERR_INVALIDUSERLIMIT, ERR_NEEDMOREPARAMS, ERR_NOSUCHNICK,
+    ERR_NOTONCHANNEL, ERR_SEND_RES, ERR_UNKNOWNMODE, ERR_USERSDONTMATCH,
+};
 use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
-use crate::utils::constants::{
-    ERR_CHANOPRIVSNEEDED, ERR_INVALIDUSERLIMIT, ERR_NEEDMOREPARAMS, ERR_NOSUCHNICK,
-    ERR_NOTONCHANNEL, ERR_UNKNOWNMODE, ERR_USERSDONTMATCH, RPL_UMODE, SEND_RES_ERR,
-};
+use crate::utils::constants::RPL_UMODE;
 use crate::{channel::Channel, utils::constants::CRLF};
 use std::collections::HashMap;
 use std::io::Write;
@@ -369,7 +370,7 @@ impl ModeMessage {
         text.push_str(CRLF);
         if let Err(err) = receiver.write_all(text.as_bytes()) {
             return Err(Error {
-                name: SEND_RES_ERR.to_string(),
+                name: ERR_SEND_RES.to_string(),
                 message: err.to_string(),
             });
         }
@@ -381,7 +382,7 @@ impl ModeMessage {
         text.push_str(CRLF);
         if let Err(err) = receiver.write_all(text.as_bytes()) {
             return Err(Error {
-                name: SEND_RES_ERR.to_string(),
+                name: ERR_SEND_RES.to_string(),
                 message: err.to_string(),
             });
         }

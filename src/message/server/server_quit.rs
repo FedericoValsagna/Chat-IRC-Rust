@@ -1,0 +1,86 @@
+use crate::{
+    errors::error,
+    errors::error::Error,
+    message::Message,
+    parser::{self, command::Command},
+    threads::signals::Signal,
+};
+use std::{
+    io::Write,
+    sync::{mpsc::Sender, Arc, Mutex, MutexGuard},
+};
+
+/// This struct models nicknames message in our server.  
+/// `command`: a command representing the action to be performed.  
+/// `params`: the params of the given message.  
+/// `server_port`: port of server  
+/// `comment`: comment used to notify other servers of quiting reason  
+#[derive(PartialEq, Eq, Debug)]
+pub struct ServerQuitMessage {
+    pub command: Command,
+    pub server_port: String,
+    pub comment: String,
+    pub params: Vec<String>,
+}
+
+/// This is the common trait for Nicknames Message.  
+impl Message for ServerQuitMessage {
+    fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()> {
+        self.write_data(stream, &self.command, &self.params)?;
+        Ok(())
+    }
+
+    fn write_data(
+        &self,
+        stream: &mut dyn Write,
+        command: &Command,
+        data: &[String],
+    ) -> Result<(), std::io::Error> {
+        let message = parser::message_to_write(command, data);
+        stream.write_all(message.as_bytes())?;
+        Ok(())
+    }
+
+    fn validate_params_amount(params: Vec<String>) -> bool {
+        !params.is_empty()
+    }
+}
+
+impl ServerQuitMessage {
+    /// Handles quit message
+    pub fn handle_squit(
+        data: ServerQuitMessage,
+        server: &Arc<Mutex<Sender<Signal>>>,
+        is_oper: Option<bool>,
+        is_root: bool,
+    ) -> Result<(), Error> {
+        Self::validate_operator_or_root(is_oper, is_root)?;
+        let sender = server.lock().unwrap();
+        Self::send_quit_signal(sender, &data.server_port, &data.comment)?;
+        Ok(())
+    }
+
+    /// Returns Ok if client is operator or if server is root
+    fn validate_operator_or_root(oper: Option<bool>, is_root: bool) -> Result<(), Error> {
+        if let Some(is_oper) = oper {
+            if is_oper || is_root {
+                return Ok(());
+            }
+            Err(error::no_oper_host())
+        } else {
+            Err(error::no_oper_host())
+        }
+    }
+
+    /// Sends server quit signal to connected server
+    fn send_quit_signal(sender: MutexGuard<Sender<Signal>>, port: &str, comment: &str) -> Result<(), Error> {
+        let msg = format!("SQUIT {} {}", port, comment);
+        if sender.send(Signal::ServerQuitSignal(msg)).is_err() {
+            return Err(error::server_msg_failed());
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod server_quit_tests {}

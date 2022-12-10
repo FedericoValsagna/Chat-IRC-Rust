@@ -7,5 +7,6 @@ pub mod logger;
 pub mod message;
 pub mod mocks;
 pub mod parser;
+pub mod server;
 pub mod threads;
 pub mod utils;

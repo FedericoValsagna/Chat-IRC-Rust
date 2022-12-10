@@ -1,8 +1,8 @@
+use crate::client_handler::client::ClientMap;
 use crate::client_handler::handler_client::ClientHandler;
 use crate::logger::Logger;
 use crate::utils::constants::{RPL_ENDOFWHO, RPL_WHOREPLY};
 use crate::{
-    client_handler::handler_client::ClientMap,
     message::Message,
     parser::{self, command::Command},
 };
