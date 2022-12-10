@@ -1,4 +1,6 @@
-use super::error_res::{ERR_CONNECTIONTOROOT, ERR_NOOPERHOST, ERR_SERVERMSGFAILED};
+use super::error_res::{
+    ERR_CONNECTIONTOROOT, ERR_LOOPROOTCONNECTION, ERR_NOOPERHOST, ERR_SERVERMSGFAILED,
+};
 use std::fmt;
 
 pub struct Error {
@@ -31,5 +33,12 @@ pub fn connection_to_root() -> Error {
     Error {
         name: ERR_CONNECTIONTOROOT.to_string(),
         message: "Failed connecting to root".to_string(),
+    }
+}
+
+pub fn root_connection_loop() -> Error {
+    Error {
+        name: ERR_LOOPROOTCONNECTION.to_string(),
+        message: "Cannot attempt connection to root server from root".to_string(),
     }
 }
