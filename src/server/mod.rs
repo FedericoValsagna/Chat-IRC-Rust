@@ -136,6 +136,7 @@ impl Server {
             }
             let server = Server::new(port);
             servers_map.insert(port.to_string(), server);
+            println!("registered new server: {:?}", servers_map.keys());
         }
     }
 
