@@ -57,22 +57,17 @@ impl ServerMsg {
         // check if root
         Self::validate_is_oper_or_root(is_oper, current_server.is_root)?;
         Self::validate_root_connection_loop(port, current_server.is_root)?;
-        println!("la data es: {} {} {}", server_name, hopcount, port);
         if let Ok(server_sender) = current_server.sender.lock() {
             if current_server.is_root {
                 Self::send_server_to_root(server_sender, server_name, hopcount, port)?;
             } else {
-                println!("entre al else");
                 let current_hopcount = current_server.hopcount.to_string();
-                println!("casteo hopcount: {:?}", current_hopcount);
-                println!("en el else la data es: {} {} {}", current_server.name, current_hopcount, current_server.port);
                 Self::send_server_to_root(
                     server_sender,
                     &current_server.name,
                     &current_hopcount,
                     &current_server.port,
                 )?;
-                println!("salgo de send server to root");
             }
         }
         Ok(())
@@ -84,11 +79,9 @@ impl ServerMsg {
                 if *is_oper || is_root {
                     return Ok(());
                 }
-                println!("err 1");
                 Err(error::no_oper_host())
             }
             None => {
-                println!("err 2");
                 Err(error::no_oper_host())
             }
         }
@@ -107,7 +100,6 @@ impl ServerMsg {
         hopcount: &str,
         port: &str,
     ) -> Result<(), Error> {
-        println!("entre a send SERVER to root");
         let server_msg = format!("SERVER {} {} {}", name, hopcount, port);
         let signal = Signal::ServerSignal(server_msg);
         Self::send_signal(sender, signal)?;
@@ -118,7 +110,6 @@ impl ServerMsg {
         if sender.send(signal).is_err() {
             return Err(error::server_msg_failed());
         }
-        println!("envie señal SERVER");
         Ok(())
     }
 }
