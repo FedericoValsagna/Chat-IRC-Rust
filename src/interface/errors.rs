@@ -1,3 +1,4 @@
+/// Receives the error string and it returns an Option which contains the message associated with the error if it founds a match.
 pub fn error_message_from_error(error: &str) -> Option<String> {
     match error {
         "ERR_SERVERCLOSED" => Some("Server closed".to_string()),

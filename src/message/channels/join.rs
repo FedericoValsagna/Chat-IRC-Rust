@@ -61,16 +61,16 @@ impl JoinMessage {
         let mut response = Some(String::new());
         data.channels.iter().for_each(|(key, value)| {
             if handler_channels.get(key.as_str()).is_none() {
-                println!("1: name: {:?}, key {:?}", key, value);
                 response = Self::create_channel_from_scratch(
                     client_nick.as_ref(),
                     &mut handler_channels,
                     key.to_string(),
                     value,
                 );
-            } else if let Some(Some(channel)) = handler_channels.get_mut(key) {
-                if channel.is_invite_only {
-                    println!("2: name: {:?}, key {:?}", key, value);
+            } else if let (Some(Some(channel)), Some(nickname)) =
+                (handler_channels.get_mut(key), client_nick)
+            {
+                if channel.is_invite_only && !channel.pending_invited_members.contains(nickname) {
                     response = Some(ClientHandler::response_from(ERR_INVITEONLYCHAN));
                     return;
                 }

@@ -19,6 +19,13 @@ use crate::{
 
 use super::complementary_functions::update_viewport;
 
+/// This struct handles the connection to the server, and it also keeps useful information to the client side application.
+/// socket: Is the TCPStream that handles the connection to the server
+/// nickname: nickname of the client
+/// current_selected_chat: Keeps the focused chat of the UI
+/// names_display_mode: Keeps the mode in which the UI interprets the Names message
+/// chats: Keeps the conversations of the channels and users with this client
+/// nickname_collision: Tells if a nickname collision is happening
 pub struct InterfaceHandler {
     pub socket: Option<TcpStream>,
     nickname: Option<String>,
@@ -27,6 +34,10 @@ pub struct InterfaceHandler {
     chats: HashMap<String, Vec<ChatMessage>>,
     pub nickname_collision: bool,
 }
+
+/// This struct helps to save messages, keeping both the message itself and its sender
+/// sender: Sender of the message
+/// message: The message itself
 #[derive(Debug)]
 pub struct ChatMessage {
     sender: String,
@@ -52,6 +63,7 @@ impl InterfaceHandler {
         }
     }
 
+    /// Receives the sender of a message, the message itself and the chatting entity, which is either a client or a channel and saves the new chat
     pub fn update_chat(&mut self, sender: &String, message: &String, chatting_entity: &String) {
         match self.chats.get_mut(chatting_entity) {
             Some(chat) => {
@@ -69,6 +81,8 @@ impl InterfaceHandler {
             }
         }
     }
+
+    /// Receives the chatting entity, either a client or a channel and shows the chat history
     pub fn show_chat_from(&self, user: &String) -> String {
         let chat = self.chats.get(user);
         let mut reply = "".to_string();
@@ -157,6 +171,9 @@ impl InterfaceHandler {
         Ok(receiver)
     }
 
+    /// Function to be called in order to send a message.
+    /// line: Message to be sent
+    /// chat_history_label: The label in which the messages are being displayed
     pub fn msg(&mut self, line: &str, chat_history_label: &Label) {
         match self.send_message(line) {
             Ok(Some(reply)) => update_viewport(chat_history_label, &reply),
@@ -337,6 +354,7 @@ impl InterfaceHandler {
         Ok(())
     }
 
+    /// Receives the chat to be sent and the label that displays it and performs a Private message
     pub fn send_privmsg(&mut self, chat_to_send: &String, chat_history_label: &Label) {
         let command = "PRIVMSG";
         if let Some(receiver) = self.current_selected_chat.clone() {
