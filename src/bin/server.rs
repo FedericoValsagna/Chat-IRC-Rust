@@ -59,7 +59,6 @@ fn server_run(address: &str, port: &str) -> std::io::Result<()> {
             &mut client_handles,
         );
     }
-    println!("sali del for loop");
     join_client_handles(client_handles, port);
     Ok(())
 }

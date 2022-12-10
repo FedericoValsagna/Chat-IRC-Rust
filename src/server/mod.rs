@@ -77,7 +77,6 @@ impl Server {
         let servers_connected = Arc::clone(&self.connected_servers);
         let root_address = Arc::new(Mutex::new(self.root_address.to_owned()));
         let root = Arc::new(Mutex::new(self.is_root));
-        println!("INICIALIZO THREAD READ RCV");
         self.receiver_thread = Some(thread::spawn(move || loop {
             let receiver = receiver.lock().unwrap();
             let mut servers = servers_connected.lock().unwrap();
@@ -90,7 +89,6 @@ impl Server {
                     Signal::ServerSignal(mut data) => {
                         println!("Recibi {}", data);
                         if *is_root {
-                            println!("Registro nuevo server...");
                             Self::register_new_server(&mut servers, &data);
                         } else {
                             let root_address = root_address.lock().unwrap();
@@ -138,14 +136,10 @@ impl Server {
             }
             let server = Server::new(port);
             servers_map.insert(port.to_string(), server);
-            println!("Registre nuevo server: {:?}", servers_map.keys());
-        } else {
-            println!("no servers map");
         }
     }
 
     fn write_to(address: &str, data: &mut String) {
-        println!("entre al write to");
         let socket = TcpStream::connect(address);
         if let Ok(mut stream) = socket {
             data.push_str(CRLF);
