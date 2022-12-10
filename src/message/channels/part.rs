@@ -65,6 +65,9 @@ impl PartMessage {
                     if channel.members.contains(nick) {
                         Self::remove_member_from_channel(channel, nick.to_string());
                         Self::log_part_channel(logger);
+                        if channel.members.len() == 0 {
+                            handler_channels.remove(name);
+                        }
                         return;
                     }
                     let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
