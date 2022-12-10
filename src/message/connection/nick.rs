@@ -9,6 +9,7 @@ use crate::{
 use std::{
     collections::HashMap,
     io::Write,
+    net::TcpStream,
     sync::{Arc, Mutex},
 };
 
@@ -55,35 +56,33 @@ impl NickMessage {
     /// This function is in charge of processing the nick message with returning a response.  
     pub fn handle_nickmsg(
         clients: &ClientMap,
-        handler: &mut ClientHandler,
+        logger: &mut Logger,
         data: NickMessage,
-    ) -> bool {
+        password: Option<String>,
+        stream: TcpStream,
+    ) -> Result<Option<String>, String> {
         if !Self::valid_params(&data) {
             let error = ClientHandler::response_from(ERR_NONICKNAMEGIVEN);
-            Self::log_no_nickname_given(&mut handler.logger, &error);
-            handler.send_response(error);
-            return false;
+            Self::log_no_nickname_given(logger, &error);
+            return Err(error);
         }
         if !Self::was_pass_input_first(
             &data.nickname,
-            handler.client_connection.password.to_owned(),
+            password,
             clients,
-            handler.stream.try_clone().unwrap(),
+            stream.try_clone().unwrap(),
         ) {
             let error = ClientHandler::response_from(ERR_PASSNEEDEDFIRST);
-            Self::log_pass_needed_first(&mut handler.logger, &error);
-            handler.send_response(error);
-            return false;
+            Self::log_pass_needed_first(logger, &error);
+            return Err(error);
         }
         if Self::valid_nick_input(&data.nickname, clients) {
-            handler.client_connection.nickname = Some(data.nickname);
-            Self::log_saved_nick(&mut handler.logger);
-            true
+            Self::log_saved_nick(logger);
+            Ok(Some(data.nickname))
         } else {
             let error = ClientHandler::response_from(ERR_NICKCOLLISION);
-            Self::log_nick_collision(&mut handler.logger, &error);
-            handler.send_response(error);
-            false
+            Self::log_nick_collision(logger, &error);
+            Err(error)
         }
     }
 

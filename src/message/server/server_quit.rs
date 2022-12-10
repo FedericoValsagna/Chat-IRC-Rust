@@ -73,7 +73,11 @@ impl ServerQuitMessage {
     }
 
     /// Sends server quit signal to connected server
-    fn send_quit_signal(sender: MutexGuard<Sender<Signal>>, port: &str, comment: &str) -> Result<(), Error> {
+    fn send_quit_signal(
+        sender: MutexGuard<Sender<Signal>>,
+        port: &str,
+        comment: &str,
+    ) -> Result<(), Error> {
         let msg = format!("SQUIT {} {}", port, comment);
         if sender.send(Signal::ServerQuitSignal(msg)).is_err() {
             return Err(error::server_msg_failed());

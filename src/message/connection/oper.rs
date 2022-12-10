@@ -4,8 +4,10 @@ use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
-use crate::utils::constants::RPL_YOUREOPER;
+use crate::threads::signals::Signal;
 use std::io::Write;
+use std::sync::mpsc::Sender;
+use std::sync::{mpsc, MutexGuard};
 
 /// This struct models an operator message in our server.  
 /// `command`: a command representing the action to be performed.  
@@ -46,36 +48,44 @@ impl Message for OperatorMessage {
 
 impl OperatorMessage {
     /// This function is in charge of processing the operator message with returning a response.  
-    pub fn handle_opermsg(handler: &mut ClientHandler, data: OperatorMessage) {
+    pub fn handle_opermsg(
+        logger: &mut Logger,
+        data: OperatorMessage,
+        is_operator: Option<bool>,
+        password: Option<String>,
+        db_sender: MutexGuard<Sender<Signal>>,
+    ) -> Result<Option<bool>, String> {
         if !Self::valid_params(&data) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
-            Self::log_need_more_params(&mut handler.logger, &error);
-            handler.send_response(error);
+            Self::log_need_more_params(logger, &error);
+            return Err(error);
         }
 
-        if let Some(false) = handler.client_connection.is_registered {
+        if let Some(false) = is_operator {
             let error = ClientHandler::response_from(ERR_NOOPERHOST);
-            Self::log_no_oper_host(&mut handler.logger, &error);
-            handler.send_response(error);
+            Self::log_no_oper_host(logger, &error);
+            return Err(error);
         }
         let user = data.user;
-        let pass = data.password;
+        let own_pass = data.password;
 
-        if let Some(u) = handler.client_connection.username.to_owned() {
-            if user == u && Some(pass) != handler.client_connection.password {
-                let error = ClientHandler::response_from(ERR_PASSWDMISMATCH);
-                Self::log_pass_mismatch(&mut handler.logger, &error);
-                handler.send_response(error);
-            } else {
-                handler.client_connection.is_operator = Some(true);
-                let res = ClientHandler::response_from(RPL_YOUREOPER);
-                Self::log_saved_oper(&mut handler.logger);
-                handler.send_response(res);
-            }
+        if Some(own_pass) != password {
+            let error = ClientHandler::response_from(ERR_PASSWDMISMATCH);
+            Self::log_pass_mismatch(logger, &error);
+            Err(error)
         } else {
-            let error = ClientHandler::response_from(ERR_NOOPERHOST);
-            Self::log_no_oper_host(&mut handler.logger, &error);
-            handler.send_response(error);
+            let (sender, receiver) = mpsc::channel();
+            let v = vec![user];
+            if let Err(err) = db_sender.send(Signal::GetClientData((v, sender))) {
+                println!("Error when requesting data from database {:?}", err);
+            }
+            if let Ok(mut result) = receiver.recv() {
+                if !result.is_empty() {
+                    result[0].is_operator = Some(true)
+                }
+            }
+            Self::log_saved_oper(logger);
+            Ok(Some(true))
         }
     }
 

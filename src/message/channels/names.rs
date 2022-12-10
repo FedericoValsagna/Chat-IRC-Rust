@@ -1,4 +1,4 @@
-use crate::channel::Channel;
+use crate::channel::{Channel, ChannelMap};
 use crate::client_handler::handler_client::ClientHandler;
 use crate::errors::error::Error;
 use crate::errors::error_res::ERR_NONICKNAMEGIVEN;
@@ -10,6 +10,7 @@ use crate::utils::constants::RPL_NAMREPLY;
 use std::collections::hash_map::RandomState;
 use std::collections::HashMap;
 use std::io::Write;
+use std::net::TcpStream;
 use std::sync::MutexGuard;
 
 /// This struct models a Names operation in our server.  
@@ -74,15 +75,19 @@ impl NamesMessage {
     }
 
     /// This function is in charge of processing the names message.  
-    pub fn handle_namesmsg(handler: &mut ClientHandler, data: NamesMessage) -> Result<(), Error> {
-        let channels = handler.channels.lock().unwrap();
+    pub fn handle_namesmsg(
+        data: NamesMessage,
+        channels: ChannelMap,
+        nickname: Option<&String>,
+        stream: &mut TcpStream,
+        logger: &mut Logger,
+    ) -> Result<(), Error> {
+        let channels = channels.lock().unwrap();
         let res: String;
-        if let (Some(cls), Some(nickname)) =
-            (&data.channels, handler.client_connection.nickname.clone())
-        {
-            res = Self::get_required_names(cls, channels, nickname);
-        } else if let Some(nickname) = handler.client_connection.nickname.clone() {
-            res = Self::get_required_names(&vec![], channels, nickname);
+        if let (Some(cls), Some(nickname)) = (&data.channels, nickname) {
+            res = Self::get_required_names(cls, channels, nickname.to_string());
+        } else if let Some(nickname) = nickname {
+            res = Self::get_required_names(&vec![], channels, nickname.to_string());
         } else {
             return Err(Error {
                 name: ERR_NONICKNAMEGIVEN.to_string(),
@@ -90,8 +95,8 @@ impl NamesMessage {
             });
         }
         let res = ClientHandler::response_from(&res);
-        handler.stream.write_all(res.as_bytes()).unwrap();
-        Self::log_info_operation(&mut handler.logger);
+        stream.write_all(res.as_bytes()).unwrap();
+        Self::log_info_operation(logger);
         Ok(())
     }
 

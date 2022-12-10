@@ -1,4 +1,4 @@
-use crate::client_handler::handler_client::{ClientHandler, ClientMessageStatus};
+use crate::client_handler::handler_client::ClientMessageStatus;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
@@ -42,25 +42,14 @@ impl Message for AwayMessage {
 impl AwayMessage {
     /// This function is in charge of processing the away message returning a response.
     pub fn handle_awaymsg(
-        handler: &mut ClientHandler,
         data: AwayMessage,
         clients_data: &ClientMessageStatus,
-    ) -> bool {
-        if Self::valid_away_status(
-            data,
-            clients_data,
-            handler
-                .client_connection
-                .nickname
-                .as_ref()
-                .unwrap()
-                .to_string(),
-        ) {
-            handler.client_connection.is_away = Some(true);
-            true
+        nickname: Option<String>,
+    ) -> Option<bool> {
+        if Self::valid_away_status(data, clients_data, nickname.as_ref().unwrap().to_string()) {
+            Some(true)
         } else {
-            handler.client_connection.is_away = Some(false);
-            false
+            Some(false)
         }
     }
 

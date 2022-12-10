@@ -44,17 +44,21 @@ impl Message for PasswordMessage {
 
 impl PasswordMessage {
     /// This function is in charge of processing the password message with returning a response.  
-    pub fn handle_passmsg(handler: &mut ClientHandler, data: PasswordMessage) -> Option<String> {
+    pub fn handle_passmsg(
+        logger: &mut Logger,
+        data: PasswordMessage,
+        is_registered: Option<bool>,
+    ) -> Option<String> {
         if !Self::valid_params(&data) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
-            Self::log_need_more_params(&mut handler.logger, &error);
-            handler.send_response(error);
+            Self::log_need_more_params(logger, &error);
+            return None;
         }
 
-        if !Self::valid_registration(handler.client_connection.is_registered) {
+        if !Self::valid_registration(is_registered) {
             let error = ClientHandler::response_from(ERR_ALREADYREGISTRED);
-            Self::log_already_registred(&mut handler.logger, &error);
-            handler.send_response(error);
+            Self::log_already_registred(logger, &error);
+            return None;
         }
 
         Some(data.password)

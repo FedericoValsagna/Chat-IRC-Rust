@@ -86,9 +86,7 @@ impl ServerMsg {
                 }
                 Err(error::no_oper_host())
             }
-            None => {
-                Err(error::no_oper_host())
-            }
+            None => Err(error::no_oper_host()),
         }
     }
 

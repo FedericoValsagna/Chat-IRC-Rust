@@ -1,5 +1,6 @@
-use crate::channel::Channel;
+use crate::channel::{Channel, ChannelMap};
 use crate::client_handler::handler_client::ClientHandler;
+use crate::db::dbmanager::DatabaseManager;
 use crate::errors::error::Error;
 use crate::errors::error_res::{ERR_CHANOPRIVSNEEDED, ERR_NOSUCHCHANNEL, ERR_NOTONCHANNEL};
 use crate::logger::Logger;
@@ -10,6 +11,7 @@ use crate::threads::signals::Signal;
 use std::collections::hash_map::RandomState;
 use std::collections::HashMap;
 use std::io::Write;
+use std::net::TcpStream;
 use std::sync::mpsc::Sender;
 use std::sync::{mpsc, MutexGuard};
 
@@ -52,27 +54,35 @@ impl Message for KickMessage {
 
 impl KickMessage {
     /// This function is in char of processing the Kick Message.
-    pub fn handle_kickmsg(handler: &mut ClientHandler, data: KickMessage) -> bool {
-        let mut handler_channels = handler.channels.lock().unwrap();
-        if let Err(error) = Self::handle_params(&data, &mut handler.logger) {
-            handler.stream.write_all(error.message.as_bytes()).unwrap();
+    pub fn handle_kickmsg(
+        data: KickMessage,
+        logger: &mut Logger,
+        channels: ChannelMap,
+        stream: &mut TcpStream,
+        db: &DatabaseManager,
+    ) -> bool {
+        let mut handler_channels = channels.lock().unwrap();
+        if let Err(error) = Self::handle_params(&data, logger) {
+            stream.write_all(error.message.as_bytes()).unwrap();
         };
+        if let Err(error) = Self::handle_no_such_channel(&data, logger, &handler_channels) {
+            stream.write_all(error.message.as_bytes()).unwrap();
+        };
+        if let Err(error) = Self::handle_oper_priviligies_needed(
+            logger,
+            &mut handler_channels,
+            &data.channel,
+            &data.user,
+        ) {
+            stream.write_all(error.message.as_bytes()).unwrap();
+        };
+        let db_sender = db.sender.lock().unwrap();
         if let Err(error) =
-            Self::handle_no_such_channel(&data, &mut handler.logger, &handler_channels)
+            Self::handle_not_on_channel(data, logger, &mut handler_channels, db_sender)
         {
-            handler.stream.write_all(error.message.as_bytes()).unwrap();
-        };
-        let is_oper = handler.client_connection.is_operator.unwrap();
-        if let Err(error) = Self::handle_oper_priviligies_needed(&mut handler.logger, is_oper) {
-            handler.stream.write_all(error.message.as_bytes()).unwrap();
-        };
-        let db_sender = handler.db.sender.lock().unwrap();
-        if let Err(error) =
-            Self::handle_not_on_channel(data, &mut handler.logger, &mut handler_channels, db_sender)
-        {
-            handler.stream.write_all(error.message.as_bytes()).unwrap();
+            stream.write_all(error.message.as_bytes()).unwrap();
         } else {
-            Self::log_kick_operation(&mut handler.logger);
+            Self::log_kick_operation(logger);
         }
         true
     }
@@ -108,17 +118,26 @@ impl KickMessage {
         Ok(())
     }
 
-    fn handle_oper_priviligies_needed(logger: &mut Logger, is_oper: bool) -> Result<(), Error> {
-        if !is_oper {
-            let error = ClientHandler::response_from(ERR_CHANOPRIVSNEEDED);
-            logger.error_log(
-                &error,
-                format!("Logged {} for kick input", ERR_CHANOPRIVSNEEDED),
-            );
-            return Err(Error {
-                name: error,
-                message: "".to_string(),
-            });
+    fn handle_oper_priviligies_needed(
+        logger: &mut Logger,
+        handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>, RandomState>>,
+        channel: &String,
+        nick: &String,
+    ) -> Result<(), Error> {
+        let chl = handler_channels.get_mut(channel).unwrap();
+        if let Some(channel) = chl {
+            let oper_users = &channel.operators;
+            if oper_users.get(nick).is_none() {
+                let error = ClientHandler::response_from(ERR_CHANOPRIVSNEEDED);
+                logger.error_log(
+                    &error,
+                    format!("Logged {} for kick input", ERR_CHANOPRIVSNEEDED),
+                );
+                return Err(Error {
+                    name: error,
+                    message: "".to_string(),
+                });
+            }
         }
         Ok(())
     }
@@ -149,7 +168,7 @@ impl KickMessage {
                 });
             }
             let nick = result[0].nickname.as_ref().unwrap();
-            let is_removed = Self::remove_member_from_channel(handler_channels, nick);
+            let is_removed = Self::remove_member_from_channel(handler_channels, data.channel, nick);
             if is_removed {
                 return Ok(());
             } else {
@@ -169,10 +188,11 @@ impl KickMessage {
 
     fn remove_member_from_channel(
         handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>>>,
+        channel: String,
         nick: &String,
     ) -> bool {
-        for (_key, val) in handler_channels.iter_mut() {
-            let channel = val.as_mut().unwrap();
+        let chl = handler_channels.get_mut(&channel).unwrap();
+        if let Some(channel) = chl {
             if channel.members.contains(nick) {
                 channel.remove(nick);
                 return true;
@@ -208,6 +228,7 @@ mod kick_tests {
 
         let is_removed = KickMessage::remove_member_from_channel(
             &mut handler_channels.lock().unwrap(),
+            "#bar".to_string(),
             &"mickey_mouse".to_string(),
         );
 
@@ -225,6 +246,7 @@ mod kick_tests {
 
         let is_removed = KickMessage::remove_member_from_channel(
             &mut handler_channels.lock().unwrap(),
+            "#bar".to_string(),
             &"donald_duck".to_string(),
         );
 
