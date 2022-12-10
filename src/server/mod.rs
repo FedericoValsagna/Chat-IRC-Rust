@@ -10,10 +10,10 @@ use std::{
     thread::JoinHandle,
 };
 
-/// Struct used for modeling a server connection to our program
+/// Struct used for modeling a server connection to our program  
 /// `name`: name of server   
 /// `port`: port used to connecting to server  
-/// `hopcount`: used to give all servers some internal information on how far away all servers are. 
+/// `hopcount`: used to give all servers some internal information on how far away all servers are.  
 /// `address`: address of server  
 /// `is_online`: flag used to check if a server is online or not  
 /// `is_root`: flag used to check whether a server is root or not  
