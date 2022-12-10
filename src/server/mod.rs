@@ -87,16 +87,20 @@ impl Server {
                         break;
                     }
                     Signal::ServerSignal(mut data) => {
-                        println!("Recibi {}", data);
                         if *is_root {
                             Self::register_new_server(&mut servers, &data);
-                        } else {
-                            let root_address = root_address.lock().unwrap();
-                            Self::write_to(&root_address, &mut data);
+                            continue;
                         }
+                        let root_address = root_address.lock().unwrap();
+                        Self::write_to(&root_address, &mut data);
                     }
-                    Signal::ServerQuitSignal(data) => {
-                        Self::remove_server_from_net(&mut servers, &data, *is_root);
+                    Signal::ServerQuitSignal(mut data) => {
+                        if *is_root {
+                            Self::remove_server_from_net(&mut servers, &data);
+                            continue;
+                        }
+                        let root_address = root_address.lock().unwrap();
+                        Self::write_to(&root_address, &mut data);
                     }
                     _ => println!("Only server signals are accepted!"),
                 }
@@ -108,18 +112,14 @@ impl Server {
     fn remove_server_from_net(
         servers: &mut MutexGuard<Option<HashMap<String, Server>>>,
         data: &str,
-        is_root: bool,
     ) {
-        if !is_root {
-            println!("Must be root server to execute quit server");
-            return;
-        }
         let data: Vec<&str> = data.split(' ').collect();
-        if data.len() < 2 {
+        if data.len() < 3 {
             return;
         }
         if let Some(mut servers) = servers.take() {
             servers.retain(|port, _| port != data[1]);
+            println!("Removed {} from server: {:?}", data[1], servers.keys());
         }
     }
 

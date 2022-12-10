@@ -209,6 +209,7 @@ impl ClientHandler {
                             data,
                             &server.sender,
                             self.client_connection.is_operator,
+                            server.is_root,
                         ) {
                             let res = Self::response_from(&err.name);
                             self.logger.error_log(&err.name.to_string(), err.message);

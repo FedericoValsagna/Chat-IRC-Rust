@@ -17,6 +17,7 @@ use std::{
 pub struct ServerQuitMessage {
     pub command: Command,
     pub server_port: String,
+    pub comment: String,
     pub params: Vec<String>,
 }
 
@@ -48,16 +49,17 @@ impl ServerQuitMessage {
         data: ServerQuitMessage,
         server: &Arc<Mutex<Sender<Signal>>>,
         is_oper: Option<bool>,
+        is_root: bool,
     ) -> Result<(), Error> {
-        Self::validate_operator(is_oper)?;
+        Self::validate_operator_or_root(is_oper, is_root)?;
         let sender = server.lock().unwrap();
-        Self::send_signal_to_server(sender, &data.server_port)?;
+        Self::send_quit_signal(sender, &data.server_port, &data.comment)?;
         Ok(())
     }
 
-    fn validate_operator(oper: Option<bool>) -> Result<(), Error> {
+    fn validate_operator_or_root(oper: Option<bool>, is_root: bool) -> Result<(), Error> {
         if let Some(is_oper) = oper {
-            if is_oper {
+            if is_oper || is_root {
                 return Ok(());
             }
             Err(error::no_oper_host())
@@ -66,9 +68,9 @@ impl ServerQuitMessage {
         }
     }
 
-    fn send_signal_to_server(sender: MutexGuard<Sender<Signal>>, port: &str) -> Result<(), Error> {
-        let msg = format!("SQUIT {}", port);
-        if sender.send(Signal::DataToWrite(msg)).is_err() {
+    fn send_quit_signal(sender: MutexGuard<Sender<Signal>>, port: &str, comment: &str) -> Result<(), Error> {
+        let msg = format!("SQUIT {} {}", port, comment);
+        if sender.send(Signal::ServerQuitSignal(msg)).is_err() {
             return Err(error::server_msg_failed());
         }
         Ok(())
