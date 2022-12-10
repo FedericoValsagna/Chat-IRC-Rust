@@ -164,3 +164,16 @@ pub fn clear_empty_parameters(parameters: &Vec<&str>) -> Vec<String> {
 
     filtered_parameters
 }
+
+pub fn parse_list_reply(message: String) -> String {
+    let mut response = "Channels list\n".to_string();
+    let message = message.replace(":|", "|");
+    let message = message.replace('|', "\n");
+    let message = message.replace(':', ": ");
+    let message = message.replace("-PRV", " (Private channel)");
+    response += &message;
+    if response.ends_with(": "){
+        response = response[..response.len()-2].to_string();
+    }
+    response
+}

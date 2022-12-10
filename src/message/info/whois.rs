@@ -70,8 +70,11 @@ impl WhoIsQueryMessage {
 
     /// This function is in charge of building the response to be returned.  
     pub fn build_client_response_from(data: Vec<Client>) -> String {
-        let res: Vec<String> = data.iter().map(Client::client_data_as_str).collect();
-        res.join(";")
+        let reply = "RPL_WHOISUSER";
+        
+        let users_info: Vec<String> = data.iter().map(Client::client_data_as_str).collect();
+        let whois_info = users_info.join(";");
+        format!("{reply} {whois_info}")
     }
 
     /// This function is in charge of processing the whois message.  
