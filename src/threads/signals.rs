@@ -10,4 +10,6 @@ pub enum Signal {
     AmountOfRecords(Sender<i32>),
     GetClientData((Vec<String>, Sender<Vec<Client>>)),
     Terminate,
+    ServerSignal(String),
+    ServerQuitSignal(String),
 }
