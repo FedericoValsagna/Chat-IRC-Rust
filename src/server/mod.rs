@@ -131,7 +131,7 @@ impl Server {
             return;
         }
         let port = params[3];
-        if let Some(mut servers_map) = servers.take() {
+        if let Some(servers_map) = servers.as_mut() {
             if servers_map.contains_key(port) {
                 println!("Server already registered");
                 return;
