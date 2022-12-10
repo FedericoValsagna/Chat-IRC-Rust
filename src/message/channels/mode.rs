@@ -212,7 +212,6 @@ impl ModeMessage {
                         }
                     }
                 }
-                // Ok(())
                 Ok((is_invisible, is_server_notice_receiver, is_operator))
             }
             None => Err(Error {

@@ -53,7 +53,6 @@ impl WhoQueryMessage {
         query: &str,
         clients: &Arc<Mutex<HashMap<String, R>>>,
     ) -> Vec<Option<String>> {
-        // TODO: add logic to get all client info
         let clients = clients.lock().unwrap();
         clients
             .iter()

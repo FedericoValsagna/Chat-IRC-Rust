@@ -39,9 +39,6 @@ pub struct ClientHandler {
 
 pub type ClientMessageStatus = Arc<Mutex<HashMap<String, Option<String>>>>;
 
-// impl<R: Write> Write for ClientHandler<R> {}
-
-// impl<R: Write> ClientHandler<R> {
 impl ClientHandler {
     pub fn new(
         stream: TcpStream,
@@ -63,7 +60,6 @@ impl ClientHandler {
     }
 
     pub fn handle(&mut self, clients: &ClientMap, clients_data: &ClientMessageStatus) -> bool {
-        // TODO: Re-verify if continues are needed after executing each message
         // TODO: remove these prints or use logger instead
         println!("Current password: {:?}", self.client_connection.password);
         println!("Current nickname: {:?}", self.client_connection.nickname);
