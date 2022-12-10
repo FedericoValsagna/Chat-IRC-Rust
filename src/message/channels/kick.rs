@@ -60,7 +60,6 @@ impl KickMessage {
         channels: ChannelMap,
         stream: &mut TcpStream,
         db: &DatabaseManager,
-        is_oper: Option<bool>,
     ) -> bool {
         let mut handler_channels = channels.lock().unwrap();
         if let Err(error) = Self::handle_params(&data, logger) {
@@ -69,7 +68,7 @@ impl KickMessage {
         if let Err(error) = Self::handle_no_such_channel(&data, logger, &handler_channels) {
             stream.write_all(error.message.as_bytes()).unwrap();
         };
-        if let Err(error) = Self::handle_oper_priviligies_needed(logger, is_oper.unwrap()) {
+        if let Err(error) = Self::handle_oper_priviligies_needed(logger, &mut handler_channels, &data.channel, &data.user) {
             stream.write_all(error.message.as_bytes()).unwrap();
         };
         let db_sender = db.sender.lock().unwrap();
@@ -114,17 +113,23 @@ impl KickMessage {
         Ok(())
     }
 
-    fn handle_oper_priviligies_needed(logger: &mut Logger, is_oper: bool) -> Result<(), Error> {
-        if !is_oper {
-            let error = ClientHandler::response_from(ERR_CHANOPRIVSNEEDED);
-            logger.error_log(
-                &error,
-                format!("Logged {} for kick input", ERR_CHANOPRIVSNEEDED),
-            );
-            return Err(Error {
-                name: error,
-                message: "".to_string(),
-            });
+    fn handle_oper_priviligies_needed(logger: &mut Logger, handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>, RandomState>>, channel: &String, nick: &String) -> Result<(), Error> {
+        let chl = handler_channels.get_mut(channel);
+        if let Some(value) = chl {
+            if let Some(channel) = value {
+                let oper_users = &channel.operators;
+                if let None = oper_users.get(nick) {
+                    let error = ClientHandler::response_from(ERR_CHANOPRIVSNEEDED);
+                    logger.error_log(
+                        &error,
+                        format!("Logged {} for kick input", ERR_CHANOPRIVSNEEDED),
+                    );
+                    return Err(Error {
+                        name: error,
+                        message: "".to_string(),
+                    });
+                }
+            }
         }
         Ok(())
     }
@@ -155,7 +160,7 @@ impl KickMessage {
                 });
             }
             let nick = result[0].nickname.as_ref().unwrap();
-            let is_removed = Self::remove_member_from_channel(handler_channels, nick);
+            let is_removed = Self::remove_member_from_channel(handler_channels, data.channel, nick);
             if is_removed {
                 return Ok(());
             } else {
@@ -175,16 +180,20 @@ impl KickMessage {
 
     fn remove_member_from_channel(
         handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>>>,
+        channel: String,
         nick: &String,
     ) -> bool {
-        for (_key, val) in handler_channels.iter_mut() {
-            let channel = val.as_mut().unwrap();
-            if channel.members.contains(nick) {
-                channel.remove(nick);
-                return true;
+
+        let chl = handler_channels.get_mut(&channel);
+        if let Some(value) = chl {
+            if let Some(channel) = value {
+                if channel.members.contains(nick) {
+                    channel.remove(nick);
+                    return true
+                }
             }
         }
-        false
+        return false
     }
 
     fn log_kick_operation(logger: &mut Logger) {
@@ -214,7 +223,8 @@ mod kick_tests {
 
         let is_removed = KickMessage::remove_member_from_channel(
             &mut handler_channels.lock().unwrap(),
-            &"mickey_mouse".to_string(),
+            "#bar".to_string(),
+            &"mickey_mouse".to_string()
         );
 
         assert!(is_removed);
@@ -231,7 +241,8 @@ mod kick_tests {
 
         let is_removed = KickMessage::remove_member_from_channel(
             &mut handler_channels.lock().unwrap(),
-            &"donald_duck".to_string(),
+            "#bar".to_string(),
+            &"donald_duck".to_string()
         );
 
         assert!(!is_removed);

@@ -332,7 +332,6 @@ impl ClientHandler {
                                 self.channels.clone(),
                                 &mut self.stream.try_clone().unwrap(),
                                 &self.db,
-                                self.client_connection.is_operator,
                             );
                         }
                         ServerMessage::Away(data) => {
@@ -426,24 +425,24 @@ mod handler_tests {
 
     #[test]
     fn test01() {
-        let map = ClientMapMock::new();
-        let stream = MockTcpStream::new();
-        let map_data: ClientMessageStatus = Arc::new(Mutex::new(HashMap::new()));
-        let mut bar = Channel::new(None, &"mickey_mouse".to_string());
-        bar.topic = "this is a topic".to_string();
+        // let map = ClientMapMock::new();
+        // let stream = MockTcpStream::new();
+        // let map_data: ClientMessageStatus = Arc::new(Mutex::new(HashMap::new()));
+        // let mut bar = Channel::new(None, &"mickey_mouse".to_string());
+        // bar.topic = "this is a topic".to_string();
 
-        let handler_channels = Arc::new(Mutex::new(HashMap::from(
-            [("#bar".to_string(), Some(bar)); 1],
-        )));
+        // let handler_channels = Arc::new(Mutex::new(HashMap::from(
+        //     [("#bar".to_string(), Some(bar)); 1],
+        // )));
 
-        let mut stream = TcpStream::connect("0.0.0.0:8080").unwrap();
+        // let mut stream = TcpStream::connect("0.0.0.0:8080").unwrap();
 
-        stream.write_all(b"PASS password");
+        // stream.write_all(b"PASS password");
 
-        let mut client_handler = ClientHandler::new(stream, handler_channels).unwrap();
+        // let mut client_handler = ClientHandler::new(stream, handler_channels).unwrap();
 
-        let can_handle = client_handler.handle(&map.clients, &map_data);
+        // let can_handle = client_handler.handle(&map.clients, &map_data);
 
-        println!("CAN HANDLE?: {}", can_handle);
+        // println!("CAN HANDLE?: {}", can_handle);
     }
 }
