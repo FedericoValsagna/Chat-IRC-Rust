@@ -11,7 +11,17 @@ use std::{
 };
 
 /// Struct used for modeling a server connection to our program
-///
+/// `name`: name of server   
+/// `port`: port used to connecting to server  
+/// `hopcount`: used to give all servers some internal information on how far away all servers are. 
+/// `address`: address of server  
+/// `is_online`: flag used to check if a server is online or not  
+/// `is_root`: flag used to check whether a server is root or not  
+/// `connected_servers`: if server is root, it will contian as HashMap of servers connected to root  
+/// `sender`: sending end point for server channel  
+/// `receiver`: receiving end poit for server channel  
+/// `root_address`: addres of root server  
+/// `receiver_thread`: thread that will constantly read from `receiver` and broadcast messages to other servers if its root  
 pub struct Server {
     pub name: String,
     pub port: String,
@@ -26,6 +36,7 @@ pub struct Server {
     pub receiver_thread: Option<JoinHandle<()>>,
 }
 
+/// Type used for hash map of servers connected to root
 pub type ServerConnections = Arc<Mutex<Option<HashMap<String, Server>>>>;
 
 /// Implement Drop trait for server. This way, when the server
@@ -43,8 +54,8 @@ impl Drop for Server {
 }
 
 impl Server {
-    /// Creates an instance of a new server. Spawns a channel to communicate
-    /// between servers.
+    /// Creates a new instance of a server. Depending on whether the server si root or not,
+    /// it will create the hashmap of servers and set hopcount to zero.
     pub fn new(port: &str) -> Server {
         let is_root = port == ROOT_PORT;
         let hopcount = if is_root { 0 } else { 1 };
@@ -69,6 +80,8 @@ impl Server {
         }
     }
 
+    /// This function will execute the reading thread of the receiver end point
+    /// of the server channel. It will handle each server signal.
     pub fn read_from_recv(&mut self) {
         if self.is_online {
             return;
@@ -109,6 +122,7 @@ impl Server {
         self.is_online = true;
     }
 
+    /// Removes server from the server connection HashMap. Must be root to execute
     fn remove_server_from_net(
         servers: &mut MutexGuard<Option<HashMap<String, Server>>>,
         data: &str,
@@ -123,6 +137,7 @@ impl Server {
         }
     }
 
+    /// Registers an incoming server connection to root. Must be root to execute.
     fn register_new_server(servers: &mut MutexGuard<Option<HashMap<String, Server>>>, data: &str) {
         let params: Vec<&str> = data.split(' ').collect();
         if params.len() < 4 {
@@ -140,6 +155,8 @@ impl Server {
         }
     }
 
+    /// Writes a message to a given address. Used for broadcasting messages and
+    /// a way for child servers to comunicate to root server.
     fn write_to(address: &str, data: &mut String) {
         let socket = TcpStream::connect(address);
         if let Ok(mut stream) = socket {

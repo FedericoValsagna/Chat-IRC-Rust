@@ -13,6 +13,8 @@ use std::{
 /// This struct models nicknames message in our server.  
 /// `command`: a command representing the action to be performed.  
 /// `params`: the params of the given message.  
+/// `server_port`: port of server  
+/// `comment`: comment used to notify other servers of quiting reason  
 #[derive(PartialEq, Eq, Debug)]
 pub struct ServerQuitMessage {
     pub command: Command,
@@ -45,6 +47,7 @@ impl Message for ServerQuitMessage {
 }
 
 impl ServerQuitMessage {
+    /// Handles quit message
     pub fn handle_squit(
         data: ServerQuitMessage,
         server: &Arc<Mutex<Sender<Signal>>>,
@@ -57,6 +60,7 @@ impl ServerQuitMessage {
         Ok(())
     }
 
+    /// Returns Ok if client is operator or if server is root
     fn validate_operator_or_root(oper: Option<bool>, is_root: bool) -> Result<(), Error> {
         if let Some(is_oper) = oper {
             if is_oper || is_root {
@@ -68,6 +72,7 @@ impl ServerQuitMessage {
         }
     }
 
+    /// Sends server quit signal to connected server
     fn send_quit_signal(sender: MutexGuard<Sender<Signal>>, port: &str, comment: &str) -> Result<(), Error> {
         let msg = format!("SQUIT {} {}", port, comment);
         if sender.send(Signal::ServerQuitSignal(msg)).is_err() {

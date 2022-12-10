@@ -11,9 +11,12 @@ use std::{
     sync::{mpsc::Sender, MutexGuard},
 };
 
-/// This struct models nicknames message in our server.  
+/// This struct models server message in our server.  
 /// `command`: a command representing the action to be performed.  
 /// `params`: the params of the given message.  
+/// `server_port`: port of server  
+/// `hop_count`: how far away server is from root  
+/// `name`: name of server  
 #[derive(PartialEq, Eq, Debug)]
 pub struct ServerMsg {
     pub command: Command,
@@ -47,6 +50,7 @@ impl Message for ServerMsg {
 }
 
 impl ServerMsg {
+    /// Handles an incoming server message
     pub fn handle_server(
         current_server: &Server,
         is_oper: &Option<bool>,
@@ -59,10 +63,10 @@ impl ServerMsg {
         Self::validate_root_connection_loop(port, current_server.is_root)?;
         if let Ok(server_sender) = current_server.sender.lock() {
             if current_server.is_root {
-                Self::send_server_to_root(server_sender, server_name, hopcount, port)?;
+                Self::send_signal_to_server(server_sender, server_name, hopcount, port)?;
             } else {
                 let current_hopcount = current_server.hopcount.to_string();
-                Self::send_server_to_root(
+                Self::send_signal_to_server(
                     server_sender,
                     &current_server.name,
                     &current_hopcount,
@@ -73,6 +77,7 @@ impl ServerMsg {
         Ok(())
     }
 
+    /// Returns Ok if client is operator or if server is root
     fn validate_is_oper_or_root(is_oper: &Option<bool>, is_root: bool) -> Result<(), Error> {
         match is_oper {
             Some(is_oper) => {
@@ -87,6 +92,7 @@ impl ServerMsg {
         }
     }
 
+    /// Validation used to avoid root connecting to root
     fn validate_root_connection_loop(port: &str, is_root: bool) -> Result<(), Error> {
         if port == ROOT_PORT && is_root {
             return Err(error::root_connection_loop());
@@ -94,7 +100,8 @@ impl ServerMsg {
         Ok(())
     }
 
-    fn send_server_to_root(
+    /// Creates signal to be sent to server
+    fn send_signal_to_server(
         sender: MutexGuard<Sender<Signal>>,
         name: &str,
         hopcount: &str,
@@ -106,6 +113,7 @@ impl ServerMsg {
         Ok(())
     }
 
+    /// Sends signal to receiver of connected server
     fn send_signal(sender: MutexGuard<Sender<Signal>>, signal: Signal) -> Result<(), Error> {
         if sender.send(signal).is_err() {
             return Err(error::server_msg_failed());
