@@ -5,11 +5,9 @@ use krusty_krab::client_handler::client::ClientMap;
 use krusty_krab::client_handler::handler_client::{ClientHandler, ClientMessageStatus};
 use krusty_krab::errors::error::Error;
 use krusty_krab::server::Server;
-use krusty_krab::threads::signals::Signal;
 use std::collections::HashMap;
 use std::env::args;
 use std::net::{TcpListener, TcpStream};
-use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::{str, thread};
@@ -45,20 +43,24 @@ fn server_run(address: &str, port: &str) -> std::io::Result<()> {
     let clients: ClientMap = Arc::new(Mutex::new(HashMap::new()));
     let channels: ChannelMap = Arc::new(Mutex::new(HashMap::new()));
     let mut server = Server::new(port);
+    server.read_from_recv();
+    let server = Arc::new(Mutex::new(server));
     let client_satus: ClientMessageStatus = Arc::new(Mutex::new(HashMap::new()));
+    let mut client_handles: Vec<Option<JoinHandle<()>>> = vec![];
     for stream in listener.incoming() {
         println!("New connection received!: {:?}", stream);
         let connection: TcpStream = stream?;
-        server.read_from_recv();
         connect_client(
             &channels,
             &clients,
             &client_satus,
             connection,
-            &mut server.client_handles,
-            &server.sender,
+            &server,
+            &mut client_handles,
         );
     }
+    println!("sali del for loop");
+    join_client_handles(client_handles, port);
     Ok(())
 }
 
@@ -67,12 +69,12 @@ fn connect_client(
     clients: &ClientMap,
     client_status: &ClientMessageStatus,
     connection: TcpStream,
-    handles: &mut Vec<Option<JoinHandle<()>>>,
-    server_sender: &Arc<Mutex<Sender<Signal>>>,
+    server_data: &Arc<Mutex<Server>>,
+    client_handles: &mut Vec<Option<JoinHandle<()>>>,
 ) {
     let channels = Arc::clone(channels);
-    let server_sender = Arc::clone(server_sender);
-    match ClientHandler::new(connection, channels, server_sender) {
+    let server = Arc::clone(server_data);
+    match ClientHandler::new(connection, channels, server) {
         Ok(handler) => {
             let clients = Arc::clone(clients);
             let client_status = Arc::clone(client_status);
@@ -82,12 +84,23 @@ fn connect_client(
                     break;
                 }
             }));
-            handles.push(handle);
+            client_handles.push(handle);
         }
         Err(error) => {
             eprintln!("Could not create handler for client, with error: {error:?}");
         }
     };
+}
+
+fn join_client_handles(mut client_handles: Vec<Option<JoinHandle<()>>>, port: &str) {
+    for thread in client_handles.iter_mut() {
+        if let Some(thread) = thread.take() {
+            if thread.join().is_err() {
+                println!("Error closing client thread at server_{}", port);
+            };
+        }
+    }
+    println!("Finished joining threads!");
 }
 
 fn main() {

@@ -21,11 +21,10 @@ use crate::message::info::whois::WhoIsQueryMessage;
 use crate::message::server::server_msg::ServerMsg;
 use crate::message::server::server_quit::ServerQuitMessage;
 use crate::message::ServerMessage;
-use crate::threads::signals::Signal;
+use crate::server::Server;
 use crate::utils::constants::CRLF;
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser};
 use std::io::BufReader;
-use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 use std::{collections::HashMap, io::Write, net::TcpStream};
 
@@ -35,7 +34,7 @@ pub struct ClientHandler {
     pub stream: TcpStream,
     pub client_connection: Client,
     pub channels: ChannelMap,
-    pub server: Arc<Mutex<Sender<Signal>>>,
+    pub server: Arc<Mutex<Server>>,
 }
 
 pub type ClientMessageStatus = Arc<Mutex<HashMap<String, Option<String>>>>;
@@ -44,7 +43,7 @@ impl ClientHandler {
     pub fn new(
         stream: TcpStream,
         channels: ChannelMap,
-        server: Arc<Mutex<Sender<Signal>>>,
+        server: Arc<Mutex<Server>>,
     ) -> Result<Self, Error> {
         let client_connection = Self::new_client();
         let db = DatabaseManager::new();
@@ -205,22 +204,27 @@ impl ClientHandler {
                         AwayMessage::handle_awaymsg(self, data, clients_data);
                     }
                     ServerMessage::ServerQuit(data) => {
+                        let server = self.server.lock().unwrap();
                         if let Err(err) = ServerQuitMessage::handle_squit(
                             data,
-                            &self.server,
+                            &server.sender,
                             self.client_connection.is_operator,
                         ) {
                             let res = Self::response_from(&err.name);
                             self.logger.error_log(&err.name.to_string(), err.message);
-                            self.send_response(res);
+                            // FIXME: replace with send_response, see fixme at send_response
+                            Self::send_response_no_borrow(&mut self.stream, res);
                         }
                     }
                     ServerMessage::Server(data) => {
+                        println!("entro a server client_handler");
+                        let server = self.server.lock().unwrap();
                         if let Err(err) = ServerMsg::handle_server(
-                            &data.name,
-                            &data.server_port,
-                            &self.server,
+                            &server,
                             &self.client_connection.is_operator,
+                            &data.name,
+                            &data.hop_count,
+                            &data.server_port,
                         ) {
                             self.logger.error_log(&err.name.to_string(), err.message);
                         }
@@ -238,6 +242,12 @@ impl ClientHandler {
 
     pub fn send_response(&mut self, res: String) {
         self.stream.write_all(res.as_bytes()).unwrap()
+    }
+
+    // FIXME: this method should be renamed to send_response once
+    // we remove sending the client handler through methods
+    pub fn send_response_no_borrow<S: Write>(mut stream: S, res: String) {
+        stream.write_all(res.as_bytes()).unwrap();
     }
 
     pub fn response_from(text: &str) -> String {
