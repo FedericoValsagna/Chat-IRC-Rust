@@ -163,12 +163,13 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::Operator(data) => {
+                            let db_sender = self.db.sender.lock().unwrap();
                             match OperatorMessage::handle_opermsg(
                                 &mut self.logger,
                                 data,
-                                self.client_connection.is_registered,
-                                self.client_connection.username.clone(),
+                                self.client_connection.is_operator,
                                 self.client_connection.password.clone(),
+                                db_sender
                             ) {
                                 Ok(is_oper) => {
                                     self.client_connection.is_operator = is_oper;
