@@ -1,4 +1,3 @@
-use crate::client_handler::client::ClientMap;
 use crate::client_handler::handler_client::ClientHandler;
 use crate::errors::error_res::{ERR_NEEDMOREPARAMS, ERR_NOOPERHOST, ERR_PASSWDMISMATCH};
 use crate::logger::Logger;
@@ -7,9 +6,8 @@ use crate::parser;
 use crate::parser::command::Command;
 use crate::threads::signals::Signal;
 use std::io::Write;
-use std::net::TcpStream;
 use std::sync::mpsc::Sender;
-use std::sync::{mpsc, Arc, Mutex, MutexGuard};
+use std::sync::{mpsc, MutexGuard};
 
 /// This struct models an operator message in our server.  
 /// `command`: a command representing the action to be performed.  
@@ -74,11 +72,10 @@ impl OperatorMessage {
         if Some(own_pass) != password {
             let error = ClientHandler::response_from(ERR_PASSWDMISMATCH);
             Self::log_pass_mismatch(logger, &error);
-            return Err(error)
+            Err(error)
         } else {
             let (sender, receiver) = mpsc::channel();
-            let mut v = Vec::new();
-            v.push(user);
+            let v = vec![user];
             if let Err(err) = db_sender.send(Signal::GetClientData((v, sender))) {
                 println!("Error when requesting data from database {:?}", err);
             }
@@ -88,7 +85,7 @@ impl OperatorMessage {
                 }
             }
             Self::log_saved_oper(logger);
-            return Ok(Some(true))
+            Ok(Some(true))
         }
     
     }

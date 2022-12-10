@@ -65,7 +65,7 @@ impl PartMessage {
                     if channel.members.contains(nick) {
                         Self::remove_member_from_channel(channel, nick.to_string());
                         Self::log_part_channel(logger);
-                        if channel.members.len() == 0 {
+                        if channel.members.is_empty() {
                             handler_channels.remove(name);
                         }
                         return;

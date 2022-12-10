@@ -114,11 +114,10 @@ impl KickMessage {
     }
 
     fn handle_oper_priviligies_needed(logger: &mut Logger, handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>, RandomState>>, channel: &String, nick: &String) -> Result<(), Error> {
-        let chl = handler_channels.get_mut(channel);
-        if let Some(value) = chl {
-            if let Some(channel) = value {
+        let chl = handler_channels.get_mut(channel).unwrap();
+            if let Some(channel) = chl {
                 let oper_users = &channel.operators;
-                if let None = oper_users.get(nick) {
+                if oper_users.get(nick).is_none() {
                     let error = ClientHandler::response_from(ERR_CHANOPRIVSNEEDED);
                     logger.error_log(
                         &error,
@@ -129,7 +128,6 @@ impl KickMessage {
                         message: "".to_string(),
                     });
                 }
-            }
         }
         Ok(())
     }
@@ -184,16 +182,14 @@ impl KickMessage {
         nick: &String,
     ) -> bool {
 
-        let chl = handler_channels.get_mut(&channel);
-        if let Some(value) = chl {
-            if let Some(channel) = value {
+        let chl = handler_channels.get_mut(&channel).unwrap();
+            if let Some(channel) = chl {
                 if channel.members.contains(nick) {
                     channel.remove(nick);
-                    return true
+                    return true;
                 }
-            }
         }
-        return false
+        false
     }
 
     fn log_kick_operation(logger: &mut Logger) {
