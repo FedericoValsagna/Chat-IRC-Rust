@@ -76,7 +76,6 @@ impl ModeMessage {
             });
         }
         Ok(values.unwrap())
-        //Ok(RPL_UMODE.to_string())
     }
 
     /// Handles the message when the parameter is a channel
@@ -109,7 +108,7 @@ impl ModeMessage {
                         message: "Invalid mode".to_string(),
                     });
                 }
-                let toggle_option = plus_minus_character == '+'; // Will be true if char is '+' and false if char is '-'
+                let toggle_option = plus_minus_character == '+';
                 let character_commands = &data.sub_commands[1..];
                 for character_command in character_commands.chars() {
                     match character_command {
@@ -185,7 +184,7 @@ impl ModeMessage {
                     });
                 }
 
-                let toggle_option = plus_minus_character == '+'; // Will be true if char is '+' and false if char is '-'
+                let toggle_option = plus_minus_character == '+';
                 let character_commands = &data.sub_commands[1..];
                 let mut is_invisible = None;
                 let mut is_server_notice_receiver = None;

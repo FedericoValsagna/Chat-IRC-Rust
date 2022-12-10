@@ -52,11 +52,13 @@ impl PasswordMessage {
         if !Self::valid_params(&data) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
             Self::log_need_more_params(logger, &error);
+            return None;
         }
 
         if !Self::valid_registration(is_registered) {
             let error = ClientHandler::response_from(ERR_ALREADYREGISTRED);
             Self::log_already_registred(logger, &error);
+            return None;
         }
 
         Some(data.password)
