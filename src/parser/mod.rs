@@ -374,12 +374,11 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             params,
         })),
         Command::Server => {
-            let name = format!("server_{}", params[0]);
             Ok(ServerMessage::Server(ServerMsg {
                 command: parsed_command,
-                server_port: params[0].to_owned(),
+                server_port: params[2].to_owned(),
                 hop_count: params[1].to_owned(),
-                name,
+                name: params[0].to_owned(),
                 params,
             }))
         }
