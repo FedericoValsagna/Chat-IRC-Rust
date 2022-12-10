@@ -369,7 +369,6 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             params,
         })),
         Command::ServerQuit => {
-            println!("Paramas squit: {:?}", params);
             Ok(ServerMessage::ServerQuit(ServerQuitMessage {
                 command: parsed_command,
                 server_port: params[0].to_owned(),
