@@ -365,7 +365,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     // main_chatroom events
     //
 
-    chat_input_button.connect_clicked(glib::clone!(@weak client, @weak main_chatroom_window, @weak chat_history_label, @weak chat_input  => move |_|{
+    chat_input_button.connect_clicked(glib::clone!(@weak client, @weak main_chatroom_window, @weak chat_history_label, @weak chat_input, @weak chatlog_display_label  => move |_|{
         let user_input = &chat_input.text().to_string();
         if !user_input.is_empty() {
             if let Ok(mut client_clone) = client.lock() {
