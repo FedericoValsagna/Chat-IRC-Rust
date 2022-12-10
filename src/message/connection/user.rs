@@ -121,14 +121,12 @@ impl UserMessage {
         if !Self::valid_params(data) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
             Self::log_need_more_params(logger, &error);
-            // handler.send_response(error);
             return Err(error);
         }
 
         if Self::handle_already_registred(is_registered) {
             let error = ClientHandler::response_from(ERR_ALREADYREGISTRED);
             Self::log_already_registred(logger, &error);
-            // handler.send_response(error);
             return Err(error);
         }
 
