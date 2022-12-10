@@ -68,7 +68,12 @@ impl KickMessage {
         if let Err(error) = Self::handle_no_such_channel(&data, logger, &handler_channels) {
             stream.write_all(error.message.as_bytes()).unwrap();
         };
-        if let Err(error) = Self::handle_oper_priviligies_needed(logger, &mut handler_channels, &data.channel, &data.user) {
+        if let Err(error) = Self::handle_oper_priviligies_needed(
+            logger,
+            &mut handler_channels,
+            &data.channel,
+            &data.user,
+        ) {
             stream.write_all(error.message.as_bytes()).unwrap();
         };
         let db_sender = db.sender.lock().unwrap();
@@ -113,21 +118,26 @@ impl KickMessage {
         Ok(())
     }
 
-    fn handle_oper_priviligies_needed(logger: &mut Logger, handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>, RandomState>>, channel: &String, nick: &String) -> Result<(), Error> {
+    fn handle_oper_priviligies_needed(
+        logger: &mut Logger,
+        handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>, RandomState>>,
+        channel: &String,
+        nick: &String,
+    ) -> Result<(), Error> {
         let chl = handler_channels.get_mut(channel).unwrap();
-            if let Some(channel) = chl {
-                let oper_users = &channel.operators;
-                if oper_users.get(nick).is_none() {
-                    let error = ClientHandler::response_from(ERR_CHANOPRIVSNEEDED);
-                    logger.error_log(
-                        &error,
-                        format!("Logged {} for kick input", ERR_CHANOPRIVSNEEDED),
-                    );
-                    return Err(Error {
-                        name: error,
-                        message: "".to_string(),
-                    });
-                }
+        if let Some(channel) = chl {
+            let oper_users = &channel.operators;
+            if oper_users.get(nick).is_none() {
+                let error = ClientHandler::response_from(ERR_CHANOPRIVSNEEDED);
+                logger.error_log(
+                    &error,
+                    format!("Logged {} for kick input", ERR_CHANOPRIVSNEEDED),
+                );
+                return Err(Error {
+                    name: error,
+                    message: "".to_string(),
+                });
+            }
         }
         Ok(())
     }
@@ -181,13 +191,12 @@ impl KickMessage {
         channel: String,
         nick: &String,
     ) -> bool {
-
         let chl = handler_channels.get_mut(&channel).unwrap();
-            if let Some(channel) = chl {
-                if channel.members.contains(nick) {
-                    channel.remove(nick);
-                    return true;
-                }
+        if let Some(channel) = chl {
+            if channel.members.contains(nick) {
+                channel.remove(nick);
+                return true;
+            }
         }
         false
     }
@@ -220,7 +229,7 @@ mod kick_tests {
         let is_removed = KickMessage::remove_member_from_channel(
             &mut handler_channels.lock().unwrap(),
             "#bar".to_string(),
-            &"mickey_mouse".to_string()
+            &"mickey_mouse".to_string(),
         );
 
         assert!(is_removed);
@@ -238,7 +247,7 @@ mod kick_tests {
         let is_removed = KickMessage::remove_member_from_channel(
             &mut handler_channels.lock().unwrap(),
             "#bar".to_string(),
-            &"donald_duck".to_string()
+            &"donald_duck".to_string(),
         );
 
         assert!(!is_removed);

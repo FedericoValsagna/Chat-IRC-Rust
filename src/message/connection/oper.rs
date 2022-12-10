@@ -87,7 +87,6 @@ impl OperatorMessage {
             Self::log_saved_oper(logger);
             Ok(Some(true))
         }
-    
     }
 
     fn valid_params(data: &OperatorMessage) -> bool {

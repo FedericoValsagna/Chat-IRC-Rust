@@ -12,8 +12,8 @@ use crate::message::channels::topic::TopicMessage;
 use crate::message::communication::away_msg::AwayMessage;
 use crate::message::communication::{notice_msg::NoticeMessage, priv_msg::PrivateMessage};
 use crate::message::connection::{
-    nick::NickMessage, password::PasswordMessage, quit::QuitMessage,
-    user::UserMessage, oper::OperatorMessage
+    nick::NickMessage, oper::OperatorMessage, password::PasswordMessage, quit::QuitMessage,
+    user::UserMessage,
 };
 use crate::message::info::nicknames::NicknamesMessage;
 use crate::message::info::who::WhoQueryMessage;
@@ -22,7 +22,7 @@ use crate::message::server::server_msg::ServerMsg;
 use crate::message::server::server_quit::ServerQuitMessage;
 use crate::message::ServerMessage;
 use crate::server::Server;
-use crate::utils::constants::{CRLF, RPL_YOUREOPER, RPL_UMODE};
+use crate::utils::constants::{CRLF, RPL_UMODE, RPL_YOUREOPER};
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser};
 use std::io::BufReader;
 use std::sync::{Arc, Mutex};
@@ -169,7 +169,7 @@ impl ClientHandler {
                                 data,
                                 self.client_connection.is_operator,
                                 self.client_connection.password.clone(),
-                                db_sender
+                                db_sender,
                             ) {
                                 Ok(is_oper) => {
                                     self.client_connection.is_operator = is_oper;
@@ -362,9 +362,9 @@ impl ClientHandler {
                             ) {
                                 self.logger.error_log(&err.name.to_string(), err.message);
                             }
-                        }                    
+                        }
                     }
-                },
+                }
                 Err(_) => {
                     continue;
                 }
