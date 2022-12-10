@@ -1,9 +1,10 @@
 use crate::{
+    client_handler::client::ClientMap,
     db::dbmanager::DatabaseManager,
+    errors::error_res::{ERR_NICKCOLLISION, ERR_NONICKNAMEGIVEN, ERR_PASSNEEDEDFIRST},
     logger::Logger,
     message::Message,
     parser::{self, command::Command},
-    utils::constants::{ERR_NICKCOLLISION, ERR_NONICKNAMEGIVEN, ERR_PASSNEEDEDFIRST},
 };
 use std::{
     collections::HashMap,
@@ -12,7 +13,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use crate::client_handler::handler_client::{ClientHandler, ClientMap};
+use crate::client_handler::handler_client::ClientHandler;
 
 /// This struct models a nick message in our server.  
 /// `command`: a command representing the action to be performed.  

@@ -1,3 +1,4 @@
+use super::client::{Client, ClientMap};
 use crate::channel::ChannelMap;
 use crate::logger::Logger;
 use crate::message::channels::invite::InviteMessage;
@@ -11,43 +12,30 @@ use crate::message::channels::topic::TopicMessage;
 use crate::message::communication::away_msg::AwayMessage;
 use crate::message::communication::{notice_msg::NoticeMessage, priv_msg::PrivateMessage};
 use crate::message::connection::{
-    nick::NickMessage, oper::OperatorMessage, password::PasswordMessage, quit::QuitMessage,
-    user::UserMessage,
+    nick::NickMessage, password::PasswordMessage, quit::QuitMessage,
+    user::UserMessage, oper::OperatorMessage
 };
 use crate::message::info::nicknames::NicknamesMessage;
 use crate::message::info::who::WhoQueryMessage;
 use crate::message::info::whois::WhoIsQueryMessage;
+use crate::message::server::server_msg::ServerMsg;
+use crate::message::server::server_quit::ServerQuitMessage;
 use crate::message::ServerMessage;
-use crate::utils::constants::{CRLF, RPL_UMODE, RPL_YOUREOPER};
+use crate::server::Server;
+use crate::utils::constants::{CRLF, RPL_YOUREOPER, RPL_UMODE};
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser};
 use std::io::BufReader;
 use std::sync::{Arc, Mutex};
 use std::{collections::HashMap, io::Write, net::TcpStream};
 
-#[derive(Debug)]
-pub struct Client {
-    pub nickname: Option<String>,
-    pub hostname: Option<String>,
-    pub username: Option<String>,
-    pub realname: Option<String>,
-    pub server: Option<String>,
-    pub password: Option<String>,
-    pub is_registered: Option<bool>,
-    pub is_operator: Option<bool>,
-    pub is_away: Option<bool>,
-    pub is_invisible: Option<bool>,
-    pub is_server_notice_receiver: Option<bool>,
-}
-// pub struct ClientHandler<R: Write>
 pub struct ClientHandler {
     pub db: DatabaseManager,
     pub logger: Logger,
     pub stream: TcpStream,
     pub client_connection: Client,
     pub channels: ChannelMap,
+    pub server: Arc<Mutex<Server>>,
 }
-
-pub type ClientMap = Arc<Mutex<HashMap<String, TcpStream>>>;
 
 pub type ClientMessageStatus = Arc<Mutex<HashMap<String, Option<String>>>>;
 
@@ -55,7 +43,11 @@ pub type ClientMessageStatus = Arc<Mutex<HashMap<String, Option<String>>>>;
 
 // impl<R: Write> ClientHandler<R> {
 impl ClientHandler {
-    pub fn new(stream: TcpStream, channels: ChannelMap) -> Result<Self, Error> {
+    pub fn new(
+        stream: TcpStream,
+        channels: ChannelMap,
+        server: Arc<Mutex<Server>>,
+    ) -> Result<Self, Error> {
         let client_connection = Self::new_client();
         let db = DatabaseManager::new();
         let logger = Logger::new();
@@ -66,11 +58,13 @@ impl ClientHandler {
             stream,
             client_connection,
             channels,
+            server,
         })
     }
 
     pub fn handle(&mut self, clients: &ClientMap, clients_data: &ClientMessageStatus) -> bool {
         // TODO: Re-verify if continues are needed after executing each message
+        // TODO: remove these prints or use logger instead
         println!("Current password: {:?}", self.client_connection.password);
         println!("Current nickname: {:?}", self.client_connection.nickname);
         println!(
@@ -83,7 +77,6 @@ impl ClientHandler {
         let mut reader = BufReader::new(self.stream.try_clone().unwrap());
         self.db.start_write();
         self.logger.start_logging();
-        println!("channels: {:?}", self.channels.lock().unwrap().keys());
         loop {
             let message = parser::message_from(&mut reader);
             match message {
@@ -342,20 +335,53 @@ impl ClientHandler {
                             );
                             self.client_connection.is_away = is_away;
                         }
+                        ServerMessage::ServerQuit(data) => {
+                            let server = self.server.lock().unwrap();
+                            if let Err(err) = ServerQuitMessage::handle_squit(
+                                data,
+                                &server.sender,
+                                self.client_connection.is_operator,
+                                server.is_root,
+                            ) {
+                                let res = Self::response_from(&err.name);
+                                self.logger.error_log(&err.name.to_string(), err.message);
+                                // FIXME: replace with send_response, see fixme at send_response
+                                Self::send_response_no_borrow(&mut self.stream, res);
+                            }
+                        }
+                        ServerMessage::Server(data) => {
+                            println!("entro a server client_handler");
+                            let server = self.server.lock().unwrap();
+                            if let Err(err) = ServerMsg::handle_server(
+                                &server,
+                                &self.client_connection.is_operator,
+                                &data.name,
+                                &data.hop_count,
+                                &data.server_port,
+                            ) {
+                                self.logger.error_log(&err.name.to_string(), err.message);
+                            }
+                        }                    
                     }
-                }
+                },
                 Err(_) => {
                     continue;
                 }
             }
         }
-        self.db.stop();
+        self.db.stop(); // FIXME: se cierra en el quit msg y tambien acá. Puede llegar a haber algun error con eso
         self.logger.stop();
         true
     }
 
     pub fn send_response(&mut self, res: String) {
         self.stream.write_all(res.as_bytes()).unwrap()
+    }
+
+    // FIXME: this method should be renamed to send_response once
+    // we remove sending the client handler through methods
+    pub fn send_response_no_borrow<S: Write>(mut stream: S, res: String) {
+        stream.write_all(res.as_bytes()).unwrap();
     }
 
     pub fn response_from(text: &str) -> String {
@@ -386,63 +412,5 @@ impl ClientHandler {
         self.client_connection.realname = Some(data.realname);
         self.client_connection.server = Some(data.servername);
         self.client_connection.is_registered = Some(true);
-    }
-}
-
-impl Client {
-    pub fn client_data_as_str(client: &Client) -> String {
-        // TODO: add more info to response (I don't think we should show a clients pass)
-        let mut res = String::new();
-        if let Some(nick) = &client.nickname {
-            let nick = format!("NICK: {},", nick);
-            res.push_str(&nick);
-        }
-        if let Some(name) = &client.realname {
-            let name = format!("REALNAME: {},", name);
-            res.push_str(&name);
-        }
-        res.pop(); // get rid of new line that breaks reading res
-        res
-    }
-}
-
-#[cfg(test)]
-mod handler_tests {
-    use std::{
-        collections::HashMap,
-        io::Write,
-        net::{TcpListener, TcpStream},
-        sync::{Arc, Mutex},
-    };
-
-    use crate::{
-        channel::Channel,
-        mocks::{ClientMapMock, MockTcpStream},
-        parser::command,
-    };
-
-    use super::{ClientHandler, ClientMessageStatus};
-
-    #[test]
-    fn test01() {
-        // let map = ClientMapMock::new();
-        // let stream = MockTcpStream::new();
-        // let map_data: ClientMessageStatus = Arc::new(Mutex::new(HashMap::new()));
-        // let mut bar = Channel::new(None, &"mickey_mouse".to_string());
-        // bar.topic = "this is a topic".to_string();
-
-        // let handler_channels = Arc::new(Mutex::new(HashMap::from(
-        //     [("#bar".to_string(), Some(bar)); 1],
-        // )));
-
-        // let mut stream = TcpStream::connect("0.0.0.0:8080").unwrap();
-
-        // stream.write_all(b"PASS password");
-
-        // let mut client_handler = ClientHandler::new(stream, handler_channels).unwrap();
-
-        // let can_handle = client_handler.handle(&map.clients, &map_data);
-
-        // println!("CAN HANDLE?: {}", can_handle);
     }
 }

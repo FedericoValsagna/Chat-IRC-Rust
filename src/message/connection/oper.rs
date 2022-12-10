@@ -1,9 +1,14 @@
 use crate::client_handler::handler_client::ClientHandler;
+use crate::errors::error_res::{ERR_NEEDMOREPARAMS, ERR_NOOPERHOST, ERR_PASSWDMISMATCH};
 use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
+<<<<<<< HEAD
 use crate::utils::constants::{ERR_NEEDMOREPARAMS, ERR_NOOPERHOST, ERR_PASSWDMISMATCH};
+=======
+use crate::utils::constants::RPL_YOUREOPER;
+>>>>>>> origin
 use std::io::Write;
 
 /// This struct models an operator message in our server.  

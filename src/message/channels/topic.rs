@@ -1,12 +1,12 @@
 use crate::channel::{Channel, ChannelMap};
 use crate::errors::error::Error;
+use crate::errors::error_res::{
+    ERR_CHANOPRIVSNEEDED, ERR_NEEDMOREPARAMS, ERR_NOSUCHCHANNEL, ERR_NOTONCHANNEL,
+};
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
-use crate::utils::constants::{
-    ERR_CHANOPRIVSNEEDED, ERR_NEEDMOREPARAMS, ERR_NOSUCHCHANNEL, ERR_NOTONCHANNEL, RPL_NOTOPIC,
-    RPL_TOPIC,
-};
+use crate::utils::constants::{RPL_NOTOPIC, RPL_TOPIC};
 use std::collections::HashMap;
 use std::io::Write;
 

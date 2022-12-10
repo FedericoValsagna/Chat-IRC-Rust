@@ -1,9 +1,9 @@
+use crate::client_handler::client::Client;
 use crate::client_handler::handler_client::ClientHandler;
 use crate::db::dbmanager::DatabaseManager;
+use crate::errors::error_res::{ERR_NONICKNAMEGIVEN, ERR_NOSUCHNICK};
 use crate::logger::Logger;
-use crate::utils::constants::{ERR_NONICKNAMEGIVEN, ERR_NOSUCHNICK};
 use crate::{
-    client_handler::handler_client::Client,
     message::Message,
     parser::{self, command::Command},
     threads::signals::Signal,
@@ -134,7 +134,7 @@ impl WhoIsQueryMessage {
 #[cfg(test)]
 mod who_is_tests {
 
-    use crate::{client_handler::handler_client::Client, message::Message};
+    use crate::{client_handler::client::Client, message::Message};
 
     use super::WhoIsQueryMessage;
 

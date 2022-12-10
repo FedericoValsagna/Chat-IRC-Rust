@@ -1,11 +1,11 @@
+use crate::client_handler::client::Client;
+use crate::threads::signals::Signal;
 use std::fs::File;
 use std::io::{BufRead, BufReader, ErrorKind, Write};
 use std::sync::Mutex;
 use std::sync::{mpsc, Arc};
 use std::thread;
 
-use crate::client_handler::handler_client::Client;
-use crate::threads::signals::Signal;
 use crate::utils::constants::HEADERS;
 
 /// Entity in charge of managing requests to the database

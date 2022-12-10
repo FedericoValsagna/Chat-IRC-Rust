@@ -1,6 +1,6 @@
 use crate::client_handler::handler_client::ClientHandler;
+use crate::errors::error_res::{ERR_ALREADYREGISTRED, ERR_NEEDMOREPARAMS};
 use crate::logger::Logger;
-use crate::utils::constants::{ERR_ALREADYREGISTRED, ERR_NEEDMOREPARAMS};
 use crate::{
     message::Message,
     parser::{self, command::Command},

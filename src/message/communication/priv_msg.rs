@@ -1,6 +1,8 @@
 use crate::channel::{Channel, ChannelMap};
-use crate::client_handler::handler_client::{ClientMap, ClientMessageStatus};
+use crate::client_handler::handler_client::ClientMessageStatus;
+use crate::client_handler::client::ClientMap;
 use crate::errors::error::Error;
+use crate::errors::error_res::ERR_NOSUCHNICK;
 use crate::parser;
 use crate::utils::constants::CRLF;
 use crate::{message::Message, parser::command::Command};
@@ -206,7 +208,7 @@ impl PrivateMessage {
                     map.push((nick.to_owned(), Some(client)));
                 }
                 None => {
-                    let mut error_msg = format!("ERR_NOSUCHNICK: {}", nick);
+                    let mut error_msg = format!("{}: {}", ERR_NOSUCHNICK, nick);
                     Self::send_response(&mut error_msg, sender)?;
                     map.push((nick.to_owned(), None));
                 }
