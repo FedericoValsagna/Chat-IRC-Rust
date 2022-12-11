@@ -1,5 +1,5 @@
 use super::error_res::{
-    ERR_CONNECTIONTOROOT, ERR_LOOPROOTCONNECTION, ERR_NOOPERHOST, ERR_SERVERMSGFAILED,
+    ERR_CONNECTIONTOROOT, ERR_LOOPROOTCONNECTION, ERR_NOOPERHOST, ERR_SERVERMSGFAILED, ERR_NOTONROOTSERVER, ERR_LOCK,
 };
 use std::fmt;
 
@@ -40,5 +40,19 @@ pub fn root_connection_loop() -> Error {
     Error {
         name: ERR_LOOPROOTCONNECTION.to_string(),
         message: "Cannot attempt connection to root server from root".to_string(),
+    }
+}
+
+pub fn not_root() -> Error {
+    Error {
+        name: ERR_NOTONROOTSERVER.to_string(),
+        message: "You must be connected to root server in order to execute this command".to_string(),
+    }
+}
+
+pub fn lock_error() -> Error {
+    Error {
+        name: ERR_LOCK.to_string(),
+        message: "Error while attempting to lock mutext".to_string()
     }
 }
