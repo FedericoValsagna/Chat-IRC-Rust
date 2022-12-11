@@ -108,13 +108,13 @@ impl ClientHandler {
                             ) {
                                 Ok(res) => {
                                     self.client_connection.password = Some(res.clone());
-                                    self.logger.info_log("Logged INFO for pasword input".to_string());
-                                },
+                                    self.logger
+                                        .info_log("Logged INFO for pasword input".to_string());
+                                }
                                 Err(err) => {
                                     self.send_response(err.name);
-                                },
+                                }
                             }
-
                         }
                         ServerMessage::Nick(data) => {
                             match NickMessage::handle_nickmsg(
@@ -146,7 +146,7 @@ impl ClientHandler {
                                     let extra_data = UserMessage::save_extra_info_data(
                                         self.client_connection.is_operator,
                                         self.client_connection.is_registered,
-                                        self.client_connection.server.clone()
+                                        self.client_connection.server.clone(),
                                     );
                                     UserMessage::save_registration_data(
                                         self.client_connection.nickname.clone(),

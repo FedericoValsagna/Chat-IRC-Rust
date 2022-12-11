@@ -85,12 +85,19 @@ impl UserMessage {
         }
     }
 
-    pub fn save_extra_info_data(is_registred: Option<bool>, is_operator: Option<bool>, server: Option<String>) -> String {
+    pub fn save_extra_info_data(
+        is_registred: Option<bool>,
+        is_operator: Option<bool>,
+        server: Option<String>,
+    ) -> String {
         let server_to_write = Self::attribute_to_write(server.as_ref());
         let is_registred_to_write = Self::bool_attribute_to_write(is_registred);
         let is_oper_to_write = Self::bool_attribute_to_write(is_operator);
 
-        let data_to_write = format!("{},{},{}\n", server_to_write, is_registred_to_write, is_oper_to_write);
+        let data_to_write = format!(
+            "{},{},{}\n",
+            server_to_write, is_registred_to_write, is_oper_to_write
+        );
         data_to_write
     }
 
@@ -164,11 +171,7 @@ impl UserMessage {
     ) -> String {
         let data_to_write = format!(
             "{},{},{},{},{},",
-            nick_to_write,
-            host_to_write,
-            user_to_write,
-            realname_to_write,
-            pass_to_write
+            nick_to_write, host_to_write, user_to_write, realname_to_write, pass_to_write
         );
         data_to_write
     }
