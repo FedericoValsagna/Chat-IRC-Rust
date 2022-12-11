@@ -16,7 +16,7 @@ use crate::{
         },
         info::who::WhoQueryMessage,
         info::{nicknames::NicknamesMessage, whois::WhoIsQueryMessage},
-        server::{server_msg::ServerMsg, server_quit::ServerQuitMessage},
+        server::{server_msg::ServerMsg, server_quit::ServerQuitMessage, broadcast::BroadcastMessage},
         ServerMessage,
     },
     utils::{constants::CRLF, utility_functions::line_ends_with_crlf},
@@ -381,6 +381,17 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             name: params[0].to_owned(),
             params,
         })),
+        Command::BroadcastCommand => {
+            println!("AL PARSER LLEGO: {} {}", parsed_command, params.join(" "));
+            Ok(ServerMessage::Broadcast(BroadcastMessage {
+                command: parsed_command,
+                from_port: params[0].to_owned(),
+                sender_nick: params[1].to_owned(),
+                message_command: params[2].to_owned(),
+                message_params: params[3..].join(" "),
+                params,
+            }))
+        }
     }
 }
 

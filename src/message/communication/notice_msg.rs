@@ -1,9 +1,13 @@
 use crate::client_handler::client::ClientMap;
+use crate::interface::widget_creator::nickname_collision_window_widgets;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
+use crate::threads::signals::Signal;
 use crate::utils::constants::CRLF;
 use std::io::Write;
+use std::sync::mpsc::Sender;
+use std::sync::{Arc, Mutex};
 use std::{collections::HashMap, net::TcpStream};
 
 #[derive(PartialEq, Eq, Debug)]
@@ -41,11 +45,12 @@ impl NoticeMessage {
     // Notice Message's difference with Private message server side relies on not sending the automatic responses errors to the client.
     pub fn send_message(
         sender: &Option<String>,
-        recievers: Vec<String>,
-        text: String,
+        recievers: &Vec<String>,
+        text: &String,
         clients: &HashMap<String, TcpStream>,
     ) {
         println!("HashMap {:?}", clients);
+        println!("send_message({:?}, {:?}, {})", sender, recievers, text);
         let recievers: Vec<Option<&TcpStream>> =
             recievers.iter().map(|nick| clients.get(nick)).collect();
         recievers.iter().for_each(move |client| match client {
@@ -71,8 +76,27 @@ impl NoticeMessage {
         res
     }
 
-    pub fn handle_noticemsg(clients: &ClientMap, data: NoticeMessage, nickname: Option<String>) {
+    fn broadcast_to_servers(nickname: &Option<String>, data: NoticeMessage, sender: &Arc<Mutex<Sender<Signal>>>, server_port: &str) {
+        println!("ENTRO A BROADCAST MESSAGE IN NOTICE");
+        if let Ok(server_sender) = sender.lock() {
+            if let Some(nick) = nickname {
+                let msg = Self::message_to_string(data, nick, server_port);
+                println!("MSG NOTICE: {}", msg);
+                if let Err(err) = server_sender.send(Signal::ServerBroadcast(msg)) {
+                    println!("Error sending message to server: {:?}", err);
+               }
+            }
+        }
+    }
+
+    fn message_to_string(message: NoticeMessage, sender_nick: &str, server_port: &str) -> String {
+        let params = message.params.join(" ");
+        format!("{} {} {} BROADCAST {}", server_port, sender_nick, message.command, params)
+     }
+
+    pub fn handle_noticemsg(clients: &ClientMap, data: NoticeMessage, nickname: Option<String>, server_sender: &Arc<Mutex<Sender<Signal>>>, server_port: &str) {
         let clients = clients.lock().unwrap();
-        NoticeMessage::send_message(&nickname, data.recievers, data.text, &clients);
+        NoticeMessage::send_message(&nickname, &data.recievers, &data.text, &clients);
+        NoticeMessage::broadcast_to_servers(&nickname, data, server_sender, server_port);
     }
 }

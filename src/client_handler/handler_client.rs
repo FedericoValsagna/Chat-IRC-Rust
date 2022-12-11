@@ -18,6 +18,7 @@ use crate::message::connection::{
 use crate::message::info::nicknames::NicknamesMessage;
 use crate::message::info::who::WhoQueryMessage;
 use crate::message::info::whois::WhoIsQueryMessage;
+use crate::message::server::broadcast::BroadcastMessage;
 use crate::message::server::server_msg::ServerMsg;
 use crate::message::server::server_quit::ServerQuitMessage;
 use crate::message::ServerMessage;
@@ -94,10 +95,13 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::Notice(data) => {
+                            let server = self.server.lock().unwrap();
                             NoticeMessage::handle_noticemsg(
                                 clients,
                                 data,
                                 self.client_connection.nickname.clone(),
+                                &server.sender,
+                                &server.port,
                             );
                         }
                         ServerMessage::Pass(data) => {
@@ -357,6 +361,16 @@ impl ClientHandler {
                                 &data.server_port,
                             ) {
                                 self.logger.error_log(&err.name.to_string(), err.message);
+                            }
+                        }
+                        ServerMessage::Broadcast(data) => {
+                            // Only root server will receive this message
+                            println!("ENTRE A CLIENT HANDLER MATCH BROADCAST");
+                            let server = self.server.lock().unwrap();
+                            if let Err(err) = BroadcastMessage::handle_server(&server.port, server.is_root, &server.sender, data) {
+                                self.logger.error_log(&err.name.to_string(), err.message);
+                            } else {
+                                self.logger.info_log("Broadcasted message!".to_string());
                             }
                         }
                     }

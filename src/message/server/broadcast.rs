@@ -19,8 +19,9 @@ use std::{
 pub struct BroadcastMessage {
     pub command: Command,
     pub from_port: String,
-    pub message: String,
     pub sender_nick: String,
+    pub message_command: String,
+    pub message_params: String,
     pub params: Vec<String>,
 }
 
@@ -53,10 +54,10 @@ impl BroadcastMessage {
         port: &str,
         is_root: bool,
         server_sender: &Arc<Mutex<Sender<Signal>>>,
-        msg_to_broadcast: &str,
+        data: BroadcastMessage,
     ) -> Result<(), Error> {
         Self::validate_is_root(is_root)?;
-        Self::send_signal_to_server(server_sender, port, msg_to_broadcast)?;
+        Self::send_signal_to_server(server_sender, port, data)?;
         Ok(())
     }
 
@@ -71,11 +72,11 @@ impl BroadcastMessage {
     /// Creates signal to be sent to server
     fn send_signal_to_server(
         sender: &Arc<Mutex<Sender<Signal>>>,
-        port: &str,
-        msg_to_broadcast: &str,
+        _port: &str,
+        msg_to_broadcast: BroadcastMessage,
     ) -> Result<(), Error> {
         if let Ok(sender) = sender.lock() {
-            let server_msg = format!("BROADCAST {} {}", port, msg_to_broadcast);
+            let server_msg = Self::get_message_to_broadcast(msg_to_broadcast);
             let signal = Signal::ServerBroadcast(server_msg);
             Self::send_signal(sender, signal)?;
             return Ok(())
@@ -89,6 +90,12 @@ impl BroadcastMessage {
             return Err(error::server_msg_failed());
         }
         Ok(())
+    }
+
+    fn get_message_to_broadcast(data: BroadcastMessage) -> String {
+        let msg = format!("{} {} {}", data.from_port, data.message_command, data.message_params);
+        println!("MESSAGE TO BROADCAST AT ROOT: {}", msg);
+        msg
     }
 }
 
