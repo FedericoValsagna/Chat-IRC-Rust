@@ -96,6 +96,7 @@ impl ClientHandler {
                         }
                         ServerMessage::Notice(data) => {
                             let server = self.server.lock().unwrap();
+                            println!("NOTICE HANDLER DATA: {:?}", data);
                             NoticeMessage::handle_noticemsg(
                                 clients,
                                 data,

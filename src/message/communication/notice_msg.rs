@@ -1,5 +1,4 @@
 use crate::client_handler::client::ClientMap;
-use crate::interface::widget_creator::nickname_collision_window_widgets;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
@@ -16,6 +15,8 @@ pub struct NoticeMessage {
     pub recievers: Vec<String>,
     pub text: String,
     pub params: Vec<String>,
+    pub is_broadcast: bool,
+    pub broadcast_sender: Option<String>,
 }
 
 impl Message for NoticeMessage {
@@ -96,7 +97,14 @@ impl NoticeMessage {
 
     pub fn handle_noticemsg(clients: &ClientMap, data: NoticeMessage, nickname: Option<String>, server_sender: &Arc<Mutex<Sender<Signal>>>, server_port: &str) {
         let clients = clients.lock().unwrap();
-        NoticeMessage::send_message(&nickname, &data.recievers, &data.text, &clients);
-        NoticeMessage::broadcast_to_servers(&nickname, data, server_sender, server_port);
+        let nick = if data.broadcast_sender.is_some() {
+            &data.broadcast_sender
+        } else {
+            &nickname
+        };
+        NoticeMessage::send_message(nick, &data.recievers, &data.text, &clients);
+        if !data.is_broadcast {
+            NoticeMessage::broadcast_to_servers(&nickname, data, server_sender, server_port);
+        }
     }
 }

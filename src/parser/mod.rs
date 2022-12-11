@@ -188,18 +188,24 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             }))
         }
         Command::Notice => {
+            let is_broadcast = params.contains(&"BROADCAST".to_string());
             let recievers: Vec<&str> = if params.is_empty() {
                 vec![]
             } else {
-                params[0].split(',').collect()
+                let receivers_index = if is_broadcast { 1 } else { 0 };
+                params[receivers_index].split(',').collect()
             };
             let recievers: Vec<String> = recievers.iter().map(|param| param.to_string()).collect();
-            let text = &params[1..].join(" ");
+            let text_index = if is_broadcast { 2 } else { 1 };
+            let text = &params[text_index..].join(" ");
+            let broadcast_sender = if is_broadcast { Some(params[2].to_string()) } else { None };
             Ok(ServerMessage::Notice(NoticeMessage {
                 command: parsed_command,
                 recievers,
                 text: text.to_string(),
                 params,
+                is_broadcast,
+                broadcast_sender,
             }))
         }
         Command::Part => {
