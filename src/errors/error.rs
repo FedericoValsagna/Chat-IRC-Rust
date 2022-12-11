@@ -1,3 +1,5 @@
+use crate::errors::error_res::ERR_NEEDMOREPARAMS;
+
 use super::error_res::{
     ERR_ALREADYREGISTRED, ERR_CONNECTIONTOROOT, ERR_LOOPROOTCONNECTION, ERR_NOOPERHOST,
     ERR_SERVERMSGFAILED,
@@ -20,6 +22,13 @@ pub fn no_oper_host() -> Error {
     Error {
         name: ERR_NOOPERHOST.to_string(),
         message: "Client is not operator".to_string(),
+    }
+}
+
+pub fn need_more_params() -> Error {
+    Error {
+        name: ERR_NEEDMOREPARAMS.to_string(),
+        message: "Password needs more params".to_string(),
     }
 }
 
