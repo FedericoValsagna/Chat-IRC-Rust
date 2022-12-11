@@ -1,5 +1,5 @@
 use crate::client_handler::handler_client::ClientHandler;
-use crate::errors::error::Error;
+use crate::errors::error::{Error, already_registred};
 use crate::errors::error_res::{ERR_ALREADYREGISTRED, ERR_NEEDMOREPARAMS};
 use crate::logger::Logger;
 use crate::{
@@ -62,10 +62,7 @@ impl PasswordMessage {
         if !Self::valid_registration(is_registered) {
             let error = ClientHandler::response_from(ERR_ALREADYREGISTRED);
             Self::log_already_registred(logger, &error);
-            return Err(Error {
-                name: error,
-                message: "Password is already registred".to_string(),
-            });
+            already_registred();
         }
 
         Ok(data.password)
