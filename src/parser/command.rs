@@ -27,6 +27,7 @@ pub enum Command {
     Kick,
     Away,
     Mode,
+    ServerQuit,
 }
 
 impl FromStr for Command {
@@ -54,6 +55,7 @@ impl FromStr for Command {
             "KICK" => Ok(Self::Kick),
             "AWAY" => Ok(Self::Away),
             "MODE" => Ok(Self::Mode),
+            "SQUIT" => Ok(Self::ServerQuit),
             _ => Err(MethodError),
         }
     }
@@ -82,6 +84,7 @@ impl Display for Command {
             Self::Kick => "KICK".to_string(),
             Self::Away => "AWAY".to_string(),
             Self::Mode => "MODE".to_string(),
+            Self::ServerQuit => "SQUIT".to_string(),
         };
         write!(f, "{}", symbol)?;
         Ok(())
