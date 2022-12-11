@@ -61,6 +61,7 @@ impl UserMessage {
         server: Option<String>,
         password: Option<String>,
         is_operator: Option<bool>,
+        is_registred: Option<bool>,
         db: &DatabaseManager,
     ) {
         let nick_to_write = Self::attribute_to_write(nickname.as_ref());
@@ -69,7 +70,7 @@ impl UserMessage {
         let realname_to_write = Self::attribute_to_write(realname.as_ref());
         let server_to_write = Self::attribute_to_write(server.as_ref());
         let pass_to_write = Self::attribute_to_write(password.as_ref());
-        let is_registred_to_write = Self::bool_attribute_to_write(is_operator);
+        let is_registred_to_write = Self::bool_attribute_to_write(is_registred);
         let is_oper_to_write = Self::bool_attribute_to_write(is_operator);
 
         let mut data_to_write = Self::registration_data_to_write(
@@ -117,7 +118,7 @@ impl UserMessage {
         is_registered: Option<bool>,
         db: &DatabaseManager,
     ) -> Result<Option<bool>, String> {
-        let mut is_operator = None;
+        let mut is_operator = Some(false);
         if !Self::valid_params(data) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
             Self::log_need_more_params(logger, &error);

@@ -1,4 +1,5 @@
 use crate::client_handler::handler_client::ClientHandler;
+use crate::errors::error::Error;
 use crate::errors::error_res::{ERR_ALREADYREGISTRED, ERR_NEEDMOREPARAMS};
 use crate::logger::Logger;
 use crate::{
@@ -48,20 +49,26 @@ impl PasswordMessage {
         logger: &mut Logger,
         data: PasswordMessage,
         is_registered: Option<bool>,
-    ) -> Option<String> {
+    ) -> Result<String, Error> {
         if !Self::valid_params(&data) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
             Self::log_need_more_params(logger, &error);
-            return None;
+            return Err(Error {
+                name: error,
+                message: "Password needs more params".to_string(),
+            });
         }
 
         if !Self::valid_registration(is_registered) {
             let error = ClientHandler::response_from(ERR_ALREADYREGISTRED);
             Self::log_already_registred(logger, &error);
-            return None;
+            return Err(Error {
+                name: error,
+                message: "Password is already registred".to_string(),
+            });
         }
 
-        Some(data.password)
+        Ok(data.password)
     }
 
     fn valid_params(data: &PasswordMessage) -> bool {
