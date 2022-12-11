@@ -143,15 +143,18 @@ impl ClientHandler {
                                 Ok(is_oper) => {
                                     self.client_connection.is_operator = is_oper;
                                     self.build_client(data);
-                                    UserMessage::save_user(
+                                    let extra_data = UserMessage::save_extra_info_data(
+                                        self.client_connection.is_operator,
+                                        self.client_connection.is_registered,
+                                        self.client_connection.server.clone()
+                                    );
+                                    UserMessage::save_registration_data(
                                         self.client_connection.nickname.clone(),
                                         self.client_connection.hostname.clone(),
                                         self.client_connection.username.clone(),
                                         self.client_connection.realname.clone(),
-                                        self.client_connection.server.clone(),
                                         self.client_connection.password.clone(),
-                                        self.client_connection.is_operator,
-                                        self.client_connection.is_registered,
+                                        extra_data,
                                         &self.db,
                                     );
                                     self.logger
