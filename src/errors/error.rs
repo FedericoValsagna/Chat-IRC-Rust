@@ -1,5 +1,8 @@
+use crate::errors::error_res::ERR_NEEDMOREPARAMS;
+
 use super::error_res::{
-    ERR_CONNECTIONTOROOT, ERR_LOOPROOTCONNECTION, ERR_NOOPERHOST, ERR_SERVERMSGFAILED,
+    ERR_ALREADYREGISTRED, ERR_CONNECTIONTOROOT, ERR_LOOPROOTCONNECTION, ERR_NOOPERHOST,
+    ERR_SERVERMSGFAILED,
 };
 use std::fmt;
 
@@ -19,6 +22,20 @@ pub fn no_oper_host() -> Error {
     Error {
         name: ERR_NOOPERHOST.to_string(),
         message: "Client is not operator".to_string(),
+    }
+}
+
+pub fn need_more_params() -> Error {
+    Error {
+        name: ERR_NEEDMOREPARAMS.to_string(),
+        message: "Password needs more params".to_string(),
+    }
+}
+
+pub fn already_registred() -> Error {
+    Error {
+        name: ERR_ALREADYREGISTRED.to_string(),
+        message: "Password is already registred".to_string(),
     }
 }
 

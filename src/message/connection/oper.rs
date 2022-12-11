@@ -60,7 +60,6 @@ impl OperatorMessage {
             Self::log_need_more_params(logger, &error);
             return Err(error);
         }
-
         if let Some(false) = is_operator {
             let error = ClientHandler::response_from(ERR_NOOPERHOST);
             Self::log_no_oper_host(logger, &error);
@@ -81,11 +80,12 @@ impl OperatorMessage {
             }
             if let Ok(mut result) = receiver.recv() {
                 if !result.is_empty() {
-                    result[0].is_operator = Some(true)
+                    result[0].is_operator = Some(true);
+                    Self::log_saved_oper(logger);
+                    return Ok(Some(true));
                 }
             }
-            Self::log_saved_oper(logger);
-            Ok(Some(true))
+            Ok(Some(false))
         }
     }
 
