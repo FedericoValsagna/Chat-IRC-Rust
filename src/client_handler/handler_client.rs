@@ -156,8 +156,8 @@ impl ClientHandler {
                                     self.client_connection.is_operator = is_oper;
                                     self.build_client(data);
                                     let extra_data = UserMessage::save_extra_info_data(
-                                        self.client_connection.is_operator,
                                         self.client_connection.is_registered,
+                                        self.client_connection.is_operator,
                                         self.client_connection.server.clone(),
                                     );
                                     UserMessage::save_registration_data(
@@ -343,15 +343,20 @@ impl ClientHandler {
                                 self.client_connection.nickname.clone(),
                                 self.channels.clone(),
                             ) {
-                                Ok((is_invisible, is_server_notice, is_oper)) => {
+                                Ok(Some((is_invisible, is_server_notice, is_oper))) => {
                                     self.client_connection.is_invisible = is_invisible;
                                     self.client_connection.is_server_notice_receiver =
                                         is_server_notice;
                                     self.client_connection.is_operator = is_oper;
                                     self.logger.info_log(RPL_UMODE.to_string());
                                 }
+                                Ok(None) => {
+                                    self.logger.info_log(RPL_UMODE.to_string());
+                                }
                                 Err(res) => {
-                                    self.send_response(res.name.clone());
+                                    println!("Entra acá y va a enviar esto: {}", res.name.clone());
+                                    let response = ClientHandler::response_from(&res.name.clone());
+                                    self.send_response(response);
                                     self.logger.error_log(&res.name, res.message);
                                 }
                             }
@@ -360,6 +365,7 @@ impl ClientHandler {
                             KickMessage::handle_kickmsg(
                                 data,
                                 &mut self.logger,
+                                &self.client_connection.nickname.clone().unwrap(),
                                 self.channels.clone(),
                                 &mut self.stream.try_clone().unwrap(),
                                 &self.db,

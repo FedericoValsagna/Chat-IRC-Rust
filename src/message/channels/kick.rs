@@ -57,30 +57,31 @@ impl KickMessage {
     pub fn handle_kickmsg(
         data: KickMessage,
         logger: &mut Logger,
+        nick: &String,
         channels: ChannelMap,
         stream: &mut TcpStream,
         db: &DatabaseManager,
     ) -> bool {
         let mut handler_channels = channels.lock().unwrap();
         if let Err(error) = Self::handle_params(&data, logger) {
-            stream.write_all(error.message.as_bytes()).unwrap();
+            stream.write_all(error.name.as_bytes()).unwrap();
+            return false;
         };
         if let Err(error) = Self::handle_no_such_channel(&data, logger, &handler_channels) {
-            stream.write_all(error.message.as_bytes()).unwrap();
+            stream.write_all(error.name.as_bytes()).unwrap();
+            return false;
         };
-        if let Err(error) = Self::handle_oper_priviligies_needed(
-            logger,
-            &mut handler_channels,
-            &data.channel,
-            &data.user,
-        ) {
-            stream.write_all(error.message.as_bytes()).unwrap();
+        if let Err(error) =
+            Self::handle_oper_priviligies_needed(logger, &mut handler_channels, &data.channel, nick)
+        {
+            stream.write_all(error.name.as_bytes()).unwrap();
+            return false;
         };
         let db_sender = db.sender.lock().unwrap();
         if let Err(error) =
             Self::handle_not_on_channel(data, logger, &mut handler_channels, db_sender)
         {
-            stream.write_all(error.message.as_bytes()).unwrap();
+            stream.write_all(error.name.as_bytes()).unwrap();
         } else {
             Self::log_kick_operation(logger);
         }
@@ -127,7 +128,7 @@ impl KickMessage {
         let chl = handler_channels.get_mut(channel).unwrap();
         if let Some(channel) = chl {
             let oper_users = &channel.operators;
-            if oper_users.get(nick).is_none() {
+            if !oper_users.contains(nick) {
                 let error = ClientHandler::response_from(ERR_CHANOPRIVSNEEDED);
                 logger.error_log(
                     &error,

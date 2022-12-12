@@ -130,7 +130,7 @@ impl JoinMessage {
                 Some(Channel::new(channel_key.clone(), client_nick)),
             );
             println!("New channel created");
-            Some(ClientHandler::response_from("RPL_TOPIC"))
+            Some(ClientHandler::response_from("RPL_NOTOPIC"))
         } else {
             None
         }
@@ -178,6 +178,6 @@ mod join_tests {
             &None,
         );
 
-        assert_eq!(response.unwrap(), "RPL_TOPIC\r\n")
+        assert_eq!(response.unwrap(), "RPL_NOTOPIC\r\n")
     }
 }

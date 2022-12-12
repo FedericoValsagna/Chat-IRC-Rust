@@ -217,20 +217,25 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                             client_clone_lock.msg("NAMES ", &chat_history_label);
                                         }
                                     }
-                                    "RPL_INVITING" => {
-                                        update_viewport(&chat_history_label, &String::from("Inviting friend to the channel"));
+                                    "RPL_NOTOPIC" => {
+                                        let line_to_write = "No channel topic set".to_string();
+                                        update_viewport(&chat_history_label, &line_to_write);
                                         if let Ok(mut client_clone_lock) = client_clone.lock() {
+                                            client_clone_lock.set_names_display_modes(&NamesDisplayMode::JoinedChannels);
                                             client_clone_lock.msg("NAMES ", &chat_history_label);
                                         }
+                                    }
+                                    "RPL_INVITING" => {
+                                        update_viewport(&chat_history_label, &String::from("Inviting friend to the channel"));
                                     }
                                     "RPL_NAMREPLY" => {
                                         {
                                             if let Ok(client_clone_lock) = client_clone.lock() {
-                                                if let Some(names_display_mode) = client_clone_lock.get_names_display_modes() {
+                                                if let (Some(names_display_mode), Some(nickname)) = (client_clone_lock.get_names_display_modes(), client_clone_lock.get_nickname()){
                                                     match &names_display_mode {
                                                         NamesDisplayMode::NicksOfChannels => {
                                                             if reply.len() > 2{
-                                                                let users_list = get_users_from_names_message(&reply[2..reply.len() - 1]);
+                                                                let users_list = get_users_from_names_message(&reply[2..reply.len() - 1], &nickname);
                                                                 let nicks_model = create_and_fill_model(&users_list);
                                                                 nicks_tree.set_model(Some(&nicks_model));
                                                             }
@@ -259,12 +264,24 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                         }
                                     }
                                     "RPL_WHOREPLY" => {
-                                        let users_list = get_users_from_nicknames_message(&reply[1..reply.len()-1]);
-                                        let nicks_model = create_and_fill_model(&users_list);
-                                        nicks_tree.set_model(Some(&nicks_model));
+                                        if let Ok(client)  = client_clone.lock(){
+                                            if let Some(nickname) = client.get_nickname(){
+                                                let users_list = get_users_from_nicknames_message(&reply[1..reply.len()-1], &nickname);
+                                                let nicks_model = create_and_fill_model(&users_list);
+                                                nicks_tree.set_model(Some(&nicks_model));
+                                            }
+                                        }
                                     }
                                     "RPL_UMODE" => {
                                         update_viewport(&chat_history_label, &"Mode updated".to_string());
+                                    }
+                                    "RPL_LIST" => {
+                                        let line_to_write = parse_list_reply(reply[1..].join(" "));
+                                        update_viewport(&chat_history_label, &line_to_write);
+                                    }
+                                    "RPL_WHOISUSER" => {
+                                        let line_to_write = reply[1..].join(" ");
+                                        update_viewport(&chat_history_label, &line_to_write);
                                     }
                                     _ => {
                                         update_viewport(&chat_history_label, &text);
@@ -310,11 +327,16 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                     }
                                     ServerMessage::Notice(msg) => {
                                         {
-                                            let parameters = msg.params;
-                                            if let Ok(client_clone_lock) = client_clone.lock() {
-                                                if let Some(nickname) = client_clone_lock.get_nickname(){
-                                                    let line_to_write = format!("NOTICE:: {} => {}: {}", parameters[0], nickname, parameters[1..].join(" "));
-                                                    update_viewport(&chat_history_label, &line_to_write);
+                                            if let Ok(mut client_clone_lock) = client_clone.lock() {
+                                                let parameters = msg.params;
+                                                let sender = &parameters[0];
+                                                let message = msg.text;
+                                                client_clone_lock.update_chat(&sender.to_string(), &message, &sender.to_string());
+                                                if let Some(current_selected_chat) = client_clone_lock.get_current_selected_chat() {
+                                                    if &current_selected_chat == sender {
+                                                        let line_to_write = format!("{}: {}", sender, message);
+                                                        update_viewport(&chat_history_label, &line_to_write);
+                                                    }
                                                 }
                                             }
                                         }
@@ -359,7 +381,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     // main_chatroom events
     //
 
-    chat_input_button.connect_clicked(glib::clone!(@weak client, @weak main_chatroom_window, @weak chat_history_label, @weak chat_input  => move |_|{
+    chat_input_button.connect_clicked(glib::clone!(@weak client, @weak main_chatroom_window, @weak chat_history_label, @weak chat_input, @weak chatlog_display_label  => move |_|{
         let user_input = &chat_input.text().to_string();
         if !user_input.is_empty() {
             if let Ok(mut client_clone) = client.lock() {
@@ -374,10 +396,17 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                             return;
                         }
                         let command = &user_input_split[0];
-                        let valid_commands = vec!["OPER", "MODE", "QUIT", "NOTICE", "PART", "INVITE", "MODE", "KICK", "AWAY", "LIST"];
-                        if !valid_commands.contains(&command.as_str()) {
+                        let valid_commands = valid_commands();
+                        let words_amount_without_command = user_input_split.len() - 1;
+                        if !valid_commands.keys().any(|x| x == command) {
                             update_viewport(&chat_history_label, &"Invalid command".to_string());
                             return;
+                        }
+                        if let Some(parameters_needed_for_command) = valid_commands.get(command.as_str()){
+                            if parameters_needed_for_command > &words_amount_without_command {
+                                update_viewport(&chat_history_label, &"Invalid parameter amount".to_string());
+                                return;
+                            }
                         }
                         if user_input_split.len() == 1 {
                             match command.as_str() {
@@ -403,7 +432,12 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                         let command = command.as_str();
                         match command {
                             "PART" => {
+                                client_clone.set_names_display_modes(&NamesDisplayMode::JoinedChannels);
                                 client_clone.msg("NAMES ", &chat_history_label);
+                                client_clone.msg("WHO ", &chat_history_label);
+                                client_clone.set_current_selected_chat(None);
+                                chatlog_display_label.set_text("");
+                                chat_history_label.set_text("");
                             }
                             "QUIT" => {
                                 main_chatroom_window.close();
@@ -428,7 +462,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                 if let (Ok(selected_channel), Ok(mut client_lock), Some(button_label)) = (model.value(&iter, 1).get::<String>(), client.lock(), channel_join_button.label()) {
                     match button_label.as_str() {
                         "Join?" => {
-                            client_lock.set_current_selected_chat(&selected_channel);
+                            client_lock.set_current_selected_chat(Some(&selected_channel));
                             client_lock.set_names_display_modes(&NamesDisplayMode::NicksOfChannels);
                             let line_to_send = format!("NAMES {}", &selected_channel);
                             client_lock.msg(&line_to_send, &chat_history_label);
@@ -439,7 +473,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                         "<-" => {
                             channel_join_button.set_label("Join?");
                             let message = format!("JOIN {}", selected_channel);
-                            client_lock.set_current_selected_chat(&selected_channel);
+                            client_lock.set_current_selected_chat(Some(&selected_channel));
                             client_lock.msg(&message, &chat_history_label);
                         }
                         _ => {}
@@ -458,7 +492,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             let selection = tree_view.selection();
             if let Some((model, iter)) = selection.selected() {
                 if let (Ok(selected_nickname), Ok(mut client_lock)) = (model.value(&iter, 1).get::<String>(), client.lock()){
-                    client_lock.set_current_selected_chat(&selected_nickname);
+                    client_lock.set_current_selected_chat(Some(&selected_nickname));
                     let chat_to_show = client_lock.show_chat_from(&selected_nickname);
                     set_chat_on_label(&chat_history_label, &chat_to_show);
                     chatlog_display_label.set_text(selected_nickname.as_str());
@@ -557,6 +591,8 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             // Show error
             return;
         }
+        let name = name.replace('#', "");
+        let name = name.as_str();
         let name = "#".to_string() + name;
         let name = name.as_str();
         if user_limit.is_empty() {
@@ -603,8 +639,10 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             client_lock.msg(&message, &chat_history_label);
 
             // Send MODE message with other subcommands
-            let message = format!("MODE {name} {commands}");
-            client_lock.msg(&message, &chat_history_label);
+            if commands.len() > 1 {
+                let message = format!("MODE {name} {commands}");
+                client_lock.msg(&message, &chat_history_label);
+            }
         }
 
 

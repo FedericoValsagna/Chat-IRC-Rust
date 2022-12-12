@@ -1,7 +1,6 @@
-use std::collections::HashSet;
-
 use gtk::prelude::LabelExt;
 use gtk::Label;
+use std::collections::{HashMap, HashSet};
 
 /// Receives a string containing a reply from the server and returns a boolean which indicates if the reply is an Error or not.
 pub fn text_is_an_error(text: &String) -> bool {
@@ -79,10 +78,16 @@ pub fn get_channels_from_list_message(message: &str) -> Vec<String> {
 /// Receives a vector of strings which contains the NAMES reply, used when NAMES is given a channel and doesn't list all available channels.
 /// Splitted by spacebar without the reply keyword and returns the nicknames of the
 /// members of the channel sorted alphabetically.
-pub fn get_users_from_names_message(string_vector: &[String]) -> Vec<String> {
+pub fn get_users_from_names_message(
+    string_vector: &[String],
+    own_nickname: &String,
+) -> Vec<String> {
     let mut users = Vec::<String>::new();
 
     for word in string_vector {
+        if word == own_nickname {
+            continue;
+        }
         users.push(word.to_string());
     }
     users.sort();
@@ -91,10 +96,16 @@ pub fn get_users_from_names_message(string_vector: &[String]) -> Vec<String> {
 
 /// Receives a vector of strings which contains the NICKNAMES reply, splitted by spacebar without the reply keyword.
 /// Returns the list of nicknames sorted alphabetically
-pub fn get_users_from_nicknames_message(string_vector: &[String]) -> Vec<String> {
+pub fn get_users_from_nicknames_message(
+    string_vector: &[String],
+    own_nickname: &String,
+) -> Vec<String> {
     let mut users = Vec::<String>::new();
 
     for word in string_vector {
+        if word == own_nickname {
+            continue;
+        }
         users.push(word.to_string());
     }
     users.sort();
@@ -164,4 +175,36 @@ pub fn clear_empty_parameters(parameters: &Vec<&str>) -> Vec<String> {
     }
 
     filtered_parameters
+}
+
+pub fn parse_list_reply(message: String) -> String {
+    let mut response = "Channels list\n".to_string();
+    let message = message.replace(":|", "|");
+    let message = message.replace('|', "\n");
+    let message = message.replace(':', ": ");
+    let message = message.replace("-PRV", " (Private channel)");
+    response += &message;
+    if response.ends_with(": ") {
+        response = response[..response.len() - 2].to_string();
+    }
+    response
+}
+
+/// Returns a hashmap in which the keys are the available commands and the values are the number of the least parameters needed for the command
+pub fn valid_commands() -> HashMap<String, usize> {
+    let mut valid_commands = HashMap::<String, usize>::new();
+    valid_commands.insert("OPER".to_string(), 2);
+    valid_commands.insert("MODE".to_string(), 2);
+    valid_commands.insert("QUIT".to_string(), 0);
+    valid_commands.insert("NOTICE".to_string(), 2);
+    valid_commands.insert("PART".to_string(), 1);
+    valid_commands.insert("KICK".to_string(), 2);
+    valid_commands.insert("AWAY".to_string(), 0);
+    valid_commands.insert("LIST".to_string(), 0);
+    valid_commands.insert("TOPIC".to_string(), 1);
+    valid_commands.insert("WHOIS".to_string(), 1);
+    valid_commands.insert("SERVER".to_string(), 1);
+    valid_commands.insert("SQUIT".to_string(), 2);
+    valid_commands.insert("INVITE".to_string(), 2);
+    valid_commands
 }

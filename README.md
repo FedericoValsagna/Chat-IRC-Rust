@@ -92,6 +92,10 @@ Some available commands are:
  - Notice
  - Part
  - Invite
- - Mode
  - Kick
  - Away
+ - List
+ - Topic
+ - Whois
+ - Server
+ - Squit

@@ -106,8 +106,12 @@ impl InterfaceHandler {
         self.nickname.as_ref().map(|nick| nick.to_string())
     }
     /// Sets the chat to be shown in the display
-    pub fn set_current_selected_chat(&mut self, nickname: &String) {
-        self.current_selected_chat = Some(nickname.to_string());
+    pub fn set_current_selected_chat(&mut self, nickname: Option<&String>) {
+        if let Some(nickname) = nickname {
+            self.current_selected_chat = Some(nickname.to_string());
+        } else {
+            self.current_selected_chat = None;
+        }
     }
 
     /// Gets the chat to be shown at the display
@@ -245,8 +249,7 @@ impl InterfaceHandler {
                         }
                         ServerMessage::Join(msg) => {
                             msg.write_to(socket)?;
-                            let line_to_write = format!("Trying to join {:?} channel", msg.params);
-                            Ok(Some(line_to_write))
+                            Ok(None)
                         }
                         ServerMessage::Part(msg) => {
                             msg.write_to(socket)?;
@@ -254,9 +257,7 @@ impl InterfaceHandler {
                         }
                         ServerMessage::Invite(msg) => {
                             msg.write_to(socket)?;
-                            let line_to_write =
-                                format!("INVITE:: {} to {}", msg.params[0], msg.params[1]);
-                            Ok(Some(line_to_write))
+                            Ok(None)
                         }
                         ServerMessage::List(msg) => {
                             msg.write_to(socket)?;
@@ -295,6 +296,10 @@ impl InterfaceHandler {
                             Ok(None)
                         }
                         ServerMessage::ServerQuit(msg) => {
+                            msg.write_to(socket)?;
+                            Ok(None)
+                        }
+                        ServerMessage::Server(msg) => {
                             msg.write_to(socket)?;
                             Ok(None)
                         }
@@ -344,7 +349,7 @@ impl InterfaceHandler {
         // Send User message
         //
         let message_parameters = format!("{} {} {} {}", username, hostname, server, realname);
-        let command = format!("USER, {}", &message_parameters);
+        let command = format!("USER {}", &message_parameters);
         match self.send_message(&command) {
             Ok(_) => {}
             Err(error) => {
@@ -363,6 +368,9 @@ impl InterfaceHandler {
             if let Some(nickname) = self.get_nickname() {
                 self.update_chat(&nickname, chat_to_send, &receiver);
             }
-        };
+        } else {
+            println!("Current selected chat: {:?}", self.current_selected_chat);
+            update_viewport(chat_history_label, &"No chat selected".to_string());
+        }
     }
 }

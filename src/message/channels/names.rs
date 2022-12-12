@@ -58,7 +58,9 @@ impl NamesMessage {
         chanmem_to_list.push(String::from(RPL_NAMREPLY));
         channels.iter().for_each(|(name, channel)| {
             if let Some(channel) = channel {
-                if (channel.is_private || channel.is_secret) && !channel.members.contains(&nickname)
+                if (channel.is_private || channel.is_secret)
+                    && (!channel.members.contains(&nickname)
+                        && !channel.pending_invited_members.contains(&nickname))
                 {
                     return;
                 }
