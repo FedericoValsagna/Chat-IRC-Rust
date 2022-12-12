@@ -424,10 +424,10 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             println!("AL PARSER LLEGO: {} {}", parsed_command, params.join(" "));
             Ok(ServerMessage::Broadcast(BroadcastMessage {
                 command: parsed_command,
-                from_port: params[0].to_owned(),
-                sender_nick: params[1].to_owned(),
-                message_command: params[2].to_owned(),
-                message_params: params[3..].join(" "),
+                from_port: params[3].to_owned(),
+                sender_nick: params[2].to_owned(),
+                message_command: params[0].to_owned(),
+                message_params: params[4..].join(" "),
                 params,
             }))
         }
