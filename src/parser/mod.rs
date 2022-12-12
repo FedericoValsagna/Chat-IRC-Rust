@@ -121,20 +121,32 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             },
             params,
         })),
-        Command::Oper => Ok(ServerMessage::Operator(OperatorMessage {
-            command: parsed_command,
-            user: if params.is_empty() {
-                "".to_string()
-            } else {
-                params[0].to_owned()
-            },
-            password: if params.is_empty() {
-                "".to_string()
-            } else {
-                params[1].to_owned()
-            },
-            params,
-        })),
+        Command::Oper => {
+            let is_broadcast = params.contains(&"BROADCAST".to_string());
+            let user = if params.is_empty() { "".to_string() } else { 
+                if is_broadcast {
+                    params[1].to_owned()
+                } else {
+                    params[0].to_owned()
+                }
+            };
+            let password = if params.is_empty() { "".to_string() } else {
+                if is_broadcast {
+                    params[2].to_owned()
+                } else {
+                    params[1].to_owned()
+                }
+            };
+            let broadcast_sender = if is_broadcast { Some(params[1].to_string()) } else { None };
+            Ok(ServerMessage::Operator(OperatorMessage {
+                command: parsed_command,
+                user,
+                password,
+                params,
+                is_broadcast,
+                broadcast_sender,
+            }))
+        }
         Command::Quit => {
             let quit_text = params[0..].join(" ");
             Ok(ServerMessage::Quit(QuitMessage {

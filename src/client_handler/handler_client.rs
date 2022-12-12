@@ -173,17 +173,32 @@ impl ClientHandler {
                         }
                         ServerMessage::Operator(data) => {
                             let db_sender = self.db.sender.lock().unwrap();
+                            let server = self.server.lock().unwrap();
+                            println!("OPER DATA: {:?}", data);
                             match OperatorMessage::handle_opermsg(
                                 &mut self.logger,
-                                data,
+                                &data,
                                 self.client_connection.is_operator,
                                 self.client_connection.password.clone(),
                                 db_sender,
+                                &clients,
+                                &server.sender,
+                                &server.port,
+                                &self.client_connection.nickname
                             ) {
                                 Ok(_) => {
-                                    self.send_response(ClientHandler::response_from(RPL_YOUREOPER))
+                                        if data.is_broadcast {
+                                            let clients = clients.lock().unwrap();
+                                            if let Some(nick) = &data.broadcast_sender {
+                                                if let Some(stream) = clients.get(nick) {
+                                                    Self::send_response_no_borrow(stream, ClientHandler::response_from(RPL_YOUREOPER));
+                                                }
+                                            }
+                                        } else {
+                                            Self::send_response_no_borrow(&self.stream, ClientHandler::response_from(RPL_YOUREOPER));
+                                        }
                                 }
-                                Err(res) => self.send_response(res),
+                                Err(res) => Self::send_response_no_borrow(&self.stream, res),
                             }
                         }
                         ServerMessage::Join(data) => {

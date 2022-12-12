@@ -59,7 +59,7 @@ impl ServerMsg {
         port: &str,
     ) -> Result<(), Error> {
         // check if root
-        Self::validate_is_oper_or_root(is_oper, current_server.is_root)?;
+        //Self::validate_is_oper_or_root(is_oper, current_server.is_root)?;
         Self::validate_root_connection_loop(port, current_server.is_root)?;
         if let Ok(server_sender) = current_server.sender.lock() {
             if current_server.is_root {
