@@ -18,6 +18,7 @@ use crate::message::connection::{
 use crate::message::info::nicknames::NicknamesMessage;
 use crate::message::info::who::WhoQueryMessage;
 use crate::message::info::whois::WhoIsQueryMessage;
+use crate::message::server::broadcast::BroadcastMessage;
 use crate::message::server::server_msg::ServerMsg;
 use crate::message::server::server_quit::ServerQuitMessage;
 use crate::message::ServerMessage;
@@ -94,10 +95,14 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::Notice(data) => {
+                            let server = self.server.lock().unwrap();
+                            println!("NOTICE HANDLER DATA: {:?}", data);
                             NoticeMessage::handle_noticemsg(
                                 clients,
                                 data,
                                 self.client_connection.nickname.clone(),
+                                &server.sender,
+                                &server.port,
                             );
                         }
                         ServerMessage::Pass(data) => {
@@ -168,17 +173,39 @@ impl ClientHandler {
                         }
                         ServerMessage::Operator(data) => {
                             let db_sender = self.db.sender.lock().unwrap();
-                            match OperatorMessage::handle_opermsg(
-                                &mut self.logger,
-                                data,
+                            let server = self.server.lock().unwrap();
+                            println!("OPER DATA: {:?}", data);
+                            let client_data = (
                                 self.client_connection.is_operator,
                                 self.client_connection.password.clone(),
+                                &self.client_connection.nickname
+                            );
+                            match OperatorMessage::handle_opermsg(
+                                &mut self.logger,
+                                &data,
                                 db_sender,
+                                clients,
+                                &server,
+                                client_data,
                             ) {
                                 Ok(_) => {
-                                    self.send_response(ClientHandler::response_from(RPL_YOUREOPER))
+                                    if data.is_broadcast {
+                                        let clients = clients.lock().unwrap();
+                                        if let Some(stream) = clients.get(&data.user) {
+                                            print!("ENVIE RESPUESTA");
+                                            Self::send_response_no_borrow(
+                                                stream,
+                                                ClientHandler::response_from(RPL_YOUREOPER),
+                                            );
+                                        }
+                                    } else {
+                                        Self::send_response_no_borrow(
+                                            &self.stream,
+                                            ClientHandler::response_from(RPL_YOUREOPER),
+                                        );
+                                    }
                                 }
-                                Err(res) => self.send_response(res),
+                                Err(res) => Self::send_response_no_borrow(&self.stream, res),
                             }
                         }
                         ServerMessage::Join(data) => {
@@ -358,12 +385,25 @@ impl ClientHandler {
                             let server = self.server.lock().unwrap();
                             if let Err(err) = ServerMsg::handle_server(
                                 &server,
-                                &self.client_connection.is_operator,
                                 &data.name,
                                 &data.hop_count,
                                 &data.server_port,
                             ) {
                                 self.logger.error_log(&err.name.to_string(), err.message);
+                            }
+                        }
+                        ServerMessage::Broadcast(data) => {
+                            // Only root server will receive this message
+                            let server = self.server.lock().unwrap();
+                            if let Err(err) = BroadcastMessage::handle_server(
+                                &server.port,
+                                server.is_root,
+                                &server.sender,
+                                data,
+                            ) {
+                                self.logger.error_log(&err.name.to_string(), err.message);
+                            } else {
+                                self.logger.info_log("Broadcasted message!".to_string());
                             }
                         }
                     }
