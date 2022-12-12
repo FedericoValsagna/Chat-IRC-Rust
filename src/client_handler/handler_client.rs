@@ -184,19 +184,25 @@ impl ClientHandler {
                                 &clients,
                                 &server.sender,
                                 &server.port,
-                                &self.client_connection.nickname
+                                &self.client_connection.nickname,
                             ) {
                                 Ok(_) => {
-                                        if data.is_broadcast {
-                                            let clients = clients.lock().unwrap();
-                                            if let Some(nick) = &data.broadcast_sender {
-                                                if let Some(stream) = clients.get(nick) {
-                                                    Self::send_response_no_borrow(stream, ClientHandler::response_from(RPL_YOUREOPER));
-                                                }
+                                    if data.is_broadcast {
+                                        let clients = clients.lock().unwrap();
+                                        if let Some(nick) = &data.broadcast_sender {
+                                            if let Some(stream) = clients.get(nick) {
+                                                Self::send_response_no_borrow(
+                                                    stream,
+                                                    ClientHandler::response_from(RPL_YOUREOPER),
+                                                );
                                             }
-                                        } else {
-                                            Self::send_response_no_borrow(&self.stream, ClientHandler::response_from(RPL_YOUREOPER));
                                         }
+                                    } else {
+                                        Self::send_response_no_borrow(
+                                            &self.stream,
+                                            ClientHandler::response_from(RPL_YOUREOPER),
+                                        );
+                                    }
                                 }
                                 Err(res) => Self::send_response_no_borrow(&self.stream, res),
                             }
@@ -390,7 +396,12 @@ impl ClientHandler {
                             // Only root server will receive this message
                             println!("ENTRE A CLIENT HANDLER MATCH BROADCAST");
                             let server = self.server.lock().unwrap();
-                            if let Err(err) = BroadcastMessage::handle_server(&server.port, server.is_root, &server.sender, data) {
+                            if let Err(err) = BroadcastMessage::handle_server(
+                                &server.port,
+                                server.is_root,
+                                &server.sender,
+                                data,
+                            ) {
                                 self.logger.error_log(&err.name.to_string(), err.message);
                             } else {
                                 self.logger.info_log("Broadcasted message!".to_string());

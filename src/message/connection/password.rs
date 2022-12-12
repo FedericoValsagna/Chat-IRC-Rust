@@ -1,5 +1,5 @@
 use crate::client_handler::handler_client::ClientHandler;
-use crate::errors::error::{already_registred, Error, need_more_params};
+use crate::errors::error::{already_registred, need_more_params, Error};
 use crate::errors::error_res::{ERR_ALREADYREGISTRED, ERR_NEEDMOREPARAMS};
 use crate::logger::Logger;
 use crate::{

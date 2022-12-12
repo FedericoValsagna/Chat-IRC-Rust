@@ -1,6 +1,8 @@
 use crate::client_handler::client::ClientMap;
 use crate::client_handler::handler_client::ClientHandler;
-use crate::errors::error_res::{ERR_NEEDMOREPARAMS, ERR_NOOPERHOST, ERR_PASSWDMISMATCH, ERR_NOSUCHNICK, ERR_SENDINGSIGNALTOROOT};
+use crate::errors::error_res::{
+    ERR_NEEDMOREPARAMS, ERR_NOOPERHOST, ERR_NOSUCHNICK, ERR_PASSWDMISMATCH, ERR_SENDINGSIGNALTOROOT,
+};
 use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
@@ -8,7 +10,7 @@ use crate::parser::command::Command;
 use crate::threads::signals::Signal;
 use std::io::Write;
 use std::sync::mpsc::Sender;
-use std::sync::{mpsc, MutexGuard, Mutex, Arc};
+use std::sync::{mpsc, Arc, Mutex, MutexGuard};
 
 /// This struct models an operator message in our server.  
 /// `command`: a command representing the action to be performed.  
@@ -61,7 +63,7 @@ impl OperatorMessage {
         clients: &ClientMap,
         server_sender: &Arc<Mutex<Sender<Signal>>>,
         server_port: &str,
-        sender_nick: &Option<String>
+        sender_nick: &Option<String>,
     ) -> Result<Option<bool>, String> {
         if !Self::valid_params(&data) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
@@ -87,13 +89,19 @@ impl OperatorMessage {
             if !Self::is_nick_registered_on_server(&user, clients) && !data.is_broadcast {
                 let sender = server_sender.lock().unwrap();
                 if let Some(nick) = sender_nick {
-                    let msg = format!("{} {} {} BROADCAST {}", server_port, nick, data.command, data.params.join(" "));
+                    let msg = format!(
+                        "{} {} {} BROADCAST {}",
+                        server_port,
+                        nick,
+                        data.command,
+                        data.params.join(" ")
+                    );
                     if sender.send(Signal::ServerBroadcast(msg)).is_err() {
                         let error = ClientHandler::response_from(ERR_SENDINGSIGNALTOROOT);
-                        return Err(error)
+                        return Err(error);
                     }
                     let error = ClientHandler::response_from(ERR_NOSUCHNICK);
-                    return Err(error)
+                    return Err(error);
                 }
             }
         }

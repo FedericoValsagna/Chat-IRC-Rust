@@ -1,7 +1,8 @@
 use crate::errors::error_res::ERR_NEEDMOREPARAMS;
 
 use super::error_res::{
-    ERR_CONNECTIONTOROOT, ERR_LOOPROOTCONNECTION, ERR_NOOPERHOST, ERR_SERVERMSGFAILED, ERR_NOTONROOTSERVER, ERR_LOCK, ERR_ALREADYREGISTRED
+    ERR_ALREADYREGISTRED, ERR_CONNECTIONTOROOT, ERR_LOCK, ERR_LOOPROOTCONNECTION, ERR_NOOPERHOST,
+    ERR_NOTONROOTSERVER, ERR_SERVERMSGFAILED,
 };
 use std::fmt;
 
@@ -62,13 +63,14 @@ pub fn root_connection_loop() -> Error {
 pub fn not_root() -> Error {
     Error {
         name: ERR_NOTONROOTSERVER.to_string(),
-        message: "You must be connected to root server in order to execute this command".to_string(),
+        message: "You must be connected to root server in order to execute this command"
+            .to_string(),
     }
 }
 
 pub fn lock_error() -> Error {
     Error {
         name: ERR_LOCK.to_string(),
-        message: "Error while attempting to lock mutext".to_string()
+        message: "Error while attempting to lock mutext".to_string(),
     }
 }

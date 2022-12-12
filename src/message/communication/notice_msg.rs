@@ -77,7 +77,12 @@ impl NoticeMessage {
         res
     }
 
-    fn broadcast_to_servers(nickname: &Option<String>, data: NoticeMessage, sender: &Arc<Mutex<Sender<Signal>>>, server_port: &str) {
+    fn broadcast_to_servers(
+        nickname: &Option<String>,
+        data: NoticeMessage,
+        sender: &Arc<Mutex<Sender<Signal>>>,
+        server_port: &str,
+    ) {
         println!("ENTRO A BROADCAST MESSAGE IN NOTICE");
         if let Ok(server_sender) = sender.lock() {
             if let Some(nick) = nickname {
@@ -85,17 +90,26 @@ impl NoticeMessage {
                 println!("MSG NOTICE: {}", msg);
                 if let Err(err) = server_sender.send(Signal::ServerBroadcast(msg)) {
                     println!("Error sending message to server: {:?}", err);
-               }
+                }
             }
         }
     }
 
     fn message_to_string(message: NoticeMessage, sender_nick: &str, server_port: &str) -> String {
         let params = message.params.join(" ");
-        format!("{} {} {} BROADCAST {}", server_port, sender_nick, message.command, params)
-     }
+        format!(
+            "{} {} {} BROADCAST {}",
+            server_port, sender_nick, message.command, params
+        )
+    }
 
-    pub fn handle_noticemsg(clients: &ClientMap, data: NoticeMessage, nickname: Option<String>, server_sender: &Arc<Mutex<Sender<Signal>>>, server_port: &str) {
+    pub fn handle_noticemsg(
+        clients: &ClientMap,
+        data: NoticeMessage,
+        nickname: Option<String>,
+        server_sender: &Arc<Mutex<Sender<Signal>>>,
+        server_port: &str,
+    ) {
         let clients = clients.lock().unwrap();
         let nick = if data.broadcast_sender.is_some() {
             &data.broadcast_sender

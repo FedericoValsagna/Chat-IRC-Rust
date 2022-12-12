@@ -53,12 +53,11 @@ impl ServerMsg {
     /// Handles an incoming server message
     pub fn handle_server(
         current_server: &Server,
-        is_oper: &Option<bool>,
+        _is_oper: &Option<bool>,
         server_name: &str,
         hopcount: &str,
         port: &str,
     ) -> Result<(), Error> {
-        // check if root
         //Self::validate_is_oper_or_root(is_oper, current_server.is_root)?;
         Self::validate_root_connection_loop(port, current_server.is_root)?;
         if let Ok(server_sender) = current_server.sender.lock() {

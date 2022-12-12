@@ -170,7 +170,10 @@ impl Server {
         Self::write_to(root_address, &mut broadcast_message);
     }
 
-    fn broadcast_message(servers: &mut MutexGuard<Option<HashMap<String, Server>>>, data: &mut String) {
+    fn broadcast_message(
+        servers: &mut MutexGuard<Option<HashMap<String, Server>>>,
+        data: &mut String,
+    ) {
         println!("BROADCAST ROOT: {}", data);
         let data_vec: Vec<&str> = data.split(' ').collect();
         let sender_port = data_vec[0];

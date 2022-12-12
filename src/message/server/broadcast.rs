@@ -6,7 +6,7 @@ use crate::{
 };
 use std::{
     io::Write,
-    sync::{mpsc::Sender, MutexGuard, Arc, Mutex},
+    sync::{mpsc::Sender, Arc, Mutex, MutexGuard},
 };
 
 /// This struct models server message in our server.  
@@ -80,7 +80,7 @@ impl BroadcastMessage {
             let server_msg = Self::get_message_to_broadcast(msg_to_broadcast);
             let signal = Signal::ServerBroadcast(server_msg);
             Self::send_signal(sender, signal)?;
-            return Ok(())
+            return Ok(());
         }
         Err(error::lock_error())
     }
@@ -95,7 +95,10 @@ impl BroadcastMessage {
 
     /// Builds message to be broacasted
     fn get_message_to_broadcast(data: BroadcastMessage) -> String {
-        let msg = format!("{} {} {}", data.from_port, data.message_command, data.message_params);
+        let msg = format!(
+            "{} {} {}",
+            data.from_port, data.message_command, data.message_params
+        );
         println!("MESSAGE TO BROADCAST AT ROOT: {}", msg);
         msg
     }
@@ -114,10 +117,16 @@ mod server_msg_tests {
             command: BroadcastCommand,
             message_command: "NOTICE".to_string(),
             from_port: "8081".to_string(),
-            message_params: "test_user Hello World!".to_string()
+            message_params: "test_user Hello World!".to_string(),
         };
 
-        let expected_msg = format!("{} {} {}", broadcast_msg.from_port, broadcast_msg.message_command, broadcast_msg.message_params);
-        assert_eq!(expected_msg, BroadcastMessage::get_message_to_broadcast(broadcast_msg));
+        let expected_msg = format!(
+            "{} {} {}",
+            broadcast_msg.from_port, broadcast_msg.message_command, broadcast_msg.message_params
+        );
+        assert_eq!(
+            expected_msg,
+            BroadcastMessage::get_message_to_broadcast(broadcast_msg)
+        );
     }
 }
