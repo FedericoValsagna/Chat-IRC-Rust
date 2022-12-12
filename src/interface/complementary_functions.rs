@@ -78,7 +78,10 @@ pub fn get_channels_from_list_message(message: &str) -> Vec<String> {
 /// Receives a vector of strings which contains the NAMES reply, used when NAMES is given a channel and doesn't list all available channels.
 /// Splitted by spacebar without the reply keyword and returns the nicknames of the
 /// members of the channel sorted alphabetically.
-pub fn get_users_from_names_message(string_vector: &[String], own_nickname:&String) -> Vec<String> {
+pub fn get_users_from_names_message(
+    string_vector: &[String],
+    own_nickname: &String,
+) -> Vec<String> {
     let mut users = Vec::<String>::new();
 
     for word in string_vector {
