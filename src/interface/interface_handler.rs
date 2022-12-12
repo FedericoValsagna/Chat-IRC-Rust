@@ -107,7 +107,7 @@ impl InterfaceHandler {
     }
     /// Sets the chat to be shown in the display
     pub fn set_current_selected_chat(&mut self, nickname: Option<&String>) {
-        if let Some(nickname) = nickname{
+        if let Some(nickname) = nickname {
             self.current_selected_chat = Some(nickname.to_string());
         } else {
             self.current_selected_chat = None;

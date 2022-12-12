@@ -4,7 +4,6 @@ use gtk::prelude::*;
 use krusty_krab::message::ServerMessage;
 use krusty_krab::parser::{self, cmd_params_from};
 use krusty_krab::utils::utility_functions;
-use std::collections::HashMap;
 use std::process::exit;
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -216,11 +215,10 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                         if let Ok(mut client_clone_lock) = client_clone.lock() {
                                             client_clone_lock.set_names_display_modes(&NamesDisplayMode::JoinedChannels);
                                             client_clone_lock.msg("NAMES ", &chat_history_label);
-                                            
                                         }
                                     }
                                     "RPL_NOTOPIC" => {
-                                        let line_to_write = format!("No channel topic set");
+                                        let line_to_write = "No channel topic set".to_string();
                                         update_viewport(&chat_history_label, &line_to_write);
                                         if let Ok(mut client_clone_lock) = client_clone.lock() {
                                             client_clone_lock.set_names_display_modes(&NamesDisplayMode::JoinedChannels);
@@ -396,7 +394,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                         let command = &user_input_split[0];
                         let valid_commands = valid_commands();
                         let words_amount_without_command = user_input_split.len() - 1;
-                        if !valid_commands.keys().collect::<Vec<&String>>().contains(&command) {
+                        if !valid_commands.keys().any(|x| x == command) {
                             update_viewport(&chat_history_label, &"Invalid command".to_string());
                             return;
                         }
@@ -473,7 +471,6 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                             let message = format!("JOIN {}", selected_channel);
                             client_lock.set_current_selected_chat(Some(&selected_channel));
                             client_lock.msg(&message, &chat_history_label);
-                            
                         }
                         _ => {}
                     }
@@ -590,7 +587,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             // Show error
             return;
         }
-        let name = name.replace("#", "");
+        let name = name.replace('#', "");
         let name = name.as_str();
         let name = "#".to_string() + name;
         let name = name.as_str();

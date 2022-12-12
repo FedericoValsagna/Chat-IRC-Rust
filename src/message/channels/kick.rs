@@ -71,12 +71,9 @@ impl KickMessage {
             stream.write_all(error.name.as_bytes()).unwrap();
             return false;
         };
-        if let Err(error) = Self::handle_oper_priviligies_needed(
-            logger,
-            &mut handler_channels,
-            &data.channel,
-            nick,
-        ) {
+        if let Err(error) =
+            Self::handle_oper_priviligies_needed(logger, &mut handler_channels, &data.channel, nick)
+        {
             stream.write_all(error.name.as_bytes()).unwrap();
             return false;
         };

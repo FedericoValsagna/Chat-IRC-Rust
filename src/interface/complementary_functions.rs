@@ -1,6 +1,6 @@
-use std::collections::{HashSet, HashMap};
 use gtk::prelude::LabelExt;
 use gtk::Label;
+use std::collections::{HashMap, HashSet};
 
 /// Receives a string containing a reply from the server and returns a boolean which indicates if the reply is an Error or not.
 pub fn text_is_an_error(text: &String) -> bool {
@@ -90,7 +90,10 @@ pub fn get_users_from_names_message(string_vector: &[String]) -> Vec<String> {
 
 /// Receives a vector of strings which contains the NICKNAMES reply, splitted by spacebar without the reply keyword.
 /// Returns the list of nicknames sorted alphabetically
-pub fn get_users_from_nicknames_message(string_vector: &[String], own_nickname: &String) -> Vec<String> {
+pub fn get_users_from_nicknames_message(
+    string_vector: &[String],
+    own_nickname: &String,
+) -> Vec<String> {
     let mut users = Vec::<String>::new();
 
     for word in string_vector {
@@ -175,14 +178,14 @@ pub fn parse_list_reply(message: String) -> String {
     let message = message.replace(':', ": ");
     let message = message.replace("-PRV", " (Private channel)");
     response += &message;
-    if response.ends_with(": "){
-        response = response[..response.len()-2].to_string();
+    if response.ends_with(": ") {
+        response = response[..response.len() - 2].to_string();
     }
     response
 }
 
 /// Returns a hashmap in which the keys are the available commands and the values are the number of the least parameters needed for the command
-pub fn valid_commands() -> HashMap::<String, usize>{
+pub fn valid_commands() -> HashMap<String, usize> {
     let mut valid_commands = HashMap::<String, usize>::new();
     valid_commands.insert("OPER".to_string(), 2);
     valid_commands.insert("MODE".to_string(), 2);
