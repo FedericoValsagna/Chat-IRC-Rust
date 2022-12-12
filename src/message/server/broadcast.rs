@@ -11,10 +11,11 @@ use std::{
 
 /// This struct models server message in our server.  
 /// `command`: a command representing the action to be performed.  
+/// `from_port`: Port of server which broadcast comes from.  
+/// `sender_nick`: nick of user who broacasted the message  
+/// `message_command`: type of message that the user sent  
+/// `message_params`: params of the sent message  
 /// `params`: the params of the given message.  
-/// `server_port`: port of server  
-/// `hop_count`: how far away server is from root  
-/// `name`: name of server  
 #[derive(PartialEq, Eq, Debug)]
 pub struct BroadcastMessage {
     pub command: Command,
@@ -92,6 +93,7 @@ impl BroadcastMessage {
         Ok(())
     }
 
+    /// Builds message to be broacasted
     fn get_message_to_broadcast(data: BroadcastMessage) -> String {
         let msg = format!("{} {} {}", data.from_port, data.message_command, data.message_params);
         println!("MESSAGE TO BROADCAST AT ROOT: {}", msg);
@@ -100,4 +102,22 @@ impl BroadcastMessage {
 }
 
 #[cfg(test)]
-mod server_msg_tests {}
+mod server_msg_tests {
+    use super::BroadcastMessage;
+    use crate::parser::command::Command::BroadcastCommand;
+
+    #[test]
+    fn test_get_msg_to_broadcast() {
+        let broadcast_msg = BroadcastMessage {
+            params: vec![],
+            sender_nick: "".to_string(),
+            command: BroadcastCommand,
+            message_command: "NOTICE".to_string(),
+            from_port: "8081".to_string(),
+            message_params: "test_user Hello World!".to_string()
+        };
+
+        let expected_msg = format!("{} {} {}", broadcast_msg.from_port, broadcast_msg.message_command, broadcast_msg.message_params);
+        assert_eq!(expected_msg, BroadcastMessage::get_message_to_broadcast(broadcast_msg));
+    }
+}
