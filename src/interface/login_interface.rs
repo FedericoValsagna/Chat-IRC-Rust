@@ -325,11 +325,16 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                     }
                                     ServerMessage::Notice(msg) => {
                                         {
-                                            let parameters = msg.params;
-                                            if let Ok(client_clone_lock) = client_clone.lock() {
-                                                if let Some(nickname) = client_clone_lock.get_nickname(){
-                                                    let line_to_write = format!("NOTICE:: {} => {}: {}", parameters[0], nickname, parameters[1..].join(" "));
-                                                    update_viewport(&chat_history_label, &line_to_write);
+                                            if let Ok(mut client_clone_lock) = client_clone.lock() {
+                                                let parameters = msg.params;
+                                                let sender = &parameters[0];
+                                                let message = msg.text;
+                                                client_clone_lock.update_chat(&sender.to_string(), &message, &sender.to_string());
+                                                if let Some(current_selected_chat) = client_clone_lock.get_current_selected_chat() {
+                                                    if &current_selected_chat == sender {
+                                                        let line_to_write = format!("{}: {}", sender, message);
+                                                        update_viewport(&chat_history_label, &line_to_write);
+                                                    }
                                                 }
                                             }
                                         }
@@ -585,6 +590,8 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             // Show error
             return;
         }
+        let name = name.replace("#", "");
+        let name = name.as_str();
         let name = "#".to_string() + name;
         let name = name.as_str();
         if user_limit.is_empty() {
