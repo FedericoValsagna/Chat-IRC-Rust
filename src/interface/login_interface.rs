@@ -279,6 +279,10 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                         let line_to_write = parse_list_reply(reply[1..].join(" "));
                                         update_viewport(&chat_history_label, &line_to_write);
                                     }
+                                    "RPL_WHOISUSER" => {
+                                        let line_to_write = reply[1..].join(" ");
+                                        update_viewport(&chat_history_label, &line_to_write);
+                                    }
                                     _ => {
                                         update_viewport(&chat_history_label, &text);
                                     }
