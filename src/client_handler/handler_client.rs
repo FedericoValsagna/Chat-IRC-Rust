@@ -309,11 +309,14 @@ impl ClientHandler {
                                 self.client_connection.nickname.clone(),
                                 self.channels.clone(),
                             ) {
-                                Ok((is_invisible, is_server_notice, is_oper)) => {
+                                Ok(Some((is_invisible, is_server_notice, is_oper))) => {
                                     self.client_connection.is_invisible = is_invisible;
                                     self.client_connection.is_server_notice_receiver =
                                         is_server_notice;
                                     self.client_connection.is_operator = is_oper;
+                                    self.logger.info_log(RPL_UMODE.to_string());
+                                }
+                                Ok(None) => {
                                     self.logger.info_log(RPL_UMODE.to_string());
                                 }
                                 Err(res) => {
