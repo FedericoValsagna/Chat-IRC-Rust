@@ -94,7 +94,7 @@ impl ClientHandler {
                                 nick,
                                 self.stream.try_clone().unwrap(),
                                 self.channels.clone(),
-                                &self.server
+                                &self.server,
                             ) {
                                 self.logger.error_log(&error.name, error.message)
                             } else {
@@ -185,7 +185,7 @@ impl ClientHandler {
                             let client_data = (
                                 self.client_connection.is_operator,
                                 self.client_connection.password.clone(),
-                                &self.client_connection.nickname
+                                &self.client_connection.nickname,
                             );
                             match OperatorMessage::handle_opermsg(
                                 &mut self.logger,
