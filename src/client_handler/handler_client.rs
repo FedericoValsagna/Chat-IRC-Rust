@@ -81,6 +81,7 @@ impl ClientHandler {
                     println!("New message incoming");
                     match data {
                         ServerMessage::PrivMsg(data) => {
+                            println!("PRIVMSG DATA: {:?}", data);
                             if let Err(error) = PrivateMessage::handle_privmsg(
                                 clients,
                                 data,
@@ -88,6 +89,7 @@ impl ClientHandler {
                                 self.client_connection.nickname.clone(),
                                 self.stream.try_clone().unwrap(),
                                 self.channels.clone(),
+                                &self.server
                             ) {
                                 self.logger.error_log(&error.name, error.message)
                             } else {

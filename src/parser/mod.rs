@@ -162,8 +162,11 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             }))
         }
         Command::Privmsg => {
+            let is_broadcast = params.contains(&"BROADCAST".to_string());
             let recievers: Vec<&str> = if params.is_empty() {
                 vec![]
+            } else if is_broadcast {
+                params[3].split(',').collect()
             } else {
                 params[0].split(',').collect()
             };
@@ -177,12 +180,20 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                     nicknames.push(param);
                 }
             });
-            let text = &params[1..].join(" ");
+            let text_index = if is_broadcast { 4 } else { 1 };
+            let text = &params[text_index..].join(" ");
+            let broadcast_sender = if is_broadcast {
+                Some(params[1].to_string())
+            } else {
+                None
+            };
             Ok(ServerMessage::PrivMsg(PrivateMessage {
                 command: parsed_command,
                 recievers: nicknames,
                 channel_receivers: channels,
                 text: text.to_string(),
+                is_broadcast,
+                broadcast_sender,
                 params,
             }))
         }
