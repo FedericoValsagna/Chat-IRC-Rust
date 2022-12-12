@@ -58,7 +58,7 @@ impl NoticeMessage {
             Some(receiver) => {
                 let mut receiver = receiver.try_clone().unwrap();
                 if let Some(sender) = sender {
-                    let res = Self::create_response(sender, &text);
+                    let res = Self::create_response(sender, text);
                     receiver.write_all(res.as_bytes()).unwrap();
                     println!("sending notice message...");
                 } else {

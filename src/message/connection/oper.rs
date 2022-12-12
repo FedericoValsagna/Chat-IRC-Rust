@@ -7,10 +7,11 @@ use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
+use crate::server::Server;
 use crate::threads::signals::Signal;
 use std::io::Write;
 use std::sync::mpsc::Sender;
-use std::sync::{mpsc, Arc, Mutex, MutexGuard};
+use std::sync::{mpsc, MutexGuard};
 
 /// This struct models an operator message in our server.  
 /// `command`: a command representing the action to be performed.  
@@ -61,11 +62,10 @@ impl OperatorMessage {
         password: Option<String>,
         db_sender: MutexGuard<Sender<Signal>>,
         clients: &ClientMap,
-        server_sender: &Arc<Mutex<Sender<Signal>>>,
-        server_port: &str,
+        server: &MutexGuard<Server>,
         sender_nick: &Option<String>,
     ) -> Result<Option<bool>, String> {
-        if !Self::valid_params(&data) {
+        if !Self::valid_params(data) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
             Self::log_need_more_params(logger, &error);
             return Err(error);
@@ -86,12 +86,12 @@ impl OperatorMessage {
                 Self::log_pass_mismatch(logger, &error);
                 return Err(error);
             }
-            if !Self::is_nick_registered_on_server(&user, clients) && !data.is_broadcast {
-                let sender = server_sender.lock().unwrap();
+            if !Self::is_nick_registered_on_server(user, clients) && !data.is_broadcast {
+                let sender = server.sender.lock().unwrap();
                 if let Some(nick) = sender_nick {
                     let msg = format!(
                         "{} {} {} BROADCAST {}",
-                        server_port,
+                        server.port,
                         nick,
                         data.command,
                         data.params.join(" ")

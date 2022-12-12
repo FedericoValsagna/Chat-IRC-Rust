@@ -53,12 +53,10 @@ impl ServerMsg {
     /// Handles an incoming server message
     pub fn handle_server(
         current_server: &Server,
-        _is_oper: &Option<bool>,
         server_name: &str,
         hopcount: &str,
         port: &str,
     ) -> Result<(), Error> {
-        //Self::validate_is_oper_or_root(is_oper, current_server.is_root)?;
         Self::validate_root_connection_loop(port, current_server.is_root)?;
         if let Ok(server_sender) = current_server.sender.lock() {
             if current_server.is_root {
@@ -74,19 +72,6 @@ impl ServerMsg {
             }
         }
         Ok(())
-    }
-
-    /// Returns Ok if client is operator or if server is root
-    fn validate_is_oper_or_root(is_oper: &Option<bool>, is_root: bool) -> Result<(), Error> {
-        match is_oper {
-            Some(is_oper) => {
-                if *is_oper || is_root {
-                    return Ok(());
-                }
-                Err(error::no_oper_host())
-            }
-            None => Err(error::no_oper_host()),
-        }
     }
 
     /// Validation used to avoid root connecting to root

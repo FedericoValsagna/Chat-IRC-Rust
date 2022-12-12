@@ -181,9 +181,8 @@ impl ClientHandler {
                                 self.client_connection.is_operator,
                                 self.client_connection.password.clone(),
                                 db_sender,
-                                &clients,
-                                &server.sender,
-                                &server.port,
+                                clients,
+                                &server,
                                 &self.client_connection.nickname,
                             ) {
                                 Ok(_) => {
@@ -384,7 +383,6 @@ impl ClientHandler {
                             let server = self.server.lock().unwrap();
                             if let Err(err) = ServerMsg::handle_server(
                                 &server,
-                                &self.client_connection.is_operator,
                                 &data.name,
                                 &data.hop_count,
                                 &data.server_port,
@@ -394,7 +392,6 @@ impl ClientHandler {
                         }
                         ServerMessage::Broadcast(data) => {
                             // Only root server will receive this message
-                            println!("ENTRE A CLIENT HANDLER MATCH BROADCAST");
                             let server = self.server.lock().unwrap();
                             if let Err(err) = BroadcastMessage::handle_server(
                                 &server.port,
