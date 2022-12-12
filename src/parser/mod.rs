@@ -128,14 +128,14 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             let user = if params.is_empty() {
                 "".to_string()
             } else if is_broadcast {
-                params[1].to_owned()
+                params[3].to_owned()
             } else {
                 params[0].to_owned()
             };
             let password = if params.is_empty() {
                 "".to_string()
             } else if is_broadcast {
-                params[2].to_owned()
+                params[4].to_owned()
             } else {
                 params[1].to_owned()
             };

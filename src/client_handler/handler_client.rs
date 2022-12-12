@@ -191,13 +191,12 @@ impl ClientHandler {
                                 Ok(_) => {
                                     if data.is_broadcast {
                                         let clients = clients.lock().unwrap();
-                                        if let Some(nick) = &data.broadcast_sender {
-                                            if let Some(stream) = clients.get(nick) {
-                                                Self::send_response_no_borrow(
-                                                    stream,
-                                                    ClientHandler::response_from(RPL_YOUREOPER),
-                                                );
-                                            }
+                                        if let Some(stream) = clients.get(&data.user) {
+                                            print!("ENVIE RESPUESTA");
+                                            Self::send_response_no_borrow(
+                                                stream,
+                                                ClientHandler::response_from(RPL_YOUREOPER),
+                                            );
                                         }
                                     } else {
                                         Self::send_response_no_borrow(

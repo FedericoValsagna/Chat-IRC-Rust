@@ -89,10 +89,10 @@ impl OperatorMessage {
                 let sender = server.sender.lock().unwrap();
                 if let Some(nick) = sender_nick {
                     let msg = format!(
-                        "{} {} {} BROADCAST {}",
-                        server.port,
-                        nick,
+                        "{} BROADCAST {} {} {}",
                         data.command,
+                        nick,
+                        server.port,
                         data.params.join(" ")
                     );
                     if sender.send(Signal::ServerBroadcast(msg)).is_err() {
