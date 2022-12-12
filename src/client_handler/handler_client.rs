@@ -82,11 +82,16 @@ impl ClientHandler {
                     match data {
                         ServerMessage::PrivMsg(data) => {
                             println!("PRIVMSG DATA: {:?}", data);
+                            let nick = if data.is_broadcast {
+                                data.broadcast_sender.clone()
+                            } else {
+                                self.client_connection.nickname.clone()
+                            };
                             if let Err(error) = PrivateMessage::handle_privmsg(
                                 clients,
                                 data,
                                 clients_data,
-                                self.client_connection.nickname.clone(),
+                                nick,
                                 self.stream.try_clone().unwrap(),
                                 self.channels.clone(),
                                 &self.server
