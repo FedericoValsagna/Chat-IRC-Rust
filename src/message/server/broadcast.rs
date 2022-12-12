@@ -122,8 +122,11 @@ mod server_msg_tests {
         };
 
         let expected_msg = format!(
-            "{} {} {}",
-            broadcast_msg.from_port, broadcast_msg.message_command, broadcast_msg.message_params
+            "{} BROADCAST {} {} {}",
+            broadcast_msg.message_command,
+            broadcast_msg.sender_nick,
+            broadcast_msg.from_port,
+            broadcast_msg.message_params
         );
         assert_eq!(
             expected_msg,
