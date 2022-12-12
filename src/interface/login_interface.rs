@@ -231,11 +231,11 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                     "RPL_NAMREPLY" => {
                                         {
                                             if let Ok(client_clone_lock) = client_clone.lock() {
-                                                if let Some(names_display_mode) = client_clone_lock.get_names_display_modes() {
+                                                if let (Some(names_display_mode), Some(nickname)) = (client_clone_lock.get_names_display_modes(), client_clone_lock.get_nickname()){
                                                     match &names_display_mode {
                                                         NamesDisplayMode::NicksOfChannels => {
                                                             if reply.len() > 2{
-                                                                let users_list = get_users_from_names_message(&reply[2..reply.len() - 1]);
+                                                                let users_list = get_users_from_names_message(&reply[2..reply.len() - 1], &nickname);
                                                                 let nicks_model = create_and_fill_model(&users_list);
                                                                 nicks_tree.set_model(Some(&nicks_model));
                                                             }
