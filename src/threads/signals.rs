@@ -12,4 +12,5 @@ pub enum Signal {
     Terminate,
     ServerSignal(String),
     ServerQuitSignal(String),
+    ServerBroadcast(String),
 }

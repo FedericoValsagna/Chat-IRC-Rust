@@ -59,7 +59,7 @@ impl ModeMessage {
         data: ModeMessage,
         nickname: Option<String>,
         channels: ChannelMap,
-    ) -> Result<ModeOptions, Error> {
+    ) -> Result<Option<ModeOptions>, Error> {
         let client_nickname = ModeMessage::get_nickname(nickname)?;
         let mut values = None;
 
@@ -75,7 +75,7 @@ impl ModeMessage {
                 message: "Not enough parameters were given".to_string(),
             });
         }
-        Ok(values.unwrap())
+        Ok(values)
     }
 
     /// Handles the message when the parameter is a channel

@@ -1,5 +1,8 @@
+use crate::errors::error_res::ERR_NEEDMOREPARAMS;
+
 use super::error_res::{
-    ERR_CONNECTIONTOROOT, ERR_LOOPROOTCONNECTION, ERR_NOOPERHOST, ERR_SERVERMSGFAILED,
+    ERR_ALREADYREGISTRED, ERR_CONNECTIONTOROOT, ERR_LOCK, ERR_LOOPROOTCONNECTION, ERR_NOOPERHOST,
+    ERR_NOTONROOTSERVER, ERR_SERVERMSGFAILED, ERR_SENDSIGNAL,
 };
 use std::fmt;
 
@@ -22,6 +25,20 @@ pub fn no_oper_host() -> Error {
     }
 }
 
+pub fn need_more_params() -> Error {
+    Error {
+        name: ERR_NEEDMOREPARAMS.to_string(),
+        message: "Password needs more params".to_string(),
+    }
+}
+
+pub fn already_registred() -> Error {
+    Error {
+        name: ERR_ALREADYREGISTRED.to_string(),
+        message: "Password is already registred".to_string(),
+    }
+}
+
 pub fn server_msg_failed() -> Error {
     Error {
         name: ERR_SERVERMSGFAILED.to_string(),
@@ -40,5 +57,27 @@ pub fn root_connection_loop() -> Error {
     Error {
         name: ERR_LOOPROOTCONNECTION.to_string(),
         message: "Cannot attempt connection to root server from root".to_string(),
+    }
+}
+
+pub fn not_root() -> Error {
+    Error {
+        name: ERR_NOTONROOTSERVER.to_string(),
+        message: "You must be connected to root server in order to execute this command"
+            .to_string(),
+    }
+}
+
+pub fn lock_error() -> Error {
+    Error {
+        name: ERR_LOCK.to_string(),
+        message: "Error while attempting to lock mutext".to_string(),
+    }
+}
+
+pub fn send_signal_err() -> Error {
+    Error {
+        name: ERR_SENDSIGNAL.to_string(),
+        message: "An error occured when sending signal to receiver".to_string()
     }
 }

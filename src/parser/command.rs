@@ -28,6 +28,7 @@ pub enum Command {
     Away,
     Mode,
     ServerQuit,
+    BroadcastCommand,
 }
 
 impl FromStr for Command {
@@ -56,6 +57,7 @@ impl FromStr for Command {
             "AWAY" => Ok(Self::Away),
             "MODE" => Ok(Self::Mode),
             "SQUIT" => Ok(Self::ServerQuit),
+            "BROADCAST" => Ok(Self::BroadcastCommand),
             _ => Err(MethodError),
         }
     }
@@ -85,6 +87,7 @@ impl Display for Command {
             Self::Away => "AWAY".to_string(),
             Self::Mode => "MODE".to_string(),
             Self::ServerQuit => "SQUIT".to_string(),
+            Self::BroadcastCommand => "BROADCAST".to_string(),
         };
         write!(f, "{}", symbol)?;
         Ok(())

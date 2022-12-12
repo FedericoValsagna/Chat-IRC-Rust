@@ -18,6 +18,7 @@ use crate::message::connection::{
 use crate::message::info::nicknames::NicknamesMessage;
 use crate::message::info::who::WhoQueryMessage;
 use crate::message::info::whois::WhoIsQueryMessage;
+use crate::message::server::broadcast::BroadcastMessage;
 use crate::message::server::server_msg::ServerMsg;
 use crate::message::server::server_quit::ServerQuitMessage;
 use crate::message::ServerMessage;
@@ -94,22 +95,30 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::Notice(data) => {
+                            let server = self.server.lock().unwrap();
+                            println!("NOTICE HANDLER DATA: {:?}", data);
                             NoticeMessage::handle_noticemsg(
                                 clients,
                                 data,
                                 self.client_connection.nickname.clone(),
+                                &server.sender,
+                                &server.port,
                             );
                         }
                         ServerMessage::Pass(data) => {
-                            if let Some(res) = PasswordMessage::handle_passmsg(
+                            match PasswordMessage::handle_passmsg(
                                 &mut self.logger,
                                 data,
                                 self.client_connection.is_registered,
                             ) {
-                                self.client_connection.password = Some(res.clone());
-                                self.logger
-                                    .info_log("Logged INFO for pasword input".to_string());
-                                self.send_response(res.clone());
+                                Ok(res) => {
+                                    self.client_connection.password = Some(res.clone());
+                                    self.logger
+                                        .info_log("Logged INFO for pasword input".to_string());
+                                }
+                                Err(err) => {
+                                    self.send_response(err.name);
+                                }
                             }
                         }
                         ServerMessage::Nick(data) => {
@@ -139,14 +148,18 @@ impl ClientHandler {
                                 Ok(is_oper) => {
                                     self.client_connection.is_operator = is_oper;
                                     self.build_client(data);
-                                    UserMessage::save_user(
+                                    let extra_data = UserMessage::save_extra_info_data(
+                                        self.client_connection.is_operator,
+                                        self.client_connection.is_registered,
+                                        self.client_connection.server.clone(),
+                                    );
+                                    UserMessage::save_registration_data(
                                         self.client_connection.nickname.clone(),
                                         self.client_connection.hostname.clone(),
                                         self.client_connection.username.clone(),
                                         self.client_connection.realname.clone(),
-                                        self.client_connection.server.clone(),
                                         self.client_connection.password.clone(),
-                                        self.client_connection.is_operator,
+                                        extra_data,
                                         &self.db,
                                     );
                                     self.logger
@@ -160,18 +173,39 @@ impl ClientHandler {
                         }
                         ServerMessage::Operator(data) => {
                             let db_sender = self.db.sender.lock().unwrap();
-                            match OperatorMessage::handle_opermsg(
-                                &mut self.logger,
-                                data,
+                            let server = self.server.lock().unwrap();
+                            println!("OPER DATA: {:?}", data);
+                            let client_data = (
                                 self.client_connection.is_operator,
                                 self.client_connection.password.clone(),
+                                &self.client_connection.nickname
+                            );
+                            match OperatorMessage::handle_opermsg(
+                                &mut self.logger,
+                                &data,
                                 db_sender,
+                                clients,
+                                &server,
+                                client_data,
                             ) {
-                                Ok(is_oper) => {
-                                    self.client_connection.is_operator = is_oper;
-                                    self.send_response(ClientHandler::response_from(RPL_YOUREOPER))
+                                Ok(_) => {
+                                    if data.is_broadcast {
+                                        let clients = clients.lock().unwrap();
+                                        if let Some(stream) = clients.get(&data.user) {
+                                            print!("ENVIE RESPUESTA");
+                                            Self::send_response_no_borrow(
+                                                stream,
+                                                ClientHandler::response_from(RPL_YOUREOPER),
+                                            );
+                                        }
+                                    } else {
+                                        Self::send_response_no_borrow(
+                                            &self.stream,
+                                            ClientHandler::response_from(RPL_YOUREOPER),
+                                        );
+                                    }
                                 }
-                                Err(res) => self.send_response(res),
+                                Err(res) => Self::send_response_no_borrow(&self.stream, res),
                             }
                         }
                         ServerMessage::Join(data) => {
@@ -302,11 +336,14 @@ impl ClientHandler {
                                 self.client_connection.nickname.clone(),
                                 self.channels.clone(),
                             ) {
-                                Ok((is_invisible, is_server_notice, is_oper)) => {
+                                Ok(Some((is_invisible, is_server_notice, is_oper))) => {
                                     self.client_connection.is_invisible = is_invisible;
                                     self.client_connection.is_server_notice_receiver =
                                         is_server_notice;
                                     self.client_connection.is_operator = is_oper;
+                                    self.logger.info_log(RPL_UMODE.to_string());
+                                }
+                                Ok(None) => {
                                     self.logger.info_log(RPL_UMODE.to_string());
                                 }
                                 Err(res) => {
@@ -351,12 +388,25 @@ impl ClientHandler {
                             let server = self.server.lock().unwrap();
                             if let Err(err) = ServerMsg::handle_server(
                                 &server,
-                                &self.client_connection.is_operator,
                                 &data.name,
                                 &data.hop_count,
                                 &data.server_port,
                             ) {
                                 self.logger.error_log(&err.name.to_string(), err.message);
+                            }
+                        }
+                        ServerMessage::Broadcast(data) => {
+                            // Only root server will receive this message
+                            let server = self.server.lock().unwrap();
+                            if let Err(err) = BroadcastMessage::handle_server(
+                                &server.port,
+                                server.is_root,
+                                &server.sender,
+                                data,
+                            ) {
+                                self.logger.error_log(&err.name.to_string(), err.message);
+                            } else {
+                                self.logger.info_log("Broadcasted message!".to_string());
                             }
                         }
                     }

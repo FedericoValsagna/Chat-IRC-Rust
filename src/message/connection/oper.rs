@@ -1,9 +1,13 @@
+use crate::client_handler::client::ClientMap;
 use crate::client_handler::handler_client::ClientHandler;
-use crate::errors::error_res::{ERR_NEEDMOREPARAMS, ERR_NOOPERHOST, ERR_PASSWDMISMATCH};
+use crate::errors::error_res::{
+    ERR_NEEDMOREPARAMS, ERR_NOOPERHOST, ERR_NOSUCHNICK, ERR_PASSWDMISMATCH, ERR_SENDINGSIGNALTOROOT,
+};
 use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
+use crate::server::Server;
 use crate::threads::signals::Signal;
 use std::io::Write;
 use std::sync::mpsc::Sender;
@@ -19,6 +23,8 @@ pub struct OperatorMessage {
     pub command: Command,
     pub user: String,
     pub password: String,
+    pub is_broadcast: bool,
+    pub broadcast_sender: Option<String>,
     pub params: Vec<String>,
 }
 
@@ -42,7 +48,8 @@ impl Message for OperatorMessage {
 
     fn validate_params_amount(params: Vec<String>) -> bool {
         let params_needed = 2;
-        params.len() != params_needed
+        println!("PARAMS NEEDED {} HAVE: {}", params_needed, params.len());
+        params.len() < params_needed
     }
 }
 
@@ -50,43 +57,78 @@ impl OperatorMessage {
     /// This function is in charge of processing the operator message with returning a response.  
     pub fn handle_opermsg(
         logger: &mut Logger,
-        data: OperatorMessage,
-        is_operator: Option<bool>,
-        password: Option<String>,
+        data: &OperatorMessage,
         db_sender: MutexGuard<Sender<Signal>>,
+        clients: &ClientMap,
+        server: &MutexGuard<Server>,
+        client_data: (Option<bool>, Option<String>, &Option<String>),
     ) -> Result<Option<bool>, String> {
-        if !Self::valid_params(&data) {
+        let (is_operator, password, sender_nick) = client_data;
+        if !Self::valid_params(data) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
             Self::log_need_more_params(logger, &error);
             return Err(error);
         }
-
-        if let Some(false) = is_operator {
-            let error = ClientHandler::response_from(ERR_NOOPERHOST);
-            Self::log_no_oper_host(logger, &error);
-            return Err(error);
+        if let Some(is_oper) = is_operator {
+            if !is_oper && !data.is_broadcast {
+                let error = ClientHandler::response_from(ERR_NOOPERHOST);
+                Self::log_no_oper_host(logger, &error);
+                return Err(error);
+            }
         }
-        let user = data.user;
-        let own_pass = data.password;
+        let user = &data.user;
+        let own_pass = data.password.to_owned();
 
-        if Some(own_pass) != password {
+        if let Some(pass) = &password {
+            if pass != &own_pass {
+                let error = ClientHandler::response_from(ERR_PASSWDMISMATCH);
+                Self::log_pass_mismatch(logger, &error);
+                return Err(error);
+            }
+            if !Self::is_nick_registered_on_server(user, clients) && !data.is_broadcast {
+                let sender = server.sender.lock().unwrap();
+                if let Some(nick) = sender_nick {
+                    let msg = format!(
+                        "{} BROADCAST {} {} {}",
+                        data.command,
+                        nick,
+                        server.port,
+                        data.params.join(" ")
+                    );
+                    if sender.send(Signal::ServerBroadcast(msg)).is_err() {
+                        let error = ClientHandler::response_from(ERR_SENDINGSIGNALTOROOT);
+                        return Err(error);
+                    }
+                    let error = ClientHandler::response_from(ERR_NOSUCHNICK);
+                    return Err(error);
+                }
+            }
+        }
+
+        if Some(own_pass) != password && !data.is_broadcast {
             let error = ClientHandler::response_from(ERR_PASSWDMISMATCH);
             Self::log_pass_mismatch(logger, &error);
             Err(error)
         } else {
             let (sender, receiver) = mpsc::channel();
-            let v = vec![user];
+            let v = vec![user.to_owned()];
             if let Err(err) = db_sender.send(Signal::GetClientData((v, sender))) {
                 println!("Error when requesting data from database {:?}", err);
             }
             if let Ok(mut result) = receiver.recv() {
                 if !result.is_empty() {
-                    result[0].is_operator = Some(true)
+                    result[0].is_operator = Some(true);
+                    Self::log_saved_oper(logger);
+                    return Ok(Some(true));
                 }
             }
-            Self::log_saved_oper(logger);
-            Ok(Some(true))
+            Ok(Some(false))
         }
+    }
+
+    fn is_nick_registered_on_server(nick: &str, clients: &ClientMap) -> bool {
+        let clients = clients.lock().unwrap();
+        clients.contains_key(nick)
     }
 
     fn valid_params(data: &OperatorMessage) -> bool {
@@ -128,6 +170,8 @@ mod password_tests {
             user: "mickey_mouse".to_string(),
             password: "secret_pass".to_string(),
             params: vec!["mickey_mouse".to_string(), "secret_pass".to_string()],
+            is_broadcast: false,
+            broadcast_sender: None,
         };
 
         let are_params_valid = OperatorMessage::valid_params(&oper_data);
@@ -142,6 +186,8 @@ mod password_tests {
             user: "mickey_mouse".to_string(),
             password: "secret_pass".to_string(),
             params: vec!["mickey_mouse".to_string()],
+            is_broadcast: false,
+            broadcast_sender: None,
         };
 
         let are_params_valid = OperatorMessage::valid_params(&oper_data);

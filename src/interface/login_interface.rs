@@ -384,7 +384,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                             return;
                         }
                         let command = &user_input_split[0];
-                        let valid_commands = vec!["OPER", "MODE", "QUIT", "NOTICE", "PART", "INVITE", "MODE", "KICK", "AWAY", "LIST", "TOPIC", "WHOIS"];
+                        let valid_commands = vec!["OPER", "MODE", "QUIT", "NOTICE", "PART", "INVITE", "MODE", "KICK", "AWAY", "LIST", "TOPIC", "WHOIS", "SERVER", "SQUIT"];
                         if !valid_commands.contains(&command.as_str()) {
                             update_viewport(&chat_history_label, &"Invalid command".to_string());
                             return;
