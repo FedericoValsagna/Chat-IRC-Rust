@@ -58,13 +58,12 @@ impl OperatorMessage {
     pub fn handle_opermsg(
         logger: &mut Logger,
         data: &OperatorMessage,
-        is_operator: Option<bool>,
-        password: Option<String>,
         db_sender: MutexGuard<Sender<Signal>>,
         clients: &ClientMap,
         server: &MutexGuard<Server>,
-        sender_nick: &Option<String>,
+        client_data: (Option<bool>, Option<String>, &Option<String>),
     ) -> Result<Option<bool>, String> {
+        let (is_operator, password, sender_nick) = client_data;
         if !Self::valid_params(data) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
             Self::log_need_more_params(logger, &error);

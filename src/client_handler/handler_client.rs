@@ -175,15 +175,18 @@ impl ClientHandler {
                             let db_sender = self.db.sender.lock().unwrap();
                             let server = self.server.lock().unwrap();
                             println!("OPER DATA: {:?}", data);
+                            let client_data = (
+                                self.client_connection.is_operator,
+                                self.client_connection.password.clone(),
+                                &self.client_connection.nickname
+                            );
                             match OperatorMessage::handle_opermsg(
                                 &mut self.logger,
                                 &data,
-                                self.client_connection.is_operator,
-                                self.client_connection.password.clone(),
                                 db_sender,
                                 clients,
                                 &server,
-                                &self.client_connection.nickname,
+                                client_data,
                             ) {
                                 Ok(_) => {
                                     if data.is_broadcast {
