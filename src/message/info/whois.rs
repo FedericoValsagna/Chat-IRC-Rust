@@ -1,12 +1,14 @@
+use crate::client_handler::client::Client;
 use crate::client_handler::handler_client::ClientHandler;
+use crate::db::dbmanager::DatabaseManager;
+use crate::errors::error_res::{ERR_NONICKNAMEGIVEN, ERR_NOSUCHNICK};
 use crate::logger::Logger;
-use crate::utils::constants::{ERR_NONICKNAMEGIVEN, ERR_NOSUCHNICK};
 use crate::{
-    client_handler::handler_client::Client,
     message::Message,
     parser::{self, command::Command},
     threads::signals::Signal,
 };
+use std::net::TcpStream;
 use std::{
     io::Write,
     sync::{mpsc, mpsc::Sender, MutexGuard},
@@ -78,28 +80,33 @@ impl WhoIsQueryMessage {
     }
 
     /// This function is in charge of processing the whois message.  
-    pub fn handle_whoismsg(handler: &mut ClientHandler, data: WhoIsQueryMessage) -> bool {
+    pub fn handle_whoismsg(
+        data: WhoIsQueryMessage,
+        logger: &mut Logger,
+        stream: &mut TcpStream,
+        db: &DatabaseManager,
+    ) -> bool {
         if WhoIsQueryMessage::validate_params_amount(data.params) {
             let res = ClientHandler::response_from(ERR_NONICKNAMEGIVEN);
-            if let Err(e) = handler.stream.write_all(res.as_bytes()) {
-                Self::log_no_nickname_given(&mut handler.logger, e);
+            if let Err(e) = stream.write_all(res.as_bytes()) {
+                Self::log_no_nickname_given(logger, e);
                 return false;
             }
         }
         // TODO: add ERR_NOSUCHSERVER
         if let Some(nicks) = data.nickmasks {
-            if let Ok(db_sender) = handler.db.sender.lock() {
+            if let Ok(db_sender) = db.sender.lock() {
                 if let Some(res) = WhoIsQueryMessage::get_info_from(nicks, db_sender) {
                     let client_data = WhoIsQueryMessage::build_client_response_from(res);
                     let res = ClientHandler::response_from(&client_data);
-                    if let Err(e) = handler.stream.write_all(res.as_bytes()) {
-                        Self::log_error_in_stream(&mut handler.logger, e);
+                    if let Err(e) = stream.write_all(res.as_bytes()) {
+                        Self::log_error_in_stream(logger, e);
                         return false;
                     }
                 } else {
                     let res = ClientHandler::response_from(ERR_NOSUCHNICK);
-                    if let Err(e) = handler.stream.write_all(res.as_bytes()) {
-                        Self::log_no_such_nick(&mut handler.logger, e);
+                    if let Err(e) = stream.write_all(res.as_bytes()) {
+                        Self::log_no_such_nick(logger, e);
                         return false;
                     }
                 };
@@ -130,7 +137,7 @@ impl WhoIsQueryMessage {
 #[cfg(test)]
 mod who_is_tests {
 
-    use crate::{client_handler::handler_client::Client, message::Message};
+    use crate::{client_handler::client::Client, message::Message};
 
     use super::WhoIsQueryMessage;
 

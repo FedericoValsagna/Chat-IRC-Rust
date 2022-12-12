@@ -1,4 +1,5 @@
 pub mod command;
+
 use self::command::Command;
 use crate::{
     message::{
@@ -15,6 +16,7 @@ use crate::{
         },
         info::who::WhoQueryMessage,
         info::{nicknames::NicknamesMessage, whois::WhoIsQueryMessage},
+        server::{server_msg::ServerMsg, server_quit::ServerQuitMessage},
         ServerMessage,
     },
     utils::{constants::CRLF, utility_functions::line_ends_with_crlf},
@@ -366,7 +368,19 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             },
             params,
         })),
-        _ => Err(Error {}),
+        Command::ServerQuit => Ok(ServerMessage::ServerQuit(ServerQuitMessage {
+            command: parsed_command,
+            server_port: params[0].to_owned(),
+            comment: params[1].to_owned(),
+            params,
+        })),
+        Command::Server => Ok(ServerMessage::Server(ServerMsg {
+            command: parsed_command,
+            server_port: params[2].to_owned(),
+            hop_count: params[1].to_owned(),
+            name: params[0].to_owned(),
+            params,
+        })),
     }
 }
 

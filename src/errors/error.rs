@@ -1,3 +1,9 @@
+use crate::errors::error_res::ERR_NEEDMOREPARAMS;
+
+use super::error_res::{
+    ERR_ALREADYREGISTRED, ERR_CONNECTIONTOROOT, ERR_LOOPROOTCONNECTION, ERR_NOOPERHOST,
+    ERR_SERVERMSGFAILED,
+};
 use std::fmt;
 
 pub struct Error {
@@ -9,5 +15,47 @@ pub struct Error {
 impl fmt::Debug for Error {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(f, "{}", self.message)
+    }
+}
+
+pub fn no_oper_host() -> Error {
+    Error {
+        name: ERR_NOOPERHOST.to_string(),
+        message: "Client is not operator".to_string(),
+    }
+}
+
+pub fn need_more_params() -> Error {
+    Error {
+        name: ERR_NEEDMOREPARAMS.to_string(),
+        message: "Password needs more params".to_string(),
+    }
+}
+
+pub fn already_registred() -> Error {
+    Error {
+        name: ERR_ALREADYREGISTRED.to_string(),
+        message: "Password is already registred".to_string(),
+    }
+}
+
+pub fn server_msg_failed() -> Error {
+    Error {
+        name: ERR_SERVERMSGFAILED.to_string(),
+        message: "Failed while attempting to send SERVER message".to_string(),
+    }
+}
+
+pub fn connection_to_root() -> Error {
+    Error {
+        name: ERR_CONNECTIONTOROOT.to_string(),
+        message: "Failed connecting to root".to_string(),
+    }
+}
+
+pub fn root_connection_loop() -> Error {
+    Error {
+        name: ERR_LOOPROOTCONNECTION.to_string(),
+        message: "Cannot attempt connection to root server from root".to_string(),
     }
 }

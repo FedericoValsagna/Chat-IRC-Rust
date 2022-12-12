@@ -1,13 +1,14 @@
+use crate::channel::ChannelMap;
 use crate::client_handler::handler_client::ClientHandler;
 use crate::errors::error::Error;
+use crate::errors::error_res::{
+    ERR_CHANOPRIVSNEEDED, ERR_INVALIDUSERLIMIT, ERR_NEEDMOREPARAMS, ERR_NOSUCHNICK,
+    ERR_NOTONCHANNEL, ERR_SEND_RES, ERR_UNKNOWNMODE, ERR_USERSDONTMATCH,
+};
 use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
-use crate::utils::constants::{
-    ERR_CHANOPRIVSNEEDED, ERR_INVALIDUSERLIMIT, ERR_NEEDMOREPARAMS, ERR_NOSUCHNICK,
-    ERR_NOTONCHANNEL, ERR_UNKNOWNMODE, ERR_USERSDONTMATCH, RPL_UMODE, SEND_RES_ERR,
-};
 use crate::{channel::Channel, utils::constants::CRLF};
 use std::collections::HashMap;
 use std::io::Write;
@@ -50,16 +51,23 @@ impl Message for ModeMessage {
     }
 }
 
+type ModeOptions = (Option<bool>, Option<bool>, Option<bool>);
+
 impl ModeMessage {
     /// Function to be called in order to perform the MODE message. It returns an empty result if Ok and an error to be logged with send_error_response
-    pub fn handle_modemsg(handler: &mut ClientHandler, data: ModeMessage) -> Result<String, Error> {
-        let client_nickname = ModeMessage::get_nickname(handler)?;
+    pub fn handle_modemsg(
+        data: ModeMessage,
+        nickname: Option<String>,
+        channels: ChannelMap,
+    ) -> Result<ModeOptions, Error> {
+        let client_nickname = ModeMessage::get_nickname(nickname)?;
+        let mut values = None;
 
         if let Some(channel_identifier_character) = data.name.chars().next() {
             if channel_identifier_character == '#' || channel_identifier_character == '&' {
-                ModeMessage::handle_channel_mode(handler, &data, &client_nickname)?;
+                ModeMessage::handle_channel_mode(&data, &client_nickname, channels)?;
             } else {
-                ModeMessage::handle_nickname_mode(handler, &data, &client_nickname)?;
+                values = Some(ModeMessage::handle_nickname_mode(&data, &client_nickname)?);
             }
         } else {
             return Err(Error {
@@ -67,16 +75,16 @@ impl ModeMessage {
                 message: "Not enough parameters were given".to_string(),
             });
         }
-        Ok(RPL_UMODE.to_string())
+        Ok(values.unwrap())
     }
 
     /// Handles the message when the parameter is a channel
     fn handle_channel_mode(
-        handler: &mut ClientHandler,
         data: &ModeMessage,
         nickname: &String,
+        channels: ChannelMap,
     ) -> Result<(), Error> {
-        if let Ok(mut channels) = handler.channels.lock() {
+        if let Ok(mut channels) = channels.lock() {
             let channel = ModeMessage::get_channel(&mut channels, data)?;
 
             if !channel.members.contains(nickname) {
@@ -100,7 +108,7 @@ impl ModeMessage {
                         message: "Invalid mode".to_string(),
                     });
                 }
-                let toggle_option = plus_minus_character == '+'; // Will be true if char is '+' and false if char is '-'
+                let toggle_option = plus_minus_character == '+';
                 let character_commands = &data.sub_commands[1..];
                 for character_command in character_commands.chars() {
                     match character_command {
@@ -159,11 +167,7 @@ impl ModeMessage {
     }
 
     /// Handles the message when the parameter is a username
-    fn handle_nickname_mode(
-        handler: &mut ClientHandler,
-        data: &ModeMessage,
-        nickname: &String,
-    ) -> Result<(), Error> {
+    fn handle_nickname_mode(data: &ModeMessage, nickname: &String) -> Result<ModeOptions, Error> {
         if nickname != &data.name {
             return Err(Error {
                 name: ERR_USERSDONTMATCH.to_string(),
@@ -180,21 +184,23 @@ impl ModeMessage {
                     });
                 }
 
-                let toggle_option = plus_minus_character == '+'; // Will be true if char is '+' and false if char is '-'
+                let toggle_option = plus_minus_character == '+';
                 let character_commands = &data.sub_commands[1..];
+                let mut is_invisible = None;
+                let mut is_server_notice_receiver = None;
+                let mut is_operator = None;
 
                 for character_command in character_commands.chars() {
                     match character_command {
                         'i' => {
-                            handler.client_connection.is_invisible = Some(toggle_option);
+                            is_invisible = Some(toggle_option);
                         }
                         's' => {
-                            handler.client_connection.is_server_notice_receiver =
-                                Some(toggle_option);
+                            is_server_notice_receiver = Some(toggle_option);
                         }
                         'o' => {
                             if plus_minus_character == '-' {
-                                handler.client_connection.is_operator = Some(false);
+                                is_operator = Some(false);
                             }
                         }
                         _ => {
@@ -205,7 +211,7 @@ impl ModeMessage {
                         }
                     }
                 }
-                Ok(())
+                Ok((is_invisible, is_server_notice_receiver, is_operator))
             }
             None => Err(Error {
                 name: ERR_UNKNOWNMODE.to_string(),
@@ -332,9 +338,9 @@ impl ModeMessage {
     }
 
     // Gets the nickname of the ClientHandler connection
-    fn get_nickname(handler: &ClientHandler) -> Result<String, Error> {
-        match handler.client_connection.nickname.as_ref() {
-            Some(nickname) => Ok(nickname.to_string()),
+    fn get_nickname(nickname: Option<String>) -> Result<String, Error> {
+        match nickname {
+            Some(nickname) => Ok(nickname),
             None => Err(Error {
                 name: ERR_NOSUCHNICK.to_owned(),
                 message: "There is not a nickname in the username handling this connection"
@@ -369,7 +375,7 @@ impl ModeMessage {
         text.push_str(CRLF);
         if let Err(err) = receiver.write_all(text.as_bytes()) {
             return Err(Error {
-                name: SEND_RES_ERR.to_string(),
+                name: ERR_SEND_RES.to_string(),
                 message: err.to_string(),
             });
         }
@@ -381,7 +387,7 @@ impl ModeMessage {
         text.push_str(CRLF);
         if let Err(err) = receiver.write_all(text.as_bytes()) {
             return Err(Error {
-                name: SEND_RES_ERR.to_string(),
+                name: ERR_SEND_RES.to_string(),
                 message: err.to_string(),
             });
         }

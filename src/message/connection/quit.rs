@@ -1,4 +1,5 @@
-use crate::client_handler::handler_client::{ClientHandler, ClientMap};
+use crate::client_handler::client::ClientMap;
+use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
@@ -65,28 +66,20 @@ impl QuitMessage {
     /// This function is in charge of processing the quit message with returning a response.  
     pub fn handle_quitmsg(
         clients: &ClientMap,
-        handler: &mut ClientHandler,
         data: QuitMessage,
+        logger: &mut Logger,
+        nickname: Option<String>,
     ) -> bool {
         let mut clients = clients.lock().unwrap();
         if let Some(quit_msg) = data.quit {
-            println!("OK");
-            Self::send_message(&handler.client_connection.nickname, quit_msg, &clients);
+            Self::send_message(&nickname, quit_msg, &clients);
         } else {
-            Self::send_message(
-                &handler.client_connection.nickname,
-                "user disconnected".to_string(),
-                &clients,
-            );
+            Self::send_message(&nickname, "user disconnected".to_string(), &clients);
         }
-        if let Some(nick) = &handler.client_connection.nickname {
+        if let Some(nick) = &nickname {
             clients.remove(nick);
         }
-        handler
-            .logger
-            .info_log("Logged INFO for quit input".to_string());
-        handler.db.stop();
-        handler.logger.stop();
+        logger.info_log("Logged INFO for quit input".to_string());
         true
     }
 }

@@ -1,11 +1,11 @@
+use crate::client_handler::client::Client;
+use crate::threads::signals::Signal;
 use std::fs::File;
 use std::io::{BufRead, BufReader, ErrorKind, Write};
 use std::sync::Mutex;
 use std::sync::{mpsc, Arc};
 use std::thread;
 
-use crate::client_handler::handler_client::Client;
-use crate::threads::signals::Signal;
 use crate::utils::constants::HEADERS;
 
 /// Entity in charge of managing requests to the database
@@ -210,8 +210,8 @@ impl DatabaseManager {
                     hostname: Some(data[1].to_string()),
                     username: Some(data[2].to_string()),
                     realname: Some(data[3].to_string()),
-                    server: Some(data[4].to_string()),
-                    password: Some(data[5].to_string()),
+                    password: Some(data[4].to_string()),
+                    server: Some(data[5].to_string()),
                     is_registered: Some(registry),
                     is_operator: Some(oper),
                     is_away: None,

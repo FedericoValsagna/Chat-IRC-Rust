@@ -1,10 +1,11 @@
 use crate::{
     client_handler::handler_client::ClientHandler,
+    db::dbmanager::DatabaseManager,
+    errors::error_res::{ERR_ALREADYREGISTRED, ERR_NEEDMOREPARAMS},
     logger::Logger,
     message::Message,
     parser::{self, command::Command},
     threads::signals::Signal,
-    utils::constants::{ERR_ALREADYREGISTRED, ERR_NEEDMOREPARAMS},
 };
 use std::io::Write;
 use std::sync::{mpsc, mpsc::Sender, MutexGuard};
@@ -52,34 +53,52 @@ impl Message for UserMessage {
 
 impl UserMessage {
     /// This function is in charge of registring the user.  
-    pub fn save_user(handler: &mut ClientHandler) {
-        let nick_to_write = Self::attribute_to_write(handler.client_connection.nickname.as_ref());
-        let host_to_write = Self::attribute_to_write(handler.client_connection.hostname.as_ref());
-        let user_to_write = Self::attribute_to_write(handler.client_connection.username.as_ref());
-        let realname_to_write =
-            Self::attribute_to_write(handler.client_connection.realname.as_ref());
-        let server_to_write = Self::attribute_to_write(handler.client_connection.server.as_ref());
-        let pass_to_write = Self::attribute_to_write(handler.client_connection.password.as_ref());
-        let is_registred_to_write =
-            Self::bool_attribute_to_write(handler.client_connection.is_operator);
-        let is_oper_to_write = Self::bool_attribute_to_write(handler.client_connection.is_operator);
+    pub fn save_registration_data(
+        nickname: Option<String>,
+        hostname: Option<String>,
+        username: Option<String>,
+        realname: Option<String>,
+        password: Option<String>,
+        extra_data: String,
+        db: &DatabaseManager,
+    ) {
+        let nick_to_write = Self::attribute_to_write(nickname.as_ref());
+        let host_to_write = Self::attribute_to_write(hostname.as_ref());
+        let user_to_write = Self::attribute_to_write(username.as_ref());
+        let realname_to_write = Self::attribute_to_write(realname.as_ref());
+        let pass_to_write = Self::attribute_to_write(password.as_ref());
 
         let mut data_to_write = Self::registration_data_to_write(
             nick_to_write,
             host_to_write,
             user_to_write,
             realname_to_write,
-            server_to_write,
             pass_to_write,
         );
 
-        data_to_write += &Self::additional_data_to_write(is_registred_to_write, is_oper_to_write);
+        data_to_write += &extra_data;
 
-        if let Ok(sender) = handler.db.sender.lock() {
+        if let Ok(sender) = db.sender.lock() {
             if let Err(err) = sender.send(Signal::DataToWrite(data_to_write)) {
                 eprintln!("Error sending data to dbmanager: {err:?}");
             }
         }
+    }
+
+    pub fn save_extra_info_data(
+        is_registred: Option<bool>,
+        is_operator: Option<bool>,
+        server: Option<String>,
+    ) -> String {
+        let server_to_write = Self::attribute_to_write(server.as_ref());
+        let is_registred_to_write = Self::bool_attribute_to_write(is_registred);
+        let is_oper_to_write = Self::bool_attribute_to_write(is_operator);
+
+        let data_to_write = format!(
+            "{},{},{}\n",
+            server_to_write, is_registred_to_write, is_oper_to_write
+        );
+        data_to_write
     }
 
     /// This function returns a boolean indicating if the user is registred.  
@@ -103,38 +122,36 @@ impl UserMessage {
     }
 
     /// This function is in charge of processing the User Message.
-    pub fn handle_usermsg(handler: &mut ClientHandler, data: UserMessage) -> bool {
-        if !Self::valid_params(&data) {
+    pub fn handle_usermsg(
+        logger: &mut Logger,
+        data: &UserMessage,
+        is_registered: Option<bool>,
+        db: &DatabaseManager,
+    ) -> Result<Option<bool>, String> {
+        let mut is_operator = Some(false);
+        if !Self::valid_params(data) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
-            Self::log_need_more_params(&mut handler.logger, &error);
-            handler.send_response(error);
-            return false;
+            Self::log_need_more_params(logger, &error);
+            return Err(error);
         }
 
-        if Self::handle_already_registred(handler.client_connection.is_registered) {
+        if Self::handle_already_registred(is_registered) {
             let error = ClientHandler::response_from(ERR_ALREADYREGISTRED);
-            Self::log_already_registred(&mut handler.logger, &error);
-            handler.send_response(error);
-            return false;
+            Self::log_already_registred(logger, &error);
+            return Err(error);
         }
 
         // The line below will set as oper user to the first registered user.
-        if let Ok(sender) = handler.db.sender.lock() {
+        if let Ok(sender) = db.sender.lock() {
             if Self::amount_of_registered_users(&sender) == 1 {
-                handler.client_connection.is_operator = Some(true);
-                Self::log_user_as_oper(&mut handler.logger);
+                is_operator = Some(true);
+                Self::log_user_as_oper(logger);
             } else {
-                Self::log_no_oper_priv_given(&mut handler.logger);
+                Self::log_no_oper_priv_given(logger);
             }
         }
 
-        Self::build_client(handler, data);
-
-        UserMessage::save_user(handler);
-
-        Self::log_saved_user(&mut handler.logger);
-
-        true
+        Ok(is_operator)
     }
 
     fn handle_already_registred(is_registred: Option<bool>) -> bool {
@@ -150,23 +167,12 @@ impl UserMessage {
         host_to_write: String,
         user_to_write: String,
         realname_to_write: String,
-        server_to_write: String,
         pass_to_write: String,
     ) -> String {
         let data_to_write = format!(
-            "{},{},{},{},{},{},",
-            nick_to_write,
-            host_to_write,
-            user_to_write,
-            realname_to_write,
-            server_to_write,
-            pass_to_write
+            "{},{},{},{},{},",
+            nick_to_write, host_to_write, user_to_write, realname_to_write, pass_to_write
         );
-        data_to_write
-    }
-
-    fn additional_data_to_write(is_registred_to_write: String, is_oper_to_write: String) -> String {
-        let data_to_write = format!("{},{}\n", is_registred_to_write, is_oper_to_write);
         data_to_write
     }
 
@@ -200,18 +206,6 @@ impl UserMessage {
             error,
             format!("Logged {} in pasword input", ERR_NEEDMOREPARAMS),
         );
-    }
-
-    fn build_client(handler: &mut ClientHandler, data: UserMessage) {
-        handler.client_connection.username = Some(data.username);
-        handler.client_connection.hostname = Some(data.hostname);
-        handler.client_connection.realname = Some(data.realname);
-        handler.client_connection.server = Some(data.servername);
-        handler.client_connection.is_registered = Some(true);
-    }
-
-    fn log_saved_user(logger: &mut Logger) {
-        logger.info_log("Logged INFO for user input".to_string());
     }
 
     fn log_no_oper_priv_given(logger: &mut Logger) {
