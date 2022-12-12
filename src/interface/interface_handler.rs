@@ -249,8 +249,7 @@ impl InterfaceHandler {
                         }
                         ServerMessage::Join(msg) => {
                             msg.write_to(socket)?;
-                            let line_to_write = format!("Trying to join {:?} channel", msg.params);
-                            Ok(Some(line_to_write))
+                            Ok(None)
                         }
                         ServerMessage::Part(msg) => {
                             msg.write_to(socket)?;

@@ -4,6 +4,7 @@ use gtk::prelude::*;
 use krusty_krab::message::ServerMessage;
 use krusty_krab::parser::{self, cmd_params_from};
 use krusty_krab::utils::utility_functions;
+use std::collections::HashMap;
 use std::process::exit;
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -384,10 +385,17 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                             return;
                         }
                         let command = &user_input_split[0];
-                        let valid_commands = vec!["OPER", "MODE", "QUIT", "NOTICE", "PART", "INVITE", "MODE", "KICK", "AWAY", "LIST", "TOPIC", "WHOIS", "SERVER", "SQUIT"];
-                        if !valid_commands.contains(&command.as_str()) {
+                        let valid_commands = valid_commands();
+                        let words_amount_without_command = user_input_split.len() - 1;
+                        if !valid_commands.keys().collect::<Vec<&String>>().contains(&command) {
                             update_viewport(&chat_history_label, &"Invalid command".to_string());
                             return;
+                        }
+                        if let Some(parameters_needed_for_command) = valid_commands.get(command.as_str()){
+                            if parameters_needed_for_command > &words_amount_without_command {
+                                update_viewport(&chat_history_label, &"Invalid parameter amount".to_string());
+                                return;
+                            }
                         }
                         if user_input_split.len() == 1 {
                             match command.as_str() {
@@ -398,9 +406,6 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                     user_input = format!("{command} ");
                                 }
                                 "AWAY" => {
-                                    user_input = format!("{command} ");
-                                }
-                                "WHO" => {
                                     user_input = format!("{command} ");
                                 }
                                 _ => {

@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashSet, HashMap};
 use gtk::prelude::LabelExt;
 use gtk::Label;
 
@@ -176,4 +176,22 @@ pub fn parse_list_reply(message: String) -> String {
         response = response[..response.len()-2].to_string();
     }
     response
+}
+
+/// Returns a hashmap in which the keys are the available commands and the values are the number of the least parameters needed for the command
+pub fn valid_commands() -> HashMap::<String, usize>{
+    let mut valid_commands = HashMap::<String, usize>::new();
+    valid_commands.insert("OPER".to_string(), 2);
+    valid_commands.insert("MODE".to_string(), 2);
+    valid_commands.insert("QUIT".to_string(), 0);
+    valid_commands.insert("NOTICE".to_string(), 2);
+    valid_commands.insert("PART".to_string(), 1);
+    valid_commands.insert("KICK".to_string(), 2);
+    valid_commands.insert("AWAY".to_string(), 0);
+    valid_commands.insert("LIST".to_string(), 0);
+    valid_commands.insert("TOPIC".to_string(), 1);
+    valid_commands.insert("WHOIS".to_string(), 1);
+    valid_commands.insert("SERVER".to_string(), 1);
+    valid_commands.insert("SQUIT".to_string(), 1);
+    valid_commands
 }

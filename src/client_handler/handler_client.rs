@@ -149,8 +149,8 @@ impl ClientHandler {
                                     self.client_connection.is_operator = is_oper;
                                     self.build_client(data);
                                     let extra_data = UserMessage::save_extra_info_data(
-                                        self.client_connection.is_operator,
                                         self.client_connection.is_registered,
+                                        self.client_connection.is_operator,
                                         self.client_connection.server.clone(),
                                     );
                                     UserMessage::save_registration_data(
