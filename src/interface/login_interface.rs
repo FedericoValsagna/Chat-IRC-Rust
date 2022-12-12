@@ -266,9 +266,13 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                         }
                                     }
                                     "RPL_WHOREPLY" => {
-                                        let users_list = get_users_from_nicknames_message(&reply[1..reply.len()-1]);
-                                        let nicks_model = create_and_fill_model(&users_list);
-                                        nicks_tree.set_model(Some(&nicks_model));
+                                        if let Ok(client)  = client_clone.lock(){
+                                            if let Some(nickname) = client.get_nickname(){
+                                                let users_list = get_users_from_nicknames_message(&reply[1..reply.len()-1], &nickname);
+                                                let nicks_model = create_and_fill_model(&users_list);
+                                                nicks_tree.set_model(Some(&nicks_model));
+                                            }
+                                        }
                                     }
                                     "RPL_UMODE" => {
                                         update_viewport(&chat_history_label, &"Mode updated".to_string());

@@ -347,7 +347,9 @@ impl ClientHandler {
                                     self.logger.info_log(RPL_UMODE.to_string());
                                 }
                                 Err(res) => {
-                                    self.send_response(res.name.clone());
+                                    println!("Entra acá y va a enviar esto: {}", res.name.clone());
+                                    let response = ClientHandler::response_from(&res.name.clone());
+                                    self.send_response(response);
                                     self.logger.error_log(&res.name, res.message);
                                 }
                             }

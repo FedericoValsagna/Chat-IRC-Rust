@@ -90,10 +90,13 @@ pub fn get_users_from_names_message(string_vector: &[String]) -> Vec<String> {
 
 /// Receives a vector of strings which contains the NICKNAMES reply, splitted by spacebar without the reply keyword.
 /// Returns the list of nicknames sorted alphabetically
-pub fn get_users_from_nicknames_message(string_vector: &[String]) -> Vec<String> {
+pub fn get_users_from_nicknames_message(string_vector: &[String], own_nickname: &String) -> Vec<String> {
     let mut users = Vec::<String>::new();
 
     for word in string_vector {
+        if word == own_nickname {
+            continue;
+        }
         users.push(word.to_string());
     }
     users.sort();
@@ -193,5 +196,6 @@ pub fn valid_commands() -> HashMap::<String, usize>{
     valid_commands.insert("WHOIS".to_string(), 1);
     valid_commands.insert("SERVER".to_string(), 1);
     valid_commands.insert("SQUIT".to_string(), 2);
+    valid_commands.insert("INVITE".to_string(), 2);
     valid_commands
 }
