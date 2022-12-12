@@ -210,14 +210,14 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             let recievers: Vec<&str> = if params.is_empty() {
                 vec![]
             } else {
-                let receivers_index = if is_broadcast { 1 } else { 0 };
+                let receivers_index = if is_broadcast { 3 } else { 0 };
                 params[receivers_index].split(',').collect()
             };
             let recievers: Vec<String> = recievers.iter().map(|param| param.to_string()).collect();
-            let text_index = if is_broadcast { 2 } else { 1 };
+            let text_index = if is_broadcast { 4 } else { 1 };
             let text = &params[text_index..].join(" ");
             let broadcast_sender = if is_broadcast {
-                Some(params[2].to_string())
+                Some(params[1].to_string())
             } else {
                 None
             };

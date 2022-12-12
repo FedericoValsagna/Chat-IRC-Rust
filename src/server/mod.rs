@@ -174,10 +174,11 @@ impl Server {
         servers: &mut MutexGuard<Option<HashMap<String, Server>>>,
         data: &mut String,
     ) {
-        println!("BROADCAST ROOT: {}", data);
+        println!("PRE BROADCAST ROOT: {}", data);
         let data_vec: Vec<&str> = data.split(' ').collect();
-        let sender_port = data_vec[0];
-        let data = data_vec[1..].join(" ");
+        let sender_port = data_vec[3];
+        let data = data_vec.join(" ");
+        println!("POST BROADCAST ROOT: {}", data);
         if let Some(servers_map) = servers.as_mut() {
             servers_map.iter().for_each(|(_, server)| {
                 if sender_port != server.port {

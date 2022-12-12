@@ -95,9 +95,10 @@ impl BroadcastMessage {
 
     /// Builds message to be broacasted
     fn get_message_to_broadcast(data: BroadcastMessage) -> String {
+        println!("DATA GET MESSAGE TO BROADCAST: {:?}", data);
         let msg = format!(
-            "{} {} {}",
-            data.from_port, data.message_command, data.message_params
+            "{} {} {} {}",
+            data.from_port, data.sender_nick, data.message_command, data.message_params
         );
         println!("MESSAGE TO BROADCAST AT ROOT: {}", msg);
         msg

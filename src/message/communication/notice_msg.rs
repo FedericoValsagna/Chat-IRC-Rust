@@ -98,8 +98,8 @@ impl NoticeMessage {
     fn message_to_string(message: NoticeMessage, sender_nick: &str, server_port: &str) -> String {
         let params = message.params.join(" ");
         format!(
-            "{} {} {} BROADCAST {}",
-            server_port, sender_nick, message.command, params
+            "{} BROADCAST {} {} {}",
+            message.command, sender_nick, server_port, params
         )
     }
 
