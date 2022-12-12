@@ -1,12 +1,16 @@
 use crate::channel::{Channel, ChannelMap};
 use crate::client_handler::client::ClientMap;
 use crate::client_handler::handler_client::ClientMessageStatus;
-use crate::errors::error::Error;
+use crate::errors::error::{Error, self};
 use crate::errors::error_res::ERR_NOSUCHNICK;
 use crate::parser;
+use crate::server::Server;
+use crate::threads::signals::Signal;
 use crate::utils::constants::CRLF;
 use crate::{message::Message, parser::command::Command};
 use std::io::Write;
+use std::sync::mpsc::Sender;
+use std::sync::{Mutex, Arc};
 use std::{collections::HashMap, net::TcpStream};
 
 /// This struct models a Private Message inside our server.
@@ -22,6 +26,8 @@ pub struct PrivateMessage {
     pub recievers: Vec<String>,
     pub channel_receivers: Vec<String>,
     pub text: String,
+    pub is_broadcast: bool,
+    pub broadcast_sender: Option<String>,
     pub params: Vec<String>,
 }
 
@@ -57,6 +63,7 @@ impl PrivateMessage {
         nickname: Option<String>,
         stream: TcpStream,
         channels: ChannelMap,
+        server: &Arc<Mutex<Server>>,
     ) -> Result<(), Error> {
         if let (Ok(clients), Ok(channels)) = (clients.lock(), channels.lock()) {
             if let Some(sender_nick) = nickname {
@@ -70,9 +77,42 @@ impl PrivateMessage {
                     &channels,
                     clients_data,
                 )?;
+                Self::broadcast_message(data.is_broadcast, server, &data.params, &data.command, &sender_nick)?;
             }
         }
         Ok(())
+    }
+
+    fn broadcast_message(is_broadcast: bool, server: &Arc<Mutex<Server>>, params: &Vec<String>, command: &Command, sender_nick: &str) -> Result<(), Error> {
+        if is_broadcast {
+            return Ok(());
+        }
+        match server.lock() {
+            Ok(server) => {
+                let params = params.join(" ");
+                let msg = format!(
+                    "{} BROADCAST {} {} {}",
+                    command, sender_nick, server.port, params
+                );
+                Self::send_signal(&server.sender, msg)?;
+                return Ok(());
+            }
+            Err(_) => Err(error::lock_error())
+        }
+    }
+
+    fn send_signal(sender: &Arc<Mutex<Sender<Signal>>>, msg: String) -> Result<(), Error> {
+        match sender.lock() {
+            Ok(sender) => {
+                if sender.send(Signal::ServerBroadcast(msg)).is_err() {
+                    return Err(error::send_signal_err());
+                }
+                Ok(())
+            }
+            Err(_) => {
+                Err(error::lock_error())
+            }
+        }
     }
 
     /// Method in charge of sending `text` to all clients or channels
