@@ -178,6 +178,6 @@ mod join_tests {
             &None,
         );
 
-        assert_eq!(response.unwrap(), "RPL_TOPIC\r\n")
+        assert_eq!(response.unwrap(), "RPL_NOTOPIC\r\n")
     }
 }

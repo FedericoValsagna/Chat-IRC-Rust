@@ -166,6 +166,6 @@ mod who_is_tests {
 
         let r = WhoIsQueryMessage::build_client_response_from(vec![c]);
 
-        assert_eq!(r, "NICK: mickey,REALNAME: john_doe")
+        assert_eq!(r, "RPL_WHOISUSER NICK: mickey,REALNAME: john_doe")
     }
 }
