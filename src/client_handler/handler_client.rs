@@ -106,15 +106,19 @@ impl ClientHandler {
                             );
                         }
                         ServerMessage::Pass(data) => {
-                            if let Some(res) = PasswordMessage::handle_passmsg(
+                            match PasswordMessage::handle_passmsg(
                                 &mut self.logger,
                                 data,
                                 self.client_connection.is_registered,
                             ) {
-                                self.client_connection.password = Some(res.clone());
-                                self.logger
-                                    .info_log("Logged INFO for pasword input".to_string());
-                                self.send_response(res.clone());
+                                Ok(res) => {
+                                    self.client_connection.password = Some(res.clone());
+                                    self.logger
+                                        .info_log("Logged INFO for pasword input".to_string());
+                                }
+                                Err(err) => {
+                                    self.send_response(err.name);
+                                }
                             }
                         }
                         ServerMessage::Nick(data) => {
@@ -144,14 +148,18 @@ impl ClientHandler {
                                 Ok(is_oper) => {
                                     self.client_connection.is_operator = is_oper;
                                     self.build_client(data);
-                                    UserMessage::save_user(
+                                    let extra_data = UserMessage::save_extra_info_data(
+                                        self.client_connection.is_operator,
+                                        self.client_connection.is_registered,
+                                        self.client_connection.server.clone(),
+                                    );
+                                    UserMessage::save_registration_data(
                                         self.client_connection.nickname.clone(),
                                         self.client_connection.hostname.clone(),
                                         self.client_connection.username.clone(),
                                         self.client_connection.realname.clone(),
-                                        self.client_connection.server.clone(),
                                         self.client_connection.password.clone(),
-                                        self.client_connection.is_operator,
+                                        extra_data,
                                         &self.db,
                                     );
                                     self.logger
@@ -172,8 +180,7 @@ impl ClientHandler {
                                 self.client_connection.password.clone(),
                                 db_sender,
                             ) {
-                                Ok(is_oper) => {
-                                    self.client_connection.is_operator = is_oper;
+                                Ok(_) => {
                                     self.send_response(ClientHandler::response_from(RPL_YOUREOPER))
                                 }
                                 Err(res) => self.send_response(res),
