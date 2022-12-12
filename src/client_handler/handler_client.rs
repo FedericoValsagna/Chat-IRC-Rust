@@ -358,6 +358,7 @@ impl ClientHandler {
                             KickMessage::handle_kickmsg(
                                 data,
                                 &mut self.logger,
+                                &self.client_connection.nickname.clone().unwrap(),
                                 self.channels.clone(),
                                 &mut self.stream.try_clone().unwrap(),
                                 &self.db,
