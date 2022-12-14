@@ -13,7 +13,7 @@ use std::thread::JoinHandle;
 use std::{str, thread};
 
 static ROOT_SERVER_ARGS: usize = 3;
-static SERVER_ARGS: usize = 4;
+static SERVER_ARGS: usize = 5;
 static ROOT_FLAG: &str = "ROOT";
 
 pub fn start() -> Result<(), Error> {
@@ -32,13 +32,13 @@ pub fn start() -> Result<(), Error> {
     }
     let port = &argv[1];
     let is_root = argv[2] == ROOT_FLAG;
-    let root_port = if argv.len() == SERVER_ARGS {
-        Some(&argv[3])
+    let root_address = if argv.len() == SERVER_ARGS {
+        Some(format!("{}:{}", &argv[3], &argv[4]))
     } else {
         None
     };
     let address = "0.0.0.0:".to_owned() + port;
-    if let Err(e) = server_run(&address, port, is_root, root_port) {
+    if let Err(e) = server_run(&address, port, is_root, root_address) {
         let message = format!("Error running server: {:?}", e);
         return Err(Error {
             name: String::from("RunningServerError"),
@@ -52,12 +52,12 @@ fn server_run(
     address: &str,
     port: &str,
     is_root: bool,
-    root_port: Option<&String>,
+    root_address: Option<String>,
 ) -> std::io::Result<()> {
     let listener = TcpListener::bind(address)?;
     let clients: ClientMap = Arc::new(Mutex::new(HashMap::new()));
     let channels: ChannelMap = Arc::new(Mutex::new(HashMap::new()));
-    let mut server = Server::new(port, is_root, root_port);
+    let mut server = Server::new(port, is_root, root_address);
     if !server.is_root {
         let mut message = format!("SERVER {} {} {}", server.name, server.hopcount, server.port);
         Server::write_to(server.root_address.as_str(), &mut message);
