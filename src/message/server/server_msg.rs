@@ -56,7 +56,6 @@ impl ServerMsg {
         hopcount: &str,
         port: &str,
     ) -> Result<(), Error> {
-        // Self::validate_root_connection_loop(port, current_server.is_root)?;
         if let Ok(server_sender) = current_server.sender.lock() {
             if current_server.is_root {
                 Self::send_signal_to_server(server_sender, server_name, hopcount, port)?;
@@ -73,13 +72,6 @@ impl ServerMsg {
         Ok(())
     }
 
-    /// Validation used to avoid root connecting to root
-    // fn validate_root_connection_loop(port: &str, is_root: bool) -> Result<(), Error> {
-    //     if port == ROOT_PORT && is_root {
-    //         return Err(error::root_connection_loop());
-    //     }
-    //     Ok(())
-    // }
 
     /// Creates signal to be sent to server
     fn send_signal_to_server(

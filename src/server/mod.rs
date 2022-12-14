@@ -62,7 +62,7 @@ impl Server {
         let address = format!("0.0.0.0:{}", port);
         let root_address = match root_address{
             Some(root_address) => root_address.clone(),
-            None => format!("0.0.0.0:{}", port)
+            None => address.to_owned()
         };
         let connected_servers = if is_root { Some(HashMap::new()) } else { None };
         let connected_servers = Arc::new(Mutex::new(connected_servers));
@@ -104,7 +104,7 @@ impl Server {
                     Signal::ServerSignal(mut data) => {
                         let root_address = root_address.lock().unwrap();
                         if *is_root {
-                            Self::register_new_server(&mut servers, &data, root_address.as_str());
+                            Self::register_new_server(&mut servers, &data);
                             continue;
                         }
                         Self::write_to(&root_address, &mut data);
@@ -152,7 +152,6 @@ impl Server {
     fn register_new_server(
         servers: &mut MutexGuard<Option<HashMap<String, Server>>>,
         data: &str,
-        root_address: &str,
     ) {
         let params: Vec<&str> = data.split(' ').collect();
         if params.len() < 4 {
@@ -164,7 +163,7 @@ impl Server {
                 println!("Server already registered");
                 return;
             }
-            let server = Server::new(port, false, Some(root_address.to_string()));
+            let server = Server::new(port, false, None);
             servers_map.insert(port.to_string(), server);
             println!("registered new server: {:?}", servers_map.keys());
         }

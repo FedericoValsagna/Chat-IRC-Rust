@@ -18,8 +18,6 @@ static ROOT_FLAG: &str = "ROOT";
 
 pub fn start() -> Result<(), Error> {
     let argv = args().collect::<Vec<String>>();
-    // Aca hay que cambiar la lógica de como se toman los argumentos. Si se pide un root server va a tener un argumento menos.
-    // Si es root se tiene que ver q tenga 3 argumentos, si no es root tiene que tener 4.
     if argv.len() < ROOT_SERVER_ARGS || (argv[2] != ROOT_FLAG && argv.len() != SERVER_ARGS) {
         let message_first_line = String::from("Invalid amount of arguments!");
         let app_name = &argv[0];
@@ -58,10 +56,7 @@ fn server_run(
     let clients: ClientMap = Arc::new(Mutex::new(HashMap::new()));
     let channels: ChannelMap = Arc::new(Mutex::new(HashMap::new()));
     let mut server = Server::new(port, is_root, root_address);
-    if !server.is_root {
-        let mut message = format!("SERVER {} {} {}", server.name, server.hopcount, server.port);
-        Server::write_to(server.root_address.as_str(), &mut message);
-    }
+    connect_to_root(&server);
     server.read_from_recv();
     let server = Arc::new(Mutex::new(server));
     let client_satus: ClientMessageStatus = Arc::new(Mutex::new(HashMap::new()));
@@ -119,6 +114,14 @@ fn join_client_handles(mut client_handles: Vec<Option<JoinHandle<()>>>, port: &s
         }
     }
     println!("Finished joining threads!");
+}
+
+
+fn connect_to_root(server: &Server) {
+    if !server.is_root {
+        let mut message = format!("SERVER {} {} {}", server.name, server.hopcount, server.port);
+        Server::write_to(server.root_address.as_str(), &mut message);
+    }
 }
 
 fn main() {
