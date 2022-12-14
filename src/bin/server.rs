@@ -20,7 +20,7 @@ pub fn start() -> Result<(), Error> {
     let argv = args().collect::<Vec<String>>();
     // Aca hay que cambiar la lógica de como se toman los argumentos. Si se pide un root server va a tener un argumento menos.
     // Si es root se tiene que ver q tenga 3 argumentos, si no es root tiene que tener 4.
-    if argv.len() < ROOT_SERVER_ARGS  || (argv[2] != ROOT_FLAG && argv.len() != SERVER_ARGS){
+    if argv.len() < ROOT_SERVER_ARGS || (argv[2] != ROOT_FLAG && argv.len() != SERVER_ARGS) {
         let message_first_line = String::from("Invalid amount of arguments!");
         let app_name = &argv[0];
         let message_second_line = format!("{:?} <host> <port>", app_name);
@@ -31,13 +31,12 @@ pub fn start() -> Result<(), Error> {
         });
     }
     let port = &argv[1];
-    let is_root = &argv[2] == ROOT_FLAG;
-    let root_port: Option<&String>;
-    if argv.len() == SERVER_ARGS {
-        root_port = Some(&argv[3]);
+    let is_root = argv[2] == ROOT_FLAG;
+    let root_port = if argv.len() == SERVER_ARGS {
+        Some(&argv[3])
     } else {
-        root_port = None;
-    }
+        None
+    };
     let address = "0.0.0.0:".to_owned() + port;
     if let Err(e) = server_run(&address, port, is_root, root_port) {
         let message = format!("Error running server: {:?}", e);
@@ -49,11 +48,20 @@ pub fn start() -> Result<(), Error> {
     Ok(())
 }
 
-fn server_run(address: &str, port: &str, is_root: bool, root_port: Option<&String>) -> std::io::Result<()> {
+fn server_run(
+    address: &str,
+    port: &str,
+    is_root: bool,
+    root_port: Option<&String>,
+) -> std::io::Result<()> {
     let listener = TcpListener::bind(address)?;
     let clients: ClientMap = Arc::new(Mutex::new(HashMap::new()));
     let channels: ChannelMap = Arc::new(Mutex::new(HashMap::new()));
     let mut server = Server::new(port, is_root, root_port);
+    if !server.is_root {
+        let mut message = format!("SERVER {} {} {}", server.name, server.hopcount, server.port);
+        Server::write_to(server.root_address.as_str(), &mut message);
+    }
     server.read_from_recv();
     let server = Arc::new(Mutex::new(server));
     let client_satus: ClientMessageStatus = Arc::new(Mutex::new(HashMap::new()));

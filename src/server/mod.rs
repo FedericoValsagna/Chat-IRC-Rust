@@ -1,5 +1,5 @@
 use crate::threads::signals::Signal;
-use crate::utils::constants::{CRLF, ROOT_PORT};
+use crate::utils::constants::CRLF;
 use std::io::Write;
 use std::net::TcpStream;
 use std::sync::{mpsc, MutexGuard};
@@ -61,16 +61,11 @@ impl Server {
         let hopcount = if is_root { 0 } else { 1 };
         let (sender, receiver) = mpsc::channel();
         let address = format!("0.0.0.0:{}", port);
-        let root_port: String;
-        match root_port_option {
-            Some(rp) => {
-                root_port = rp.to_string();
-            }
-            None => {
-                root_port = port.to_string();
-            }
-        }
-        let root_address= format!("0.0.0.0:{}", root_port);
+        let root_port = match root_port_option {
+            Some(rp) => rp.to_string(),
+            None => port.to_string(),
+        };
+        let root_address = format!("0.0.0.0:{}", root_port);
         let connected_servers = if is_root { Some(HashMap::new()) } else { None };
         let connected_servers = Arc::new(Mutex::new(connected_servers));
         let name = format!("server_{}", port);
@@ -113,7 +108,7 @@ impl Server {
                     }
                     Signal::ServerSignal(mut data) => {
                         if *is_root {
-                            Self::register_new_server(&mut servers, &data, &*root_port.as_str());
+                            Self::register_new_server(&mut servers, &data, root_port.as_str());
                             continue;
                         }
                         let root_address = root_address.lock().unwrap();
@@ -159,7 +154,11 @@ impl Server {
     }
 
     /// Registers an incoming server connection to root. Must be root to execute.
-    fn register_new_server(servers: &mut MutexGuard<Option<HashMap<String, Server>>>, data: &str, root_port: &str) {
+    fn register_new_server(
+        servers: &mut MutexGuard<Option<HashMap<String, Server>>>,
+        data: &str,
+        root_port: &str,
+    ) {
         let params: Vec<&str> = data.split(' ').collect();
         if params.len() < 4 {
             return;
@@ -203,7 +202,7 @@ impl Server {
 
     /// Writes a message to a given address. Used for broadcasting messages and
     /// a way for child servers to comunicate to root server.
-    fn write_to(address: &str, data: &mut String) {
+    pub fn write_to(address: &str, data: &mut String) {
         let socket = TcpStream::connect(address);
         if let Ok(mut stream) = socket {
             data.push_str(CRLF);
