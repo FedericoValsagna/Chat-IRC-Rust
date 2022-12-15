@@ -222,8 +222,6 @@ impl ClientHandler {
                                 self.logger
                                     .info_log("Logged INFO for join input".to_string());
                                 Self::send_response(&mut self.stream, res);
-                            } else {
-                                break;
                             }
                         }
                         ServerMessage::Part(data) => {
@@ -423,9 +421,6 @@ impl ClientHandler {
                 }
             }
         }
-        self.db.stop(); // FIXME: se cierra en el quit msg y tambien acá. Puede llegar a haber algun error con eso
-        self.logger.stop();
-        true
     }
 
     pub fn send_response<S: Write>(mut stream: S, res: String) {

@@ -60,9 +60,9 @@ impl Server {
         let hopcount = if is_root { 0 } else { 1 };
         let (sender, receiver) = mpsc::channel();
         let address = format!("0.0.0.0:{}", port);
-        let root_address = match root_address{
-            Some(root_address) => root_address.clone(),
-            None => address.to_owned()
+        let root_address = match root_address {
+            Some(root_address) => root_address,
+            None => address.to_owned(),
         };
         let connected_servers = if is_root { Some(HashMap::new()) } else { None };
         let connected_servers = Arc::new(Mutex::new(connected_servers));
@@ -149,10 +149,7 @@ impl Server {
     }
 
     /// Registers an incoming server connection to root. Must be root to execute.
-    fn register_new_server(
-        servers: &mut MutexGuard<Option<HashMap<String, Server>>>,
-        data: &str,
-    ) {
+    fn register_new_server(servers: &mut MutexGuard<Option<HashMap<String, Server>>>, data: &str) {
         let params: Vec<&str> = data.split(' ').collect();
         if params.len() < 4 {
             return;
