@@ -88,6 +88,7 @@ impl OperatorMessage {
             if !Self::is_nick_registered_on_server(user, clients) && !data.is_broadcast {
                 let sender = server.sender.lock().unwrap();
                 if let Some(nick) = sender_nick {
+                    // FIXME: remove BROADCAST flag
                     let msg = format!(
                         "{} BROADCAST {} {} {}",
                         data.command,

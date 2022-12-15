@@ -96,6 +96,7 @@ impl BroadcastMessage {
     /// Builds message to be broacasted
     fn get_message_to_broadcast(data: BroadcastMessage) -> String {
         println!("DATA GET MESSAGE TO BROADCAST: {:?}", data);
+        // FIXME: remove BROADCAST flag
         let msg = format!(
             "{} BROADCAST {} {} {}",
             data.message_command, data.sender_nick, data.from_port, data.message_params
@@ -121,6 +122,7 @@ mod server_msg_tests {
             message_params: "test_user Hello World!".to_string(),
         };
 
+        // FIXME: remove BROADCAST flag
         let expected_msg = format!(
             "{} BROADCAST {} {} {}",
             broadcast_msg.message_command,

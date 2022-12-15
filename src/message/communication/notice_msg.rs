@@ -97,6 +97,7 @@ impl NoticeMessage {
 
     fn message_to_string(message: NoticeMessage, sender_nick: &str, server_port: &str) -> String {
         let params = message.params.join(" ");
+        // FIXME: remove BROADCAST flag
         format!(
             "{} BROADCAST {} {} {}",
             message.command, sender_nick, server_port, params
