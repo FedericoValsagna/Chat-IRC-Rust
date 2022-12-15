@@ -1,5 +1,5 @@
 use crate::threads::signals::Signal;
-use crate::utils::constants::{CRLF, ROOT_PORT};
+use crate::utils::constants::CRLF;
 use std::io::Write;
 use std::net::TcpStream;
 use std::sync::{mpsc, MutexGuard};
@@ -56,12 +56,14 @@ impl Drop for Server {
 impl Server {
     /// Creates a new instance of a server. Depending on whether the server si root or not,
     /// it will create the hashmap of servers and set hopcount to zero.
-    pub fn new(port: &str) -> Server {
-        let is_root = port == ROOT_PORT;
+    pub fn new(port: &str, is_root: bool, root_address: Option<String>) -> Server {
         let hopcount = if is_root { 0 } else { 1 };
         let (sender, receiver) = mpsc::channel();
         let address = format!("0.0.0.0:{}", port);
-        let root_address = format!("0.0.0.0:{}", ROOT_PORT);
+        let root_address = match root_address{
+            Some(root_address) => root_address.clone(),
+            None => address.to_owned()
+        };
         let connected_servers = if is_root { Some(HashMap::new()) } else { None };
         let connected_servers = Arc::new(Mutex::new(connected_servers));
         let name = format!("server_{}", port);
@@ -100,11 +102,11 @@ impl Server {
                         break;
                     }
                     Signal::ServerSignal(mut data) => {
+                        let root_address = root_address.lock().unwrap();
                         if *is_root {
                             Self::register_new_server(&mut servers, &data);
                             continue;
                         }
-                        let root_address = root_address.lock().unwrap();
                         Self::write_to(&root_address, &mut data);
                     }
                     Signal::ServerQuitSignal(mut data) => {
@@ -147,7 +149,10 @@ impl Server {
     }
 
     /// Registers an incoming server connection to root. Must be root to execute.
-    fn register_new_server(servers: &mut MutexGuard<Option<HashMap<String, Server>>>, data: &str) {
+    fn register_new_server(
+        servers: &mut MutexGuard<Option<HashMap<String, Server>>>,
+        data: &str,
+    ) {
         let params: Vec<&str> = data.split(' ').collect();
         if params.len() < 4 {
             return;
@@ -158,7 +163,7 @@ impl Server {
                 println!("Server already registered");
                 return;
             }
-            let server = Server::new(port);
+            let server = Server::new(port, false, None);
             servers_map.insert(port.to_string(), server);
             println!("registered new server: {:?}", servers_map.keys());
         }
@@ -191,7 +196,7 @@ impl Server {
 
     /// Writes a message to a given address. Used for broadcasting messages and
     /// a way for child servers to comunicate to root server.
-    fn write_to(address: &str, data: &mut String) {
+    pub fn write_to(address: &str, data: &mut String) {
         let socket = TcpStream::connect(address);
         if let Ok(mut stream) = socket {
             data.push_str(CRLF);

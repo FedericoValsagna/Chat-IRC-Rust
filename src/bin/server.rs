@@ -12,11 +12,13 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::{str, thread};
 
-static SERVER_ARGS: usize = 2;
+static ROOT_SERVER_ARGS: usize = 3;
+static SERVER_ARGS: usize = 5;
+static ROOT_FLAG: &str = "ROOT";
 
 pub fn start() -> Result<(), Error> {
     let argv = args().collect::<Vec<String>>();
-    if argv.len() != SERVER_ARGS {
+    if argv.len() < ROOT_SERVER_ARGS || (argv[2] != ROOT_FLAG && argv.len() != SERVER_ARGS) {
         let message_first_line = String::from("Invalid amount of arguments!");
         let app_name = &argv[0];
         let message_second_line = format!("{:?} <host> <port>", app_name);
@@ -27,8 +29,14 @@ pub fn start() -> Result<(), Error> {
         });
     }
     let port = &argv[1];
+    let is_root = argv[2] == ROOT_FLAG;
+    let root_address = if argv.len() == SERVER_ARGS {
+        Some(format!("{}:{}", &argv[3], &argv[4]))
+    } else {
+        None
+    };
     let address = "0.0.0.0:".to_owned() + port;
-    if let Err(e) = server_run(&address, port) {
+    if let Err(e) = server_run(&address, port, is_root, root_address) {
         let message = format!("Error running server: {:?}", e);
         return Err(Error {
             name: String::from("RunningServerError"),
@@ -38,11 +46,17 @@ pub fn start() -> Result<(), Error> {
     Ok(())
 }
 
-fn server_run(address: &str, port: &str) -> std::io::Result<()> {
+fn server_run(
+    address: &str,
+    port: &str,
+    is_root: bool,
+    root_address: Option<String>,
+) -> std::io::Result<()> {
     let listener = TcpListener::bind(address)?;
     let clients: ClientMap = Arc::new(Mutex::new(HashMap::new()));
     let channels: ChannelMap = Arc::new(Mutex::new(HashMap::new()));
-    let mut server = Server::new(port);
+    let mut server = Server::new(port, is_root, root_address);
+    connect_to_root(&server);
     server.read_from_recv();
     let server = Arc::new(Mutex::new(server));
     let client_satus: ClientMessageStatus = Arc::new(Mutex::new(HashMap::new()));
@@ -100,6 +114,14 @@ fn join_client_handles(mut client_handles: Vec<Option<JoinHandle<()>>>, port: &s
         }
     }
     println!("Finished joining threads!");
+}
+
+
+fn connect_to_root(server: &Server) {
+    if !server.is_root {
+        let mut message = format!("SERVER {} {} {}", server.name, server.hopcount, server.port);
+        Server::write_to(server.root_address.as_str(), &mut message);
+    }
 }
 
 fn main() {
