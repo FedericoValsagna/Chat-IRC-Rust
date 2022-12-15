@@ -1,10 +1,11 @@
-use crate::client_handler::client::Client;
-use std::sync::mpsc::Sender;
+use crate::client_handler::{client::Client, registered_client::RegisteredClient};
+use std::{sync::mpsc::Sender, collections::HashMap};
 
 /// Different signals to send to threads. DataToWrite signal
 /// is for sending data to the dbmanager to persist in our file
 pub enum Signal {
     DataToWrite(String),
+    GetAllClients(Sender<HashMap<String, RegisteredClient>>),
     DataToLog(String),
     IsRegisteredUser(String, Sender<bool>),
     AmountOfRecords(Sender<i32>),
@@ -13,4 +14,5 @@ pub enum Signal {
     ServerSignal(String),
     ServerQuitSignal(String),
     ServerBroadcast(String),
+    ClientInfo(RegisteredClient),
 }

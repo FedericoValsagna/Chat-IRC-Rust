@@ -1,5 +1,9 @@
+use crate::client_handler::registered_client::{RegisteredClient, self};
+use crate::db::dbmanager::DatabaseManager;
+use crate::errors::error::Error;
 use crate::threads::signals::Signal;
 use crate::utils::constants::CRLF;
+use std::collections::hash_map::RandomState;
 use std::io::Write;
 use std::net::TcpStream;
 use std::sync::{mpsc, MutexGuard};
@@ -34,6 +38,8 @@ pub struct Server {
     pub receiver: Arc<Mutex<mpsc::Receiver<Signal>>>,
     pub root_address: String,
     pub receiver_thread: Option<JoinHandle<()>>,
+    pub database: Option<DatabaseManager>,
+    pub registered_clients: Arc<Mutex<HashMap<String, RegisteredClient>>>,
 }
 
 /// Type used for hash map of servers connected to root
@@ -56,7 +62,7 @@ impl Drop for Server {
 impl Server {
     /// Creates a new instance of a server. Depending on whether the server si root or not,
     /// it will create the hashmap of servers and set hopcount to zero.
-    pub fn new(port: &str, is_root: bool, root_address: Option<String>) -> Server {
+    pub fn new(port: &str, is_root: bool, root_address: Option<String>) -> Result<Server, Error> {
         let hopcount = if is_root { 0 } else { 1 };
         let (sender, receiver) = mpsc::channel();
         let address = format!("0.0.0.0:{}", port);
@@ -67,7 +73,42 @@ impl Server {
         let connected_servers = if is_root { Some(HashMap::new()) } else { None };
         let connected_servers = Arc::new(Mutex::new(connected_servers));
         let name = format!("server_{}", port);
-        Server {
+        let database: Option<DatabaseManager>;
+        let mut registered_clients:HashMap<String, RegisteredClient> = HashMap::<String, RegisteredClient>::new();
+        if is_root {
+            let mut db = DatabaseManager::new();
+            db.start_write();
+            match db.sender.lock(){
+                Ok(db_sender) => {
+                    let (sender, receiver) = mpsc::channel();
+                    if let Err(_) = db_sender.send(Signal::GetAllClients(sender)) {
+                        return Err(Error {
+                            name: "".to_string(),
+                            message: "".to_string(),
+                        })
+                    }
+                    if let Ok(result) = receiver.recv() {
+                        registered_clients = result;
+                    } else {
+                        return Err(Error {
+                            name: "".to_string(),
+                            message: "".to_string(),
+                        })
+                    }
+                }
+                Err(_) => {
+                    return Err(Error {
+                        name: "".to_string(),
+                        message: "".to_string(),
+                    })
+                }
+            }
+
+            database = Some(db);
+        } else {
+            database = None;
+        }
+        Ok(Server {
             name,
             port: port.to_owned(),
             hopcount,
@@ -79,7 +120,9 @@ impl Server {
             receiver: Arc::new(Mutex::new(receiver)),
             root_address,
             receiver_thread: None,
-        }
+            database,
+            registered_clients: Arc::new(Mutex::new(registered_clients)),
+        })
     }
 
     /// This function will execute the reading thread of the receiver end point
@@ -90,12 +133,15 @@ impl Server {
         }
         let receiver = Arc::clone(&self.receiver);
         let servers_connected = Arc::clone(&self.connected_servers);
-        let root_address = Arc::new(Mutex::new(self.root_address.to_owned()));
-        let root = Arc::new(Mutex::new(self.is_root));
+        let root_address = self.root_address.clone();
+        let root_address = Arc::new(Mutex::new(root_address));
+        let root = Arc::new(Mutex::new(self.is_root.clone()));
+        let registered_clients = Arc::clone(&self.registered_clients);
         self.receiver_thread = Some(thread::spawn(move || loop {
             let receiver = receiver.lock().unwrap();
             let mut servers = servers_connected.lock().unwrap();
             let is_root = root.lock().unwrap();
+            let registered_clients = registered_clients.lock().unwrap();
             if let Ok(msg) = receiver.recv() {
                 match msg {
                     Signal::Terminate => {
@@ -105,6 +151,7 @@ impl Server {
                         let root_address = root_address.lock().unwrap();
                         if *is_root {
                             Self::register_new_server(&mut servers, &data);
+                            Self::send_database_info(servers, registered_clients, &data);
                             continue;
                         }
                         Self::write_to(&root_address, &mut data);
@@ -164,10 +211,31 @@ impl Server {
                 return;
             }
             let server = Server::new(port, false, None);
-            servers_map.insert(port.to_string(), server);
-            println!("registered new server: {:?}", servers_map.keys());
+            if let Ok(server) = server {
+                servers_map.insert(port.to_string(), server);
+                println!("registered new server: {:?}", servers_map.keys());
+            }
         }
     }
+    
+    fn send_database_info(servers: MutexGuard<Option<HashMap<String, Server, RandomState>>>, registered_clients:  MutexGuard<HashMap<String,RegisteredClient>>, data: &String) {
+        let params: Vec<&str> = data.split(' ').collect();
+        if params.len() < 4 {
+            return;
+        }
+        let server_name = params[3];
+        if let Some(servers_map) = servers.as_ref() {
+            let server = servers_map.get(server_name).unwrap();
+            for client in registered_clients.values().into_iter() {
+                let mut client_db_info_msg = format!("DBFILL {} {} {} {} {} {} {} {}", client.nickname, client.hostname, client.username, client.realname, client.password, client.server, client.is_registered, client.is_operator);
+                Self::write_to(&server.address, &mut client_db_info_msg);
+            }
+        }
+        
+        // let server = servers.as_mut().unwrap().get_mut(server_name).unwrap();
+    }
+
+
 
     fn send_broadcast_message_to_root(data: &mut String, root_address: &str) {
         let mut broadcast_message = format!("BROADCAST {}", data);

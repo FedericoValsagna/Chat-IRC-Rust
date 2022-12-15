@@ -5,10 +5,11 @@ use krusty_krab::client_handler::client::ClientMap;
 use krusty_krab::client_handler::handler_client::{ClientHandler, ClientMessageStatus};
 use krusty_krab::errors::error::Error;
 use krusty_krab::server::Server;
+use krusty_krab::threads::signals::Signal;
 use std::collections::HashMap;
 use std::env::args;
 use std::net::{TcpListener, TcpStream};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, mpsc};
 use std::thread::JoinHandle;
 use std::{str, thread};
 
@@ -55,11 +56,11 @@ fn server_run(
     let listener = TcpListener::bind(address)?;
     let clients: ClientMap = Arc::new(Mutex::new(HashMap::new()));
     let channels: ChannelMap = Arc::new(Mutex::new(HashMap::new()));
-    let mut server = Server::new(port, is_root, root_address);
+    let mut server = Server::new(port, is_root, root_address).expect("Could not create server");
     connect_to_root(&server);
     server.read_from_recv();
     let server = Arc::new(Mutex::new(server));
-    let client_satus: ClientMessageStatus = Arc::new(Mutex::new(HashMap::new()));
+    let client_status: ClientMessageStatus = Arc::new(Mutex::new(HashMap::new()));
     let mut client_handles: Vec<Option<JoinHandle<()>>> = vec![];
     for stream in listener.incoming() {
         println!("New connection received!: {:?}", stream);
@@ -67,7 +68,7 @@ fn server_run(
         connect_client(
             &channels,
             &clients,
-            &client_satus,
+            &client_status,
             connection,
             &server,
             &mut client_handles,
@@ -123,6 +124,8 @@ fn connect_to_root(server: &Server) {
         Server::write_to(server.root_address.as_str(), &mut message);
     }
 }
+
+
 
 fn main() {
     if let Err(e) = start() {
