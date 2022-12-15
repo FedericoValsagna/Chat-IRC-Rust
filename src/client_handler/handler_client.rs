@@ -124,7 +124,7 @@ impl ClientHandler {
                                         .info_log("Logged INFO for pasword input".to_string());
                                 }
                                 Err(err) => {
-                                    self.send_response(err.name);
+                                    Self::send_response(&mut self.stream, err.name);
                                 }
                             }
                         }
@@ -140,8 +140,7 @@ impl ClientHandler {
                                     self.client_connection.nickname = nick;
                                 }
                                 Err(res) => {
-                                    self.send_response(res);
-                                    continue;
+                                    Self::send_response(&mut self.stream, res);
                                 }
                             }
                         }
@@ -173,8 +172,7 @@ impl ClientHandler {
                                         .info_log("Logged INFO for user input".to_string());
                                 }
                                 Err(res) => {
-                                    self.send_response(res);
-                                    continue;
+                                    Self::send_response(&mut self.stream, res);
                                 }
                             }
                         }
@@ -200,19 +198,19 @@ impl ClientHandler {
                                         let clients = clients.lock().unwrap();
                                         if let Some(stream) = clients.get(&data.user) {
                                             print!("ENVIE RESPUESTA");
-                                            Self::send_response_no_borrow(
+                                            Self::send_response(
                                                 stream,
                                                 ClientHandler::response_from(RPL_YOUREOPER),
                                             );
                                         }
                                     } else {
-                                        Self::send_response_no_borrow(
+                                        Self::send_response(
                                             &self.stream,
                                             ClientHandler::response_from(RPL_YOUREOPER),
                                         );
                                     }
                                 }
-                                Err(res) => Self::send_response_no_borrow(&self.stream, res),
+                                Err(res) => Self::send_response(&self.stream, res),
                             }
                         }
                         ServerMessage::Join(data) => {
@@ -223,7 +221,7 @@ impl ClientHandler {
                             ) {
                                 self.logger
                                     .info_log("Logged INFO for join input".to_string());
-                                self.send_response(res);
+                                Self::send_response(&mut self.stream, res);
                             } else {
                                 break;
                             }
@@ -286,7 +284,7 @@ impl ClientHandler {
                                     .info_log("Logged INFO for Names Message".to_string()),
                                 Err(error) => {
                                     let res_msg = Self::response_from(&error.name);
-                                    self.send_response(res_msg);
+                                    Self::send_response(&mut self.stream, res_msg);
                                     self.logger.error_log(&error.name, error.message);
                                 }
                             };
@@ -319,12 +317,12 @@ impl ClientHandler {
                             ) {
                                 Err(error) => {
                                     let res_msg = Self::response_from(&error.name);
-                                    self.send_response(res_msg);
+                                    Self::send_response(&mut self.stream, res_msg);
                                     self.logger.error_log(&error.name, error.message);
                                 }
                                 Ok(res) => {
                                     let res_msg = Self::response_from(&res);
-                                    self.send_response(res_msg);
+                                    Self::send_response(&mut self.stream, res_msg);
                                     let log = format!("TOPIC_RES: {:?}", res);
                                     self.logger.info_log(log);
                                 }
@@ -356,7 +354,7 @@ impl ClientHandler {
                                 Err(res) => {
                                     println!("Entra acá y va a enviar esto: {}", res.name.clone());
                                     let response = ClientHandler::response_from(&res.name.clone());
-                                    self.send_response(response);
+                                    Self::send_response(&mut self.stream, response);
                                     self.logger.error_log(&res.name, res.message);
                                 }
                             }
@@ -389,8 +387,7 @@ impl ClientHandler {
                             ) {
                                 let res = Self::response_from(&err.name);
                                 self.logger.error_log(&err.name.to_string(), err.message);
-                                // FIXME: replace with send_response, see fixme at send_response
-                                Self::send_response_no_borrow(&mut self.stream, res);
+                                Self::send_response(&mut self.stream, res);
                             }
                         }
                         ServerMessage::Server(data) => {
@@ -431,13 +428,7 @@ impl ClientHandler {
         true
     }
 
-    pub fn send_response(&mut self, res: String) {
-        self.stream.write_all(res.as_bytes()).unwrap()
-    }
-
-    // FIXME: this method should be renamed to send_response once
-    // we remove sending the client handler through methods
-    pub fn send_response_no_borrow<S: Write>(mut stream: S, res: String) {
+    pub fn send_response<S: Write>(mut stream: S, res: String) {
         stream.write_all(res.as_bytes()).unwrap();
     }
 
@@ -448,19 +439,7 @@ impl ClientHandler {
     }
 
     pub fn new_client() -> Client {
-        Client {
-            nickname: None,
-            hostname: None,
-            username: None,
-            realname: None,
-            server: None,
-            password: None,
-            is_registered: Some(false),
-            is_operator: Some(false),
-            is_away: Some(false),
-            is_invisible: Some(false),
-            is_server_notice_receiver: Some(false),
-        }
+        Client::default()
     }
 
     fn build_client(&mut self, data: UserMessage) {
