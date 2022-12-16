@@ -86,21 +86,20 @@ impl NoticeMessage {
         println!("ENTRO A BROADCAST MESSAGE IN NOTICE");
         if let Ok(server_sender) = sender.lock() {
             if let Some(nick) = nickname {
-                let msg = Self::message_to_string(data, nick, server_port);
+                let msg = Self::message_to_string(data, nick);
                 println!("MSG NOTICE: {}", msg);
-                if let Err(err) = server_sender.send(Signal::ServerBroadcast(msg)) {
+                if let Err(err) = server_sender.send(Signal::ServerBroadcast((server_port.to_string(), msg))) {
                     println!("Error sending message to server: {:?}", err);
                 }
             }
         }
     }
 
-    fn message_to_string(message: NoticeMessage, sender_nick: &str, server_port: &str) -> String {
+    fn message_to_string(message: NoticeMessage, sender_nick: &str) -> String {
         let params = message.params.join(" ");
-        // FIXME: remove BROADCAST flag
         format!(
-            "{} BROADCAST {} {} {}",
-            message.command, sender_nick, server_port, params
+            ":{} {} {}",
+            sender_nick, message.command, params
         )
     }
 

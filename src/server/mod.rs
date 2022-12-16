@@ -118,13 +118,13 @@ impl Server {
                         Self::write_to(&root_address, &mut data);
                     }
                     Signal::ServerBroadcast(mut data) => {
-                        println!("LLEGO AL SERVER ESTA DATA: {}", data);
+                        println!("LLEGO AL SERVER ESTA DATA: {:?}", data);
                         if *is_root {
-                            Self::broadcast_message(&mut servers, &mut data);
+                            Self::broadcast_message(&mut servers, data);
                             continue;
                         }
                         let root_address = root_address.lock().unwrap();
-                        Self::send_broadcast_message_to_root(&mut data, &root_address);
+                        Self::write_to(&root_address, &mut data.1);
                     }
                     _ => println!("Only server signals are accepted!"),
                 }
@@ -166,25 +166,17 @@ impl Server {
         }
     }
 
-    fn send_broadcast_message_to_root(data: &mut String, root_address: &str) {
-        Self::write_to(root_address, data);
-    }
-
     fn broadcast_message(
         servers: &mut MutexGuard<Option<HashMap<String, Server>>>,
-        data: &mut String,
+        data: (String, String),
     ) {
-        println!("PRE BROADCAST ROOT: {}", data);
-        let data_vec: Vec<&str> = data.split(' ').collect();
-        let sender_port = data_vec[3];
-        println!("SENDER PORT: {}", sender_port);
-        let data = data_vec.join(" ");
-        println!("POST BROADCAST ROOT: {}", data);
+        println!("DATA TO BROADCAST: {:?}", data);
+        let (sender_port, mut msg) = data;
         if let Some(servers_map) = servers.as_mut() {
             servers_map.iter().for_each(|(_, server)| {
+                // FIXME: get correct server port from message
                 if sender_port != server.port {
-                    let mut data = data.to_owned();
-                    Self::write_to(&server.address, &mut data);
+                    Self::write_to(&server.address, &mut msg);
                 }
             });
         }
@@ -193,7 +185,6 @@ impl Server {
     /// Writes a message to a given address. Used for broadcasting messages and
     /// a way for child servers to comunicate to root server.
     pub fn write_to(address: &str, data: &mut String) {
-        println!("WRITE TO SERVER");
         let socket = TcpStream::connect(address);
         if let Ok(mut stream) = socket {
             data.push_str(CRLF);
