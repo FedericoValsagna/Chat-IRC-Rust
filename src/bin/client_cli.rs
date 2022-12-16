@@ -97,7 +97,6 @@ fn client_run(line: String, socket: &mut TcpStream) -> std::io::Result<()> {
             ServerMessage::Server(msg) => {
                 write_to_socket(msg, socket);
             }
-            _ => {}
         },
         _ => {
             println!("error");

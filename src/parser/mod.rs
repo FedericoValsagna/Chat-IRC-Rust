@@ -16,9 +16,7 @@ use crate::{
         },
         info::who::WhoQueryMessage,
         info::{nicknames::NicknamesMessage, whois::WhoIsQueryMessage},
-        server::{
-            server_msg::ServerMsg, server_quit::ServerQuitMessage,
-        },
+        server::{server_msg::ServerMsg, server_quit::ServerQuitMessage},
         ServerMessage,
     },
     utils::{constants::CRLF, utility_functions::line_ends_with_crlf},
@@ -46,7 +44,7 @@ pub fn cmd_params_from(params: &str) -> Vec<String> {
 
 fn get_cmd_and_params(buf: String) -> (Option<String>, String, String) {
     let message: Vec<&str> = buf.split(' ').collect();
-    let is_broadcast = message[0].contains(":");
+    let is_broadcast = message[0].contains(':');
     let cmd = if is_broadcast { message[1] } else { message[0] };
     let params = if is_broadcast {
         message[2..].join(" ")
@@ -59,7 +57,7 @@ fn get_cmd_and_params(buf: String) -> (Option<String>, String, String) {
     } else {
         None
     };
-    let res = (broadcast_sender, cmd.to_string(), params.to_string());
+    let res = (broadcast_sender, cmd.to_string(), params);
     println!("{:?}", res);
     res
 }
@@ -411,7 +409,7 @@ pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
             hop_count: params[1].to_owned(),
             name: params[0].to_owned(),
             params,
-        }))
+        })),
     }
 }
 

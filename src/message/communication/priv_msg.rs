@@ -68,13 +68,7 @@ impl PrivateMessage {
         if let (Ok(clients), Ok(channels)) = (clients.lock(), channels.lock()) {
             if let Some(sender_nick) = nickname {
                 let sender = (&sender_nick, &stream);
-                Self::send_message(
-                    sender,
-                    &data,
-                    &clients,
-                    &channels,
-                    clients_data,
-                )?;
+                Self::send_message(sender, &data, &clients, &channels, clients_data)?;
                 Self::broadcast_message(
                     data.is_broadcast,
                     server,
@@ -107,13 +101,17 @@ impl PrivateMessage {
         }
     }
 
-    fn format_message_to_broadcast(sender_nick: &str, command: &Command, params: &[String]) -> String {
+    fn format_message_to_broadcast(
+        sender_nick: &str,
+        command: &Command,
+        params: &[String],
+    ) -> String {
         let params = params.join(" ");
         format!(":{} {} {}", sender_nick, command, params)
     }
 
     fn should_broadcast(is_broadcast: bool, is_root: bool) -> bool {
-        return is_root || !is_broadcast
+        is_root || !is_broadcast
     }
 
     fn send_signal(sender: &Arc<Mutex<Sender<Signal>>>, msg: String) -> Result<(), Error> {
@@ -139,8 +137,20 @@ impl PrivateMessage {
         let mut text = data.text.to_owned();
         Self::validate_msg_to_send(&text, sender.1)?;
         let receivers = Self::get_receivers(&data.recievers, clients, sender.1)?;
-        Self::send_message_to_clients(receivers, &mut text, sender, clients_data, data.is_broadcast)?;
-        Self::send_message_to_channels(channels, &data.channel_receivers, clients, &mut text, sender)?;
+        Self::send_message_to_clients(
+            receivers,
+            &mut text,
+            sender,
+            clients_data,
+            data.is_broadcast,
+        )?;
+        Self::send_message_to_channels(
+            channels,
+            &data.channel_receivers,
+            clients,
+            &mut text,
+            sender,
+        )?;
         Ok(())
     }
 
@@ -164,7 +174,7 @@ impl PrivateMessage {
         msg: &mut String,
         sender: (&String, &TcpStream),
         client_data: &ClientMessageStatus,
-        is_broadcast: bool
+        is_broadcast: bool,
     ) -> Result<(), Error> {
         for client in receivers.iter() {
             let (name, stream) = client;
@@ -202,7 +212,7 @@ impl PrivateMessage {
     /// passed in the message params
     fn send_message_to_channels(
         channels: &HashMap<String, Option<Channel>>,
-        channel_receivers: &Vec<String>,
+        channel_receivers: &[String],
         clients: &HashMap<String, TcpStream>,
         msg: &mut String,
         sender: (&String, &TcpStream),
@@ -248,7 +258,7 @@ impl PrivateMessage {
     /// If a given nickname doesn't exist, the ERR_NOSUCHNICK error will
     /// be sent to the sending client.
     fn get_receivers<'a>(
-        receivers: &'a Vec<String>,
+        receivers: &'a [String],
         clients: &'a HashMap<String, TcpStream>,
         sender: &TcpStream,
     ) -> Result<Vec<(String, Option<&'a TcpStream>)>, Error> {
