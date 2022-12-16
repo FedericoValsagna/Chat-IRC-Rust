@@ -24,6 +24,8 @@ use crate::client_handler::handler_client::ClientHandler;
 pub struct NickMessage {
     pub command: Command,
     pub nickname: String,
+    pub is_broadcast: bool,
+    pub broadcast_sender: Option<String>,
     pub hopcount: i32,
     pub params: Vec<String>,
 }
@@ -154,6 +156,8 @@ mod nick_tests {
             command: command::Command::Nick,
             nickname: "mickey_mouse".to_string(),
             hopcount: 0,
+            is_broadcast: false,
+            broadcast_sender: None,
             params: vec!["mickey_mouse".to_string(), 0.to_string()],
         };
 
@@ -173,6 +177,8 @@ mod nick_tests {
                 "and something else".to_string(),
                 0.to_string(),
             ],
+            is_broadcast: false,
+            broadcast_sender: None,
         };
 
         let are_params_valid = NickMessage::valid_params(&nick_data);

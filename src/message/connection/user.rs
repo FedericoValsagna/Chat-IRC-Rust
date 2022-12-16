@@ -24,6 +24,8 @@ pub struct UserMessage {
     pub hostname: String,
     pub servername: String,
     pub realname: String,
+    pub is_broadcast: bool,
+    pub broadcast_sender: Option<String>,
     pub params: Vec<String>,
 }
 
@@ -236,6 +238,8 @@ mod user_tests {
                 "server01".to_string(),
                 "john_doe".to_string(),
             ],
+            is_broadcast: false,
+            broadcast_sender: None,
         };
 
         let are_params_valid = UserMessage::valid_params(&user_data);

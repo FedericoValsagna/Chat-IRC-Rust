@@ -101,6 +101,8 @@ pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
                 params[0].to_owned()
             },
             params,
+            is_broadcast,
+            broadcast_sender
         })),
         Command::Nick => Ok(ServerMessage::Nick(NickMessage {
             command: parsed_command,
@@ -115,6 +117,8 @@ pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
                 params[1].parse::<i32>().unwrap()
             },
             params,
+            is_broadcast,
+            broadcast_sender,
         })),
         Command::User => Ok(ServerMessage::User(UserMessage {
             command: parsed_command,
@@ -139,6 +143,8 @@ pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
                 params[3].to_owned()
             },
             params,
+            is_broadcast,
+            broadcast_sender,
         })),
         Command::Oper => {
             let user = if params.is_empty() {
@@ -166,6 +172,8 @@ pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
                 command: parsed_command,
                 quit: Some(quit_text),
                 params,
+                is_broadcast,
+                broadcast_sender,
             }))
         }
         Command::Privmsg => {
@@ -212,6 +220,8 @@ pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
                 command: parsed_command,
                 channels: channels_map,
                 params,
+                is_broadcast,
+                broadcast_sender,
             }))
         }
         Command::Notice => {
@@ -238,6 +248,8 @@ pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
                 command: parsed_command,
                 channels,
                 params,
+                is_broadcast,
+                broadcast_sender,
             }))
         }
         Command::List => {
@@ -251,6 +263,8 @@ pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
                 command: parsed_command,
                 channels: Some(channels),
                 params,
+                is_broadcast,
+                broadcast_sender,
             }))
         }
         Command::Invite => {
@@ -269,6 +283,8 @@ pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
                 nickname,
                 channel,
                 params,
+                is_broadcast,
+                broadcast_sender,
             }))
         }
         Command::Names => {
@@ -283,12 +299,16 @@ pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
                     command: parsed_command,
                     channels: Some(channels),
                     params,
+                    is_broadcast,
+                    broadcast_sender,
                 }));
             }
             Ok(ServerMessage::Names(NamesMessage {
                 command: parsed_command,
                 channels: None,
                 params,
+                is_broadcast,
+                broadcast_sender,
             }))
         }
         Command::Who => {
@@ -301,6 +321,8 @@ pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
                     query: query.to_string(),
                     oper_flag,
                     params,
+                    is_broadcast,
+                    broadcast_sender,
                 }))
             } else if params.len() == 1 {
                 Ok(ServerMessage::Who(WhoQueryMessage {
@@ -308,6 +330,8 @@ pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
                     query: params[0].to_string(),
                     oper_flag: false,
                     params,
+                    is_broadcast,
+                    broadcast_sender,
                 }))
             } else {
                 Ok(ServerMessage::Who(WhoQueryMessage {
@@ -315,6 +339,8 @@ pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
                     query: "".to_string(),
                     oper_flag: false,
                     params,
+                    is_broadcast,
+                    broadcast_sender,
                 }))
             }
         }
@@ -329,6 +355,8 @@ pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
                     server: Some(params[0].to_string()),
                     nickmasks: Some(nickmasks),
                     params,
+                    is_broadcast,
+                    broadcast_sender,
                 }))
             } else if !params.is_empty() {
                 let nickmasks: Vec<&str> = params[0].split(',').collect();
@@ -339,6 +367,8 @@ pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
                     server: None,
                     nickmasks: Some(nickmasks),
                     params,
+                    is_broadcast,
+                    broadcast_sender,
                 }))
             } else {
                 Ok(ServerMessage::WhoIs(WhoIsQueryMessage {
@@ -346,6 +376,8 @@ pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
                     server: None,
                     nickmasks: None,
                     params,
+                    is_broadcast,
+                    broadcast_sender, 
                 }))
             }
         }
@@ -356,6 +388,8 @@ pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
                     channel: params[0].to_string(),
                     topic: None,
                     params,
+                    is_broadcast,
+                    broadcast_sender,
                 }))
             } else {
                 let topic = &params[1..].join(" ");
@@ -364,6 +398,8 @@ pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
                     channel: params[0].to_string(),
                     topic: Some(topic.to_string()),
                     params,
+                    is_broadcast,
+                    broadcast_sender,
                 }))
             }
         }
@@ -376,6 +412,8 @@ pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
             channel: params[0].to_string(),
             user: params[1].to_string(),
             params,
+            is_broadcast,
+            broadcast_sender,
         })),
         Command::Away => Ok(ServerMessage::Away(AwayMessage {
             command: parsed_command,
@@ -384,6 +422,8 @@ pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
             } else {
                 Some(params.join(" "))
             },
+            is_broadcast,
+            broadcast_sender,
             params,
         })),
         Command::Mode => Ok(ServerMessage::Mode(ModeMessage {
@@ -396,12 +436,16 @@ pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
                 Some(params[2].to_owned())
             },
             params,
+            is_broadcast,
+            broadcast_sender,
         })),
         Command::ServerQuit => Ok(ServerMessage::ServerQuit(ServerQuitMessage {
             command: parsed_command,
             server_port: params[0].to_owned(),
             comment: params[1].to_owned(),
             params,
+            is_broadcast,
+            broadcast_sender,
         })),
         Command::Server => Ok(ServerMessage::Server(ServerMsg {
             command: parsed_command,
@@ -456,6 +500,8 @@ mod parser_tests {
             command: command::Command::Pass,
             password: "secret_password".to_string(),
             params,
+            is_broadcast: false,
+            broadcast_sender: None,
         });
         assert_eq!(server_message, expected_message);
     }

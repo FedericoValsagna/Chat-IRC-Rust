@@ -15,6 +15,8 @@ use std::{collections::HashMap, net::TcpStream};
 pub struct QuitMessage {
     pub command: Command,
     pub quit: Option<String>,
+    pub is_broadcast: bool,
+    pub broadcast_sender: Option<String>,
     pub params: Vec<String>,
 }
 

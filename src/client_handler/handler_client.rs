@@ -370,6 +370,7 @@ impl ClientHandler {
                             );
                         }
                         ServerMessage::Away(data) => {
+                            // TODO: add response RPL_UNAWAY & RPL_NOWAWAY
                             let is_away = AwayMessage::handle_awaymsg(
                                 data,
                                 clients_data,

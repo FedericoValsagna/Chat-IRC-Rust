@@ -16,6 +16,8 @@ use std::io::Write;
 pub struct PasswordMessage {
     pub command: Command,
     pub password: String,
+    pub is_broadcast: bool,
+    pub broadcast_sender: Option<String>,
     pub params: Vec<String>,
 }
 
@@ -100,6 +102,8 @@ mod password_tests {
             command: command::Command::Pass,
             password: "secret_password".to_string(),
             params: vec!["secret_password".to_string()],
+            is_broadcast: false,
+            broadcast_sender: None,
         };
 
         let are_params_valid = PasswordMessage::valid_params(&password_data);
@@ -116,6 +120,8 @@ mod password_tests {
                 "secret_password".to_string(),
                 "and_something_else".to_string(),
             ],
+            is_broadcast: false,
+            broadcast_sender: None,
         };
 
         let are_params_valid = PasswordMessage::valid_params(&password_data);

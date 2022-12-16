@@ -16,6 +16,8 @@ use std::net::TcpStream;
 pub struct PartMessage {
     pub command: Command,
     pub channels: Vec<String>,
+    pub is_broadcast: bool,
+    pub broadcast_sender: Option<String>,
     pub params: Vec<String>,
 }
 

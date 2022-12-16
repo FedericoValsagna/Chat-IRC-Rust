@@ -19,6 +19,8 @@ use std::sync::MutexGuard;
 pub struct JoinMessage {
     pub command: Command,
     pub channels: HashMap<String, Option<String>>,
+    pub is_broadcast: bool,
+    pub broadcast_sender: Option<String>,
     pub params: Vec<String>,
 }
 

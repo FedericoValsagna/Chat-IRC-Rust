@@ -23,6 +23,8 @@ pub struct InviteMessage {
     pub nickname: String,
     pub channel: String,
     pub params: Vec<String>,
+    pub is_broadcast: bool,
+    pub broadcast_sender: Option<String>,
 }
 
 /// This is the common trait for Invite Message.  
