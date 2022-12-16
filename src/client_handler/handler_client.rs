@@ -109,6 +109,7 @@ impl ClientHandler {
                                 self.client_connection.nickname.clone(),
                                 &server.sender,
                                 &server.port,
+                                &server.is_root
                             );
                         }
                         ServerMessage::Pass(data) => {
