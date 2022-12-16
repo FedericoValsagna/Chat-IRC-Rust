@@ -102,10 +102,9 @@ impl PrivateMessage {
         match server.lock() {
             Ok(server) => {
                 let params = params.join(" ");
-                // FIXME: remove BROADCAST flag
                 let msg = format!(
-                    "{} BROADCAST {} {} {}",
-                    command, sender_nick, server.port, params
+                    ":{} {} {}",
+                    sender_nick, command, params
                 );
                 Self::send_signal(&server.sender, msg)?;
                 Ok(())
