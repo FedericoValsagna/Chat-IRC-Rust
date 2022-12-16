@@ -14,7 +14,7 @@ use crate::{
     interface::display_modes::NamesDisplayMode,
     message::{Message, ServerMessage},
     parser,
-    utils::utility_functions::{self, line_ends_with_crlf},
+    utils::utility_functions::line_ends_with_crlf,
 };
 
 use super::complementary_functions::update_viewport;
@@ -193,14 +193,7 @@ impl InterfaceHandler {
     fn send_message(&mut self, line: &str) -> Result<Option<String>, std::io::Error> {
         match self.socket.as_mut() {
             Some(socket) => {
-                let index = utility_functions::get_space_index(line);
-                let command = &utility_functions::command_from_line(line, index);
-                let value = &utility_functions::value_from_line(line, index);
-                println!(
-                    "The command is: {:?} and the value is: {:?}",
-                    command, value
-                );
-                let message = parser::new_message(command, value);
+                let message = parser::new_message(line.to_string());
                 match message {
                     Ok(msg) => match msg {
                         ServerMessage::Operator(msg) => {

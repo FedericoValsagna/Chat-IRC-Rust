@@ -48,7 +48,6 @@ impl Message for OperatorMessage {
 
     fn validate_params_amount(params: Vec<String>) -> bool {
         let params_needed = 2;
-        println!("PARAMS NEEDED {} HAVE: {}", params_needed, params.len());
         params.len() < params_needed
     }
 }
@@ -85,24 +84,12 @@ impl OperatorMessage {
                 Self::log_pass_mismatch(logger, &error);
                 return Err(error);
             }
-            if !Self::is_nick_registered_on_server(user, clients) && !data.is_broadcast {
-                let sender = server.sender.lock().unwrap();
-                if let Some(nick) = sender_nick {
-                    // FIXME: remove BROADCAST flag
-                    let msg = format!(
-                        "{} BROADCAST {} {} {}",
-                        data.command,
-                        nick,
-                        server.port,
-                        data.params.join(" ")
-                    );
-                    if sender.send(Signal::ServerBroadcast(msg)).is_err() {
-                        let error = ClientHandler::response_from(ERR_SENDINGSIGNALTOROOT);
-                        return Err(error);
-                    }
-                    let error = ClientHandler::response_from(ERR_NOSUCHNICK);
-                    return Err(error);
-                }
+            if !Self::is_nick_registered_on_server(user, clients) && (!data.is_broadcast || server.is_root) {
+                Self::broadcast_message(data, sender_nick, server)?;
+            }
+        } else {
+            if server.is_root {
+                Self::broadcast_message(data, &data.broadcast_sender, server)?;
             }
         }
 
@@ -125,6 +112,25 @@ impl OperatorMessage {
             }
             Ok(Some(false))
         }
+    }
+
+    fn broadcast_message(data: &OperatorMessage, nick: &Option<String>, server: &MutexGuard<Server>) -> Result<Option<bool>, String> {
+        let sender = server.sender.lock().unwrap();
+        if let Some(nick) = nick {
+            let msg = format!(
+                ":{} {} {}",
+                nick,
+                data.command,
+                data.params.join(" ")
+            );
+            if sender.send(Signal::ServerBroadcast((server.port.to_string(), msg))).is_err() {
+                let error = ClientHandler::response_from(ERR_SENDINGSIGNALTOROOT);
+                return Err(error);
+            }
+            let error = ClientHandler::response_from(ERR_NOSUCHNICK);
+            return Err(error);
+        }
+        Ok(Some(true))
     }
 
     fn is_nick_registered_on_server(nick: &str, clients: &ClientMap) -> bool {

@@ -22,6 +22,8 @@ pub struct TopicMessage {
     pub command: Command,
     pub channel: String,
     pub topic: Option<String>,
+    pub is_broadcast: bool,
+    pub broadcast_sender: Option<String>,
     pub params: Vec<String>,
 }
 

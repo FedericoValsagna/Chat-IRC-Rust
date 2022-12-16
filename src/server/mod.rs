@@ -118,13 +118,13 @@ impl Server {
                         Self::write_to(&root_address, &mut data);
                     }
                     Signal::ServerBroadcast(mut data) => {
-                        println!("LLEGO AL SERVER ESTA DATA: {}", data);
+                        println!("LLEGO AL SERVER ESTA DATA: {:?}", data);
                         if *is_root {
-                            Self::broadcast_message(&mut servers, &mut data);
+                            Self::broadcast_message(&mut servers, data);
                             continue;
                         }
                         let root_address = root_address.lock().unwrap();
-                        Self::send_broadcast_message_to_root(&mut data, &root_address);
+                        Self::write_to(&root_address, &mut data.1);
                     }
                     _ => println!("Only server signals are accepted!"),
                 }
@@ -166,27 +166,17 @@ impl Server {
         }
     }
 
-    fn send_broadcast_message_to_root(data: &mut String, root_address: &str) {
-        // FIXME: remove BROADCAST flag
-        let mut broadcast_message = format!("BROADCAST {}", data);
-        println!("ENVIO A ROOT: {}", broadcast_message);
-        Self::write_to(root_address, &mut broadcast_message);
-    }
-
     fn broadcast_message(
         servers: &mut MutexGuard<Option<HashMap<String, Server>>>,
-        data: &mut String,
+        data: (String, String),
     ) {
-        println!("PRE BROADCAST ROOT: {}", data);
-        let data_vec: Vec<&str> = data.split(' ').collect();
-        let sender_port = data_vec[3];
-        let data = data_vec.join(" ");
-        println!("POST BROADCAST ROOT: {}", data);
+        println!("DATA TO BROADCAST: {:?}", data);
+        let (sender_port, mut msg) = data;
         if let Some(servers_map) = servers.as_mut() {
             servers_map.iter().for_each(|(_, server)| {
+                // FIXME: get correct server port from message
                 if sender_port != server.port {
-                    let mut data = data.to_owned();
-                    Self::write_to(&server.address, &mut data);
+                    Self::write_to(&server.address, &mut msg);
                 }
             });
         }

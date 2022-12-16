@@ -24,6 +24,8 @@ pub struct WhoIsQueryMessage {
     pub command: Command,
     pub server: Option<String>,
     pub nickmasks: Option<Vec<String>>,
+    pub is_broadcast: bool,
+    pub broadcast_sender: Option<String>,
     pub params: Vec<String>,
 }
 

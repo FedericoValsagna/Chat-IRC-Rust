@@ -16,9 +16,7 @@ use crate::{
         },
         info::who::WhoQueryMessage,
         info::{nicknames::NicknamesMessage, whois::WhoIsQueryMessage},
-        server::{
-            broadcast::BroadcastMessage, server_msg::ServerMsg, server_quit::ServerQuitMessage,
-        },
+        server::{server_msg::ServerMsg, server_quit::ServerQuitMessage},
         ServerMessage,
     },
     utils::{constants::CRLF, utility_functions::line_ends_with_crlf},
@@ -44,6 +42,26 @@ pub fn cmd_params_from(params: &str) -> Vec<String> {
     params.iter().map(|param| param.to_string()).collect()
 }
 
+fn get_cmd_and_params(buf: String) -> (Option<String>, String, String) {
+    let message: Vec<&str> = buf.split(' ').collect();
+    let is_broadcast = message[0].contains(':');
+    let cmd = if is_broadcast { message[1] } else { message[0] };
+    let params = if is_broadcast {
+        message[2..].join(" ")
+    } else {
+        message[1..].join(" ")
+    };
+    let broadcast_sender = if is_broadcast {
+        let sender = message[0];
+        Some(sender[1..].to_string())
+    } else {
+        None
+    };
+    let res = (broadcast_sender, cmd.to_string(), params);
+    println!("{:?}", res);
+    res
+}
+
 pub fn message_from(reader: &mut BufReader<TcpStream>) -> Result<ServerMessage, Error> {
     let mut buf = String::new();
     match reader.read_line(&mut buf) {
@@ -51,10 +69,7 @@ pub fn message_from(reader: &mut BufReader<TcpStream>) -> Result<ServerMessage, 
             if data > 0 && line_ends_with_crlf(buf.as_bytes()) {
                 buf.pop(); // remove CR
                 buf.pop(); // remove LF
-                let split_message: Vec<&str> = buf.split(' ').collect();
-                let cmd = split_message[0];
-                let params = split_message[1..].join(" ");
-                let message = self::new_message(cmd, &params);
+                let message = self::new_message(buf);
                 match message {
                     Ok(msg) => return Ok(msg),
                     _ => return Err(Error {}),
@@ -66,12 +81,14 @@ pub fn message_from(reader: &mut BufReader<TcpStream>) -> Result<ServerMessage, 
     Err(Error {})
 }
 
-pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
-    let parsed_command = match Command::from_str(cmd) {
+pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
+    let (broadcast_sender, cmd, strparams) = get_cmd_and_params(buf);
+    let is_broadcast = broadcast_sender.is_some();
+    let parsed_command = match Command::from_str(&cmd) {
         Ok(command) => command,
         Err(_error) => return Err(Error {}),
     };
-    let mut params = self::cmd_params_from(strparams);
+    let mut params = self::cmd_params_from(&strparams);
     if params.len() == 1 && params[0].is_empty() {
         params = vec![];
     }
@@ -84,6 +101,8 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                 params[0].to_owned()
             },
             params,
+            is_broadcast,
+            broadcast_sender
         })),
         Command::Nick => Ok(ServerMessage::Nick(NickMessage {
             command: parsed_command,
@@ -98,6 +117,8 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                 params[1].parse::<i32>().unwrap()
             },
             params,
+            is_broadcast,
+            broadcast_sender,
         })),
         Command::User => Ok(ServerMessage::User(UserMessage {
             command: parsed_command,
@@ -122,27 +143,19 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                 params[3].to_owned()
             },
             params,
+            is_broadcast,
+            broadcast_sender,
         })),
         Command::Oper => {
-            let is_broadcast = params.contains(&"BROADCAST".to_string());
             let user = if params.is_empty() {
                 "".to_string()
-            } else if is_broadcast {
-                params[3].to_owned()
             } else {
                 params[0].to_owned()
             };
             let password = if params.is_empty() {
                 "".to_string()
-            } else if is_broadcast {
-                params[4].to_owned()
             } else {
                 params[1].to_owned()
-            };
-            let broadcast_sender = if is_broadcast {
-                Some(params[1].to_string())
-            } else {
-                None
             };
             Ok(ServerMessage::Operator(OperatorMessage {
                 command: parsed_command,
@@ -159,14 +172,13 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                 command: parsed_command,
                 quit: Some(quit_text),
                 params,
+                is_broadcast,
+                broadcast_sender,
             }))
         }
         Command::Privmsg => {
-            let is_broadcast = params.contains(&"BROADCAST".to_string());
             let recievers: Vec<&str> = if params.is_empty() {
                 vec![]
-            } else if is_broadcast {
-                params[3].split(',').collect()
             } else {
                 params[0].split(',').collect()
             };
@@ -180,13 +192,7 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                     nicknames.push(param);
                 }
             });
-            let text_index = if is_broadcast { 4 } else { 1 };
-            let text = &params[text_index..].join(" ");
-            let broadcast_sender = if is_broadcast {
-                Some(params[1].to_string())
-            } else {
-                None
-            };
+            let text = &params[1..].join(" ");
             Ok(ServerMessage::PrivMsg(PrivateMessage {
                 command: parsed_command,
                 recievers: nicknames,
@@ -214,24 +220,18 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                 command: parsed_command,
                 channels: channels_map,
                 params,
+                is_broadcast,
+                broadcast_sender,
             }))
         }
         Command::Notice => {
-            let is_broadcast = params.contains(&"BROADCAST".to_string());
             let recievers: Vec<&str> = if params.is_empty() {
                 vec![]
             } else {
-                let receivers_index = if is_broadcast { 3 } else { 0 };
-                params[receivers_index].split(',').collect()
+                params[0].split(',').collect()
             };
             let recievers: Vec<String> = recievers.iter().map(|param| param.to_string()).collect();
-            let text_index = if is_broadcast { 4 } else { 1 };
-            let text = &params[text_index..].join(" ");
-            let broadcast_sender = if is_broadcast {
-                Some(params[1].to_string())
-            } else {
-                None
-            };
+            let text = &params[1..].join(" ");
             Ok(ServerMessage::Notice(NoticeMessage {
                 command: parsed_command,
                 recievers,
@@ -248,6 +248,8 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                 command: parsed_command,
                 channels,
                 params,
+                is_broadcast,
+                broadcast_sender,
             }))
         }
         Command::List => {
@@ -261,6 +263,8 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                 command: parsed_command,
                 channels: Some(channels),
                 params,
+                is_broadcast,
+                broadcast_sender,
             }))
         }
         Command::Invite => {
@@ -279,6 +283,8 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                 nickname,
                 channel,
                 params,
+                is_broadcast,
+                broadcast_sender,
             }))
         }
         Command::Names => {
@@ -293,12 +299,16 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                     command: parsed_command,
                     channels: Some(channels),
                     params,
+                    is_broadcast,
+                    broadcast_sender,
                 }));
             }
             Ok(ServerMessage::Names(NamesMessage {
                 command: parsed_command,
                 channels: None,
                 params,
+                is_broadcast,
+                broadcast_sender,
             }))
         }
         Command::Who => {
@@ -311,6 +321,8 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                     query: query.to_string(),
                     oper_flag,
                     params,
+                    is_broadcast,
+                    broadcast_sender,
                 }))
             } else if params.len() == 1 {
                 Ok(ServerMessage::Who(WhoQueryMessage {
@@ -318,6 +330,8 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                     query: params[0].to_string(),
                     oper_flag: false,
                     params,
+                    is_broadcast,
+                    broadcast_sender,
                 }))
             } else {
                 Ok(ServerMessage::Who(WhoQueryMessage {
@@ -325,6 +339,8 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                     query: "".to_string(),
                     oper_flag: false,
                     params,
+                    is_broadcast,
+                    broadcast_sender,
                 }))
             }
         }
@@ -339,6 +355,8 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                     server: Some(params[0].to_string()),
                     nickmasks: Some(nickmasks),
                     params,
+                    is_broadcast,
+                    broadcast_sender,
                 }))
             } else if !params.is_empty() {
                 let nickmasks: Vec<&str> = params[0].split(',').collect();
@@ -349,6 +367,8 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                     server: None,
                     nickmasks: Some(nickmasks),
                     params,
+                    is_broadcast,
+                    broadcast_sender,
                 }))
             } else {
                 Ok(ServerMessage::WhoIs(WhoIsQueryMessage {
@@ -356,6 +376,8 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                     server: None,
                     nickmasks: None,
                     params,
+                    is_broadcast,
+                    broadcast_sender, 
                 }))
             }
         }
@@ -366,6 +388,8 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                     channel: params[0].to_string(),
                     topic: None,
                     params,
+                    is_broadcast,
+                    broadcast_sender,
                 }))
             } else {
                 let topic = &params[1..].join(" ");
@@ -374,6 +398,8 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                     channel: params[0].to_string(),
                     topic: Some(topic.to_string()),
                     params,
+                    is_broadcast,
+                    broadcast_sender,
                 }))
             }
         }
@@ -386,6 +412,8 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             channel: params[0].to_string(),
             user: params[1].to_string(),
             params,
+            is_broadcast,
+            broadcast_sender,
         })),
         Command::Away => Ok(ServerMessage::Away(AwayMessage {
             command: parsed_command,
@@ -394,6 +422,8 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             } else {
                 Some(params.join(" "))
             },
+            is_broadcast,
+            broadcast_sender,
             params,
         })),
         Command::Mode => Ok(ServerMessage::Mode(ModeMessage {
@@ -406,12 +436,16 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                 Some(params[2].to_owned())
             },
             params,
+            is_broadcast,
+            broadcast_sender,
         })),
         Command::ServerQuit => Ok(ServerMessage::ServerQuit(ServerQuitMessage {
             command: parsed_command,
             server_port: params[0].to_owned(),
             comment: params[1].to_owned(),
             params,
+            is_broadcast,
+            broadcast_sender,
         })),
         Command::Server => Ok(ServerMessage::Server(ServerMsg {
             command: parsed_command,
@@ -420,25 +454,11 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
             name: params[0].to_owned(),
             params,
         })),
-        Command::BroadcastCommand => {
-            println!("AL PARSER LLEGO: {} {}", parsed_command, params.join(" "));
-            Ok(ServerMessage::Broadcast(BroadcastMessage {
-                command: parsed_command,
-                from_port: params[3].to_owned(),
-                sender_nick: params[2].to_owned(),
-                message_command: params[0].to_owned(),
-                message_params: params[4..].join(" "),
-                params,
-            }))
-        }
     }
 }
 
 pub fn message_from_str(message: &str) -> Result<ServerMessage, Error> {
-    let split_message: Vec<&str> = message.split(' ').collect();
-    let cmd = split_message[0];
-    let params = split_message[1..].join(" ");
-    self::new_message(cmd, &params)
+    self::new_message(message.to_string())
 }
 
 #[cfg(test)]
@@ -472,13 +492,16 @@ mod parser_tests {
 
     #[test]
     fn create_new_message() {
-        let server_message = new_message("PASS", "secret_password").unwrap();
+        let input = String::from("PASS secret_password");
+        let server_message = new_message(input).unwrap();
         let mut params = Vec::<String>::new();
         params.push("secret_password".to_string());
         let expected_message = ServerMessage::Pass(PasswordMessage {
             command: command::Command::Pass,
             password: "secret_password".to_string(),
             params,
+            is_broadcast: false,
+            broadcast_sender: None,
         });
         assert_eq!(server_message, expected_message);
     }
