@@ -7,7 +7,7 @@ use crate::{
 };
 use std::{
     io::Write,
-    sync::{mpsc::Sender, MutexGuard},
+    sync::{mpsc::Sender, MutexGuard, Mutex, Arc},
 };
 
 
@@ -41,26 +41,28 @@ impl Message for ClientInfoMsg {
 
 impl ClientInfoMsg {
 
-    pub fn handle_client_information(&self, sender: Sender<Signal>) -> Result<(), Error> {
-        if self.params.len() != 8 {
+    pub fn handle_client_information(sender:&Arc<Mutex<Sender<Signal>>>, data: ClientInfoMsg) -> Result<(), Error> {
+        if data.params.len() != 8 {
             return Err(Error {
                 name: "".to_string(),
                 message: "".to_string(),
             });
         }
         let registered_client = RegisteredClient{
-            nickname: self.params[0].to_string(),
-            hostname: self.params[1].to_string(),
-            username: self.params[2].to_string(),
-            realname: self.params[3].to_string(),
-            password: self.params[4].to_string(),
-            server: self.params[5].to_string(),
-            is_registered: self.params[6] == "true",
-            is_operator: self.params[7] == "true",
+            nickname: data.params[0].to_string(),
+            hostname: data.params[1].to_string(),
+            username: data.params[2].to_string(),
+            realname: data.params[3].to_string(),
+            password: data.params[4].to_string(),
+            server: data.params[5].to_string(),
+            is_registered: data.params[6] == "true",
+            is_operator: data.params[7] == "true",
         };
         let signal = Signal::ClientInfo(registered_client);
-        sender.send(signal);
-        Ok(())
+        match sender.lock().unwrap().send(signal) {
+            Ok(_) => Ok(()),
+            Err(_) => Err(Error { name: "".to_string(), message: "".to_string() }),
+        }
     }
 
 }

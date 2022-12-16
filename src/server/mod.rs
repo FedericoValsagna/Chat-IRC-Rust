@@ -141,7 +141,7 @@ impl Server {
             let receiver = receiver.lock().unwrap();
             let mut servers = servers_connected.lock().unwrap();
             let is_root = root.lock().unwrap();
-            let registered_clients = registered_clients.lock().unwrap();
+            let mut registered_clients = registered_clients.lock().unwrap();
             if let Ok(msg) = receiver.recv() {
                 match msg {
                     Signal::Terminate => {
@@ -173,6 +173,9 @@ impl Server {
                         let root_address = root_address.lock().unwrap();
                         Self::send_broadcast_message_to_root(&mut data, &root_address);
                     }
+                    Signal::ClientInfo(client) => {
+                        registered_clients.insert(client.nickname.clone(), client);
+                    } 
                     _ => println!("Only server signals are accepted!"),
                 }
             }
@@ -227,7 +230,7 @@ impl Server {
         if let Some(servers_map) = servers.as_ref() {
             let server = servers_map.get(server_name).unwrap();
             for client in registered_clients.values().into_iter() {
-                let mut client_db_info_msg = format!("DBFILL {} {} {} {} {} {} {} {}", client.nickname, client.hostname, client.username, client.realname, client.password, client.server, client.is_registered, client.is_operator);
+                let mut client_db_info_msg = format!("CLIINFODB {} {} {} {} {} {} {} {}", client.nickname, client.hostname, client.username, client.realname, client.password, client.server, client.is_registered, client.is_operator);
                 Self::write_to(&server.address, &mut client_db_info_msg);
             }
         }

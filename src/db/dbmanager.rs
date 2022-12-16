@@ -97,11 +97,11 @@ impl DatabaseManager {
                             }
                             Err(e) => {
                                 if e.kind() == ErrorKind::AlreadyExists {
-                                    match File::options().append(true).open("users") {
+                                    match File::open("users") {
                                         Ok(file) => {
                                             let reader = BufReader::new(file);
                                             let mut registered_clients_map = HashMap::<String, RegisteredClient>::new();
-                                            for line in reader.lines() {
+                                            for line in reader.lines().skip(1) {
                                                 if let Ok(line) = line {
                                                     let client_parameters = line.split(',').collect::<Vec<&str>>();
                                                     if client_parameters.len() != 8 {

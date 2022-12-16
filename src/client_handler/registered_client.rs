@@ -1,3 +1,4 @@
+#[derive(Debug)]
 pub struct RegisteredClient {
     // nickname,hostname,username,realname,password,server,isRegistred,isOperator
     pub nickname: String,

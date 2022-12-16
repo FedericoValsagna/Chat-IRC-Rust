@@ -21,6 +21,7 @@ use crate::message::info::whois::WhoIsQueryMessage;
 use crate::message::server::broadcast::BroadcastMessage;
 use crate::message::server::server_msg::ServerMsg;
 use crate::message::server::server_quit::ServerQuitMessage;
+use crate::message::server::client_information::ClientInfoMsg;
 use crate::message::ServerMessage;
 use crate::server::Server;
 use crate::utils::constants::{CRLF, RPL_UMODE, RPL_YOUREOPER};
@@ -417,6 +418,14 @@ impl ClientHandler {
                                 self.logger.error_log(&err.name.to_string(), err.message);
                             } else {
                                 self.logger.info_log("Broadcasted message!".to_string());
+                            }
+                        }
+                        ServerMessage::ClientInfo(data) => {
+                            let server = self.server.lock().unwrap();
+                            if let Err(err) = ClientInfoMsg::handle_client_information(&server.sender, data) {
+                                self.logger.error_log(&err.name.to_string(), err.message);
+                            } else {
+                                self.logger.info_log("Client information succesfully loaded".to_string());
                             }
                         }
                     }
