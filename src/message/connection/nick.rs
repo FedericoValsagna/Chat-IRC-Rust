@@ -1,5 +1,5 @@
 use crate::{
-    client_handler::client::ClientMap,
+    client_handler::{client::ClientMap, registered_client::RegisteredClient},
     db::dbmanager::DatabaseManager,
     errors::error_res::{ERR_NICKCOLLISION, ERR_NONICKNAMEGIVEN, ERR_PASSNEEDEDFIRST},
     logger::Logger,
@@ -60,6 +60,7 @@ impl NickMessage {
         data: NickMessage,
         password: Option<String>,
         stream: TcpStream,
+        clients_db_info: &Arc<Mutex<HashMap<String, RegisteredClient>>>
     ) -> Result<Option<String>, String> {
         if !Self::valid_params(&data) {
             let error = ClientHandler::response_from(ERR_NONICKNAMEGIVEN);
@@ -76,7 +77,7 @@ impl NickMessage {
             Self::log_pass_needed_first(logger, &error);
             return Err(error);
         }
-        if Self::valid_nick_input(&data.nickname, clients) {
+        if Self::valid_nick_input(&data.nickname, clients, clients_db_info) {
             Self::log_saved_nick(logger);
             Ok(Some(data.nickname))
         } else {
@@ -90,8 +91,8 @@ impl NickMessage {
         !NickMessage::validate_params_amount(data.params.to_owned())
     }
 
-    fn valid_nick_input<R: Write>(nick: &String, clients: &Arc<Mutex<HashMap<String, R>>>) -> bool {
-        if DatabaseManager::client_is_registered(nick.to_string()) {
+    fn valid_nick_input<R: Write>(nick: &String, clients: &Arc<Mutex<HashMap<String, R>>>, clients_db_info: &Arc<Mutex<HashMap<String, RegisteredClient>>>) -> bool {
+        if clients_db_info.lock().unwrap().contains_key(nick) {
             let mut clients = clients.lock().unwrap();
             clients.remove(nick);
             return false;

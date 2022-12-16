@@ -73,7 +73,7 @@ impl ClientHandler {
             self.client_connection.username
         );
         let mut reader = BufReader::new(self.stream.try_clone().unwrap());
-        self.db.start_write();
+        // self.db.start_write();
         self.logger.start_logging();
         loop {
             let message = parser::message_from(&mut reader);
@@ -130,12 +130,14 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::Nick(data) => {
+                            let clients_info_db = self.server.lock().unwrap().registered_clients.clone();
                             match NickMessage::handle_nickmsg(
                                 clients,
                                 &mut self.logger,
                                 data,
                                 self.client_connection.password.clone(),
                                 self.stream.try_clone().unwrap(),
+                                &clients_info_db
                             ) {
                                 Ok(nick) => {
                                     self.client_connection.nickname = nick;
@@ -270,7 +272,7 @@ impl ClientHandler {
                                 &mut self.logger,
                                 self.client_connection.nickname.clone(),
                             ) {
-                                self.db.stop();
+                                // self.db.stop();
                                 self.logger.stop();
                             }
                         }

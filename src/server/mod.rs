@@ -83,23 +83,24 @@ impl Server {
                     let (sender, receiver) = mpsc::channel();
                     if let Err(_) = db_sender.send(Signal::GetAllClients(sender)) {
                         return Err(Error {
-                            name: "".to_string(),
-                            message: "".to_string(),
+                            name: "Error while sending signal to the db".to_string(),
+                            message: "Error while sending signal to the db".to_string(),
                         })
                     }
                     if let Ok(result) = receiver.recv() {
                         registered_clients = result;
-                    } else {
-                        return Err(Error {
-                            name: "".to_string(),
-                            message: "".to_string(),
-                        })
-                    }
+                    } 
+                    // else {
+                    //     return Err(Error {
+                    //         name: "Error while receiving data from the db".to_string(),
+                    //         message: "Error while receiving data from the db".to_string(),
+                    //     })
+                    // }
                 }
                 Err(_) => {
                     return Err(Error {
-                        name: "".to_string(),
-                        message: "".to_string(),
+                        name: "Error while matching db sender".to_string(),
+                        message: "Error while matching db sender".to_string(),
                     })
                 }
             }
