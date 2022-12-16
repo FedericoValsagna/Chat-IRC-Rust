@@ -60,7 +60,7 @@ impl Server {
         let hopcount = if is_root { 0 } else { 1 };
         let (sender, receiver) = mpsc::channel();
         let address = format!("0.0.0.0:{}", port);
-        let root_address = match root_address{
+        let root_address = match root_address {
             Some(root_address) => root_address.clone(),
             None => address.to_owned()
         };
@@ -180,6 +180,7 @@ impl Server {
         println!("PRE BROADCAST ROOT: {}", data);
         let data_vec: Vec<&str> = data.split(' ').collect();
         let sender_port = data_vec[3];
+        println!("SENDER PORT: {}", sender_port);
         let data = data_vec.join(" ");
         println!("POST BROADCAST ROOT: {}", data);
         if let Some(servers_map) = servers.as_mut() {
@@ -195,6 +196,7 @@ impl Server {
     /// Writes a message to a given address. Used for broadcasting messages and
     /// a way for child servers to comunicate to root server.
     pub fn write_to(address: &str, data: &mut String) {
+        println!("WRITE TO SERVER");
         let socket = TcpStream::connect(address);
         if let Ok(mut stream) = socket {
             data.push_str(CRLF);

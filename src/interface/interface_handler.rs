@@ -14,7 +14,7 @@ use crate::{
     interface::display_modes::NamesDisplayMode,
     message::{Message, ServerMessage},
     parser,
-    utils::utility_functions::{self, line_ends_with_crlf},
+    utils::utility_functions::line_ends_with_crlf,
 };
 
 use super::complementary_functions::update_viewport;
