@@ -44,6 +44,20 @@ pub fn cmd_params_from(params: &str) -> Vec<String> {
     params.iter().map(|param| param.to_string()).collect()
 }
 
+fn get_cmd_and_params(buf: String) -> (bool, String, String) {
+    let message: Vec<&str> = buf.split(' ').collect();
+    let is_broadcast = message[0].contains(":");
+    let cmd = if is_broadcast { message[1] } else { message[0] };
+    let params = if is_broadcast {
+        message[2..].join(" ")
+    } else {
+        message[1..].join(" ")
+    };
+    let res = (is_broadcast, cmd.to_string(), params.to_string());
+    println!("{:?}", res);
+    res
+}
+
 pub fn message_from(reader: &mut BufReader<TcpStream>) -> Result<ServerMessage, Error> {
     let mut buf = String::new();
     match reader.read_line(&mut buf) {
@@ -51,10 +65,7 @@ pub fn message_from(reader: &mut BufReader<TcpStream>) -> Result<ServerMessage, 
             if data > 0 && line_ends_with_crlf(buf.as_bytes()) {
                 buf.pop(); // remove CR
                 buf.pop(); // remove LF
-                let split_message: Vec<&str> = buf.split(' ').collect();
-                let cmd = split_message[0];
-                let params = split_message[1..].join(" ");
-                let message = self::new_message(cmd, &params);
+                let message = self::new_message(buf);
                 match message {
                     Ok(msg) => return Ok(msg),
                     _ => return Err(Error {}),
@@ -66,12 +77,13 @@ pub fn message_from(reader: &mut BufReader<TcpStream>) -> Result<ServerMessage, 
     Err(Error {})
 }
 
-pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
-    let parsed_command = match Command::from_str(cmd) {
+pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
+    let (is_broadacast, cmd, strparams) = get_cmd_and_params(buf);
+    let parsed_command = match Command::from_str(&cmd) {
         Ok(command) => command,
         Err(_error) => return Err(Error {}),
     };
-    let mut params = self::cmd_params_from(strparams);
+    let mut params = self::cmd_params_from(&strparams);
     if params.len() == 1 && params[0].is_empty() {
         params = vec![];
     }
@@ -435,10 +447,7 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
 }
 
 pub fn message_from_str(message: &str) -> Result<ServerMessage, Error> {
-    let split_message: Vec<&str> = message.split(' ').collect();
-    let cmd = split_message[0];
-    let params = split_message[1..].join(" ");
-    self::new_message(cmd, &params)
+    self::new_message(message.to_string())
 }
 
 #[cfg(test)]
@@ -472,7 +481,8 @@ mod parser_tests {
 
     #[test]
     fn create_new_message() {
-        let server_message = new_message("PASS", "secret_password").unwrap();
+        let input = String::from("PASS secret_password");
+        let server_message = new_message(input).unwrap();
         let mut params = Vec::<String>::new();
         params.push("secret_password".to_string());
         let expected_message = ServerMessage::Pass(PasswordMessage {
