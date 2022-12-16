@@ -44,7 +44,7 @@ pub fn cmd_params_from(params: &str) -> Vec<String> {
     params.iter().map(|param| param.to_string()).collect()
 }
 
-fn get_cmd_and_params(buf: String) -> (bool, String, String) {
+fn get_cmd_and_params(buf: String) -> (Option<String>, String, String) {
     let message: Vec<&str> = buf.split(' ').collect();
     let is_broadcast = message[0].contains(":");
     let cmd = if is_broadcast { message[1] } else { message[0] };
@@ -53,7 +53,13 @@ fn get_cmd_and_params(buf: String) -> (bool, String, String) {
     } else {
         message[1..].join(" ")
     };
-    let res = (is_broadcast, cmd.to_string(), params.to_string());
+    let broadcast_sender = if is_broadcast {
+        let sender = message[0];
+        Some(sender[1..].to_string())
+    } else {
+        None
+    };
+    let res = (broadcast_sender, cmd.to_string(), params.to_string());
     println!("{:?}", res);
     res
 }
@@ -78,7 +84,8 @@ pub fn message_from(reader: &mut BufReader<TcpStream>) -> Result<ServerMessage, 
 }
 
 pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
-    let (is_broadacast, cmd, strparams) = get_cmd_and_params(buf);
+    let (broadcast_sender, cmd, strparams) = get_cmd_and_params(buf);
+    let is_broadcast = broadcast_sender.is_some();
     let parsed_command = match Command::from_str(&cmd) {
         Ok(command) => command,
         Err(_error) => return Err(Error {}),
@@ -136,25 +143,15 @@ pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
             params,
         })),
         Command::Oper => {
-            let is_broadcast = params.contains(&"BROADCAST".to_string());
             let user = if params.is_empty() {
                 "".to_string()
-            } else if is_broadcast {
-                params[3].to_owned()
             } else {
                 params[0].to_owned()
             };
             let password = if params.is_empty() {
                 "".to_string()
-            } else if is_broadcast {
-                params[4].to_owned()
             } else {
                 params[1].to_owned()
-            };
-            let broadcast_sender = if is_broadcast {
-                Some(params[1].to_string())
-            } else {
-                None
             };
             Ok(ServerMessage::Operator(OperatorMessage {
                 command: parsed_command,
@@ -174,11 +171,8 @@ pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
             }))
         }
         Command::Privmsg => {
-            let is_broadcast = params.contains(&"BROADCAST".to_string());
             let recievers: Vec<&str> = if params.is_empty() {
                 vec![]
-            } else if is_broadcast {
-                params[3].split(',').collect()
             } else {
                 params[0].split(',').collect()
             };
@@ -192,13 +186,7 @@ pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
                     nicknames.push(param);
                 }
             });
-            let text_index = if is_broadcast { 4 } else { 1 };
-            let text = &params[text_index..].join(" ");
-            let broadcast_sender = if is_broadcast {
-                Some(params[1].to_string())
-            } else {
-                None
-            };
+            let text = &params[1..].join(" ");
             Ok(ServerMessage::PrivMsg(PrivateMessage {
                 command: parsed_command,
                 recievers: nicknames,
@@ -229,21 +217,13 @@ pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
             }))
         }
         Command::Notice => {
-            let is_broadcast = params.contains(&"BROADCAST".to_string());
             let recievers: Vec<&str> = if params.is_empty() {
                 vec![]
             } else {
-                let receivers_index = if is_broadcast { 3 } else { 0 };
-                params[receivers_index].split(',').collect()
+                params[0].split(',').collect()
             };
             let recievers: Vec<String> = recievers.iter().map(|param| param.to_string()).collect();
-            let text_index = if is_broadcast { 4 } else { 1 };
-            let text = &params[text_index..].join(" ");
-            let broadcast_sender = if is_broadcast {
-                Some(params[1].to_string())
-            } else {
-                None
-            };
+            let text = &params[1..].join(" ");
             Ok(ServerMessage::Notice(NoticeMessage {
                 command: parsed_command,
                 recievers,
