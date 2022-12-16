@@ -218,6 +218,7 @@ impl ClientHandler {
                                 &mut self.channels,
                                 &self.client_connection.nickname,
                                 data,
+                                &self.server
                             ) {
                                 self.logger
                                     .info_log("Logged INFO for join input".to_string());

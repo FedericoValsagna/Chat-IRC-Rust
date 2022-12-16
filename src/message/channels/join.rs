@@ -5,11 +5,14 @@ use crate::errors::error_res::{
 };
 use crate::parser;
 use crate::parser::command::Command;
+use crate::server::Server;
+use crate::threads::signals::Signal;
 use crate::{channel::Channel, message::Message};
 use std::collections::hash_map::RandomState;
 use std::collections::HashMap;
 use std::io::Write;
-use std::sync::MutexGuard;
+use std::sync::mpsc::Sender;
+use std::sync::{MutexGuard, Arc, Mutex};
 
 /// This struct models a Join operation in our server.  
 /// `command`: a command representing the action to be performed.  
@@ -54,6 +57,7 @@ impl JoinMessage {
         channels: &mut ChannelMap,
         client_nick: &Option<String>,
         data: JoinMessage,
+        server: &Arc<Mutex<Server>>,
     ) -> Option<String> {
         if JoinMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
@@ -69,6 +73,7 @@ impl JoinMessage {
                     key.to_string(),
                     value,
                 );
+                Self::broadcast_message(&data, server, client_nick.as_ref());
             } else if let (Some(Some(channel)), Some(nickname)) =
                 (handler_channels.get_mut(key), client_nick)
             {
@@ -103,6 +108,38 @@ impl JoinMessage {
             }
         });
         response
+    }
+
+    fn broadcast_message(data: &JoinMessage, server: &Arc<Mutex<Server>>, client_nick: Option<&String>) {
+        if let Ok(server) = server.lock() {
+            if !Self::should_broadcast(data, &server) {
+                return;
+            }
+            let msg = Self::build_msg_to_broadcast(data, client_nick);
+            Self::send_signal_to_server(msg, &server.sender, &server.port);
+        }
+    }
+
+    fn send_signal_to_server(msg: String, sender: &Arc<Mutex<Sender<Signal>>>, port: &str) {
+        if let Ok(server_sender) = sender.lock() {
+            if server_sender.send(Signal::ServerBroadcast((port.to_owned(), msg))).is_err() {
+                println!("Error sending signal to server at join");
+            }
+        }
+    }
+
+    fn should_broadcast(data: &JoinMessage, server: &MutexGuard<Server>) -> bool {
+        !data.is_broadcast || server.is_root
+    }
+
+    fn build_msg_to_broadcast(data: &JoinMessage, client_nick: Option<&String>) -> String {
+        let mut nickname = String::new();
+        if let Some(nick) = client_nick {
+            nickname = nick.to_owned();
+        } else if let Some(nick) = &data.broadcast_sender {
+            nickname = nick.to_owned();
+        };
+        format!(":{} {} {}", nickname, data.command, data.params.join(" "))
     }
 
     /// This ifunction is in charge of adding a client to a specific channel.  
