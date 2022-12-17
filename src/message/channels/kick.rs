@@ -79,7 +79,7 @@ impl KickMessage {
         };
         let db_sender = db.sender.lock().unwrap();
         if let Err(error) =
-            Self::handle_not_on_channel(data, logger, &mut handler_channels, db_sender)
+            Self::handle_not_on_channel(data, logger, &mut handler_channels)
         {
             stream.write_all(error.name.as_bytes()).unwrap();
         } else {
@@ -147,32 +147,10 @@ impl KickMessage {
         data: KickMessage,
         logger: &mut Logger,
         handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>, RandomState>>,
-        db_sender: MutexGuard<Sender<Signal>>,
     ) -> Result<(), Error> {
-        let (sender, receiver) = mpsc::channel();
-        let mut v = Vec::new();
-        let u = data.user;
-        v.push(u);
-        if let Err(err) = db_sender.send(Signal::GetClientData((v, sender))) {
-            println!("Error when requesting data from database {:?}", err);
-        }
-        if let Ok(result) = receiver.recv() {
-            if result.is_empty() {
-                let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
-                logger.error_log(
-                    &error,
-                    format!("Logged {} for kick input", ERR_NOTONCHANNEL),
-                );
-                return Err(Error {
-                    name: error,
-                    message: "".to_string(),
-                });
-            }
-            let nick = result[0].nickname.as_ref().unwrap();
-            let is_removed = Self::remove_member_from_channel(handler_channels, data.channel, nick);
-            if is_removed {
-                return Ok(());
-            } else {
+
+        if let Some(Some(channel)) = handler_channels.get(&data.channel) {
+            if !channel.members.contains(&data.user) {
                 let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
                 logger.error_log(
                     &error,
@@ -184,7 +162,21 @@ impl KickMessage {
                 });
             }
         }
-        Ok(())
+
+        let is_removed = Self::remove_member_from_channel(handler_channels, data.channel, &data.user);
+        if is_removed {
+            return Ok(());
+        } else {
+            let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
+            logger.error_log(
+                &error,
+                format!("Logged {} for kick input", ERR_NOTONCHANNEL),
+            );
+            return Err(Error {
+                name: error,
+                message: "".to_string(),
+            });
+        }
     }
 
     fn remove_member_from_channel(
