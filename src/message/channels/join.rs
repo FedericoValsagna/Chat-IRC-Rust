@@ -63,19 +63,25 @@ impl JoinMessage {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
             return Some(error);
         }
+        //println!("data check join: {:?} and {:?}", data.broadcast_sender, data.command);
         let mut handler_channels = channels.lock().unwrap();
         let mut response = Some(String::new());
+        let nick = if client_nick.is_some() {
+            &client_nick
+        } else {
+            &data.broadcast_sender
+        };
         data.channels.iter().for_each(|(key, value)| {
             if handler_channels.get(key.as_str()).is_none() {
                 response = Self::create_channel_from_scratch(
-                    client_nick.as_ref(),
+                    nick.as_ref(),
                     &mut handler_channels,
                     key.to_string(),
                     value,
                 );
-                Self::broadcast_message(&data, server, client_nick.as_ref());
+                Self::broadcast_message(&data, server, nick.as_ref());
             } else if let (Some(Some(channel)), Some(nickname)) =
-                (handler_channels.get_mut(key), client_nick)
+                (handler_channels.get_mut(key), nick)
             {
                 if channel.is_invite_only && !channel.pending_invited_members.contains(nickname) {
                     response = Some(ClientHandler::response_from(ERR_INVITEONLYCHAN));
@@ -89,7 +95,7 @@ impl JoinMessage {
                         if let Some(received_value) = value {
                             println!("4: name: {:?}, key {:?}", key, value);
                             if k == received_value {
-                                response = Self::add_client_to_channel(client_nick, channel);
+                                response = Self::add_client_to_channel(nick, channel);
                             } else {
                                 response = Some(ClientHandler::response_from(ERR_BADCHANNELKEY));
                             }
@@ -100,13 +106,14 @@ impl JoinMessage {
                     }
                     None => {
                         // Channel has no key
-                        response = Self::add_client_to_channel(client_nick, channel);
+                        response = Self::add_client_to_channel(nick, channel);
                     }
                 }
             } else {
                 response = Some(ClientHandler::response_from(ERR_NOSUCHCHANNEL));
             }
         });
+        print!("response: {:?}", response);
         response
     }
 
