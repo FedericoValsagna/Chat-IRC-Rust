@@ -107,6 +107,7 @@ impl JoinMessage {
                     None => {
                         // Channel has no key
                         response = Self::add_client_to_channel(nick, channel);
+                        Self::broadcast_message(&data, server, nick.as_ref());
                     }
                 }
             } else {
