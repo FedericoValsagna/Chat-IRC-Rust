@@ -1,11 +1,10 @@
 //! Run client from terminal. Used for testing
 use krusty_krab::message::{Message, ServerMessage};
 use krusty_krab::parser;
-use krusty_krab::utils::utility_functions::{self, line_ends_with_crlf};
+use krusty_krab::utils::utility_functions::line_ends_with_crlf;
 use std::env::args;
 use std::io::{self, BufRead, BufReader, Stdin};
 use std::net::TcpStream;
-use std::str;
 
 static CLIENT_ARGS: usize = 3;
 
@@ -23,29 +22,16 @@ pub fn connect() {
     let mut socket = TcpStream::connect(address).unwrap();
     for line in stdin.lock().lines() {
         let l = line.unwrap();
-        let index = utility_functions::get_space_index(&l);
-        run_client(index, l, &mut socket);
+        run_client(l, &mut socket);
     }
 }
 
-fn run_client(index: usize, l: String, socket: &mut TcpStream) {
-    let command: String;
-    let mut value = "".to_string();
-    if index == 0 {
-        command = l;
-    } else {
-        command = utility_functions::command_from_line(&l, index);
-        value = utility_functions::value_from_line(&l, index);
-    }
-    client_run(&command, &value, socket).unwrap();
+fn run_client(l: String, socket: &mut TcpStream) {
+    client_run(l, socket).unwrap();
 }
 
-fn client_run(command: &str, value: &str, socket: &mut TcpStream) -> std::io::Result<()> {
-    println!(
-        "The command is: {:?} and the value is: {:?}",
-        command, value
-    );
-    let message = parser::new_message(command, value);
+fn client_run(line: String, socket: &mut TcpStream) -> std::io::Result<()> {
+    let message = parser::new_message(line);
     match message {
         Ok(msg) => match msg {
             ServerMessage::Operator(msg) => {
@@ -111,7 +97,9 @@ fn client_run(command: &str, value: &str, socket: &mut TcpStream) -> std::io::Re
             ServerMessage::Server(msg) => {
                 write_to_socket(msg, socket);
             }
-            _ => {}
+            ServerMessage::ClientInfo(msg) => {
+                write_to_socket(msg, socket);
+            }
         },
         _ => {
             println!("error");

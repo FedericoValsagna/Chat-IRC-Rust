@@ -20,6 +20,8 @@ pub struct ListMessage {
     pub command: Command,
     pub channels: Option<Vec<String>>,
     // pub server: Option<i32>, TODO: add when we have multiple servers
+    pub is_broadcast: bool,
+    pub broadcast_sender: Option<String>,
     pub params: Vec<String>,
 }
 

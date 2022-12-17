@@ -24,6 +24,8 @@ pub struct ModeMessage {
     pub name: String,
     pub sub_commands: String,
     pub additional_keyword: Option<String>,
+    pub is_broadcast: bool,
+    pub broadcast_sender: Option<String>,
     pub params: Vec<String>,
 }
 
@@ -397,7 +399,9 @@ impl ModeMessage {
 
 #[cfg(test)]
 mod channel_tests {
+
     use super::*;
+
     #[test]
     fn set_channel_private() {
         let nick = "user1".to_string();
@@ -405,6 +409,7 @@ mod channel_tests {
         ModeMessage::change_private_mode(&mut channel, true);
         assert!(channel.is_private);
     }
+
     #[test]
     fn set_channel_not_private() {
         let nick = "user1".to_string();
@@ -414,6 +419,7 @@ mod channel_tests {
         ModeMessage::change_private_mode(&mut channel, false);
         assert!(!channel.is_private);
     }
+
     #[test]
     fn set_channel_secret() {
         let nick = "user1".to_string();
@@ -421,6 +427,7 @@ mod channel_tests {
         ModeMessage::change_secret_mode(&mut channel, true);
         assert!(channel.is_secret);
     }
+
     #[test]
     fn set_channel_not_secret() {
         let nick = "user1".to_string();
@@ -430,6 +437,7 @@ mod channel_tests {
         ModeMessage::change_secret_mode(&mut channel, false);
         assert!(!channel.is_secret);
     }
+
     #[test]
     fn set_channel_invite_only() {
         let nick = "user1".to_string();
@@ -437,6 +445,7 @@ mod channel_tests {
         ModeMessage::change_invite_mode(&mut channel, true);
         assert!(channel.is_invite_only);
     }
+
     #[test]
     fn set_channel_not_invite_only() {
         let nick = "user1".to_string();
@@ -446,6 +455,7 @@ mod channel_tests {
         ModeMessage::change_invite_mode(&mut channel, false);
         assert!(!channel.is_invite_only);
     }
+
     #[test]
     fn set_channel_topic_settable_only_by_opers() {
         let nick = "user1".to_string();
@@ -453,6 +463,7 @@ mod channel_tests {
         ModeMessage::change_topic_settablility(&mut channel, true);
         assert!(channel.is_topic_settable_only_for_opers);
     }
+
     #[test]
     fn set_channel_topic_settable_by_everybody() {
         let nick = "user1".to_string();
@@ -462,6 +473,7 @@ mod channel_tests {
         ModeMessage::change_topic_settablility(&mut channel, false);
         assert!(!channel.is_topic_settable_only_for_opers);
     }
+
     #[test]
     fn set_channel_user_limit() {
         let nick = "user1".to_string();
@@ -474,11 +486,14 @@ mod channel_tests {
             sub_commands: "+l".to_string(),
             additional_keyword: Some(user_limit_as_string),
             params: Vec::<String>::new(),
+            is_broadcast: false,
+            broadcast_sender: None,
         };
         let response = ModeMessage::change_user_limit(&mut channel, &msg);
         assert!(response.is_ok());
         assert_eq!(channel.user_limit, user_limit);
     }
+
     #[test]
     fn set_channel_invalid_user_limit() {
         let nick = "user1".to_string();
@@ -495,12 +510,15 @@ mod channel_tests {
             sub_commands: "+l".to_string(),
             additional_keyword: Some(user_limit_as_string),
             params: Vec::<String>::new(),
+            is_broadcast: false,
+            broadcast_sender: None,
         };
         let previous_user_limit = channel.user_limit;
         let response = ModeMessage::change_user_limit(&mut channel, &msg);
         assert_eq!(channel.user_limit, previous_user_limit);
         assert!(response.is_err());
     }
+
     #[test]
     fn set_channel_without_user_limit() {
         let nick = "user1".to_string();
@@ -511,12 +529,15 @@ mod channel_tests {
             sub_commands: "+l".to_string(),
             additional_keyword: None,
             params: Vec::<String>::new(),
+            is_broadcast: false,
+            broadcast_sender: None,
         };
         let previous_user_limit = channel.user_limit;
         let response = ModeMessage::change_user_limit(&mut channel, &msg);
         assert_eq!(channel.user_limit, previous_user_limit);
         assert!(response.is_err());
     }
+
     #[test]
     fn make_user_able_to_speak_on_moderated_channel() {
         let nick = "user1".to_string();
@@ -529,12 +550,15 @@ mod channel_tests {
             sub_commands: "+v".to_string(),
             additional_keyword: Some(nick2.to_string()),
             params: Vec::<String>::new(),
+            is_broadcast: false,
+            broadcast_sender: None,
         };
         ModeMessage::change_moderated_mode(&mut channel, true);
         let response = ModeMessage::change_speak_permissions(&mut channel, &msg, true);
         assert!(response.is_ok());
         assert!(channel.moderated_speak_permission_clients.contains(&nick2));
     }
+
     #[test]
     fn make_user_not_being_able_to_speak_on_moderated_channel() {
         let nick = "user1".to_string();
@@ -547,6 +571,8 @@ mod channel_tests {
             sub_commands: "-v".to_string(),
             additional_keyword: Some(nick2.to_string()),
             params: Vec::<String>::new(),
+            is_broadcast: false,
+            broadcast_sender: None,
         };
         ModeMessage::change_moderated_mode(&mut channel, true);
         let response = ModeMessage::change_speak_permissions(&mut channel, &msg, true);
@@ -556,6 +582,7 @@ mod channel_tests {
         assert!(response.is_ok());
         assert!(!channel.moderated_speak_permission_clients.contains(&nick2));
     }
+
     #[test]
     fn change_channel_key() {
         let nick = "user1".to_string();
@@ -569,12 +596,15 @@ mod channel_tests {
             sub_commands: "+k".to_string(),
             additional_keyword: Some(new_key.to_string()),
             params: Vec::<String>::new(),
+            is_broadcast: false,
+            broadcast_sender: None,
         };
         assert_eq!(channel.key, Some(key.to_string()));
         ModeMessage::change_key(&mut channel, &msg);
         assert_ne!(channel.key, Some(key.to_string()));
         assert_eq!(channel.key, Some(new_key.to_string()));
     }
+
     #[test]
     fn drop_channel_key() {
         let nick = "user1".to_string();
@@ -587,6 +617,8 @@ mod channel_tests {
             sub_commands: "+k".to_string(),
             additional_keyword: None,
             params: Vec::<String>::new(),
+            is_broadcast: false,
+            broadcast_sender: None,
         };
         assert_eq!(channel.key, Some(key.to_string()));
         ModeMessage::change_key(&mut channel, &msg);
@@ -607,12 +639,15 @@ mod channel_tests {
             sub_commands: "+o".to_string(),
             additional_keyword: Some(nick2.to_string()),
             params: Vec::<String>::new(),
+            is_broadcast: false,
+            broadcast_sender: None,
         };
         assert_eq!(channel.operators.len(), 1);
         let response = ModeMessage::change_operator_user_status(&mut channel, &msg, true);
         assert!(response.is_ok());
         assert_eq!(channel.operators.len(), 2);
     }
+
     #[test]
     fn take_away_user_channel_operator() {
         let nick = "user1".to_string();
@@ -626,6 +661,8 @@ mod channel_tests {
             sub_commands: "+o".to_string(),
             additional_keyword: Some(nick2.to_string()),
             params: Vec::<String>::new(),
+            is_broadcast: false,
+            broadcast_sender: None,
         };
         assert_eq!(channel.operators.len(), 1);
         let response = ModeMessage::change_operator_user_status(&mut channel, &msg, true);
@@ -638,6 +675,8 @@ mod channel_tests {
             sub_commands: "-o".to_string(),
             additional_keyword: Some(nick2.to_string()),
             params: Vec::<String>::new(),
+            is_broadcast: false,
+            broadcast_sender: None,
         };
         let response = ModeMessage::change_operator_user_status(&mut channel, &msg, false);
         assert!(response.is_ok());
@@ -657,12 +696,15 @@ mod channel_tests {
             sub_commands: "+o".to_string(),
             additional_keyword: Some(nick2.to_string()),
             params: Vec::<String>::new(),
+            is_broadcast: false,
+            broadcast_sender: None,
         };
         assert_eq!(channel.operators.len(), 1);
         let response = ModeMessage::change_operator_user_status(&mut channel, &msg, true);
         assert!(response.is_err());
         assert_eq!(channel.operators.len(), 1);
     }
+
     #[test]
     fn set_non_existant_user_as_channel_operator() {
         let nick = "user1".to_string();
@@ -674,6 +716,8 @@ mod channel_tests {
             sub_commands: "+o".to_string(),
             additional_keyword: None,
             params: Vec::<String>::new(),
+            is_broadcast: false,
+            broadcast_sender: None,
         };
         assert_eq!(channel.operators.len(), 1);
         let response = ModeMessage::change_operator_user_status(&mut channel, &msg, true);

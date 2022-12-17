@@ -161,13 +161,14 @@ impl Server {
                         Self::write_to(&root_address, &mut data);
                     }
                     Signal::ServerBroadcast(mut data) => {
-                        println!("LLEGO AL SERVER ESTA DATA: {}", data);
+                        println!("LLEGO AL SERVER ESTA DATA: {:?}", data);
                         if *is_root {
-                            Self::broadcast_message(&mut servers, &mut data);
+                            let clients = registered_clients.lock().unwrap();
+                            Self::broadcast_message(&mut servers, data, clients);
                             continue;
                         }
                         let root_address = root_address.lock().unwrap();
-                        Self::send_broadcast_message_to_root(&mut data, &root_address);
+                        Self::write_to(&root_address, &mut data.1);
                     }
                     Signal::ClientInfo(client) => {
                         let mut registered_clients = registered_clients.lock().unwrap();
@@ -246,28 +247,24 @@ impl Server {
         // let server = servers.as_mut().unwrap().get_mut(server_name).unwrap();
     }
 
-    fn send_broadcast_message_to_root(data: &mut String, root_address: &str) {
-        let mut broadcast_message = format!("BROADCAST {}", data);
-        println!("ENVIO A ROOT: {}", broadcast_message);
-        Self::write_to(root_address, &mut broadcast_message);
-    }
-
     fn broadcast_message(
         servers: &mut MutexGuard<Option<HashMap<String, Server>>>,
-        data: &mut String,
+        data: (String, String),
+        clients: MutexGuard<HashMap<String, RegisteredClient>>,
     ) {
-        println!("PRE BROADCAST ROOT: {}", data);
-        let data_vec: Vec<&str> = data.split(' ').collect();
-        let sender_port = data_vec[3];
-        let data = data_vec.join(" ");
-        println!("POST BROADCAST ROOT: {}", data);
-        if let Some(servers_map) = servers.as_mut() {
-            servers_map.iter().for_each(|(_, server)| {
-                if sender_port != server.port {
-                    let mut data = data.to_owned();
-                    Self::write_to(&server.address, &mut data);
-                }
-            });
+        println!("DATA TO BROADCAST: {:?}", data);
+        let (sender_port, mut msg) = data;
+        let client_sender = clients.get(&sender_port);
+        if let Some(sender) = client_sender {
+            if let Some(servers_map) = servers.as_mut() {
+                servers_map.iter().for_each(|(_, server)| {
+                    println!("BROADCAST DESDE: {}", sender.server);
+                    if sender.server != server.port {
+                        println!("ESCRIBO A {}", server.port);
+                        Self::write_to(&server.address, &mut msg);
+                    }
+                });
+            }
         }
     }
 

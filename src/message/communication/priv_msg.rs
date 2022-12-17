@@ -68,15 +68,7 @@ impl PrivateMessage {
         if let (Ok(clients), Ok(channels)) = (clients.lock(), channels.lock()) {
             if let Some(sender_nick) = nickname {
                 let sender = (&sender_nick, &stream);
-                Self::send_message(
-                    sender,
-                    data.recievers,
-                    data.channel_receivers,
-                    data.text,
-                    &clients,
-                    &channels,
-                    clients_data,
-                )?;
+                Self::send_message(sender, &data, &clients, &channels, clients_data)?;
                 Self::broadcast_message(
                     data.is_broadcast,
                     server,
@@ -96,27 +88,44 @@ impl PrivateMessage {
         command: &Command,
         sender_nick: &str,
     ) -> Result<(), Error> {
-        if is_broadcast {
-            return Ok(());
-        }
         match server.lock() {
             Ok(server) => {
-                let params = params.join(" ");
-                let msg = format!(
-                    "{} BROADCAST {} {} {}",
-                    command, sender_nick, server.port, params
-                );
-                Self::send_signal(&server.sender, msg)?;
+                if !Self::should_broadcast(is_broadcast, server.is_root) {
+                    return Ok(());
+                }
+                let msg = Self::format_message_to_broadcast(sender_nick, command, params);
+                Self::send_signal(&server.sender, msg, sender_nick)?;
                 Ok(())
             }
             Err(_) => Err(error::lock_error()),
         }
     }
 
-    fn send_signal(sender: &Arc<Mutex<Sender<Signal>>>, msg: String) -> Result<(), Error> {
+    fn format_message_to_broadcast(
+        sender_nick: &str,
+        command: &Command,
+        params: &[String],
+    ) -> String {
+        let params = params.join(" ");
+        format!(":{} {} {}", sender_nick, command, params)
+    }
+
+    fn should_broadcast(is_broadcast: bool, is_root: bool) -> bool {
+        is_root || !is_broadcast
+    }
+
+    fn send_signal(
+        sender: &Arc<Mutex<Sender<Signal>>>,
+        msg: String,
+        sender_nick: &str,
+    ) -> Result<(), Error> {
         match sender.lock() {
             Ok(sender) => {
-                if sender.send(Signal::ServerBroadcast(msg)).is_err() {
+                let sender_nick = sender_nick.to_string();
+                if sender
+                    .send(Signal::ServerBroadcast((sender_nick, msg)))
+                    .is_err()
+                {
                     return Err(error::send_signal_err());
                 }
                 Ok(())
@@ -128,18 +137,28 @@ impl PrivateMessage {
     /// Method in charge of sending `text` to all clients or channels
     fn send_message(
         sender: (&String, &TcpStream),
-        receivers: Vec<String>,
-        channel_receivers: Vec<String>,
-        text: String,
+        data: &PrivateMessage,
         clients: &HashMap<String, TcpStream>,
         channels: &HashMap<String, Option<Channel>>,
         clients_data: &ClientMessageStatus,
     ) -> Result<(), Error> {
-        let mut text = text;
+        let mut text = data.text.to_owned();
         Self::validate_msg_to_send(&text, sender.1)?;
-        let receivers = Self::get_receivers(receivers, clients, sender.1)?;
-        Self::send_message_to_clients(receivers, &mut text, sender, clients_data)?;
-        Self::send_message_to_channels(channels, channel_receivers, clients, &mut text, sender)?;
+        let receivers = Self::get_receivers(&data.recievers, clients, sender.1)?;
+        Self::send_message_to_clients(
+            receivers,
+            &mut text,
+            sender,
+            clients_data,
+            data.is_broadcast,
+        )?;
+        Self::send_message_to_channels(
+            channels,
+            &data.channel_receivers,
+            clients,
+            &mut text,
+            sender,
+        )?;
         Ok(())
     }
 
@@ -163,6 +182,7 @@ impl PrivateMessage {
         msg: &mut String,
         sender: (&String, &TcpStream),
         client_data: &ClientMessageStatus,
+        is_broadcast: bool,
     ) -> Result<(), Error> {
         for client in receivers.iter() {
             let (name, stream) = client;
@@ -185,6 +205,9 @@ impl PrivateMessage {
                     }
                 }
                 _ => {
+                    if is_broadcast {
+                        return Ok(());
+                    }
                     let mut msg = format!("ERR_NORECIPIENT {}", name);
                     Self::send_response(&mut msg, sender.1)?;
                 }
@@ -197,7 +220,7 @@ impl PrivateMessage {
     /// passed in the message params
     fn send_message_to_channels(
         channels: &HashMap<String, Option<Channel>>,
-        channel_receivers: Vec<String>,
+        channel_receivers: &[String],
         clients: &HashMap<String, TcpStream>,
         msg: &mut String,
         sender: (&String, &TcpStream),
@@ -211,12 +234,9 @@ impl PrivateMessage {
                             let mut msg =
                                 format!("PRIVMSG {} {} {}", channel_name, sender_nick, msg);
                             Self::send_response(&mut msg, receiver_stream)?;
-                            println!("mande el mensaje al channel");
                         } else {
-                            println!("entre al err de channels");
                             let mut msg = format!("ERR_NORECIPIENT {} {}", channel_name, client);
                             Self::send_response(&mut msg, sender_stream)?;
-                            println!("salgo del err de channels");
                         }
                     }
                 }
@@ -246,7 +266,7 @@ impl PrivateMessage {
     /// If a given nickname doesn't exist, the ERR_NOSUCHNICK error will
     /// be sent to the sending client.
     fn get_receivers<'a>(
-        receivers: Vec<String>,
+        receivers: &'a [String],
         clients: &'a HashMap<String, TcpStream>,
         sender: &TcpStream,
     ) -> Result<Vec<(String, Option<&'a TcpStream>)>, Error> {

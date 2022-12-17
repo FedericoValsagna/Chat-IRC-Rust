@@ -79,28 +79,25 @@ impl NoticeMessage {
 
     fn broadcast_to_servers(
         nickname: &Option<String>,
-        data: NoticeMessage,
+        data: &NoticeMessage,
         sender: &Arc<Mutex<Sender<Signal>>>,
-        server_port: &str,
     ) {
         println!("ENTRO A BROADCAST MESSAGE IN NOTICE");
         if let Ok(server_sender) = sender.lock() {
             if let Some(nick) = nickname {
-                let msg = Self::message_to_string(data, nick, server_port);
-                println!("MSG NOTICE: {}", msg);
-                if let Err(err) = server_sender.send(Signal::ServerBroadcast(msg)) {
+                let msg = Self::message_to_string(data, nick);
+                if let Err(err) =
+                    server_sender.send(Signal::ServerBroadcast((nick.to_owned(), msg)))
+                {
                     println!("Error sending message to server: {:?}", err);
                 }
             }
         }
     }
 
-    fn message_to_string(message: NoticeMessage, sender_nick: &str, server_port: &str) -> String {
+    fn message_to_string(message: &NoticeMessage, sender_nick: &str) -> String {
         let params = message.params.join(" ");
-        format!(
-            "{} BROADCAST {} {} {}",
-            message.command, sender_nick, server_port, params
-        )
+        format!(":{} {} {}", sender_nick, message.command, params)
     }
 
     pub fn handle_noticemsg(
@@ -108,7 +105,7 @@ impl NoticeMessage {
         data: NoticeMessage,
         nickname: Option<String>,
         server_sender: &Arc<Mutex<Sender<Signal>>>,
-        server_port: &str,
+        is_root: &bool,
     ) {
         let clients = clients.lock().unwrap();
         let nick = if data.broadcast_sender.is_some() {
@@ -117,8 +114,8 @@ impl NoticeMessage {
             &nickname
         };
         NoticeMessage::send_message(nick, &data.recievers, &data.text, &clients);
-        if !data.is_broadcast {
-            NoticeMessage::broadcast_to_servers(&nickname, data, server_sender, server_port);
+        if !data.is_broadcast || *is_root {
+            NoticeMessage::broadcast_to_servers(nick, &data, server_sender);
         }
     }
 }

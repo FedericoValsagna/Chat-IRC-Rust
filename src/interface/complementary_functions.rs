@@ -203,7 +203,6 @@ pub fn valid_commands() -> HashMap<String, usize> {
     valid_commands.insert("LIST".to_string(), 0);
     valid_commands.insert("TOPIC".to_string(), 1);
     valid_commands.insert("WHOIS".to_string(), 1);
-    valid_commands.insert("SERVER".to_string(), 1);
     valid_commands.insert("SQUIT".to_string(), 2);
     valid_commands.insert("INVITE".to_string(), 2);
     valid_commands

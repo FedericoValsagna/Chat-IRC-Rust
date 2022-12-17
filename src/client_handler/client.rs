@@ -19,6 +19,24 @@ pub struct Client {
 
 pub type ClientMap = Arc<Mutex<HashMap<String, TcpStream>>>;
 
+impl Default for Client {
+    fn default() -> Self {
+        Self {
+            nickname: None,
+            hostname: None,
+            username: None,
+            realname: None,
+            server: None,
+            password: None,
+            is_registered: Some(false),
+            is_operator: Some(false),
+            is_away: Some(false),
+            is_invisible: Some(false),
+            is_server_notice_receiver: Some(false),
+        }
+    }
+}
+
 impl Client {
     pub fn client_data_as_str(client: &Client) -> String {
         // TODO: add more info to response (I don't think we should show a clients pass)

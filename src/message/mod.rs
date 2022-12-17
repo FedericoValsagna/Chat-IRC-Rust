@@ -26,7 +26,6 @@ use self::connection::user::UserMessage;
 use self::info::nicknames::NicknamesMessage;
 use self::info::who::WhoQueryMessage;
 use self::info::whois::WhoIsQueryMessage;
-use self::server::broadcast::BroadcastMessage;
 use self::server::client_information::ClientInfoMsg;
 use self::server::server_msg::ServerMsg;
 use self::server::server_quit::ServerQuitMessage;
@@ -52,9 +51,8 @@ pub enum ServerMessage {
     Kick(KickMessage),
     Away(AwayMessage),
     Mode(ModeMessage),
-    ServerQuit(ServerQuitMessage),
     Server(ServerMsg),
-    Broadcast(BroadcastMessage),
+    ServerQuit(ServerQuitMessage),
     ClientInfo(ClientInfoMsg),
 }
 

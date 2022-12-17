@@ -21,6 +21,8 @@ use std::sync::MutexGuard;
 pub struct NamesMessage {
     pub command: Command,
     pub channels: Option<Vec<String>>,
+    pub is_broadcast: bool,
+    pub broadcast_sender: Option<String>,
     pub params: Vec<String>,
 }
 

@@ -22,6 +22,8 @@ pub struct KickMessage {
     pub command: Command,
     pub channel: String,
     pub user: String,
+    pub is_broadcast: bool,
+    pub broadcast_sender: Option<String>,
     pub params: Vec<String>,
 }
 

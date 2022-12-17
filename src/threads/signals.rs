@@ -13,6 +13,6 @@ pub enum Signal {
     Terminate,
     ServerSignal(String),
     ServerQuitSignal(String),
-    ServerBroadcast(String),
+    ServerBroadcast((String, String)),
     ClientInfo(RegisteredClient),
 }

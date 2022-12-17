@@ -2,7 +2,7 @@ use crate::errors::error_res::ERR_NEEDMOREPARAMS;
 
 use super::error_res::{
     ERR_ALREADYREGISTRED, ERR_CONNECTIONTOROOT, ERR_LOCK, ERR_LOOPROOTCONNECTION, ERR_NOOPERHOST,
-    ERR_NOTONROOTSERVER, ERR_SENDSIGNAL, ERR_SERVERMSGFAILED,
+    ERR_NORECIPIENT, ERR_NOTONROOTSERVER, ERR_SENDSIGNAL, ERR_SERVERMSGFAILED,
 };
 use std::fmt;
 
@@ -79,5 +79,12 @@ pub fn send_signal_err() -> Error {
     Error {
         name: ERR_SENDSIGNAL.to_string(),
         message: "An error occured when sending signal to receiver".to_string(),
+    }
+}
+
+pub fn no_recipient() -> Error {
+    Error {
+        name: ERR_NORECIPIENT.to_string(),
+        message: "No recipient for server response".to_string(),
     }
 }

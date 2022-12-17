@@ -20,6 +20,8 @@ pub struct ServerQuitMessage {
     pub command: Command,
     pub server_port: String,
     pub comment: String,
+    pub is_broadcast: bool,
+    pub broadcast_sender: Option<String>,
     pub params: Vec<String>,
 }
 

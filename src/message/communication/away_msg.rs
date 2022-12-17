@@ -12,6 +12,8 @@ use std::io::Write;
 pub struct AwayMessage {
     pub command: Command,
     pub message: Option<String>,
+    pub is_broadcast: bool,
+    pub broadcast_sender: Option<String>,
     pub params: Vec<String>,
 }
 
@@ -87,6 +89,8 @@ mod away_tests {
         let status_data: AwayMessage = AwayMessage {
             command: command::Command::Away,
             message: Some("vacaciones!".to_string()),
+            is_broadcast: false,
+            broadcast_sender: None,
             params: vec!["vacaciones".to_string()],
         };
 
@@ -106,6 +110,8 @@ mod away_tests {
         let status_data: AwayMessage = AwayMessage {
             command: command::Command::Away,
             message: None,
+            is_broadcast: false,
+            broadcast_sender: None,
             params: vec![],
         };
 

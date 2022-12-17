@@ -21,6 +21,8 @@ pub struct WhoQueryMessage {
     pub command: Command,
     pub query: String,
     pub oper_flag: bool,
+    pub is_broadcast: bool,
+    pub broadcast_sender: Option<String>,
     pub params: Vec<String>,
 }
 

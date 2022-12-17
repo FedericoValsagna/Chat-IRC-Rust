@@ -5,11 +5,14 @@ use crate::errors::error_res::{
 };
 use crate::parser;
 use crate::parser::command::Command;
+use crate::server::Server;
+use crate::threads::signals::Signal;
 use crate::{channel::Channel, message::Message};
 use std::collections::hash_map::RandomState;
 use std::collections::HashMap;
 use std::io::Write;
-use std::sync::MutexGuard;
+use std::sync::mpsc::Sender;
+use std::sync::{Arc, Mutex, MutexGuard};
 
 /// This struct models a Join operation in our server.  
 /// `command`: a command representing the action to be performed.  
@@ -19,6 +22,8 @@ use std::sync::MutexGuard;
 pub struct JoinMessage {
     pub command: Command,
     pub channels: HashMap<String, Option<String>>,
+    pub is_broadcast: bool,
+    pub broadcast_sender: Option<String>,
     pub params: Vec<String>,
 }
 
@@ -52,6 +57,7 @@ impl JoinMessage {
         channels: &mut ChannelMap,
         client_nick: &Option<String>,
         data: JoinMessage,
+        server: &Arc<Mutex<Server>>,
     ) -> Option<String> {
         if JoinMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
@@ -59,16 +65,22 @@ impl JoinMessage {
         }
         let mut handler_channels = channels.lock().unwrap();
         let mut response = Some(String::new());
+        let nick = if data.is_broadcast {
+            &data.broadcast_sender
+        } else {
+            client_nick
+        };
         data.channels.iter().for_each(|(key, value)| {
             if handler_channels.get(key.as_str()).is_none() {
                 response = Self::create_channel_from_scratch(
-                    client_nick.as_ref(),
+                    nick.as_ref(),
                     &mut handler_channels,
                     key.to_string(),
                     value,
                 );
+                Self::broadcast_message(&data, server, nick.as_ref());
             } else if let (Some(Some(channel)), Some(nickname)) =
-                (handler_channels.get_mut(key), client_nick)
+                (handler_channels.get_mut(key), nick)
             {
                 if channel.is_invite_only && !channel.pending_invited_members.contains(nickname) {
                     response = Some(ClientHandler::response_from(ERR_INVITEONLYCHAN));
@@ -78,11 +90,10 @@ impl JoinMessage {
                     Some(k) => {
                         // if channel has a key, check if the passed key is correct
                         // if its correct, add the client to the channel, otherwise send error
-                        println!("3: name: {:?}, key {:?}", key, value);
                         if let Some(received_value) = value {
-                            println!("4: name: {:?}, key {:?}", key, value);
                             if k == received_value {
-                                response = Self::add_client_to_channel(client_nick, channel);
+                                response = Self::add_client_to_channel(nick, channel);
+                                Self::broadcast_message(&data, server, nick.as_ref());
                             } else {
                                 response = Some(ClientHandler::response_from(ERR_BADCHANNELKEY));
                             }
@@ -93,14 +104,69 @@ impl JoinMessage {
                     }
                     None => {
                         // Channel has no key
-                        response = Self::add_client_to_channel(client_nick, channel);
+                        response = Self::add_client_to_channel(nick, channel);
+                        Self::broadcast_message(&data, server, nick.as_ref());
                     }
                 }
             } else {
                 response = Some(ClientHandler::response_from(ERR_NOSUCHCHANNEL));
             }
         });
+        print!("response: {:?}", response);
         response
+    }
+
+    fn broadcast_message(
+        data: &JoinMessage,
+        server: &Arc<Mutex<Server>>,
+        client_nick: Option<&String>,
+    ) {
+        if let Ok(server) = server.lock() {
+            if !Self::should_broadcast(data, &server) {
+                return;
+            }
+            let nickname =
+                Self::get_correct_client_nick(client_nick, data.broadcast_sender.as_ref());
+            let msg = Self::build_msg_to_broadcast(data, &nickname);
+            Self::send_signal_to_server(msg, &server.sender, &nickname);
+        }
+    }
+
+    fn get_correct_client_nick(
+        client_nick: Option<&String>,
+        broadcast_sender: Option<&String>,
+    ) -> String {
+        let mut nickname = String::new();
+        if let Some(nick) = client_nick {
+            nickname = nick.to_owned();
+        } else if let Some(nick) = broadcast_sender {
+            nickname = nick.to_string();
+        };
+        nickname
+    }
+
+    fn send_signal_to_server(msg: String, sender: &Arc<Mutex<Sender<Signal>>>, nick: &str) {
+        if let Ok(server_sender) = sender.lock() {
+            if server_sender
+                .send(Signal::ServerBroadcast((nick.to_owned(), msg)))
+                .is_err()
+            {
+                println!("Error sending signal to server at join");
+            }
+        }
+    }
+
+    fn should_broadcast(data: &JoinMessage, server: &MutexGuard<Server>) -> bool {
+        !data.is_broadcast || server.is_root
+    }
+
+    fn build_msg_to_broadcast(data: &JoinMessage, client_nick: &str) -> String {
+        format!(
+            ":{} {} {}",
+            client_nick,
+            data.command,
+            data.params.join(" ")
+        )
     }
 
     /// This ifunction is in charge of adding a client to a specific channel.  
