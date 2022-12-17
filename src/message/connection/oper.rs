@@ -127,7 +127,7 @@ impl OperatorMessage {
         if let Some(nick) = nick {
             let msg = format!(":{} {} {}", nick, data.command, data.params.join(" "));
             if sender
-                .send(Signal::ServerBroadcast((server.port.to_string(), msg)))
+                .send(Signal::ServerBroadcast((nick.to_owned(), msg)))
                 .is_err()
             {
                 let error = ClientHandler::response_from(ERR_SENDINGSIGNALTOROOT);

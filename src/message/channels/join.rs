@@ -125,15 +125,26 @@ impl JoinMessage {
             if !Self::should_broadcast(data, &server) {
                 return;
             }
-            let msg = Self::build_msg_to_broadcast(data, client_nick);
-            Self::send_signal_to_server(msg, &server.sender, &server.port);
+            let nickname = Self::get_correct_client_nick(client_nick, data.broadcast_sender.as_ref());
+            let msg = Self::build_msg_to_broadcast(data, &nickname);
+            Self::send_signal_to_server(msg, &server.sender, &nickname);
         }
     }
 
-    fn send_signal_to_server(msg: String, sender: &Arc<Mutex<Sender<Signal>>>, port: &str) {
+    fn get_correct_client_nick(client_nick: Option<&String>, broadcast_sender: Option<&String>) -> String {
+        let mut nickname = String::new();
+        if let Some(nick) = client_nick {
+            nickname = nick.to_owned();
+        } else if let Some(nick) = broadcast_sender {
+            nickname = nick.to_string();
+        };
+        nickname
+    }
+
+    fn send_signal_to_server(msg: String, sender: &Arc<Mutex<Sender<Signal>>>, nick: &str) {
         if let Ok(server_sender) = sender.lock() {
             if server_sender
-                .send(Signal::ServerBroadcast((port.to_owned(), msg)))
+                .send(Signal::ServerBroadcast((nick.to_owned(), msg)))
                 .is_err()
             {
                 println!("Error sending signal to server at join");
@@ -145,14 +156,8 @@ impl JoinMessage {
         !data.is_broadcast || server.is_root
     }
 
-    fn build_msg_to_broadcast(data: &JoinMessage, client_nick: Option<&String>) -> String {
-        let mut nickname = String::new();
-        if let Some(nick) = client_nick {
-            nickname = nick.to_owned();
-        } else if let Some(nick) = &data.broadcast_sender {
-            nickname = nick.to_owned();
-        };
-        format!(":{} {} {}", nickname, data.command, data.params.join(" "))
+    fn build_msg_to_broadcast(data: &JoinMessage, client_nick: &str) -> String {
+        format!(":{} {} {}", client_nick, data.command, data.params.join(" "))
     }
 
     /// This ifunction is in charge of adding a client to a specific channel.  

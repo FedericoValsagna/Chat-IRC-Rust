@@ -81,14 +81,13 @@ impl NoticeMessage {
         nickname: &Option<String>,
         data: &NoticeMessage,
         sender: &Arc<Mutex<Sender<Signal>>>,
-        server_port: &str,
     ) {
         println!("ENTRO A BROADCAST MESSAGE IN NOTICE");
         if let Ok(server_sender) = sender.lock() {
             if let Some(nick) = nickname {
                 let msg = Self::message_to_string(data, nick);
                 if let Err(err) =
-                    server_sender.send(Signal::ServerBroadcast((server_port.to_string(), msg)))
+                    server_sender.send(Signal::ServerBroadcast((nick.to_owned(), msg)))
                 {
                     println!("Error sending message to server: {:?}", err);
                 }
@@ -106,7 +105,6 @@ impl NoticeMessage {
         data: NoticeMessage,
         nickname: Option<String>,
         server_sender: &Arc<Mutex<Sender<Signal>>>,
-        server_port: &str,
         is_root: &bool,
     ) {
         let clients = clients.lock().unwrap();
@@ -117,7 +115,7 @@ impl NoticeMessage {
         };
         NoticeMessage::send_message(nick, &data.recievers, &data.text, &clients);
         if !data.is_broadcast || *is_root {
-            NoticeMessage::broadcast_to_servers(nick, &data, server_sender, server_port);
+            NoticeMessage::broadcast_to_servers(nick, &data, server_sender);
         }
     }
 }

@@ -245,7 +245,7 @@ impl InviteMessage {
                 return;
             }
             let msg = Self::build_msg_to_broadcast(data, client_nick);
-            Self::send_signal_to_server(msg, &server.sender, &server.port);
+            Self::send_signal_to_server(msg, &server.sender, client_nick);
         }
     }
 
@@ -262,10 +262,10 @@ impl InviteMessage {
         )
     }
 
-    fn send_signal_to_server(msg: String, sender: &Arc<Mutex<Sender<Signal>>>, port: &str) {
+    fn send_signal_to_server(msg: String, sender: &Arc<Mutex<Sender<Signal>>>, nick: &str) {
         if let Ok(server_sender) = sender.lock() {
             if server_sender
-                .send(Signal::ServerBroadcast((port.to_owned(), msg)))
+                .send(Signal::ServerBroadcast((nick.to_owned(), msg)))
                 .is_err()
             {
                 println!("Error sending signal to server at join");

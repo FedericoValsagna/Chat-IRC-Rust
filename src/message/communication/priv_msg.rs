@@ -94,7 +94,7 @@ impl PrivateMessage {
                     return Ok(());
                 }
                 let msg = Self::format_message_to_broadcast(sender_nick, command, params);
-                Self::send_signal(&server.sender, msg, &server.port)?;
+                Self::send_signal(&server.sender, msg, sender_nick)?;
                 Ok(())
             }
             Err(_) => Err(error::lock_error()),
@@ -117,12 +117,12 @@ impl PrivateMessage {
     fn send_signal(
         sender: &Arc<Mutex<Sender<Signal>>>,
         msg: String,
-        port: &str,
+        sender_nick: &str,
     ) -> Result<(), Error> {
         match sender.lock() {
             Ok(sender) => {
-                let port = port.to_string();
-                if sender.send(Signal::ServerBroadcast((port, msg))).is_err() {
+                let sender_nick = sender_nick.to_string();
+                if sender.send(Signal::ServerBroadcast((sender_nick, msg))).is_err() {
                     return Err(error::send_signal_err());
                 }
                 Ok(())

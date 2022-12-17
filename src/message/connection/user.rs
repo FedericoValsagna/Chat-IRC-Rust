@@ -131,7 +131,7 @@ impl UserMessage {
         client_nick: &str,
     ) {
         if !msg_data.is_broadcast || server.is_root {
-            let msg = Self::build_message_to_broadcast(msg_data, &server.port, client_nick);
+            let msg = Self::build_message_to_broadcast(msg_data, client_nick);
             Self::send_signal(&server.sender, msg);
         }
     }
@@ -146,7 +146,6 @@ impl UserMessage {
 
     fn build_message_to_broadcast(
         msg_data: &UserMessage,
-        port: &str,
         client_nick: &str,
     ) -> (String, String) {
         let nick;
@@ -162,7 +161,7 @@ impl UserMessage {
             msg_data.params.join(" ")
         );
         println!("Mensaje a broadcastear: {}", msg);
-        (port.to_owned(), msg)
+        (nick, msg)
     }
 
     pub fn save_extra_info_data(

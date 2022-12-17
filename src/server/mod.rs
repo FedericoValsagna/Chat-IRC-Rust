@@ -133,6 +133,7 @@ impl Server {
         let root_address = Arc::new(Mutex::new(root_address));
         let root = Arc::new(Mutex::new(self.is_root));
         let registered_clients = Arc::clone(&self.registered_clients);
+        let registered_clients = Arc::clone(&self.registered_clients);
         self.receiver_thread = Some(thread::spawn(move || loop {
             let receiver = receiver.lock().unwrap();
             let mut servers = servers_connected.lock().unwrap();
@@ -163,7 +164,8 @@ impl Server {
                     Signal::ServerBroadcast(mut data) => {
                         println!("LLEGO AL SERVER ESTA DATA: {:?}", data);
                         if *is_root {
-                            Self::broadcast_message(&mut servers, data);
+                            let clients = registered_clients.lock().unwrap();
+                            Self::broadcast_message(&mut servers, data, clients);
                             continue;
                         }
                         let root_address = root_address.lock().unwrap();
@@ -249,16 +251,21 @@ impl Server {
     fn broadcast_message(
         servers: &mut MutexGuard<Option<HashMap<String, Server>>>,
         data: (String, String),
+        clients: MutexGuard<HashMap<String, RegisteredClient>>
     ) {
         println!("DATA TO BROADCAST: {:?}", data);
         let (sender_port, mut msg) = data;
-        if let Some(servers_map) = servers.as_mut() {
-            servers_map.iter().for_each(|(_, server)| {
-                // FIXME: get correct server port from message
-                if sender_port != server.port {
-                    Self::write_to(&server.address, &mut msg);
-                }
-            });
+        let client_sender = clients.get(&sender_port);
+        if let Some(sender) = client_sender {
+            if let Some(servers_map) = servers.as_mut() {
+                servers_map.iter().for_each(|(_, server)| {
+                    println!("BROADCAST DESDE: {}", sender.server);
+                    if sender.server != server.port {
+                        println!("ESCRIBO A {}", server.port);
+                        Self::write_to(&server.address, &mut msg);
+                    }
+                });
+            }
         }
     }
 

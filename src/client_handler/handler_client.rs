@@ -108,7 +108,6 @@ impl ClientHandler {
                                 data,
                                 self.client_connection.nickname.clone(),
                                 &server.sender,
-                                &server.port,
                                 &server.is_root,
                             );
                         }
