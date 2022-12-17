@@ -142,13 +142,13 @@ impl Server {
             let receiver = receiver.lock().unwrap();
             let mut servers = servers_connected.lock().unwrap();
             let is_root = root.lock().unwrap();
-            let mut registered_clients = registered_clients.lock().unwrap();
             if let Ok(msg) = receiver.recv() {
                 match msg {
                     Signal::Terminate => {
                         break;
                     }
                     Signal::ServerSignal(mut data) => {
+                        let registered_clients = registered_clients.lock().unwrap();
                         let root_address = root_address.lock().unwrap();
                         if *is_root {
                             Self::register_new_server(&mut servers, &data);
@@ -175,6 +175,7 @@ impl Server {
                         Self::send_broadcast_message_to_root(&mut data, &root_address);
                     }
                     Signal::ClientInfo(client) => {
+                        let mut registered_clients = registered_clients.lock().unwrap();
                         registered_clients.insert(client.nickname.clone(), client);
                     } 
                     _ => println!("Only server signals are accepted!"),

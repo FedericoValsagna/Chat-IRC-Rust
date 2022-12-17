@@ -137,7 +137,7 @@ impl ClientHandler {
                                 data,
                                 self.client_connection.password.clone(),
                                 self.stream.try_clone().unwrap(),
-                                &clients_info_db
+                                &clients_info_db,
                             ) {
                                 Ok(nick) => {
                                     self.client_connection.nickname = nick;
