@@ -246,12 +246,6 @@ impl Server {
         // let server = servers.as_mut().unwrap().get_mut(server_name).unwrap();
     }
 
-    fn send_broadcast_message_to_root(data: &mut String, root_address: &str) {
-        let mut broadcast_message = format!("BROADCAST {}", data);
-        println!("ENVIO A ROOT: {}", broadcast_message);
-        Self::write_to(root_address, &mut broadcast_message);
-    }
-
     fn broadcast_message(
         servers: &mut MutexGuard<Option<HashMap<String, Server>>>,
         data: (String, String),
