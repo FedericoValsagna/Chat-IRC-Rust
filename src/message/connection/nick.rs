@@ -76,7 +76,7 @@ impl NickMessage {
             Self::log_pass_needed_first(logger, &error);
             return Err(error);
         }
-        if Self::valid_nick_input(&data.nickname, clients, &clients_db_info) {
+        if Self::valid_nick_input(&data.nickname, clients, clients_db_info) {
             Self::log_saved_nick(logger);
             Ok(Some(data.nickname))
         } else {

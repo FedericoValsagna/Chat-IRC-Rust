@@ -67,7 +67,7 @@ impl Server {
         let (sender, receiver) = mpsc::channel();
         let address = format!("0.0.0.0:{}", port);
         let root_address = match root_address {
-            Some(root_address) => root_address.clone(),
+            Some(root_address) => root_address,
             None => address.to_owned(),
         };
         let connected_servers = if is_root { Some(HashMap::new()) } else { None };
@@ -82,7 +82,7 @@ impl Server {
             match db.sender.lock() {
                 Ok(db_sender) => {
                     let (sender, receiver) = mpsc::channel();
-                    if let Err(_) = db_sender.send(Signal::GetAllClients(sender)) {
+                    if db_sender.send(Signal::GetAllClients(sender)).is_err() {
                         return Err(Error {
                             name: "Error while sending signal to the db".to_string(),
                             message: "Error while sending signal to the db".to_string(),
@@ -137,7 +137,7 @@ impl Server {
         let servers_connected = Arc::clone(&self.connected_servers);
         let root_address = self.root_address.clone();
         let root_address = Arc::new(Mutex::new(root_address));
-        let root = Arc::new(Mutex::new(self.is_root.clone()));
+        let root = Arc::new(Mutex::new(self.is_root));
         let registered_clients = Arc::clone(&self.registered_clients);
         self.receiver_thread = Some(thread::spawn(move || loop {
             let receiver = receiver.lock().unwrap();
@@ -224,7 +224,7 @@ impl Server {
     fn send_database_info(
         servers: MutexGuard<Option<HashMap<String, Server, RandomState>>>,
         registered_clients: MutexGuard<HashMap<String, RegisteredClient>>,
-        data: &String,
+        data: &str,
     ) {
         let params: Vec<&str> = data.split(' ').collect();
         if params.len() < 4 {
@@ -233,7 +233,7 @@ impl Server {
         let server_name = params[3];
         if let Some(servers_map) = servers.as_ref() {
             let server = servers_map.get(server_name).unwrap();
-            for client in registered_clients.values().into_iter() {
+            for client in registered_clients.values() {
                 let mut client_db_info_msg = format!(
                     "CLIINFODB {} {} {} {} {} {} {} {}",
                     client.nickname,

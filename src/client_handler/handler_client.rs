@@ -168,12 +168,15 @@ impl ClientHandler {
                                         self.client_connection.is_operator,
                                         self.client_connection.server.clone(),
                                     );
-                                    UserMessage::save_registration_data(
+                                    let client_info = (
                                         self.client_connection.nickname.clone(),
                                         self.client_connection.hostname.clone(),
                                         self.client_connection.username.clone(),
                                         self.client_connection.realname.clone(),
                                         self.client_connection.password.clone(),
+                                    );
+                                    UserMessage::save_registration_data(
+                                        client_info,
                                         extra_data,
                                         server.database.as_ref(),
                                         &registered_clients,
@@ -189,8 +192,6 @@ impl ClientHandler {
                         }
                         ServerMessage::Operator(data) => {
                             let server = self.server.lock().unwrap();
-                            println!("OPER DATA: {:?}", data);
-                            println!("IS CLIENT OPER?: {:?}", self.client_connection.is_operator);
                             let client_data = (
                                 // Oper ahora mismo no funciona xq se toma la data del client handler en vez de db y no están los cambios como para modificar el clienthandler
                                 self.client_connection.is_operator,
@@ -208,7 +209,6 @@ impl ClientHandler {
                                     if data.is_broadcast {
                                         let clients = clients.lock().unwrap();
                                         if let Some(stream) = clients.get(&data.user) {
-                                            print!("ENVIE RESPUESTA");
                                             Self::send_response_no_borrow(
                                                 stream,
                                                 ClientHandler::response_from(RPL_YOUREOPER),
@@ -364,7 +364,6 @@ impl ClientHandler {
                                     self.logger.info_log(RPL_UMODE.to_string());
                                 }
                                 Err(res) => {
-                                    println!("Entra acá y va a enviar esto: {}", res.name.clone());
                                     let response = ClientHandler::response_from(&res.name.clone());
                                     self.send_response(response);
                                     self.logger.error_log(&res.name, res.message);
@@ -378,7 +377,6 @@ impl ClientHandler {
                                 &self.client_connection.nickname.clone().unwrap(),
                                 self.channels.clone(),
                                 &mut self.stream.try_clone().unwrap(),
-                                &self.db,
                             );
                         }
                         ServerMessage::Away(data) => {

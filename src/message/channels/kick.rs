@@ -1,19 +1,16 @@
 use crate::channel::{Channel, ChannelMap};
 use crate::client_handler::handler_client::ClientHandler;
-use crate::db::dbmanager::DatabaseManager;
 use crate::errors::error::Error;
 use crate::errors::error_res::{ERR_CHANOPRIVSNEEDED, ERR_NOSUCHCHANNEL, ERR_NOTONCHANNEL};
 use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
-use crate::threads::signals::Signal;
 use std::collections::hash_map::RandomState;
 use std::collections::HashMap;
 use std::io::Write;
 use std::net::TcpStream;
-use std::sync::mpsc::Sender;
-use std::sync::{mpsc, MutexGuard};
+use std::sync::MutexGuard;
 
 /// This struct models a kick operation in our server.  
 /// `command`: a command representing the action to be performed.  
@@ -60,7 +57,6 @@ impl KickMessage {
         nick: &String,
         channels: ChannelMap,
         stream: &mut TcpStream,
-        db: &DatabaseManager,
     ) -> bool {
         let mut handler_channels = channels.lock().unwrap();
         if let Err(error) = Self::handle_params(&data, logger) {
@@ -77,10 +73,7 @@ impl KickMessage {
             stream.write_all(error.name.as_bytes()).unwrap();
             return false;
         };
-        let db_sender = db.sender.lock().unwrap();
-        if let Err(error) =
-            Self::handle_not_on_channel(data, logger, &mut handler_channels)
-        {
+        if let Err(error) = Self::handle_not_on_channel(data, logger, &mut handler_channels) {
             stream.write_all(error.name.as_bytes()).unwrap();
         } else {
             Self::log_kick_operation(logger);
@@ -148,7 +141,6 @@ impl KickMessage {
         logger: &mut Logger,
         handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>, RandomState>>,
     ) -> Result<(), Error> {
-
         if let Some(Some(channel)) = handler_channels.get(&data.channel) {
             if !channel.members.contains(&data.user) {
                 let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
@@ -163,19 +155,20 @@ impl KickMessage {
             }
         }
 
-        let is_removed = Self::remove_member_from_channel(handler_channels, data.channel, &data.user);
+        let is_removed =
+            Self::remove_member_from_channel(handler_channels, data.channel, &data.user);
         if is_removed {
-            return Ok(());
+            Ok(())
         } else {
             let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
             logger.error_log(
                 &error,
                 format!("Logged {} for kick input", ERR_NOTONCHANNEL),
             );
-            return Err(Error {
+            Err(Error {
                 name: error,
                 message: "".to_string(),
-            });
+            })
         }
     }
 

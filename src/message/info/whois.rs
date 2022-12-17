@@ -1,5 +1,5 @@
 use crate::client_handler::handler_client::ClientHandler;
-use crate::client_handler::registered_client::{RegisteredClient};
+use crate::client_handler::registered_client::RegisteredClient;
 use crate::errors::error_res::{ERR_NONICKNAMEGIVEN, ERR_NOSUCHNICK};
 use crate::logger::Logger;
 use crate::{
@@ -7,11 +7,9 @@ use crate::{
     parser::{self, command::Command},
 };
 use std::collections::HashMap;
+use std::io::Write;
 use std::net::TcpStream;
-use std::sync::{Mutex, Arc};
-use std::{
-    io::Write,
-};
+use std::sync::{Arc, Mutex};
 
 /// This struct models whois query message in our server.  
 /// `command`: a command representing the action to be performed.
@@ -53,7 +51,7 @@ impl WhoIsQueryMessage {
     /// This function is in charge of retrieving user information from the db.  
     pub fn get_info_from(
         nicks: Vec<String>,
-        registered_clients: Arc<Mutex<HashMap<String,RegisteredClient>>>,
+        registered_clients: Arc<Mutex<HashMap<String, RegisteredClient>>>,
     ) -> Option<Vec<RegisteredClient>> {
         // let (sender, receiver) = mpsc::channel();
         // if let Err(err) = db_sender.send(Signal::GetClientData((nicks, sender))) {
@@ -68,7 +66,7 @@ impl WhoIsQueryMessage {
         //     None
         // }
         let registered_clients = registered_clients.lock().unwrap();
-        let mut clients:Vec<RegisteredClient> = vec![];
+        let mut clients: Vec<RegisteredClient> = vec![];
         for nick in nicks {
             if let Some(client) = registered_clients.get(&nick) {
                 clients.push(client.to_owned());
@@ -78,14 +76,16 @@ impl WhoIsQueryMessage {
             return None;
         }
         Some(clients)
-
     }
 
     /// This function is in charge of building the response to be returned.  
     pub fn build_client_response_from(data: Vec<RegisteredClient>) -> String {
         let reply = "RPL_WHOISUSER";
 
-        let users_info: Vec<String> = data.iter().map(RegisteredClient::client_data_as_str).collect();
+        let users_info: Vec<String> = data
+            .iter()
+            .map(RegisteredClient::client_data_as_str)
+            .collect();
         let whois_info = users_info.join(";");
         format!("{reply} {whois_info}")
     }
@@ -95,7 +95,7 @@ impl WhoIsQueryMessage {
         data: WhoIsQueryMessage,
         logger: &mut Logger,
         stream: &mut TcpStream,
-        registered_clients: Arc<Mutex<HashMap<String,RegisteredClient>>>,
+        registered_clients: Arc<Mutex<HashMap<String, RegisteredClient>>>,
     ) -> bool {
         if WhoIsQueryMessage::validate_params_amount(data.params) {
             let res = ClientHandler::response_from(ERR_NONICKNAMEGIVEN);
@@ -146,7 +146,7 @@ impl WhoIsQueryMessage {
 #[cfg(test)]
 mod who_is_tests {
 
-    use crate::{client_handler::{registered_client::RegisteredClient}, message::Message};
+    use crate::{client_handler::registered_client::RegisteredClient, message::Message};
 
     use super::WhoIsQueryMessage;
 
