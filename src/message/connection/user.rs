@@ -5,7 +5,8 @@ use crate::{
     logger::Logger,
     message::Message,
     parser::{self, command::Command},
-    threads::signals::Signal, server::Server,
+    server::Server,
+    threads::signals::Signal,
 };
 use std::sync::{mpsc, mpsc::Sender, MutexGuard};
 use std::{
@@ -73,7 +74,7 @@ impl UserMessage {
         db: Option<&DatabaseManager>,
         registered_clients: &Arc<Mutex<HashMap<String, RegisteredClient>>>,
         msg_data: &UserMessage,
-        server: &MutexGuard<Server>
+        server: &MutexGuard<Server>,
     ) {
         let (nickname, hostname, username, realname, password) = client_info;
         let extra_data_splitted = extra_data.split(',').collect::<Vec<&str>>();
@@ -124,7 +125,11 @@ impl UserMessage {
         registered_clients.insert(nick_to_write, new_client);
     }
 
-    fn broadcast_registration(msg_data: &UserMessage, server: &MutexGuard<Server>, client_nick: &str) {
+    fn broadcast_registration(
+        msg_data: &UserMessage,
+        server: &MutexGuard<Server>,
+        client_nick: &str,
+    ) {
         if !msg_data.is_broadcast || server.is_root {
             let msg = Self::build_message_to_broadcast(msg_data, &server.port, client_nick);
             Self::send_signal(&server.sender, msg);
@@ -139,14 +144,23 @@ impl UserMessage {
         }
     }
 
-    fn build_message_to_broadcast(msg_data: &UserMessage, port: &str, client_nick: &str) -> (String, String) {
+    fn build_message_to_broadcast(
+        msg_data: &UserMessage,
+        port: &str,
+        client_nick: &str,
+    ) -> (String, String) {
         let nick;
         if let Some(sender_nick) = &msg_data.broadcast_sender {
             nick = sender_nick.to_owned();
         } else {
             nick = client_nick.to_owned();
         }
-        let msg = format!(":{} {} {}", nick, msg_data.command, msg_data.params.join(" "));
+        let msg = format!(
+            ":{} {} {}",
+            nick,
+            msg_data.command,
+            msg_data.params.join(" ")
+        );
         println!("Mensaje a broadcastear: {}", msg);
         (port.to_owned(), msg)
     }

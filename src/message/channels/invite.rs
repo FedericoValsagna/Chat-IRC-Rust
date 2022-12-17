@@ -108,10 +108,14 @@ impl InviteMessage {
             }
             if let Some(nick_broadcaster) = nick {
                 println!("CHECKPOINT BROADCASTER...");
-                if !data.is_broadcast && !channels_lock.contains_key(&data.channel) {
-                    println!("CREATING CHANNEL...");
-                    Self::create_channel(nick, &mut channels_lock, &data);
-                    Self::add_nick_to_invitees(&mut channels_lock, &data, stream, logger);
+                if let Ok(server) = server.lock() {
+                    if !data.is_broadcast && !channels_lock.contains_key(&data.channel)
+                        || data.is_broadcast && !server.is_root
+                    {
+                        println!("CREATING CHANNEL...");
+                        Self::create_channel(nick, &mut channels_lock, &data);
+                        Self::add_nick_to_invitees(&mut channels_lock, &data, stream, logger);
+                    }
                 }
                 Self::broadcast_message(&data, server, nick_broadcaster);
             }

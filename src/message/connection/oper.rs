@@ -87,7 +87,7 @@ impl OperatorMessage {
             {
                 Self::broadcast_message(data, sender_nick, server)?;
             }
-        } else if server.is_root{
+        } else if server.is_root {
             Self::broadcast_message(data, &data.broadcast_sender, server)?;
         }
 
