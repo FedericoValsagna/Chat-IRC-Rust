@@ -133,7 +133,6 @@ impl Server {
         let root_address = Arc::new(Mutex::new(root_address));
         let root = Arc::new(Mutex::new(self.is_root));
         let registered_clients = Arc::clone(&self.registered_clients);
-        let registered_clients = Arc::clone(&self.registered_clients);
         self.receiver_thread = Some(thread::spawn(move || loop {
             let receiver = receiver.lock().unwrap();
             let mut servers = servers_connected.lock().unwrap();
