@@ -311,11 +311,12 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::WhoIs(data) => {
+                            let server = self.server.lock().unwrap();
                             if !WhoIsQueryMessage::handle_whoismsg(
                                 data,
                                 &mut self.logger,
                                 &mut self.stream.try_clone().unwrap(),
-                                &self.db,
+                                server.registered_clients.clone(),
                             ) {
                                 continue;
                             }

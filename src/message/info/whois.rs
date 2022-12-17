@@ -1,17 +1,16 @@
-use crate::client_handler::client::Client;
 use crate::client_handler::handler_client::ClientHandler;
-use crate::db::dbmanager::DatabaseManager;
+use crate::client_handler::registered_client::{RegisteredClient};
 use crate::errors::error_res::{ERR_NONICKNAMEGIVEN, ERR_NOSUCHNICK};
 use crate::logger::Logger;
 use crate::{
     message::Message,
     parser::{self, command::Command},
-    threads::signals::Signal,
 };
+use std::collections::HashMap;
 use std::net::TcpStream;
+use std::sync::{Mutex, Arc};
 use std::{
     io::Write,
-    sync::{mpsc, mpsc::Sender, MutexGuard},
 };
 
 /// This struct models whois query message in our server.  
@@ -54,27 +53,39 @@ impl WhoIsQueryMessage {
     /// This function is in charge of retrieving user information from the db.  
     pub fn get_info_from(
         nicks: Vec<String>,
-        db_sender: MutexGuard<Sender<Signal>>,
-    ) -> Option<Vec<Client>> {
-        let (sender, receiver) = mpsc::channel();
-        if let Err(err) = db_sender.send(Signal::GetClientData((nicks, sender))) {
-            println!("Error when requesting data from database {:?}", err);
-        }
-        if let Ok(result) = receiver.recv() {
-            if result.is_empty() {
-                return None;
+        registered_clients: Arc<Mutex<HashMap<String,RegisteredClient>>>,
+    ) -> Option<Vec<RegisteredClient>> {
+        // let (sender, receiver) = mpsc::channel();
+        // if let Err(err) = db_sender.send(Signal::GetClientData((nicks, sender))) {
+        //     println!("Error when requesting data from database {:?}", err);
+        // }
+        // if let Ok(result) = receiver.recv() {
+        //     if result.is_empty() {
+        //         return None;
+        //     }
+        //     Some(result)
+        // } else {
+        //     None
+        // }
+        let registered_clients = registered_clients.lock().unwrap();
+        let mut clients:Vec<RegisteredClient> = vec![];
+        for nick in nicks {
+            if let Some(client) = registered_clients.get(&nick) {
+                clients.push(client.to_owned());
             }
-            Some(result)
-        } else {
-            None
         }
+        if clients.is_empty() {
+            return None;
+        }
+        Some(clients)
+
     }
 
     /// This function is in charge of building the response to be returned.  
-    pub fn build_client_response_from(data: Vec<Client>) -> String {
+    pub fn build_client_response_from(data: Vec<RegisteredClient>) -> String {
         let reply = "RPL_WHOISUSER";
 
-        let users_info: Vec<String> = data.iter().map(Client::client_data_as_str).collect();
+        let users_info: Vec<String> = data.iter().map(RegisteredClient::client_data_as_str).collect();
         let whois_info = users_info.join(";");
         format!("{reply} {whois_info}")
     }
@@ -84,7 +95,7 @@ impl WhoIsQueryMessage {
         data: WhoIsQueryMessage,
         logger: &mut Logger,
         stream: &mut TcpStream,
-        db: &DatabaseManager,
+        registered_clients: Arc<Mutex<HashMap<String,RegisteredClient>>>,
     ) -> bool {
         if WhoIsQueryMessage::validate_params_amount(data.params) {
             let res = ClientHandler::response_from(ERR_NONICKNAMEGIVEN);
@@ -95,22 +106,20 @@ impl WhoIsQueryMessage {
         }
         // TODO: add ERR_NOSUCHSERVER
         if let Some(nicks) = data.nickmasks {
-            if let Ok(db_sender) = db.sender.lock() {
-                if let Some(res) = WhoIsQueryMessage::get_info_from(nicks, db_sender) {
-                    let client_data = WhoIsQueryMessage::build_client_response_from(res);
-                    let res = ClientHandler::response_from(&client_data);
-                    if let Err(e) = stream.write_all(res.as_bytes()) {
-                        Self::log_error_in_stream(logger, e);
-                        return false;
-                    }
-                } else {
-                    let res = ClientHandler::response_from(ERR_NOSUCHNICK);
-                    if let Err(e) = stream.write_all(res.as_bytes()) {
-                        Self::log_no_such_nick(logger, e);
-                        return false;
-                    }
-                };
-            }
+            if let Some(res) = WhoIsQueryMessage::get_info_from(nicks, registered_clients) {
+                let client_data = WhoIsQueryMessage::build_client_response_from(res);
+                let res = ClientHandler::response_from(&client_data);
+                if let Err(e) = stream.write_all(res.as_bytes()) {
+                    Self::log_error_in_stream(logger, e);
+                    return false;
+                }
+            } else {
+                let res = ClientHandler::response_from(ERR_NOSUCHNICK);
+                if let Err(e) = stream.write_all(res.as_bytes()) {
+                    Self::log_no_such_nick(logger, e);
+                    return false;
+                }
+            };
         }
         true
     }
@@ -137,7 +146,7 @@ impl WhoIsQueryMessage {
 #[cfg(test)]
 mod who_is_tests {
 
-    use crate::{client_handler::client::Client, message::Message};
+    use crate::{client_handler::{registered_client::RegisteredClient}, message::Message};
 
     use super::WhoIsQueryMessage;
 
@@ -150,18 +159,15 @@ mod who_is_tests {
 
     #[test]
     fn test_client_response() {
-        let c = Client {
-            nickname: Some("mickey".to_string()),
-            hostname: Some("127.0.01".to_string()),
-            username: Some("mickey_mouse".to_string()),
-            realname: Some("john_doe".to_string()),
-            server: Some("server01".to_string()),
-            password: Some("secret_pass".to_string()),
-            is_registered: Some(true),
-            is_operator: Some(true),
-            is_away: Some(false),
-            is_invisible: None,
-            is_server_notice_receiver: None,
+        let c = RegisteredClient {
+            nickname: "mickey".to_string(),
+            hostname: "127.0.01".to_string(),
+            username: "mickey_mouse".to_string(),
+            realname: "john_doe".to_string(),
+            server: "server01".to_string(),
+            password: "secret_pass".to_string(),
+            is_registered: true,
+            is_operator: true,
         };
 
         let r = WhoIsQueryMessage::build_client_response_from(vec![c]);
