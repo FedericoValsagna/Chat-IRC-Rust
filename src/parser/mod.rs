@@ -16,7 +16,10 @@ use crate::{
         },
         info::who::WhoQueryMessage,
         info::{nicknames::NicknamesMessage, whois::WhoIsQueryMessage},
-        server::{server_msg::ServerMsg, server_quit::ServerQuitMessage},
+        server::{
+            client_information::ClientInfoMsg, server_msg::ServerMsg,
+            server_quit::ServerQuitMessage,
+        },
         ServerMessage,
     },
     utils::{constants::CRLF, utility_functions::line_ends_with_crlf},
@@ -452,6 +455,10 @@ pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
             server_port: params[2].to_owned(),
             hop_count: params[1].to_owned(),
             name: params[0].to_owned(),
+            params,
+        })),
+        Command::ClientInfo => Ok(ServerMessage::ClientInfo(ClientInfoMsg {
+            command: parsed_command,
             params,
         })),
     }

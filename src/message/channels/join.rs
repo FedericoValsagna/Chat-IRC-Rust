@@ -79,6 +79,7 @@ impl JoinMessage {
                     key.to_string(),
                     value,
                 );
+                println!("broadcast 3");
                 Self::broadcast_message(&data, server, nick.as_ref());
             } else if let (Some(Some(channel)), Some(nickname)) =
                 (handler_channels.get_mut(key), nick)

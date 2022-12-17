@@ -18,6 +18,7 @@ use crate::message::connection::{
 use crate::message::info::nicknames::NicknamesMessage;
 use crate::message::info::who::WhoQueryMessage;
 use crate::message::info::whois::WhoIsQueryMessage;
+use crate::message::server::client_information::ClientInfoMsg;
 use crate::message::server::server_msg::ServerMsg;
 use crate::message::server::server_quit::ServerQuitMessage;
 use crate::message::ServerMessage;
@@ -71,7 +72,7 @@ impl ClientHandler {
             self.client_connection.username
         );
         let mut reader = BufReader::new(self.stream.try_clone().unwrap());
-        self.db.start_write();
+        // self.db.start_write();
         self.logger.start_logging();
         loop {
             let message = parser::message_from(&mut reader);
@@ -129,12 +130,15 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::Nick(data) => {
+                            let clients_info_db =
+                                self.server.lock().unwrap().registered_clients.clone();
                             match NickMessage::handle_nickmsg(
                                 clients,
                                 &mut self.logger,
                                 data,
                                 self.client_connection.password.clone(),
                                 self.stream.try_clone().unwrap(),
+                                &clients_info_db,
                             ) {
                                 Ok(nick) => {
                                     self.client_connection.nickname = nick;
@@ -145,11 +149,15 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::User(data) => {
+                            let server = self.server.clone();
+                            let server = server.lock().unwrap();
+                            let registered_clients = server.registered_clients.clone();
                             match UserMessage::handle_usermsg(
                                 &mut self.logger,
                                 &data,
                                 self.client_connection.is_registered,
-                                &self.db,
+                                server.database.as_ref(),
+                                &registered_clients,
                             ) {
                                 Ok(is_oper) => {
                                     self.client_connection.is_operator = is_oper;
@@ -159,14 +167,18 @@ impl ClientHandler {
                                         self.client_connection.is_operator,
                                         self.client_connection.server.clone(),
                                     );
-                                    UserMessage::save_registration_data(
+                                    let client_info = (
                                         self.client_connection.nickname.clone(),
                                         self.client_connection.hostname.clone(),
                                         self.client_connection.username.clone(),
                                         self.client_connection.realname.clone(),
                                         self.client_connection.password.clone(),
+                                    );
+                                    UserMessage::save_registration_data(
+                                        client_info,
                                         extra_data,
-                                        &self.db,
+                                        server.database.as_ref(),
+                                        &registered_clients,
                                     );
                                     self.logger
                                         .info_log("Logged INFO for user input".to_string());
@@ -177,10 +189,9 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::Operator(data) => {
-                            let db_sender = self.db.sender.lock().unwrap();
                             let server = self.server.lock().unwrap();
-                            println!("OPER DATA: {:?}", data);
                             let client_data = (
+                                // Oper ahora mismo no funciona xq se toma la data del client handler en vez de db y no están los cambios como para modificar el clienthandler
                                 self.client_connection.is_operator,
                                 self.client_connection.password.clone(),
                                 &self.client_connection.nickname,
@@ -188,7 +199,6 @@ impl ClientHandler {
                             match OperatorMessage::handle_opermsg(
                                 &mut self.logger,
                                 &data,
-                                db_sender,
                                 clients,
                                 &server,
                                 client_data,
@@ -197,7 +207,6 @@ impl ClientHandler {
                                     if data.is_broadcast {
                                         let clients = clients.lock().unwrap();
                                         if let Some(stream) = clients.get(&data.user) {
-                                            print!("ENVIE RESPUESTA");
                                             Self::send_response(
                                                 stream,
                                                 ClientHandler::response_from(RPL_YOUREOPER),
@@ -265,7 +274,7 @@ impl ClientHandler {
                                 &mut self.logger,
                                 self.client_connection.nickname.clone(),
                             ) {
-                                self.db.stop();
+                                // self.db.stop();
                                 self.logger.stop();
                             }
                         }
@@ -298,11 +307,12 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::WhoIs(data) => {
+                            let server = self.server.lock().unwrap();
                             if !WhoIsQueryMessage::handle_whoismsg(
                                 data,
                                 &mut self.logger,
                                 &mut self.stream.try_clone().unwrap(),
-                                &self.db,
+                                server.registered_clients.clone(),
                             ) {
                                 continue;
                             }
@@ -350,7 +360,6 @@ impl ClientHandler {
                                     self.logger.info_log(RPL_UMODE.to_string());
                                 }
                                 Err(res) => {
-                                    println!("Entra acá y va a enviar esto: {}", res.name.clone());
                                     let response = ClientHandler::response_from(&res.name.clone());
                                     Self::send_response(&mut self.stream, response);
                                     self.logger.error_log(&res.name, res.message);
@@ -364,7 +373,6 @@ impl ClientHandler {
                                 &self.client_connection.nickname.clone().unwrap(),
                                 self.channels.clone(),
                                 &mut self.stream.try_clone().unwrap(),
-                                &self.db,
                             );
                         }
                         ServerMessage::Away(data) => {
@@ -399,6 +407,17 @@ impl ClientHandler {
                                 &data.server_port,
                             ) {
                                 self.logger.error_log(&err.name.to_string(), err.message);
+                            }
+                        }
+                        ServerMessage::ClientInfo(data) => {
+                            let server = self.server.lock().unwrap();
+                            if let Err(err) =
+                                ClientInfoMsg::handle_client_information(&server.sender, data)
+                            {
+                                self.logger.error_log(&err.name.to_string(), err.message);
+                            } else {
+                                self.logger
+                                    .info_log("Client information succesfully loaded".to_string());
                             }
                         }
                     }
