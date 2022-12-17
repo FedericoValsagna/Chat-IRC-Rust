@@ -237,16 +237,15 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::Invite(data) => {
-                            if !InviteMessage::handle_invitemsg(
+                            InviteMessage::handle_invitemsg(
                                 clients,
                                 data,
                                 self.channels.clone(),
                                 &mut self.logger,
                                 &mut self.stream.try_clone().unwrap(),
-                                self.client_connection.nickname.clone().as_ref(),
-                            ) {
-                                continue;
-                            }
+                                &self.client_connection.nickname,
+                                &self.server,
+                            );
                         }
                         ServerMessage::List(data) => {
                             if !ListMessage::handle_listmsg(

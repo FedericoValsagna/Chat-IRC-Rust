@@ -66,10 +66,10 @@ impl JoinMessage {
         //println!("data check join: {:?} and {:?}", data.broadcast_sender, data.command);
         let mut handler_channels = channels.lock().unwrap();
         let mut response = Some(String::new());
-        let nick = if client_nick.is_some() {
-            &client_nick
-        } else {
+        let nick = if data.is_broadcast {
             &data.broadcast_sender
+        } else {
+            &client_nick
         };
         data.channels.iter().for_each(|(key, value)| {
             if handler_channels.get(key.as_str()).is_none() {
@@ -96,6 +96,9 @@ impl JoinMessage {
                             println!("4: name: {:?}, key {:?}", key, value);
                             if k == received_value {
                                 response = Self::add_client_to_channel(nick, channel);
+                                println!("broadcast 2");
+                                Self::broadcast_message(&data, server, nick.as_ref());
+
                             } else {
                                 response = Some(ClientHandler::response_from(ERR_BADCHANNELKEY));
                             }
@@ -107,6 +110,7 @@ impl JoinMessage {
                     None => {
                         // Channel has no key
                         response = Self::add_client_to_channel(nick, channel);
+                        println!("broadcast 1");
                         Self::broadcast_message(&data, server, nick.as_ref());
                     }
                 }
