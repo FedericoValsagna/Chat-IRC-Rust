@@ -78,12 +78,11 @@ impl UserMessage {
     ) {
         let (nickname, hostname, username, realname, password) = client_info;
         let extra_data_splitted = extra_data.split(',').collect::<Vec<&str>>();
-        let nick_to_write;
-        if msg_data.is_broadcast {
-            nick_to_write = Self::attribute_to_write(msg_data.broadcast_sender.as_ref());
+        let nick_to_write = if msg_data.is_broadcast {
+            Self::attribute_to_write(msg_data.broadcast_sender.as_ref())
         } else {
-            nick_to_write = Self::attribute_to_write(nickname.as_ref());
-        }
+            Self::attribute_to_write(nickname.as_ref())
+        };
         let host_to_write = Self::attribute_to_write(hostname.as_ref());
         let user_to_write = Self::attribute_to_write(username.as_ref());
         let realname_to_write = Self::attribute_to_write(realname.as_ref());
