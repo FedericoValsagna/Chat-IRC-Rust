@@ -53,18 +53,6 @@ impl WhoIsQueryMessage {
         nicks: Vec<String>,
         registered_clients: Arc<Mutex<HashMap<String, RegisteredClient>>>,
     ) -> Option<Vec<RegisteredClient>> {
-        // let (sender, receiver) = mpsc::channel();
-        // if let Err(err) = db_sender.send(Signal::GetClientData((nicks, sender))) {
-        //     println!("Error when requesting data from database {:?}", err);
-        // }
-        // if let Ok(result) = receiver.recv() {
-        //     if result.is_empty() {
-        //         return None;
-        //     }
-        //     Some(result)
-        // } else {
-        //     None
-        // }
         let registered_clients = registered_clients.lock().unwrap();
         let mut clients: Vec<RegisteredClient> = vec![];
         for nick in nicks {

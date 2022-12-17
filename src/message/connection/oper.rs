@@ -127,19 +127,6 @@ impl OperatorMessage {
                 let error = ClientHandler::response_from(ERR_NOSUCHNICK);
                 Err(error)
             }
-
-            // let (sender, receiver) = mpsc::channel();
-            // let v = vec![user.to_owned()];
-            // if let Err(err) = db_sender.send(Signal::GetClientData((v, sender))) {
-            //     println!("Error when requesting data from database {:?}", err);
-            // }
-            // if let Ok(mut result) = receiver.recv() {
-            //     if !result.is_empty() {
-            //         result[0].is_operator = Some(true);
-            //         Self::log_saved_oper(logger);
-            //         return Ok(Some(true));
-            //     }
-            // }
         }
     }
 

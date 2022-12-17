@@ -91,12 +91,6 @@ impl Server {
                     if let Ok(result) = receiver.recv() {
                         registered_clients = result;
                     }
-                    // else {
-                    //     return Err(Error {
-                    //         name: "Error while receiving data from the db".to_string(),
-                    //         message: "Error while receiving data from the db".to_string(),
-                    //     })
-                    // }
                 }
                 Err(_) => {
                     return Err(Error {
