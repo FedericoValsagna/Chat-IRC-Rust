@@ -188,10 +188,11 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::Operator(data) => {
-                            let db_sender = self.db.sender.lock().unwrap();
                             let server = self.server.lock().unwrap();
                             println!("OPER DATA: {:?}", data);
+                            println!("IS CLIENT OPER?: {:?}", self.client_connection.is_operator);
                             let client_data = (
+                                // Oper ahora mismo no funciona xq se toma la data del client handler en vez de db y no están los cambios como para modificar el clienthandler
                                 self.client_connection.is_operator,
                                 self.client_connection.password.clone(),
                                 &self.client_connection.nickname,

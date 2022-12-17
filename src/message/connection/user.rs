@@ -63,15 +63,15 @@ impl UserMessage {
         db: Option<&DatabaseManager>,
         registered_clients: &Arc<Mutex<HashMap<String, RegisteredClient>>>,
     ) {
-        let extra_data_splitted = extra_data.split(" ").collect::<Vec<&str>>();
+        let extra_data_splitted = extra_data.split(",").collect::<Vec<&str>>();
         let nick_to_write = Self::attribute_to_write(nickname.as_ref());
         let host_to_write = Self::attribute_to_write(hostname.as_ref());
         let user_to_write = Self::attribute_to_write(username.as_ref());
         let realname_to_write = Self::attribute_to_write(realname.as_ref());
         let pass_to_write = Self::attribute_to_write(password.as_ref());
-        let is_registered_to_write = extra_data_splitted[0].to_string();
-        let is_operator_to_write = extra_data_splitted[1].to_string();
-        let server_to_write = extra_data_splitted[2].to_string();
+        let server_to_write = extra_data_splitted[0].to_string();
+        let is_registered_to_write = extra_data_splitted[1].to_string();
+        let is_operator_to_write = extra_data_splitted[2].replace('\n', "").to_string();
 
         let mut data_to_write = Self::registration_data_to_write(
             nick_to_write.clone(),
@@ -164,6 +164,7 @@ impl UserMessage {
 
         // The line below will set as oper user to the first registered user.
         if let Some(db) = db {
+            println!("Entra en la db");
             if let Ok(sender) = db.sender.lock() {
                 if Self::amount_of_registered_users(&sender) == 1 {
                     is_operator = Some(true);
@@ -173,6 +174,7 @@ impl UserMessage {
                 }
             }
         }
+
         let registered_clients = registered_clients.lock().unwrap();
     
         if registered_clients.is_empty() {
@@ -182,7 +184,7 @@ impl UserMessage {
             Self::log_no_oper_priv_given(logger);
         }
 
-
+        println!("OPERMODE: {:?}", is_operator);
         Ok(is_operator)
     }
 

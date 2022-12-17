@@ -108,11 +108,13 @@ impl OperatorMessage {
             Self::log_pass_mismatch(logger, &error);
             Err(error)
         } else {
-            let mut registered_client = server.registered_clients.lock().unwrap();
+            let mut registered_clients = server.registered_clients.lock().unwrap();
             let mut clients = clients.lock().unwrap();
 
+            println!("Hashmap registered_clients: {:?}", registered_clients);
+
             if let (Some(client_info), Some(_client)) =
-                (registered_client.get_mut(user), clients.get_mut(user))
+                (registered_clients.get_mut(user), clients.get_mut(user))
             {
                 client_info.is_operator = true;
 
