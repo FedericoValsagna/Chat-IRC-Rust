@@ -250,7 +250,7 @@ impl Server {
     fn broadcast_message(
         servers: &mut MutexGuard<Option<HashMap<String, Server>>>,
         data: (String, String),
-        clients: MutexGuard<HashMap<String, RegisteredClient>>
+        clients: MutexGuard<HashMap<String, RegisteredClient>>,
     ) {
         println!("DATA TO BROADCAST: {:?}", data);
         let (sender_port, mut msg) = data;

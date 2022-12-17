@@ -122,7 +122,10 @@ impl PrivateMessage {
         match sender.lock() {
             Ok(sender) => {
                 let sender_nick = sender_nick.to_string();
-                if sender.send(Signal::ServerBroadcast((sender_nick, msg))).is_err() {
+                if sender
+                    .send(Signal::ServerBroadcast((sender_nick, msg)))
+                    .is_err()
+                {
                     return Err(error::send_signal_err());
                 }
                 Ok(())

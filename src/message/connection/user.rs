@@ -144,10 +144,7 @@ impl UserMessage {
         }
     }
 
-    fn build_message_to_broadcast(
-        msg_data: &UserMessage,
-        client_nick: &str,
-    ) -> (String, String) {
+    fn build_message_to_broadcast(msg_data: &UserMessage, client_nick: &str) -> (String, String) {
         let nick;
         if let Some(sender_nick) = &msg_data.broadcast_sender {
             nick = sender_nick.to_owned();

@@ -125,13 +125,17 @@ impl JoinMessage {
             if !Self::should_broadcast(data, &server) {
                 return;
             }
-            let nickname = Self::get_correct_client_nick(client_nick, data.broadcast_sender.as_ref());
+            let nickname =
+                Self::get_correct_client_nick(client_nick, data.broadcast_sender.as_ref());
             let msg = Self::build_msg_to_broadcast(data, &nickname);
             Self::send_signal_to_server(msg, &server.sender, &nickname);
         }
     }
 
-    fn get_correct_client_nick(client_nick: Option<&String>, broadcast_sender: Option<&String>) -> String {
+    fn get_correct_client_nick(
+        client_nick: Option<&String>,
+        broadcast_sender: Option<&String>,
+    ) -> String {
         let mut nickname = String::new();
         if let Some(nick) = client_nick {
             nickname = nick.to_owned();
@@ -157,7 +161,12 @@ impl JoinMessage {
     }
 
     fn build_msg_to_broadcast(data: &JoinMessage, client_nick: &str) -> String {
-        format!(":{} {} {}", client_nick, data.command, data.params.join(" "))
+        format!(
+            ":{} {} {}",
+            client_nick,
+            data.command,
+            data.params.join(" ")
+        )
     }
 
     /// This ifunction is in charge of adding a client to a specific channel.  

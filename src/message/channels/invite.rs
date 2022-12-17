@@ -109,6 +109,10 @@ impl InviteMessage {
             if let Some(nick_broadcaster) = nick {
                 println!("CHECKPOINT BROADCASTER...");
                 if let Ok(server) = server.lock() {
+                    //FIXME: privacy on priv channels.
+                    if channels_lock.contains_key(&data.channel) {
+                        Self::add_nick_to_invitees(&mut channels_lock, &data, stream, logger);
+                    }
                     if !data.is_broadcast && !channels_lock.contains_key(&data.channel)
                         || data.is_broadcast && !server.is_root
                     {
