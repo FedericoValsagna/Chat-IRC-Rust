@@ -2,11 +2,13 @@ use crate::client_handler::handler_client::ClientHandler;
 use crate::errors::error::{already_registred, need_more_params, Error};
 use crate::errors::error_res::{ERR_ALREADYREGISTRED, ERR_NEEDMOREPARAMS};
 use crate::logger::Logger;
+use crate::server::Server;
 use crate::{
     message::Message,
     parser::{self, command::Command},
 };
 use std::io::Write;
+use std::sync::{Arc, Mutex};
 
 /// This struct models a password message in our server.  
 /// `command`: a command representing the action to be performed.  
@@ -49,8 +51,9 @@ impl PasswordMessage {
     /// This function is in charge of processing the password message with returning a response.  
     pub fn handle_passmsg(
         logger: &mut Logger,
-        data: PasswordMessage,
+        data: &PasswordMessage,
         is_registered: Option<bool>,
+        server: &Arc<Mutex<Server>>
     ) -> Result<String, Error> {
         if !Self::valid_params(&data) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
@@ -64,7 +67,16 @@ impl PasswordMessage {
             already_registred();
         }
 
-        Ok(data.password)
+        Self::broadcast_password(data, server);
+        Ok(data.password.to_owned())
+    }
+
+    fn broadcast_password(data: &PasswordMessage, server: &Arc<Mutex<Server>>) {
+
+    }
+
+    fn send_broadcast_signal() {
+
     }
 
     fn valid_params(data: &PasswordMessage) -> bool {
