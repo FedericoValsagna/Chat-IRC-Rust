@@ -5,7 +5,7 @@ use crate::{
     logger::Logger,
     message::Message,
     parser::{self, command::Command},
-    threads::signals::Signal,
+    threads::signals::Signal, server::Server,
 };
 use std::sync::{mpsc, mpsc::Sender, MutexGuard};
 use std::{
@@ -64,6 +64,7 @@ pub type ClientInfo = (
     Option<String>,
     Option<String>,
 );
+
 impl UserMessage {
     /// This function is in charge of registring the user.  
     pub fn save_registration_data(
@@ -71,10 +72,17 @@ impl UserMessage {
         extra_data: String,
         db: Option<&DatabaseManager>,
         registered_clients: &Arc<Mutex<HashMap<String, RegisteredClient>>>,
+        msg_data: &UserMessage,
+        server: &MutexGuard<Server>
     ) {
         let (nickname, hostname, username, realname, password) = client_info;
         let extra_data_splitted = extra_data.split(',').collect::<Vec<&str>>();
-        let nick_to_write = Self::attribute_to_write(nickname.as_ref());
+        let nick_to_write;
+        if msg_data.is_broadcast {
+            nick_to_write = Self::attribute_to_write(msg_data.broadcast_sender.as_ref());
+        } else {
+            nick_to_write = Self::attribute_to_write(nickname.as_ref());
+        }
         let host_to_write = Self::attribute_to_write(hostname.as_ref());
         let user_to_write = Self::attribute_to_write(username.as_ref());
         let realname_to_write = Self::attribute_to_write(realname.as_ref());
@@ -95,6 +103,7 @@ impl UserMessage {
 
         if let Some(db) = db {
             if let Ok(sender) = db.sender.lock() {
+                println!("DATA TO WRITE AT ROOT: {:?}", data_to_write);
                 if let Err(err) = sender.send(Signal::DataToWrite(data_to_write)) {
                     eprintln!("Error sending data to dbmanager: {err:?}");
                 }
@@ -111,7 +120,35 @@ impl UserMessage {
             is_registered: is_registered_to_write == "true",
             is_operator: is_operator_to_write == "true",
         };
+        Self::broadcast_registration(msg_data, server, &new_client.nickname);
         registered_clients.insert(nick_to_write, new_client);
+    }
+
+    fn broadcast_registration(msg_data: &UserMessage, server: &MutexGuard<Server>, client_nick: &str) {
+        if !msg_data.is_broadcast || server.is_root {
+            let msg = Self::build_message_to_broadcast(msg_data, &server.port, client_nick);
+            Self::send_signal(&server.sender, msg);
+        }
+    }
+
+    fn send_signal(sender: &Arc<Mutex<Sender<Signal>>>, msg: (String, String)) {
+        if let Ok(sender) = sender.lock() {
+            if sender.send(Signal::ServerBroadcast(msg)).is_err() {
+                println!("Error while sending broadcast to server at user registration");
+            }
+        }
+    }
+
+    fn build_message_to_broadcast(msg_data: &UserMessage, port: &str, client_nick: &str) -> (String, String) {
+        let nick;
+        if let Some(sender_nick) = &msg_data.broadcast_sender {
+            nick = sender_nick.to_owned();
+        } else {
+            nick = client_nick.to_owned();
+        }
+        let msg = format!(":{} {} {}", nick, msg_data.command, msg_data.params.join(" "));
+        println!("Mensaje a broadcastear: {}", msg);
+        (port.to_owned(), msg)
     }
 
     pub fn save_extra_info_data(

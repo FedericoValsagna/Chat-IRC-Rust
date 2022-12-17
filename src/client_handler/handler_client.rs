@@ -72,7 +72,6 @@ impl ClientHandler {
             self.client_connection.username
         );
         let mut reader = BufReader::new(self.stream.try_clone().unwrap());
-        // self.db.start_write();
         self.logger.start_logging();
         loop {
             let message = parser::message_from(&mut reader);
@@ -179,6 +178,8 @@ impl ClientHandler {
                                         extra_data,
                                         server.database.as_ref(),
                                         &registered_clients,
+                                        &data,
+                                        &server,
                                     );
                                     self.logger
                                         .info_log("Logged INFO for user input".to_string());
@@ -443,11 +444,11 @@ impl ClientHandler {
         Client::default()
     }
 
-    fn build_client(&mut self, data: UserMessage) {
-        self.client_connection.username = Some(data.username);
-        self.client_connection.hostname = Some(data.hostname);
-        self.client_connection.realname = Some(data.realname);
-        self.client_connection.server = Some(data.servername);
+    fn build_client(&mut self, data: &UserMessage) {
+        self.client_connection.username = Some(data.username.to_owned());
+        self.client_connection.hostname = Some(data.hostname.to_owned());
+        self.client_connection.realname = Some(data.realname.to_owned());
+        self.client_connection.server = Some(data.servername.to_owned());
         self.client_connection.is_registered = Some(true);
     }
 }
