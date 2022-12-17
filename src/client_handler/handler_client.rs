@@ -160,7 +160,7 @@ impl ClientHandler {
                             ) {
                                 Ok(is_oper) => {
                                     self.client_connection.is_operator = is_oper;
-                                    self.build_client(data);
+                                    self.build_client(&data);
                                     let extra_data = UserMessage::save_extra_info_data(
                                         self.client_connection.is_registered,
                                         self.client_connection.is_operator,
