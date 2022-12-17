@@ -114,7 +114,11 @@ impl PrivateMessage {
         is_root || !is_broadcast
     }
 
-    fn send_signal(sender: &Arc<Mutex<Sender<Signal>>>, msg: String, port: &str) -> Result<(), Error> {
+    fn send_signal(
+        sender: &Arc<Mutex<Sender<Signal>>>,
+        msg: String,
+        port: &str,
+    ) -> Result<(), Error> {
         match sender.lock() {
             Ok(sender) => {
                 let port = port.to_string();

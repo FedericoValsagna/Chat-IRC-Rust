@@ -105,7 +105,7 @@ pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
             },
             params,
             is_broadcast,
-            broadcast_sender
+            broadcast_sender,
         })),
         Command::Nick => Ok(ServerMessage::Nick(NickMessage {
             command: parsed_command,
@@ -380,7 +380,7 @@ pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
                     nickmasks: None,
                     params,
                     is_broadcast,
-                    broadcast_sender, 
+                    broadcast_sender,
                 }))
             }
         }

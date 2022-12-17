@@ -15,7 +15,7 @@ use std::collections::HashMap;
 use std::io::Write;
 use std::net::TcpStream;
 use std::sync::mpsc::Sender;
-use std::sync::{Mutex, Arc, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 /// This struct models an Invite operation in our server.  
 /// `command`: a command representing the action to be performed.  
@@ -82,7 +82,7 @@ impl InviteMessage {
             nickname
         };
         if let Some(client_inviter_nickname) = nick {
-            if !clients_lock.contains_key(client_inviter_nickname) {
+            if !clients_lock.contains_key(client_inviter_nickname) && !data.is_broadcast {
                 println!("CHECKPOINT 1");
                 let error = ClientHandler::response_from(ERR_NOSUCHNICK);
                 Self::log_no_such_nick(logger, &error);
@@ -90,6 +90,7 @@ impl InviteMessage {
                 if let Some(nick) = nick {
                     Self::broadcast_message(&data, server, nick);
                 }
+                return;
             }
         } else {
             println!("CHECKPOINT 2");
@@ -110,6 +111,7 @@ impl InviteMessage {
                 if !data.is_broadcast && !channels_lock.contains_key(&data.channel) {
                     println!("CREATING CHANNEL...");
                     Self::create_channel(nick, &mut channels_lock, &data);
+                    Self::add_nick_to_invitees(&mut channels_lock, &data, stream, logger);
                 }
                 Self::broadcast_message(&data, server, nick_broadcaster);
             }
@@ -143,50 +145,55 @@ impl InviteMessage {
                     .pending_invited_members
                     .insert(data.nickname.to_string());
                 let res = ClientHandler::response_from(RPL_INVITING);
-                if !data.is_broadcast { 
+                if !data.is_broadcast {
                     stream.write_all(res.as_bytes()).unwrap();
                 }
                 Self::log_invite_sent(logger);
                 Self::broadcast_message(&data, server, client_inviter_nickname);
-                return;
             } else {
                 println!("CHECKPOINT 4");
                 let error = ClientHandler::response_from(ERR_NOSUCHNICK);
                 Self::log_no_such_nick(logger, &error);
                 stream.write_all(error.as_bytes()).unwrap();
-                return;
             }
         } else {
             println!("CHECKPOINT AFTER BROADCAST");
             // If channel doesn't exists first it creates it. Particularly with the invite only tag
             Self::create_channel(nick, &mut channels_lock, &data);
             // Then it invites the person to it.
-            if let Some(Some(channel)) = channels_lock.get_mut(&data.channel) {
-                channel
-                    .pending_invited_members
-                    .insert(data.nickname.to_string());
-                let res = ClientHandler::response_from(RPL_INVITING);
-                println!("CHECKPOINT BEFORE WRITEALL");
-                if !data.is_broadcast {
-                    stream.write_all(res.as_bytes()).unwrap();
-                }
-                println!("CHECKPOINT BEFORE LOGGER");
-                Self::log_inviting(logger);
-                println!("CHECKPOINT AFTER LOGGER");
-                if let Some(nick) = nick {
-                    Self::broadcast_message(&data, server, &nick);
-                };
-                
-                return;
-            }
+            Self::add_nick_to_invitees(&mut channels_lock, &data, stream, logger);
+            if let Some(nick) = nick {
+                Self::broadcast_message(&data, server, nick);
+            };
         }
     }
 
-    fn create_channel(nick: &Option<String>, channels: &mut MutexGuard<HashMap<String, Option<Channel>>>, data: &InviteMessage) {
+    fn add_nick_to_invitees(
+        channels_lock: &mut MutexGuard<HashMap<String, Option<Channel>>>,
+        data: &InviteMessage,
+        stream: &mut TcpStream,
+        logger: &mut Logger,
+    ) {
+        if let Some(Some(channel)) = channels_lock.get_mut(&data.channel) {
+            channel
+                .pending_invited_members
+                .insert(data.nickname.to_string());
+            let res = ClientHandler::response_from(RPL_INVITING);
+            if !data.is_broadcast {
+                stream.write_all(res.as_bytes()).unwrap();
+            }
+            Self::log_inviting(logger);
+        }
+    }
+
+    fn create_channel(
+        nick: &Option<String>,
+        channels: &mut MutexGuard<HashMap<String, Option<Channel>>>,
+        data: &InviteMessage,
+    ) {
         if let Some(nick) = nick {
             let mut new_channel = Channel::new(None, nick);
             new_channel.is_invite_only = true;
-            println!("CHECKPOINT BEFORE LOCK");
             channels.insert(data.channel.clone(), Some(new_channel));
         }
     }
@@ -243,12 +250,20 @@ impl InviteMessage {
     }
 
     fn build_msg_to_broadcast(data: &InviteMessage, client_nick: &str) -> String {
-        format!(":{} {} {}", client_nick, data.command, data.params.join(" "))
+        format!(
+            ":{} {} {}",
+            client_nick,
+            data.command,
+            data.params.join(" ")
+        )
     }
 
     fn send_signal_to_server(msg: String, sender: &Arc<Mutex<Sender<Signal>>>, port: &str) {
         if let Ok(server_sender) = sender.lock() {
-            if server_sender.send(Signal::ServerBroadcast((port.to_owned(), msg))).is_err() {
+            if server_sender
+                .send(Signal::ServerBroadcast((port.to_owned(), msg)))
+                .is_err()
+            {
                 println!("Error sending signal to server at join");
             }
         }

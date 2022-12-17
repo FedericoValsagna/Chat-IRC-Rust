@@ -82,13 +82,13 @@ impl OperatorMessage {
                 Self::log_pass_mismatch(logger, &error);
                 return Err(error);
             }
-            if !Self::is_nick_registered_on_server(user, clients) && (!data.is_broadcast || server.is_root) {
+            if !Self::is_nick_registered_on_server(user, clients)
+                && (!data.is_broadcast || server.is_root)
+            {
                 Self::broadcast_message(data, sender_nick, server)?;
             }
-        } else {
-            if server.is_root {
-                Self::broadcast_message(data, &data.broadcast_sender, server)?;
-            }
+        } else if server.is_root{
+            Self::broadcast_message(data, &data.broadcast_sender, server)?;
         }
 
         if Some(own_pass) != password && !data.is_broadcast {
@@ -118,16 +118,18 @@ impl OperatorMessage {
         }
     }
 
-    fn broadcast_message(data: &OperatorMessage, nick: &Option<String>, server: &MutexGuard<Server>) -> Result<Option<bool>, String> {
+    fn broadcast_message(
+        data: &OperatorMessage,
+        nick: &Option<String>,
+        server: &MutexGuard<Server>,
+    ) -> Result<Option<bool>, String> {
         let sender = server.sender.lock().unwrap();
         if let Some(nick) = nick {
-            let msg = format!(
-                ":{} {} {}",
-                nick,
-                data.command,
-                data.params.join(" ")
-            );
-            if sender.send(Signal::ServerBroadcast((server.port.to_string(), msg))).is_err() {
+            let msg = format!(":{} {} {}", nick, data.command, data.params.join(" "));
+            if sender
+                .send(Signal::ServerBroadcast((server.port.to_string(), msg)))
+                .is_err()
+            {
                 let error = ClientHandler::response_from(ERR_SENDINGSIGNALTOROOT);
                 return Err(error);
             }

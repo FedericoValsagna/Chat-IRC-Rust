@@ -110,7 +110,7 @@ impl ClientHandler {
                                 self.client_connection.nickname.clone(),
                                 &server.sender,
                                 &server.port,
-                                &server.is_root
+                                &server.is_root,
                             );
                         }
                         ServerMessage::Pass(data) => {
@@ -227,7 +227,7 @@ impl ClientHandler {
                                 &mut self.channels,
                                 &self.client_connection.nickname,
                                 data,
-                                &self.server
+                                &self.server,
                             ) {
                                 self.logger
                                     .info_log("Logged INFO for join input".to_string());
