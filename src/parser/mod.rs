@@ -17,7 +17,8 @@ use crate::{
         info::who::WhoQueryMessage,
         info::{nicknames::NicknamesMessage, whois::WhoIsQueryMessage},
         server::{
-            broadcast::BroadcastMessage, server_msg::ServerMsg, server_quit::ServerQuitMessage, client_information::ClientInfoMsg,
+            broadcast::BroadcastMessage, client_information::ClientInfoMsg, server_msg::ServerMsg,
+            server_quit::ServerQuitMessage,
         },
         ServerMessage,
     },
@@ -431,12 +432,10 @@ pub fn new_message(cmd: &str, strparams: &str) -> Result<ServerMessage, Error> {
                 params,
             }))
         }
-        Command::ClientInfo => {
-            Ok(ServerMessage::ClientInfo(ClientInfoMsg {
-                command: parsed_command,
-                params,
-            }))
-        },
+        Command::ClientInfo => Ok(ServerMessage::ClientInfo(ClientInfoMsg {
+            command: parsed_command,
+            params,
+        })),
     }
 }
 

@@ -19,9 +19,9 @@ use crate::message::info::nicknames::NicknamesMessage;
 use crate::message::info::who::WhoQueryMessage;
 use crate::message::info::whois::WhoIsQueryMessage;
 use crate::message::server::broadcast::BroadcastMessage;
+use crate::message::server::client_information::ClientInfoMsg;
 use crate::message::server::server_msg::ServerMsg;
 use crate::message::server::server_quit::ServerQuitMessage;
-use crate::message::server::client_information::ClientInfoMsg;
 use crate::message::ServerMessage;
 use crate::server::Server;
 use crate::utils::constants::{CRLF, RPL_UMODE, RPL_YOUREOPER};
@@ -130,7 +130,8 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::Nick(data) => {
-                            let clients_info_db = self.server.lock().unwrap().registered_clients.clone();
+                            let clients_info_db =
+                                self.server.lock().unwrap().registered_clients.clone();
                             match NickMessage::handle_nickmsg(
                                 clients,
                                 &mut self.logger,
@@ -149,11 +150,15 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::User(data) => {
+                            let server = self.server.clone();
+                            let server = server.lock().unwrap();
+                            let registered_clients = server.registered_clients.clone();
                             match UserMessage::handle_usermsg(
                                 &mut self.logger,
                                 &data,
                                 self.client_connection.is_registered,
-                                &self.db,
+                                server.database.as_ref(),
+                                &registered_clients,
                             ) {
                                 Ok(is_oper) => {
                                     self.client_connection.is_operator = is_oper;
@@ -170,7 +175,8 @@ impl ClientHandler {
                                         self.client_connection.realname.clone(),
                                         self.client_connection.password.clone(),
                                         extra_data,
-                                        &self.db,
+                                        server.database.as_ref(),
+                                        &registered_clients,
                                     );
                                     self.logger
                                         .info_log("Logged INFO for user input".to_string());
@@ -193,7 +199,6 @@ impl ClientHandler {
                             match OperatorMessage::handle_opermsg(
                                 &mut self.logger,
                                 &data,
-                                db_sender,
                                 clients,
                                 &server,
                                 client_data,
@@ -424,10 +429,13 @@ impl ClientHandler {
                         }
                         ServerMessage::ClientInfo(data) => {
                             let server = self.server.lock().unwrap();
-                            if let Err(err) = ClientInfoMsg::handle_client_information(&server.sender, data) {
+                            if let Err(err) =
+                                ClientInfoMsg::handle_client_information(&server.sender, data)
+                            {
                                 self.logger.error_log(&err.name.to_string(), err.message);
                             } else {
-                                self.logger.info_log("Client information succesfully loaded".to_string());
+                                self.logger
+                                    .info_log("Client information succesfully loaded".to_string());
                             }
                         }
                     }

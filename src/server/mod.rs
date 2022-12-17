@@ -1,4 +1,4 @@
-use crate::client_handler::registered_client::{RegisteredClient, self};
+use crate::client_handler::registered_client::RegisteredClient;
 use crate::db::dbmanager::DatabaseManager;
 use crate::errors::error::Error;
 use crate::threads::signals::Signal;
@@ -66,30 +66,31 @@ impl Server {
         let hopcount = if is_root { 0 } else { 1 };
         let (sender, receiver) = mpsc::channel();
         let address = format!("0.0.0.0:{}", port);
-        let root_address = match root_address{
+        let root_address = match root_address {
             Some(root_address) => root_address.clone(),
-            None => address.to_owned()
+            None => address.to_owned(),
         };
         let connected_servers = if is_root { Some(HashMap::new()) } else { None };
         let connected_servers = Arc::new(Mutex::new(connected_servers));
         let name = format!("server_{}", port);
         let database: Option<DatabaseManager>;
-        let mut registered_clients:HashMap<String, RegisteredClient> = HashMap::<String, RegisteredClient>::new();
+        let mut registered_clients: HashMap<String, RegisteredClient> =
+            HashMap::<String, RegisteredClient>::new();
         if is_root {
             let mut db = DatabaseManager::new();
             db.start_write();
-            match db.sender.lock(){
+            match db.sender.lock() {
                 Ok(db_sender) => {
                     let (sender, receiver) = mpsc::channel();
                     if let Err(_) = db_sender.send(Signal::GetAllClients(sender)) {
                         return Err(Error {
                             name: "Error while sending signal to the db".to_string(),
                             message: "Error while sending signal to the db".to_string(),
-                        })
+                        });
                     }
                     if let Ok(result) = receiver.recv() {
                         registered_clients = result;
-                    } 
+                    }
                     // else {
                     //     return Err(Error {
                     //         name: "Error while receiving data from the db".to_string(),
@@ -177,7 +178,7 @@ impl Server {
                     Signal::ClientInfo(client) => {
                         let mut registered_clients = registered_clients.lock().unwrap();
                         registered_clients.insert(client.nickname.clone(), client);
-                    } 
+                    }
                     _ => println!("Only server signals are accepted!"),
                 }
             }
@@ -201,10 +202,7 @@ impl Server {
     }
 
     /// Registers an incoming server connection to root. Must be root to execute.
-    fn register_new_server(
-        servers: &mut MutexGuard<Option<HashMap<String, Server>>>,
-        data: &str,
-    ) {
+    fn register_new_server(servers: &mut MutexGuard<Option<HashMap<String, Server>>>, data: &str) {
         let params: Vec<&str> = data.split(' ').collect();
         if params.len() < 4 {
             return;
@@ -222,8 +220,12 @@ impl Server {
             }
         }
     }
-    
-    fn send_database_info(servers: MutexGuard<Option<HashMap<String, Server, RandomState>>>, registered_clients:  MutexGuard<HashMap<String,RegisteredClient>>, data: &String) {
+
+    fn send_database_info(
+        servers: MutexGuard<Option<HashMap<String, Server, RandomState>>>,
+        registered_clients: MutexGuard<HashMap<String, RegisteredClient>>,
+        data: &String,
+    ) {
         let params: Vec<&str> = data.split(' ').collect();
         if params.len() < 4 {
             return;
@@ -232,15 +234,23 @@ impl Server {
         if let Some(servers_map) = servers.as_ref() {
             let server = servers_map.get(server_name).unwrap();
             for client in registered_clients.values().into_iter() {
-                let mut client_db_info_msg = format!("CLIINFODB {} {} {} {} {} {} {} {}", client.nickname, client.hostname, client.username, client.realname, client.password, client.server, client.is_registered, client.is_operator);
+                let mut client_db_info_msg = format!(
+                    "CLIINFODB {} {} {} {} {} {} {} {}",
+                    client.nickname,
+                    client.hostname,
+                    client.username,
+                    client.realname,
+                    client.password,
+                    client.server,
+                    client.is_registered,
+                    client.is_operator
+                );
                 Self::write_to(&server.address, &mut client_db_info_msg);
             }
         }
-        
+
         // let server = servers.as_mut().unwrap().get_mut(server_name).unwrap();
     }
-
-
 
     fn send_broadcast_message_to_root(data: &mut String, root_address: &str) {
         let mut broadcast_message = format!("BROADCAST {}", data);

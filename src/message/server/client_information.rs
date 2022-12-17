@@ -1,15 +1,14 @@
 use crate::{
-    errors::error::{self, Error},
+    client_handler::registered_client::RegisteredClient,
+    errors::error::Error,
     message::Message,
     parser::{self, command::Command},
-    server::Server,
-    threads::signals::Signal, client_handler::registered_client::RegisteredClient,
+    threads::signals::Signal,
 };
 use std::{
     io::Write,
-    sync::{mpsc::Sender, MutexGuard, Mutex, Arc},
+    sync::{mpsc::Sender, Arc, Mutex},
 };
-
 
 #[derive(PartialEq, Eq, Debug)]
 pub struct ClientInfoMsg {
@@ -40,15 +39,17 @@ impl Message for ClientInfoMsg {
 }
 
 impl ClientInfoMsg {
-
-    pub fn handle_client_information(sender:&Arc<Mutex<Sender<Signal>>>, data: ClientInfoMsg) -> Result<(), Error> {
+    pub fn handle_client_information(
+        sender: &Arc<Mutex<Sender<Signal>>>,
+        data: ClientInfoMsg,
+    ) -> Result<(), Error> {
         if data.params.len() != 8 {
             return Err(Error {
                 name: "".to_string(),
                 message: "".to_string(),
             });
         }
-        let registered_client = RegisteredClient{
+        let registered_client = RegisteredClient {
             nickname: data.params[0].to_string(),
             hostname: data.params[1].to_string(),
             username: data.params[2].to_string(),
@@ -61,13 +62,13 @@ impl ClientInfoMsg {
         let signal = Signal::ClientInfo(registered_client);
         match sender.lock().unwrap().send(signal) {
             Ok(_) => Ok(()),
-            Err(_) => Err(Error { name: "".to_string(), message: "".to_string() }),
+            Err(_) => Err(Error {
+                name: "".to_string(),
+                message: "".to_string(),
+            }),
         }
     }
-
 }
-
-
 
 #[cfg(test)]
 mod client_info_tests {}

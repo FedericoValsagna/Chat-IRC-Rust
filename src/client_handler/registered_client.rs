@@ -9,5 +9,4 @@ pub struct RegisteredClient {
     pub server: String,
     pub is_registered: bool,
     pub is_operator: bool,
-
 }

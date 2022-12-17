@@ -1,16 +1,15 @@
 use crate::{
     client_handler::{client::ClientMap, registered_client::RegisteredClient},
-    db::dbmanager::DatabaseManager,
     errors::error_res::{ERR_NICKCOLLISION, ERR_NONICKNAMEGIVEN, ERR_PASSNEEDEDFIRST},
     logger::Logger,
     message::Message,
     parser::{self, command::Command},
 };
 use std::{
-    collections::{HashMap, hash_map::RandomState},
+    collections::{hash_map::RandomState, HashMap},
     io::Write,
     net::TcpStream,
-    sync::{Arc, Mutex, MutexGuard},
+    sync::{Arc, Mutex},
 };
 
 use crate::client_handler::handler_client::ClientHandler;
@@ -60,7 +59,7 @@ impl NickMessage {
         data: NickMessage,
         password: Option<String>,
         stream: TcpStream,
-        clients_db_info: &Arc<Mutex<HashMap<String, RegisteredClient, RandomState>>>
+        clients_db_info: &Arc<Mutex<HashMap<String, RegisteredClient, RandomState>>>,
     ) -> Result<Option<String>, String> {
         if !Self::valid_params(&data) {
             let error = ClientHandler::response_from(ERR_NONICKNAMEGIVEN);
@@ -91,7 +90,11 @@ impl NickMessage {
         !NickMessage::validate_params_amount(data.params.to_owned())
     }
 
-    fn valid_nick_input<R: Write>(nick: &String, clients: &Arc<Mutex<HashMap<String, R>>>, clients_db_info: &Arc<Mutex<HashMap<String, RegisteredClient, RandomState>>>) -> bool {
+    fn valid_nick_input<R: Write>(
+        nick: &String,
+        clients: &Arc<Mutex<HashMap<String, R>>>,
+        clients_db_info: &Arc<Mutex<HashMap<String, RegisteredClient, RandomState>>>,
+    ) -> bool {
         if clients_db_info.lock().unwrap().contains_key(nick) {
             clients.lock().unwrap().remove(nick);
             return false;

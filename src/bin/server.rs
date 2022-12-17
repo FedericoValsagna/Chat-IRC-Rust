@@ -5,11 +5,10 @@ use krusty_krab::client_handler::client::ClientMap;
 use krusty_krab::client_handler::handler_client::{ClientHandler, ClientMessageStatus};
 use krusty_krab::errors::error::Error;
 use krusty_krab::server::Server;
-use krusty_krab::threads::signals::Signal;
 use std::collections::HashMap;
 use std::env::args;
 use std::net::{TcpListener, TcpStream};
-use std::sync::{Arc, Mutex, mpsc};
+use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::{str, thread};
 
@@ -117,15 +116,12 @@ fn join_client_handles(mut client_handles: Vec<Option<JoinHandle<()>>>, port: &s
     println!("Finished joining threads!");
 }
 
-
 fn connect_to_root(server: &Server) {
     if !server.is_root {
         let mut message = format!("SERVER {} {} {}", server.name, server.hopcount, server.port);
         Server::write_to(server.root_address.as_str(), &mut message);
     }
 }
-
-
 
 fn main() {
     if let Err(e) = start() {
