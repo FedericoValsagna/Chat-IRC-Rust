@@ -10,8 +10,7 @@ use crate::parser::command::Command;
 use crate::server::Server;
 use crate::threads::signals::Signal;
 use std::io::Write;
-use std::sync::mpsc::Sender;
-use std::sync::{mpsc, MutexGuard};
+use std::sync::MutexGuard;
 
 /// This struct models an operator message in our server.  
 /// `command`: a command representing the action to be performed.  
@@ -58,7 +57,6 @@ impl OperatorMessage {
     pub fn handle_opermsg(
         logger: &mut Logger,
         data: &OperatorMessage,
-        db_sender: MutexGuard<Sender<Signal>>,
         clients: &ClientMap,
         server: &MutexGuard<Server>,
         client_data: (Option<bool>, Option<String>, &Option<String>),
@@ -110,19 +108,25 @@ impl OperatorMessage {
             Self::log_pass_mismatch(logger, &error);
             Err(error)
         } else {
-            let (sender, receiver) = mpsc::channel();
-            let v = vec![user.to_owned()];
-            if let Err(err) = db_sender.send(Signal::GetClientData((v, sender))) {
-                println!("Error when requesting data from database {:?}", err);
+            let mut registered_clients = server.registered_clients.lock().unwrap();
+            let mut clients = clients.lock().unwrap();
+
+            println!("Hashmap registered_clients: {:?}", registered_clients);
+
+            if let (Some(client_info), Some(_client)) =
+                (registered_clients.get_mut(user), clients.get_mut(user))
+            {
+                client_info.is_operator = true;
+
+                // TODO: Cuando se cambie el mapa acá se debe settear q el client sea operator (Aunque realmente no se utiliza ya q se usa la DB para checkear por la condición)
+                // _client.is_operator = true;
+
+                Self::log_saved_oper(logger);
+                Ok(Some(true))
+            } else {
+                let error = ClientHandler::response_from(ERR_NOSUCHNICK);
+                Err(error)
             }
-            if let Ok(mut result) = receiver.recv() {
-                if !result.is_empty() {
-                    result[0].is_operator = Some(true);
-                    Self::log_saved_oper(logger);
-                    return Ok(Some(true));
-                }
-            }
-            Ok(Some(false))
         }
     }
 

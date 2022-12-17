@@ -72,7 +72,6 @@ impl ServerMsg {
         Ok(())
     }
 
-
     /// Creates signal to be sent to server
     fn send_signal_to_server(
         sender: MutexGuard<Sender<Signal>>,

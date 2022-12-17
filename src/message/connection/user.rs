@@ -1,5 +1,5 @@
 use crate::{
-    client_handler::handler_client::ClientHandler,
+    client_handler::{handler_client::ClientHandler, registered_client::RegisteredClient},
     db::dbmanager::DatabaseManager,
     errors::error_res::{ERR_ALREADYREGISTRED, ERR_NEEDMOREPARAMS},
     logger::Logger,
@@ -7,8 +7,12 @@ use crate::{
     parser::{self, command::Command},
     threads::signals::Signal,
 };
-use std::io::Write;
 use std::sync::{mpsc, mpsc::Sender, MutexGuard};
+use std::{
+    collections::HashMap,
+    io::Write,
+    sync::{Arc, Mutex},
+};
 
 /// This struct models an operator message in our server.  
 /// `command`: a command representing the action to be performed.  
@@ -51,38 +55,61 @@ impl Message for UserMessage {
     }
 }
 
+pub type ClientInfo = (
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+);
 impl UserMessage {
     /// This function is in charge of registring the user.  
     pub fn save_registration_data(
-        nickname: Option<String>,
-        hostname: Option<String>,
-        username: Option<String>,
-        realname: Option<String>,
-        password: Option<String>,
+        client_info: ClientInfo,
         extra_data: String,
-        db: &DatabaseManager,
+        db: Option<&DatabaseManager>,
+        registered_clients: &Arc<Mutex<HashMap<String, RegisteredClient>>>,
     ) {
+        let (nickname, hostname, username, realname, password) = client_info;
+        let extra_data_splitted = extra_data.split(',').collect::<Vec<&str>>();
         let nick_to_write = Self::attribute_to_write(nickname.as_ref());
         let host_to_write = Self::attribute_to_write(hostname.as_ref());
         let user_to_write = Self::attribute_to_write(username.as_ref());
         let realname_to_write = Self::attribute_to_write(realname.as_ref());
         let pass_to_write = Self::attribute_to_write(password.as_ref());
+        let server_to_write = extra_data_splitted[0].to_string();
+        let is_registered_to_write = extra_data_splitted[1].to_string();
+        let is_operator_to_write = extra_data_splitted[2].replace('\n', "");
 
         let mut data_to_write = Self::registration_data_to_write(
-            nick_to_write,
-            host_to_write,
-            user_to_write,
-            realname_to_write,
-            pass_to_write,
+            nick_to_write.clone(),
+            host_to_write.clone(),
+            user_to_write.clone(),
+            realname_to_write.clone(),
+            pass_to_write.clone(),
         );
 
         data_to_write += &extra_data;
 
-        if let Ok(sender) = db.sender.lock() {
-            if let Err(err) = sender.send(Signal::DataToWrite(data_to_write)) {
-                eprintln!("Error sending data to dbmanager: {err:?}");
+        if let Some(db) = db {
+            if let Ok(sender) = db.sender.lock() {
+                if let Err(err) = sender.send(Signal::DataToWrite(data_to_write)) {
+                    eprintln!("Error sending data to dbmanager: {err:?}");
+                }
             }
         }
+        let mut registered_clients = registered_clients.lock().unwrap();
+        let new_client = RegisteredClient {
+            nickname: nick_to_write.clone(),
+            hostname: host_to_write,
+            username: user_to_write,
+            realname: realname_to_write,
+            password: pass_to_write,
+            server: server_to_write,
+            is_registered: is_registered_to_write == "true",
+            is_operator: is_operator_to_write == "true",
+        };
+        registered_clients.insert(nick_to_write, new_client);
     }
 
     pub fn save_extra_info_data(
@@ -126,7 +153,8 @@ impl UserMessage {
         logger: &mut Logger,
         data: &UserMessage,
         is_registered: Option<bool>,
-        db: &DatabaseManager,
+        db: Option<&DatabaseManager>,
+        registered_clients: &Arc<Mutex<HashMap<String, RegisteredClient>>>,
     ) -> Result<Option<bool>, String> {
         let mut is_operator = Some(false);
         if !Self::valid_params(data) {
@@ -142,15 +170,28 @@ impl UserMessage {
         }
 
         // The line below will set as oper user to the first registered user.
-        if let Ok(sender) = db.sender.lock() {
-            if Self::amount_of_registered_users(&sender) == 1 {
-                is_operator = Some(true);
-                Self::log_user_as_oper(logger);
-            } else {
-                Self::log_no_oper_priv_given(logger);
+        if let Some(db) = db {
+            println!("Entra en la db");
+            if let Ok(sender) = db.sender.lock() {
+                if Self::amount_of_registered_users(&sender) == 1 {
+                    is_operator = Some(true);
+                    Self::log_user_as_oper(logger);
+                } else {
+                    Self::log_no_oper_priv_given(logger);
+                }
             }
         }
 
+        let registered_clients = registered_clients.lock().unwrap();
+
+        if registered_clients.is_empty() {
+            is_operator = Some(true);
+            Self::log_user_as_oper(logger);
+        } else {
+            Self::log_no_oper_priv_given(logger);
+        }
+
+        println!("OPERMODE: {:?}", is_operator);
         Ok(is_operator)
     }
 

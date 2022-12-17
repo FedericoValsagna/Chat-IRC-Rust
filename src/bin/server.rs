@@ -55,11 +55,11 @@ fn server_run(
     let listener = TcpListener::bind(address)?;
     let clients: ClientMap = Arc::new(Mutex::new(HashMap::new()));
     let channels: ChannelMap = Arc::new(Mutex::new(HashMap::new()));
-    let mut server = Server::new(port, is_root, root_address);
+    let mut server = Server::new(port, is_root, root_address).unwrap();
     connect_to_root(&server);
     server.read_from_recv();
     let server = Arc::new(Mutex::new(server));
-    let client_satus: ClientMessageStatus = Arc::new(Mutex::new(HashMap::new()));
+    let client_status: ClientMessageStatus = Arc::new(Mutex::new(HashMap::new()));
     let mut client_handles: Vec<Option<JoinHandle<()>>> = vec![];
     for stream in listener.incoming() {
         println!("New connection received!: {:?}", stream);
@@ -67,7 +67,7 @@ fn server_run(
         connect_client(
             &channels,
             &clients,
-            &client_satus,
+            &client_status,
             connection,
             &server,
             &mut client_handles,
@@ -115,7 +115,6 @@ fn join_client_handles(mut client_handles: Vec<Option<JoinHandle<()>>>, port: &s
     }
     println!("Finished joining threads!");
 }
-
 
 fn connect_to_root(server: &Server) {
     if !server.is_root {

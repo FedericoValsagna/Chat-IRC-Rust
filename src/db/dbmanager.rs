@@ -1,5 +1,7 @@
 use crate::client_handler::client::Client;
+use crate::client_handler::registered_client::RegisteredClient;
 use crate::threads::signals::Signal;
+use std::collections::HashMap;
 use std::fs::File;
 use std::io::{BufRead, BufReader, ErrorKind, Write};
 use std::sync::Mutex;
@@ -70,6 +72,63 @@ impl DatabaseManager {
                                         Err(error) => {
                                             println!(
                                                 "Error while opening file to write: {:?}",
+                                                error
+                                            );
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Ok(Signal::GetAllClients(sender)) => {
+                        match File::options().create_new(true).append(true).open("users") {
+                            Ok(file) => {
+                                let mut file = file;
+                                let headers = HEADERS.to_string();
+
+                                // Tal vez se tenga q enviar algo q dice que no hay nada q enviar
+
+                                if let Err(error) = file.write_all(headers.as_bytes()) {
+                                    println!("Error while reading database: {:?}", error);
+                                    break;
+                                }
+                            }
+                            Err(e) => {
+                                if e.kind() == ErrorKind::AlreadyExists {
+                                    match File::open("users") {
+                                        Ok(file) => {
+                                            let reader = BufReader::new(file);
+                                            let mut registered_clients_map =
+                                                HashMap::<String, RegisteredClient>::new();
+                                            for line in reader.lines().skip(1).flatten() {
+                                                let client_parameters =
+                                                    line.split(',').collect::<Vec<&str>>();
+                                                if client_parameters.len() != 8 {
+                                                    continue;
+                                                }
+                                                let registered_client = RegisteredClient {
+                                                    nickname: client_parameters[0].to_string(),
+                                                    hostname: client_parameters[1].to_string(),
+                                                    username: client_parameters[2].to_string(),
+                                                    realname: client_parameters[3].to_string(),
+                                                    password: client_parameters[4].to_string(),
+                                                    server: client_parameters[5].to_string(),
+                                                    is_registered: client_parameters[6] == "true",
+                                                    is_operator: client_parameters[7] == "true",
+                                                };
+                                                registered_clients_map.insert(
+                                                    registered_client.nickname.clone(),
+                                                    registered_client,
+                                                );
+                                            }
+                                            if sender.send(registered_clients_map).is_err() {
+                                                println!("Error while creating hashmap of registered clients");
+                                            }
+                                        }
+                                        Err(error) => {
+                                            println!(
+                                                "Error while opening file to read: {:?}",
                                                 error
                                             );
                                             break;
