@@ -235,15 +235,14 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::Part(data) => {
-                            if !PartMessage::handle_partmsg(
+                            PartMessage::handle_partmsg(
                                 data,
                                 self.channels.clone(),
                                 &mut self.logger,
                                 &mut self.stream.try_clone().unwrap(),
-                                self.client_connection.nickname.clone().as_ref(),
-                            ) {
-                                continue;
-                            }
+                                &self.client_connection.nickname,
+                                &self.server,
+                            );
                         }
                         ServerMessage::Invite(data) => {
                             InviteMessage::handle_invitemsg(
@@ -322,6 +321,7 @@ impl ClientHandler {
                                 data,
                                 self.client_connection.nickname.clone(),
                                 self.channels.clone(),
+                                &self.server,
                             ) {
                                 Err(error) => {
                                     let res_msg = Self::response_from(&error.name);
@@ -370,9 +370,10 @@ impl ClientHandler {
                             KickMessage::handle_kickmsg(
                                 data,
                                 &mut self.logger,
-                                &self.client_connection.nickname.clone().unwrap(),
+                                &self.client_connection.nickname,
                                 self.channels.clone(),
                                 &mut self.stream.try_clone().unwrap(),
+                                &self.server,
                             );
                         }
                         ServerMessage::Away(data) => {

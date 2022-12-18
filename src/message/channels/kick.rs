@@ -1,16 +1,21 @@
 use crate::channel::{Channel, ChannelMap};
 use crate::client_handler::handler_client::ClientHandler;
 use crate::errors::error::Error;
-use crate::errors::error_res::{ERR_CHANOPRIVSNEEDED, ERR_NOSUCHCHANNEL, ERR_NOTONCHANNEL};
+use crate::errors::error_res::{
+    ERR_CHANOPRIVSNEEDED, ERR_NONICKNAMEGIVEN, ERR_NOSUCHCHANNEL, ERR_NOTONCHANNEL,
+};
 use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
+use crate::server::Server;
+use crate::threads::signals::Signal;
 use std::collections::hash_map::RandomState;
 use std::collections::HashMap;
 use std::io::Write;
 use std::net::TcpStream;
-use std::sync::MutexGuard;
+use std::sync::mpsc::Sender;
+use std::sync::{Arc, Mutex, MutexGuard};
 
 /// This struct models a kick operation in our server.  
 /// `command`: a command representing the action to be performed.  
@@ -56,11 +61,18 @@ impl KickMessage {
     pub fn handle_kickmsg(
         data: KickMessage,
         logger: &mut Logger,
-        nick: &String,
+        nick: &Option<String>,
         channels: ChannelMap,
         stream: &mut TcpStream,
+        server: &Arc<Mutex<Server>>,
     ) -> bool {
+        let nick = if data.is_broadcast {
+            &data.broadcast_sender
+        } else {
+            nick
+        };
         let mut handler_channels = channels.lock().unwrap();
+
         if let Err(error) = Self::handle_params(&data, logger) {
             stream.write_all(error.name.as_bytes()).unwrap();
             return false;
@@ -75,7 +87,9 @@ impl KickMessage {
             stream.write_all(error.name.as_bytes()).unwrap();
             return false;
         };
-        if let Err(error) = Self::handle_not_on_channel(data, logger, &mut handler_channels) {
+        if let Err(error) =
+            Self::handle_not_on_channel(&data, logger, &mut handler_channels, server, nick)
+        {
             stream.write_all(error.name.as_bytes()).unwrap();
         } else {
             Self::log_kick_operation(logger);
@@ -118,30 +132,40 @@ impl KickMessage {
         logger: &mut Logger,
         handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>, RandomState>>,
         channel: &String,
-        nick: &String,
+        nick: &Option<String>,
     ) -> Result<(), Error> {
-        let chl = handler_channels.get_mut(channel).unwrap();
-        if let Some(channel) = chl {
-            let oper_users = &channel.operators;
-            if !oper_users.contains(nick) {
-                let error = ClientHandler::response_from(ERR_CHANOPRIVSNEEDED);
-                logger.error_log(
-                    &error,
-                    format!("Logged {} for kick input", ERR_CHANOPRIVSNEEDED),
-                );
-                return Err(Error {
-                    name: error,
-                    message: "".to_string(),
-                });
+        if let Some(nick) = nick {
+            let chl = handler_channels.get_mut(channel).unwrap();
+            if let Some(channel) = chl {
+                let oper_users = &channel.operators;
+                if !oper_users.contains(nick) {
+                    let error = ClientHandler::response_from(ERR_CHANOPRIVSNEEDED);
+                    logger.error_log(
+                        &error,
+                        format!("Logged {} for kick input", ERR_CHANOPRIVSNEEDED),
+                    );
+                    return Err(Error {
+                        name: error,
+                        message: "".to_string(),
+                    });
+                }
             }
+            Ok(())
+        } else {
+            let error = ClientHandler::response_from(ERR_NONICKNAMEGIVEN);
+            Err(Error {
+                name: error,
+                message: "".to_string(),
+            })
         }
-        Ok(())
     }
 
     fn handle_not_on_channel(
-        data: KickMessage,
+        data: &KickMessage,
         logger: &mut Logger,
         handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>, RandomState>>,
+        server: &Arc<Mutex<Server>>,
+        nick: &Option<String>,
     ) -> Result<(), Error> {
         if let Some(Some(channel)) = handler_channels.get(&data.channel) {
             if !channel.members.contains(&data.user) {
@@ -158,7 +182,10 @@ impl KickMessage {
         }
 
         let is_removed =
-            Self::remove_member_from_channel(handler_channels, data.channel, &data.user);
+            Self::remove_member_from_channel(handler_channels, &data.channel, &data.user);
+        if let Some(nick) = nick {
+            Self::broadcast_message(data, server, nick);
+        }
         if is_removed {
             Ok(())
         } else {
@@ -176,10 +203,10 @@ impl KickMessage {
 
     fn remove_member_from_channel(
         handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>>>,
-        channel: String,
+        channel: &String,
         nick: &String,
     ) -> bool {
-        let chl = handler_channels.get_mut(&channel).unwrap();
+        let chl = handler_channels.get_mut(channel).unwrap();
         if let Some(channel) = chl {
             if channel.members.contains(nick) {
                 channel.remove(nick);
@@ -191,6 +218,40 @@ impl KickMessage {
 
     fn log_kick_operation(logger: &mut Logger) {
         logger.info_log("Logged INFO for kick input".to_string());
+    }
+
+    fn broadcast_message(data: &KickMessage, server: &Arc<Mutex<Server>>, client_nick: &str) {
+        if let Ok(server) = server.lock() {
+            if !Self::should_broadcast(data, &server) {
+                return;
+            }
+            let msg = Self::build_msg_to_broadcast(data, client_nick);
+            Self::send_signal_to_server(msg, &server.sender, client_nick);
+        }
+    }
+
+    fn should_broadcast(data: &KickMessage, server: &MutexGuard<Server>) -> bool {
+        !data.is_broadcast || server.is_root
+    }
+
+    fn build_msg_to_broadcast(data: &KickMessage, client_nick: &str) -> String {
+        format!(
+            ":{} {} {}",
+            client_nick,
+            data.command,
+            data.params.join(" ")
+        )
+    }
+
+    fn send_signal_to_server(msg: String, sender: &Arc<Mutex<Sender<Signal>>>, nick: &str) {
+        if let Ok(server_sender) = sender.lock() {
+            if server_sender
+                .send(Signal::ServerBroadcast((nick.to_owned(), msg)))
+                .is_err()
+            {
+                println!("Error sending signal to server at join");
+            }
+        }
     }
 }
 
@@ -216,7 +277,7 @@ mod kick_tests {
 
         let is_removed = KickMessage::remove_member_from_channel(
             &mut handler_channels.lock().unwrap(),
-            "#bar".to_string(),
+            &"#bar".to_string(),
             &"mickey_mouse".to_string(),
         );
 
@@ -234,7 +295,7 @@ mod kick_tests {
 
         let is_removed = KickMessage::remove_member_from_channel(
             &mut handler_channels.lock().unwrap(),
-            "#bar".to_string(),
+            &"#bar".to_string(),
             &"donald_duck".to_string(),
         );
 
