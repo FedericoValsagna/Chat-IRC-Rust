@@ -209,6 +209,20 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                             if text_is_a_reply(&text){
                                 let reply = cmd_params_from(&text);
                                 match reply[0].as_str() {
+                                    "RPL_PASSOK" => {
+                                        if let Ok(mut client_clone_lock) = client_clone.lock() {
+                                            if let Some(msg) = client_clone_lock.pending_messages_queue.pop_front() {
+                                                client_clone_lock.msg(&msg, &chat_history_label);
+                                            }
+                                        }
+                                    }
+                                    "RPL_NICKOK" => {
+                                        if let Ok(mut client_clone_lock) = client_clone.lock() {
+                                            if let Some(msg) = client_clone_lock.pending_messages_queue.pop_front() {
+                                                client_clone_lock.msg(&msg, &chat_history_label);
+                                            }
+                                        }
+                                    }
                                     "RPL_TOPIC" => {
                                         let chan_topic = reply[1..].join(" ");
                                         let line_to_write = format!("Channel topic is: {chan_topic}");
@@ -632,17 +646,20 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             // Change topic if it was specified
             if !topic.is_empty() {
                 let message = format!("TOPIC {name} {topic}");
-                client_lock.msg(&message, &chat_history_label);
+                client_lock.pending_messages_queue.push_back(message);
+                // client_lock.msg(&message, &chat_history_label);
             }
 
             // Send MODE message to set user limit
             let message = format!("MODE {name} +l {user_limit}");
-            client_lock.msg(&message, &chat_history_label);
+            client_lock.pending_messages_queue.push_back(message);
+            // client_lock.msg(&message, &chat_history_label);
 
             // Send MODE message with other subcommands
             if commands.len() > 1 {
                 let message = format!("MODE {name} {commands}");
-                client_lock.msg(&message, &chat_history_label);
+                client_lock.pending_messages_queue.push_back(message);
+                // client_lock.msg(&message, &chat_history_label);
             }
         }
 

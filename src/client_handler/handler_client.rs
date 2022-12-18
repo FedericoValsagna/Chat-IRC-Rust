@@ -119,6 +119,8 @@ impl ClientHandler {
                             ) {
                                 Ok(res) => {
                                     self.client_connection.password = Some(res.clone());
+                                    let reply = Self::response_from("RPL_PASSOK");
+                                    Self::send_response(&mut self.stream, reply);
                                     self.logger
                                         .info_log("Logged INFO for pasword input".to_string());
                                 }
@@ -140,6 +142,8 @@ impl ClientHandler {
                             ) {
                                 Ok(nick) => {
                                     self.client_connection.nickname = nick;
+                                    let reply = Self::response_from("RPL_NICKOK");
+                                    Self::send_response(&mut self.stream, reply);
                                 }
                                 Err(res) => {
                                     Self::send_response(&mut self.stream, res);
