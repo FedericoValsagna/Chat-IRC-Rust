@@ -370,9 +370,10 @@ impl ClientHandler {
                             KickMessage::handle_kickmsg(
                                 data,
                                 &mut self.logger,
-                                &self.client_connection.nickname.clone().unwrap(),
+                                &self.client_connection.nickname,
                                 self.channels.clone(),
                                 &mut self.stream.try_clone().unwrap(),
+                                &self.server,
                             );
                         }
                         ServerMessage::Away(data) => {
