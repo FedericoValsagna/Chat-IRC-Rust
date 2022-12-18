@@ -62,17 +62,16 @@ impl Drop for Server {
 impl Server {
     /// Creates a new instance of a server. Depending on whether the server si root or not,
     /// it will create the hashmap of servers and set hopcount to zero.
-    pub fn new(port: &str, is_root: bool, root_address: Option<String>) -> Result<Server, Error> {
+    pub fn new(address: &str, is_root: bool, root_address: Option<String>) -> Result<Server, Error> {
         let hopcount = if is_root { 0 } else { 1 };
         let (sender, receiver) = mpsc::channel();
-        let address = format!("0.0.0.0:{}", port);
         let root_address = match root_address {
             Some(root_address) => root_address,
             None => address.to_owned(),
         };
         let connected_servers = if is_root { Some(HashMap::new()) } else { None };
         let connected_servers = Arc::new(Mutex::new(connected_servers));
-        let name = format!("server_{}", port);
+        let name = format!("server_{}", address);
         let database: Option<DatabaseManager>;
         let mut registered_clients: HashMap<String, RegisteredClient> =
             HashMap::<String, RegisteredClient>::new();
@@ -106,9 +105,9 @@ impl Server {
         }
         Ok(Server {
             name,
-            port: port.to_owned(),
+            port: address.to_owned(),
             hopcount,
-            address,
+            address: address.to_string(),
             is_online: false,
             is_root,
             connected_servers,

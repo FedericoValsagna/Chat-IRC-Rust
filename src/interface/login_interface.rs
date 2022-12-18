@@ -160,13 +160,14 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         let hostname = register_hostname_input.text().to_string();
         let address = server.to_string() + ":" + &register_port_input.text();
 
-        if nickname.is_empty() || username.is_empty() || server.is_empty()|| password.is_empty() || !is_a_valid_nickname(&nickname) || !is_valid_ip_v4(&server) ||  !is_valid_ip_v4(&hostname) {
+        // !is_valid_ip_v4(&server) Tiene que ser un servername, antes se chequeaba si era una ip válida, ahora mismo tiene que ser un puerto pero va a tener que ser probablemente ip:puerto
+        if nickname.is_empty() || username.is_empty() || server.is_empty()|| password.is_empty() || !is_a_valid_nickname(&nickname) ||  !is_valid_ip_v4(&hostname) {
             error_explaination_label.set_label("Check out there aren't any empty fields, the IP is valid and Nick has less than 9 characters");
             main_error_window.show();
         } else if let Ok(mut client_lock) = client.lock() {
                 match client_lock.client_run(&address){
                     Ok(receiver) => {
-                        match client_lock.login(&username, &realname, &nickname, &password, &hostname, &server){
+                        match client_lock.login(&username, &realname, &nickname, &password, &hostname, &address){
                             Ok(()) => {
                                 client_lock.set_nickname(&nickname);
                                 client_lock.set_names_display_modes(&NamesDisplayMode::JoinedChannels);
