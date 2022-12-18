@@ -158,6 +158,7 @@ impl PrivateMessage {
             clients,
             &mut text,
             sender,
+            data.is_broadcast,
         )?;
         Ok(())
     }
@@ -224,6 +225,7 @@ impl PrivateMessage {
         clients: &HashMap<String, TcpStream>,
         msg: &mut String,
         sender: (&String, &TcpStream),
+        is_broadcast: bool
     ) -> Result<(), Error> {
         let (sender_nick, sender_stream) = sender;
         for channel_name in channel_receivers.iter() {
@@ -234,15 +236,17 @@ impl PrivateMessage {
                             let mut msg =
                                 format!("PRIVMSG {} {} {}", channel_name, sender_nick, msg);
                             Self::send_response(&mut msg, receiver_stream)?;
-                        } else {
+                        } else if !is_broadcast {
                             let mut msg = format!("ERR_NORECIPIENT {} {}", channel_name, client);
                             Self::send_response(&mut msg, sender_stream)?;
                         }
                     }
                 }
             } else {
-                let mut msg = format!("ERR_CANNOTSENDTOCHAN {}", channel_name);
-                Self::send_response(&mut msg, sender_stream)?;
+                if !is_broadcast {
+                    let mut msg = format!("ERR_CANNOTSENDTOCHAN {}", channel_name);
+                    Self::send_response(&mut msg, sender_stream)?;
+                }
             }
         }
         Ok(())

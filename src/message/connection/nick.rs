@@ -74,7 +74,7 @@ impl NickMessage {
             password,
             clients,
             stream.try_clone().unwrap(),
-        ) {
+        ) && !data.is_broadcast {
             let error = ClientHandler::response_from(ERR_PASSNEEDEDFIRST);
             Self::log_pass_needed_first(logger, &error);
             return Err(error);

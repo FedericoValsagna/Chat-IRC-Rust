@@ -3,11 +3,13 @@ use crate::errors::error::{already_registred, need_more_params, Error};
 use crate::errors::error_res::{ERR_ALREADYREGISTRED, ERR_NEEDMOREPARAMS};
 use crate::logger::Logger;
 use crate::server::Server;
+use crate::threads::signals::Signal;
 use crate::{
     message::Message,
     parser::{self, command::Command},
 };
 use std::io::Write;
+use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 
 /// This struct models a password message in our server.  
@@ -53,7 +55,7 @@ impl PasswordMessage {
         logger: &mut Logger,
         data: &PasswordMessage,
         is_registered: Option<bool>,
-        server: &Arc<Mutex<Server>>
+        server: &Arc<Mutex<Server>>,
     ) -> Result<String, Error> {
         if !Self::valid_params(&data) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
@@ -72,11 +74,25 @@ impl PasswordMessage {
     }
 
     fn broadcast_password(data: &PasswordMessage, server: &Arc<Mutex<Server>>) {
-
+        if let Ok(server) = server.lock() {
+            if !data.is_broadcast || server.is_root {
+                let msg = Self::build_msg_to_broadcast(data, &server.port);
+                Self::send_signal_to_broadcast(&server.sender, msg);
+            }
+        }
     }
 
-    fn send_broadcast_signal() {
+    fn send_signal_to_broadcast(sender: &Arc<Mutex<Sender<Signal>>>, msg: (String, String)) {
+        if let Ok(sender) = sender.lock() {
+            if sender.send(Signal::ServerBroadcast(msg)).is_err() {
+                println!("Error while sending signal to broadcast at NICK message");
+            }
+        }
+    }
 
+    fn build_msg_to_broadcast(data: &PasswordMessage, port: &str) -> (String, String) {
+        let msg = format!(":{} {} {}", "", data.command, data.params.join(" "));
+        (port.to_owned(), msg)
     }
 
     fn valid_params(data: &PasswordMessage) -> bool {

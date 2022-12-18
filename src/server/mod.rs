@@ -40,6 +40,7 @@ pub struct Server {
     pub receiver_thread: Option<JoinHandle<()>>,
     pub database: Option<DatabaseManager>,
     pub registered_clients: Arc<Mutex<HashMap<String, RegisteredClient>>>,
+    pub socket: Option<TcpStream>,
 }
 
 /// Type used for hash map of servers connected to root
@@ -118,6 +119,7 @@ impl Server {
             receiver_thread: None,
             database,
             registered_clients: Arc::new(Mutex::new(registered_clients)),
+            socket: None,
         })
     }
 
@@ -243,8 +245,6 @@ impl Server {
                 Self::write_to(&server.address, &mut client_db_info_msg);
             }
         }
-
-        // let server = servers.as_mut().unwrap().get_mut(server_name).unwrap();
     }
 
     fn broadcast_message(
@@ -252,31 +252,62 @@ impl Server {
         data: (String, String),
         clients: MutexGuard<HashMap<String, RegisteredClient>>,
     ) {
-        println!("DATA TO BROADCAST: {:?}", data);
-        let (sender_port, mut msg) = data;
-        let client_sender = clients.get(&sender_port);
-        if let Some(sender) = client_sender {
-            if let Some(servers_map) = servers.as_mut() {
-                servers_map.iter().for_each(|(_, server)| {
-                    println!("BROADCAST DESDE: {}", sender.server);
-                    if sender.server != server.port {
-                        println!("ESCRIBO A {}", server.port);
-                        Self::write_to(&server.address, &mut msg);
+        let (sender, mut msg) = data;
+        let sender_port = Self::get_sender_port(sender, &msg, clients);
+        if let Some(servers_map) = servers.as_mut() {
+            servers_map.iter_mut().for_each(|(_, server)| {
+                if let Some(sender_port) = &sender_port {
+                    if server.socket.is_none() && sender_port != &server.port {
+                        server.socket = Self::write_to(&server.address, &mut msg);
+                    } else if let Some(mut socket) = server.socket.take() {
+                        if sender_port != &server.port {
+                            msg.push_str(CRLF);
+                            socket.write_all(msg.as_bytes()).unwrap();
+                        }
                     }
-                });
-            }
+
+                } else if let Some(mut socket) = server.socket.take() {
+                    msg.push_str(CRLF);
+                    socket.write_all(msg.as_bytes()).unwrap();
+                }
+            });
         }
+    }
+
+    fn get_sender_port(
+        sender: String,
+        msg: &String,
+        clients: MutexGuard<HashMap<String, RegisteredClient>>,
+    ) -> Option<String> {
+        let client_sender = clients.get(&sender);
+        if Self::is_password_msg(msg) {
+            // Port will be sent if password
+            return Some(sender);
+        }
+        if let Some(sender) = client_sender {
+            return Some(sender.server.to_owned());
+        }
+        None
+    }
+
+    fn is_password_msg(msg: &String) -> bool {
+        let params: Vec<&str> = msg.split(" ").collect();
+        let command = params[1];
+        command == "PASS"
     }
 
     /// Writes a message to a given address. Used for broadcasting messages and
     /// a way for child servers to comunicate to root server.
-    pub fn write_to(address: &str, data: &mut String) {
+    pub fn write_to(address: &str, data: &mut String) -> Option<TcpStream> {
         let socket = TcpStream::connect(address);
         if let Ok(mut stream) = socket {
             data.push_str(CRLF);
             if let Err(error) = stream.write_all(data.as_bytes()) {
                 eprintln!("Error sending message to root: {error:?}");
+                return None;
             }
+            return Some(stream);
         }
+        None
     }
 }
