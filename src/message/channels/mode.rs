@@ -9,9 +9,13 @@ use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
+use crate::server::Server;
+use crate::threads::signals::Signal;
 use crate::{channel::Channel, utils::constants::CRLF};
 use std::collections::HashMap;
 use std::io::Write;
+use std::sync::mpsc::Sender;
+use std::sync::{Arc, Mutex, MutexGuard};
 
 /// Struct to represent the MODE message. Used to change the mode of a user or channel
 /// `name`: Its the name of the channel or username whose mode is to be changed.
@@ -61,15 +65,24 @@ impl ModeMessage {
         data: ModeMessage,
         nickname: Option<String>,
         channels: ChannelMap,
+        server: &Arc<Mutex<Server>>,
     ) -> Result<Option<ModeOptions>, Error> {
-        let client_nickname = ModeMessage::get_nickname(nickname)?;
+        let nick = if data.is_broadcast {
+            &data.broadcast_sender
+        } else {
+            &nickname
+        };
+
+        let client_nickname = ModeMessage::get_nickname(nick)?;
         let mut values = None;
 
         if let Some(channel_identifier_character) = data.name.chars().next() {
             if channel_identifier_character == '#' || channel_identifier_character == '&' {
                 ModeMessage::handle_channel_mode(&data, &client_nickname, channels)?;
+                Self::broadcast_message(&data, server, &client_nickname);
             } else {
                 values = Some(ModeMessage::handle_nickname_mode(&data, &client_nickname)?);
+                Self::broadcast_message(&data, server, &client_nickname);
             }
         } else {
             return Err(Error {
@@ -164,7 +177,6 @@ impl ModeMessage {
                 });
             }
         }
-
         Ok(())
     }
 
@@ -259,7 +271,7 @@ impl ModeMessage {
         channel.is_secret = toggle_option;
     }
 
-    /// Change the channel invite mode
+    /// Change the channel Mode mode
     fn change_invite_mode(channel: &mut Channel, toggle_option: bool) {
         channel.is_invite_only = toggle_option;
     }
@@ -340,9 +352,9 @@ impl ModeMessage {
     }
 
     // Gets the nickname of the ClientHandler connection
-    fn get_nickname(nickname: Option<String>) -> Result<String, Error> {
+    fn get_nickname(nickname: &Option<String>) -> Result<String, Error> {
         match nickname {
-            Some(nickname) => Ok(nickname),
+            Some(nickname) => Ok(nickname.to_string()),
             None => Err(Error {
                 name: ERR_NOSUCHNICK.to_owned(),
                 message: "There is not a nickname in the username handling this connection"
@@ -394,6 +406,40 @@ impl ModeMessage {
             });
         }
         Ok(())
+    }
+
+    fn broadcast_message(data: &ModeMessage, server: &Arc<Mutex<Server>>, client_nick: &str) {
+        if let Ok(server) = server.lock() {
+            if !Self::should_broadcast(data, &server) {
+                return;
+            }
+            let msg = Self::build_msg_to_broadcast(data, client_nick);
+            Self::send_signal_to_server(msg, &server.sender, client_nick);
+        }
+    }
+
+    fn should_broadcast(data: &ModeMessage, server: &MutexGuard<Server>) -> bool {
+        !data.is_broadcast || server.is_root
+    }
+
+    fn build_msg_to_broadcast(data: &ModeMessage, client_nick: &str) -> String {
+        format!(
+            ":{} {} {}",
+            client_nick,
+            data.command,
+            data.params.join(" ")
+        )
+    }
+
+    fn send_signal_to_server(msg: String, sender: &Arc<Mutex<Sender<Signal>>>, nick: &str) {
+        if let Ok(server_sender) = sender.lock() {
+            if server_sender
+                .send(Signal::ServerBroadcast((nick.to_owned(), msg)))
+                .is_err()
+            {
+                println!("Error sending signal to server at join");
+            }
+        }
     }
 }
 

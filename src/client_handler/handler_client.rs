@@ -348,6 +348,7 @@ impl ClientHandler {
                                 data,
                                 self.client_connection.nickname.clone(),
                                 self.channels.clone(),
+                                &self.server,
                             ) {
                                 Ok(Some((is_invisible, is_server_notice, is_oper))) => {
                                     self.client_connection.is_invisible = is_invisible;
