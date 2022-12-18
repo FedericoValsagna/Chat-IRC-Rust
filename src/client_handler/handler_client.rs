@@ -235,15 +235,14 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::Part(data) => {
-                            if !PartMessage::handle_partmsg(
+                            PartMessage::handle_partmsg(
                                 data,
                                 self.channels.clone(),
                                 &mut self.logger,
                                 &mut self.stream.try_clone().unwrap(),
-                                self.client_connection.nickname.clone().as_ref(),
-                            ) {
-                                continue;
-                            }
+                                &self.client_connection.nickname,
+                                &self.server,
+                            );
                         }
                         ServerMessage::Invite(data) => {
                             InviteMessage::handle_invitemsg(
