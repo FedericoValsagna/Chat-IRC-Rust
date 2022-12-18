@@ -321,6 +321,7 @@ impl ClientHandler {
                                 data,
                                 self.client_connection.nickname.clone(),
                                 self.channels.clone(),
+                                &self.server,
                             ) {
                                 Err(error) => {
                                     let res_msg = Self::response_from(&error.name);

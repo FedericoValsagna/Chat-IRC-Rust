@@ -6,9 +6,13 @@ use crate::errors::error_res::{
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
+use crate::server::Server;
+use crate::threads::signals::Signal;
 use crate::utils::constants::{RPL_NOTOPIC, RPL_TOPIC};
 use std::collections::HashMap;
 use std::io::Write;
+use std::sync::mpsc::Sender;
+use std::sync::{Arc, Mutex, MutexGuard};
 
 #[derive(PartialEq, Eq, Debug)]
 
@@ -76,9 +80,9 @@ impl TopicMessage {
     pub fn set_topic(
         channels: &mut HashMap<String, Option<Channel>>,
         oper_check: bool,
-        topic: Option<String>,
+        topic: &Option<String>,
         channel: &String,
-    ) -> Result<String, Error> {
+    ) -> Result<(String, bool), Error> {
         if let Some(Some(chan_called)) = channels.get_mut(channel) {
             if let Some(new_topic) = topic {
                 if !oper_check {
@@ -88,13 +92,13 @@ impl TopicMessage {
                     });
                 }
                 let res_msg = format!("{} {}", RPL_TOPIC, &new_topic);
-                chan_called.topic = new_topic;
-                return Ok(res_msg);
+                chan_called.topic = new_topic.to_string();
+                return Ok((res_msg, true));
             } else if chan_called.topic.is_empty() {
-                return Ok(RPL_NOTOPIC.to_string());
+                return Ok((RPL_NOTOPIC.to_string(), false));
             } else {
                 let res_msg = format!("{} {}", RPL_TOPIC, chan_called.topic);
-                return Ok(res_msg);
+                return Ok((res_msg, false));
             }
         }
         Err(Error {
@@ -108,6 +112,7 @@ impl TopicMessage {
         data: TopicMessage,
         nickname: Option<String>,
         channels: ChannelMap,
+        server: &Arc<Mutex<Server>>,
     ) -> Result<String, Error> {
         if Self::validate_params_amount(data.params.to_owned()) {
             return Err(Error {
@@ -118,19 +123,32 @@ impl TopicMessage {
 
         let mut channels = channels.lock().unwrap();
 
-        if !Self::check_member(&mut channels, &nickname, &data.channel) {
-            return Err(Error {
-                name: ERR_NOTONCHANNEL.to_string(),
-                message: "Topic message failed: not on channel".to_string(),
-            });
+        let nick = if data.is_broadcast {
+            &data.broadcast_sender
+        } else {
+            &nickname
+        };
+
+        if let Ok(server) = server.lock() {
+            if !Self::check_member(&mut channels, nick, &data.channel) && !server.is_root {
+                return Err(Error {
+                    name: ERR_NOTONCHANNEL.to_string(),
+                    message: "Topic message failed: not on channel".to_string(),
+                });
+            }
         }
 
-        if let Some(nick) = nickname {
+        if let Some(nick) = nick {
             if let Some(Some(channel)) = channels.get(&data.channel) {
-                let oper_check = channel.operators.contains(&nick);
-                match Self::set_topic(&mut channels, oper_check, data.topic, &data.channel) {
+                let oper_check = channel.operators.contains(nick);
+                match Self::set_topic(&mut channels, oper_check, &data.topic, &data.channel) {
                     Err(error) => Err(error),
-                    Ok(res) => Ok(res),
+                    Ok(res) => {
+                        if res.1 {
+                            Self::broadcast_message(&data, server, nick);
+                        }
+                        Ok(res.0)
+                    }
                 }
             } else {
                 Err(Error {
@@ -143,6 +161,40 @@ impl TopicMessage {
                 name: "connection_no_nick".to_string(),
                 message: "There is not a nickname in the connection".to_string(),
             })
+        }
+    }
+
+    fn broadcast_message(data: &TopicMessage, server: &Arc<Mutex<Server>>, client_nick: &str) {
+        if let Ok(server) = server.lock() {
+            if !Self::should_broadcast(data, &server) {
+                return;
+            }
+            let msg = Self::build_msg_to_broadcast(data, client_nick);
+            Self::send_signal_to_server(msg, &server.sender, client_nick);
+        }
+    }
+
+    fn should_broadcast(data: &TopicMessage, server: &MutexGuard<Server>) -> bool {
+        !data.is_broadcast || server.is_root
+    }
+
+    fn build_msg_to_broadcast(data: &TopicMessage, client_nick: &str) -> String {
+        format!(
+            ":{} {} {}",
+            client_nick,
+            data.command,
+            data.params.join(" ")
+        )
+    }
+
+    fn send_signal_to_server(msg: String, sender: &Arc<Mutex<Sender<Signal>>>, nick: &str) {
+        if let Ok(server_sender) = sender.lock() {
+            if server_sender
+                .send(Signal::ServerBroadcast((nick.to_owned(), msg)))
+                .is_err()
+            {
+                println!("Error sending signal to server at join");
+            }
         }
     }
 }
@@ -204,12 +256,12 @@ mod topic_tests {
 
         let topic: Option<String> = Some("new topic".to_string());
         let result: String;
-        match TopicMessage::set_topic(&mut channels, false, topic, &"#bar".to_string()) {
+        match TopicMessage::set_topic(&mut channels, false, &topic, &"#bar".to_string()) {
             Err(error) => {
                 result = error.name;
             }
             Ok(res) => {
-                result = res;
+                result = res.0;
             }
         }
         assert_eq!(result, "ERR_CHANOPRIVSNEEDED");
@@ -227,12 +279,12 @@ mod topic_tests {
 
         let topic: Option<String> = Some("new topic".to_string());
         let result: String;
-        match TopicMessage::set_topic(&mut channels, true, topic, &"#bar".to_string()) {
+        match TopicMessage::set_topic(&mut channels, true, &topic, &"#bar".to_string()) {
             Err(error) => {
                 result = error.name;
             }
             Ok(res) => {
-                result = res;
+                result = res.0;
             }
         }
         assert_eq!(result, "RPL_TOPIC new topic");
@@ -249,12 +301,12 @@ mod topic_tests {
 
         let topic: Option<String> = None;
         let result: String;
-        match TopicMessage::set_topic(&mut channels, false, topic, &"#bar".to_string()) {
+        match TopicMessage::set_topic(&mut channels, false, &topic, &"#bar".to_string()) {
             Err(error) => {
                 result = error.name;
             }
             Ok(res) => {
-                result = res;
+                result = res.0;
             }
         }
         assert_eq!(result, "RPL_NOTOPIC");
@@ -272,12 +324,12 @@ mod topic_tests {
 
         let topic: Option<String> = None;
         let result: String;
-        match TopicMessage::set_topic(&mut channels, false, topic, &"#bar".to_string()) {
+        match TopicMessage::set_topic(&mut channels, false, &topic, &"#bar".to_string()) {
             Err(error) => {
                 result = error.name;
             }
             Ok(res) => {
-                result = res;
+                result = res.0;
             }
         }
         assert_eq!(result, "RPL_TOPIC this is a topic");
