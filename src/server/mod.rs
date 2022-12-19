@@ -257,18 +257,9 @@ impl Server {
         if let Some(servers_map) = servers.as_mut() {
             servers_map.iter_mut().for_each(|(_, server)| {
                 if let Some(sender_port) = &sender_port {
-                    if server.socket.is_none() && sender_port != &server.port {
-                        server.socket = Self::write_to(&server.address, &mut msg);
-                    } else if let Some(mut socket) = server.socket.take() {
-                        if sender_port != &server.port {
-                            msg.push_str(CRLF);
-                            socket.write_all(msg.as_bytes()).unwrap();
-                        }
+                    if sender_port != &server.port {
+                        Self::write_to(&server.address, &mut msg);
                     }
-
-                } else if let Some(mut socket) = server.socket.take() {
-                    msg.push_str(CRLF);
-                    socket.write_all(msg.as_bytes()).unwrap();
                 }
             });
         }
@@ -298,16 +289,13 @@ impl Server {
 
     /// Writes a message to a given address. Used for broadcasting messages and
     /// a way for child servers to comunicate to root server.
-    pub fn write_to(address: &str, data: &mut String) -> Option<TcpStream> {
+    pub fn write_to(address: &str, data: &mut String) {
         let socket = TcpStream::connect(address);
         if let Ok(mut stream) = socket {
             data.push_str(CRLF);
             if let Err(error) = stream.write_all(data.as_bytes()) {
                 eprintln!("Error sending message to root: {error:?}");
-                return None;
             }
-            return Some(stream);
         }
-        None
     }
 }
