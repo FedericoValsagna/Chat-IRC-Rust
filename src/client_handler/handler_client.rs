@@ -276,11 +276,11 @@ impl ClientHandler {
                         ServerMessage::Quit(data) => {
                             if QuitMessage::handle_quitmsg(
                                 clients,
-                                data,
+                                &data,
                                 &mut self.logger,
                                 self.client_connection.nickname.clone(),
+                                &self.server,
                             ) {
-                                // self.db.stop();
                                 self.logger.stop();
                             }
                         }
@@ -387,9 +387,10 @@ impl ClientHandler {
                         ServerMessage::Away(data) => {
                             // TODO: add response RPL_UNAWAY & RPL_NOWAWAY
                             let is_away = AwayMessage::handle_awaymsg(
-                                data,
+                                &data,
                                 clients_data,
                                 self.client_connection.nickname.clone(),
+                                &self.server,
                             );
                             self.client_connection.is_away = is_away;
                         }
