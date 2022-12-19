@@ -1,5 +1,6 @@
 use crate::client_handler::client::ClientMap;
 use crate::client_handler::handler_client::ClientHandler;
+use crate::client_handler::registered_client::RegisteredClient;
 use crate::errors::error_res::{
     ERR_NEEDMOREPARAMS, ERR_NOOPERHOST, ERR_NOSUCHNICK, ERR_PASSWDMISMATCH, ERR_SENDINGSIGNALTOROOT,
 };
@@ -9,6 +10,7 @@ use crate::parser;
 use crate::parser::command::Command;
 use crate::server::Server;
 use crate::threads::signals::Signal;
+use std::collections::HashMap;
 use std::io::Write;
 use std::sync::MutexGuard;
 
@@ -58,6 +60,7 @@ impl OperatorMessage {
         data: &OperatorMessage,
         clients: &ClientMap,
         server: &MutexGuard<Server>,
+        registered_clients: &mut MutexGuard<HashMap<String, RegisteredClient>>,
         client_data: (Option<bool>, Option<String>, &Option<String>),
     ) -> Result<Option<bool>, String> {
         let (is_operator, password, sender_nick) = client_data;
@@ -96,10 +99,7 @@ impl OperatorMessage {
             Self::log_pass_mismatch(logger, &error);
             Err(error)
         } else {
-            let mut registered_clients = server.registered_clients.lock().unwrap();
             let mut clients = clients.lock().unwrap();
-
-            println!("Hashmap registered_clients: {:?}", registered_clients);
 
             if let (Some(client_info), Some(_client)) =
                 (registered_clients.get_mut(user), clients.get_mut(user))

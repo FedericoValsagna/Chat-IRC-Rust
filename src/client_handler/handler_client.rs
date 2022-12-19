@@ -61,26 +61,14 @@ impl ClientHandler {
     }
 
     pub fn handle(&mut self, clients: &ClientMap, clients_data: &ClientMessageStatus) -> bool {
-        // TODO: remove these prints or use logger instead
-        println!("Current password: {:?}", self.client_connection.password);
-        println!("Current nickname: {:?}", self.client_connection.nickname);
-        println!(
-            "Current user: {:?}, {:?}, {:?}, {:?}",
-            self.client_connection.realname,
-            self.client_connection.hostname,
-            self.client_connection.server,
-            self.client_connection.username
-        );
         let mut reader = BufReader::new(self.stream.try_clone().unwrap());
         self.logger.start_logging();
         loop {
             let message = parser::message_from(&mut reader);
             match message {
                 Ok(data) => {
-                    println!("New message incoming");
                     match data {
                         ServerMessage::PrivMsg(data) => {
-                            println!("PRIVMSG DATA: {:?}", data);
                             let nick = if data.is_broadcast {
                                 data.broadcast_sender.clone()
                             } else {
@@ -102,7 +90,6 @@ impl ClientHandler {
                         }
                         ServerMessage::Notice(data) => {
                             let server = self.server.lock().unwrap();
-                            println!("NOTICE HANDLER DATA: {:?}", data);
                             NoticeMessage::handle_noticemsg(
                                 clients,
                                 data,
@@ -154,13 +141,12 @@ impl ClientHandler {
                         ServerMessage::User(data) => {
                             let server = self.server.clone();
                             let server = server.lock().unwrap();
-                            let registered_clients = server.registered_clients.clone();
                             match UserMessage::handle_usermsg(
                                 &mut self.logger,
                                 &data,
                                 self.client_connection.is_registered,
                                 server.database.as_ref(),
-                                &registered_clients,
+                                &server.registered_clients,
                             ) {
                                 Ok(is_oper) => {
                                     self.client_connection.is_operator = is_oper;
@@ -181,7 +167,7 @@ impl ClientHandler {
                                         client_info,
                                         extra_data,
                                         server.database.as_ref(),
-                                        &registered_clients,
+                                        &server.registered_clients,
                                         &data,
                                         &server,
                                     );
@@ -197,9 +183,20 @@ impl ClientHandler {
                         }
                         ServerMessage::Operator(data) => {
                             let server = self.server.lock().unwrap();
+                            let mut registred_clients = server.registered_clients.lock().unwrap();
+                            let mut is_user_oper = false;
+                            if let Some(nick) = &self.client_connection.nickname {
+                                let registred_client = registred_clients.get(nick);
+                                if let Some(client) = registred_client {
+                                    if client.is_operator {
+                                        is_user_oper = true;
+                                    }
+                                }
+                            }
+                            
                             let client_data = (
                                 // Oper ahora mismo no funciona xq se toma la data del client handler en vez de db y no están los cambios como para modificar el clienthandler
-                                self.client_connection.is_operator,
+                                Some(is_user_oper),
                                 self.client_connection.password.clone(),
                                 &self.client_connection.nickname,
                             );
@@ -208,6 +205,7 @@ impl ClientHandler {
                                 &data,
                                 clients,
                                 &server,
+                                &mut registred_clients,
                                 client_data,
                             ) {
                                 Ok(_) => {
@@ -385,7 +383,6 @@ impl ClientHandler {
                             );
                         }
                         ServerMessage::Away(data) => {
-                            // TODO: add response RPL_UNAWAY & RPL_NOWAWAY
                             let is_away = AwayMessage::handle_awaymsg(
                                 &data,
                                 clients_data,
@@ -396,10 +393,22 @@ impl ClientHandler {
                         }
                         ServerMessage::ServerQuit(data) => {
                             let server = self.server.lock().unwrap();
+                            let registred_clients = server.registered_clients.lock().unwrap();
+                            let mut is_oper = false;
+                            let nick = if data.is_broadcast {
+                                &data.broadcast_sender
+                            } else {
+                                &self.client_connection.nickname
+                            };
+                            if let Some(client_nick) = nick {
+                                if let Some(client) = registred_clients.get(client_nick) {
+                                    is_oper = client.is_operator;
+                                }
+                            }
                             if let Err(err) = ServerQuitMessage::handle_squit(
                                 data,
                                 &server.sender,
-                                self.client_connection.is_operator,
+                                Some(is_oper),
                                 server.is_root,
                             ) {
                                 let res = Self::response_from(&err.name);
@@ -408,7 +417,6 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::Server(data) => {
-                            println!("entro a server client_handler");
                             let server = self.server.lock().unwrap();
                             if let Err(err) = ServerMsg::handle_server(
                                 &server,

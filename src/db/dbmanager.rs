@@ -40,7 +40,6 @@ impl DatabaseManager {
     /// Spawns a new thread and writes the data to a file
     /// while the thread is still running
     pub fn start_write(&mut self) {
-        println!("Started writing db thread");
         let receiver = Arc::clone(&self.receiver);
         self.write_thread = Some(thread::spawn(move || loop {
             if let Ok(receiver) = receiver.lock() {
@@ -187,7 +186,6 @@ impl DatabaseManager {
                 println!("Error while stopping db manager: {:?}", error);
             }
         }
-        println!("stopped thread");
     }
 
     pub fn client_is_registered(nick: String) -> bool {

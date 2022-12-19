@@ -89,7 +89,6 @@ impl InterfaceHandler {
         let chat = self.chats.get(user);
         let mut reply = "".to_string();
         if let Some(chat) = chat {
-            println!("Chat: {:?}", chat);
             for message in chat {
                 let line = format!("{}: {} \n", message.sender, message.message);
                 reply += line.as_str();
@@ -158,7 +157,6 @@ impl InterfaceHandler {
                     if m > 0 && line_ends_with_crlf(buf.as_bytes()) {
                         buf.pop();
                         buf.pop();
-                        println!("recibi {:?}", buf);
                         if let Err(error) = sender.send(buf) {
                             println!("{}", error);
                         }
@@ -167,7 +165,6 @@ impl InterfaceHandler {
                         if let Err(error) = sender.send("ERR_SERVERCLOSED".to_string()) {
                             println!("{}", error);
                         }
-                        println!("Connection to the server lost");
                         break;
                     }
                 }
@@ -193,7 +190,6 @@ impl InterfaceHandler {
 
     /// Sends to the server the message associated with the string passed by parameter. If the given message has a client side response is returned in this function.
     fn send_message(&mut self, line: &str) -> Result<Option<String>, std::io::Error> {
-        println!("\n\nUI IS SENDING THIS MSG TO SERVER: {:?}\n\n", line);
         match self.socket.as_mut() {
             Some(socket) => {
                 let message = parser::new_message(line.to_string());
@@ -366,7 +362,6 @@ impl InterfaceHandler {
                 self.update_chat(&nickname, chat_to_send, &receiver);
             }
         } else {
-            println!("Current selected chat: {:?}", self.current_selected_chat);
             update_viewport(chat_history_label, &"No chat selected".to_string());
         }
     }

@@ -60,9 +60,7 @@ fn get_cmd_and_params(buf: String) -> (Option<String>, String, String) {
     } else {
         None
     };
-    let res = (broadcast_sender, cmd.to_string(), params);
-    println!("{:?}", res);
-    res
+    (broadcast_sender, cmd.to_string(), params)
 }
 
 pub fn message_from(reader: &mut BufReader<TcpStream>) -> Result<ServerMessage, Error> {
