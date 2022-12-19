@@ -84,7 +84,11 @@ impl QuitMessage {
         };
         let mut clients = clients.lock().unwrap();
         if let Some(quit_msg) = &data.quit {
-            Self::send_message(nick, quit_msg.to_string(), &clients);
+            if quit_msg.is_empty() {
+                Self::send_message(nick, "user disconnected".to_string(), &clients);
+            } else {
+                Self::send_message(nick, quit_msg.to_string(), &clients);
+            }
         } else {
             Self::send_message(nick, "user disconnected".to_string(), &clients);
         }

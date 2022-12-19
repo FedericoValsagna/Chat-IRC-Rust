@@ -454,7 +454,8 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                     user_input = "LIST  ".to_string();
                                 }
                                 "QUIT" => {
-                                    user_input = format!("{command} ");
+                                    main_chatroom_window.close();
+                                    return
                                 }
                                 "AWAY" => {
                                     user_input = format!("{command} ");
