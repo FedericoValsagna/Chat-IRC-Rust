@@ -69,9 +69,7 @@ impl PrivateMessage {
         if let (Ok(clients), Ok(channels), Ok(server)) = (clients.lock(), channels.lock(), server.lock()) {
             if let Some(sender_nick) = nickname {
                 let sender = (&sender_nick, &stream);
-                if !server.is_root {
-                    Self::send_message(sender, &data, &clients, &channels, clients_data, &server)?;
-                }
+                Self::send_message(sender, &data, &clients, &channels, clients_data, &server)?;
                 Self::broadcast_message(
                     data.is_broadcast,
                     &server,
