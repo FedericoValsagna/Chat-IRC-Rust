@@ -196,13 +196,27 @@ impl ClientHandler {
                             }
                         }
                         ServerMessage::Operator(data) => {
+                            println!("DATA EN OPER ES: {:?}", data);
                             let server = self.server.lock().unwrap();
+                            let registred_clients = server.registered_clients.lock().unwrap();
+                            let mut is_user_oper = false;
+                            if let Some(nick) = &self.client_connection.nickname {
+                                let registred_client = registred_clients.get(nick);
+                                println!("CLIENTES REGISTRADOS: {:?}", registred_client);
+                                if let Some(client) = registred_client {
+                                    if client.is_operator {
+                                        is_user_oper = true;
+                                    }
+                                }
+                            }
+                            
                             let client_data = (
                                 // Oper ahora mismo no funciona xq se toma la data del client handler en vez de db y no están los cambios como para modificar el clienthandler
-                                self.client_connection.is_operator,
+                                Some(is_user_oper),
                                 self.client_connection.password.clone(),
                                 &self.client_connection.nickname,
                             );
+                            println!("DATA DEL CLIENTE: {:?}", clients_data);
                             match OperatorMessage::handle_opermsg(
                                 &mut self.logger,
                                 &data,
