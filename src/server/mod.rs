@@ -259,8 +259,9 @@ impl Server {
         let sender_port = Self::get_sender_port(sender, &msg, clients);
         if let Some(servers_map) = servers.as_mut() {
             servers_map.iter_mut().for_each(|(_, server)| {
+                println!("SENDER PORT: {:?} - SERVER ADDRESS: {}", sender_port, server.address);
                 if let Some(sender_port) = &sender_port {
-                    if sender_port != &server.port {
+                    if sender_port != &server.address {
                         Self::write_to(&server.address, &mut msg);
                     }
                 }
