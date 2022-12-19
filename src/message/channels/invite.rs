@@ -68,6 +68,8 @@ impl InviteMessage {
         server: &Arc<Mutex<Server>>,
     ) {
         let mut channels_lock = channels.lock().unwrap();
+        let mut server = server.lock().unwrap();
+        let clients_info_db = server.registered_clients.lock().unwrap();
         if InviteMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
             Self::log_need_more_params(logger, &error);
@@ -83,12 +85,13 @@ impl InviteMessage {
         };
         if let Some(client_inviter_nickname) = nick {
             if !clients_lock.contains_key(client_inviter_nickname) && !data.is_broadcast {
-                println!("CHECKPOINT 1");
-                let error = ClientHandler::response_from(ERR_NOSUCHNICK);
-                Self::log_no_such_nick(logger, &error);
-                stream.write_all(error.as_bytes()).unwrap();
+                if !clients_info_db.contains_key(client_inviter_nickname) {
+                    let error = ClientHandler::response_from(ERR_NOSUCHNICK);
+                    Self::log_no_such_nick(logger, &error);
+                    stream.write_all(error.as_bytes()).unwrap();   
+                }
                 if let Some(nick) = nick {
-                    Self::broadcast_message(&data, server, nick);
+                    Self::broadcast_message(&data, &server, nick);
                 }
                 return;
             }
@@ -100,28 +103,25 @@ impl InviteMessage {
             return;
         }
         if !clients_lock.contains_key(&data.nickname) {
-            println!("CHECKPOINT 3");
-            let error = ClientHandler::response_from(ERR_NOSUCHNICK);
-            Self::log_no_such_nick(logger, &error);
-            if !data.is_broadcast {
-                stream.write_all(error.as_bytes()).unwrap();
+            if !clients_info_db.contains_key(&data.nickname) && !data.is_broadcast {
+                let error = ClientHandler::response_from(ERR_NOSUCHNICK);
+                Self::log_no_such_nick(logger, &error);
+                stream.write_all(error.as_bytes()).unwrap();   
             }
             if let Some(nick_broadcaster) = nick {
                 println!("CHECKPOINT BROADCASTER...");
-                if let Ok(server) = server.lock() {
                     //FIXME: privacy on priv channels.
-                    if channels_lock.contains_key(&data.channel) {
-                        Self::add_nick_to_invitees(&mut channels_lock, &data, stream, logger);
-                    }
-                    if !data.is_broadcast && !channels_lock.contains_key(&data.channel)
-                        || data.is_broadcast && !server.is_root
-                    {
-                        println!("CREATING CHANNEL...");
-                        Self::create_channel(nick, &mut channels_lock, &data);
-                        Self::add_nick_to_invitees(&mut channels_lock, &data, stream, logger);
-                    }
+                if channels_lock.contains_key(&data.channel) {
+                    Self::add_nick_to_invitees(&mut channels_lock, &data, stream, logger);
                 }
-                Self::broadcast_message(&data, server, nick_broadcaster);
+                if !data.is_broadcast && !channels_lock.contains_key(&data.channel)
+                    || data.is_broadcast && !server.is_root
+                {
+                    println!("CREATING CHANNEL...");
+                    Self::create_channel(nick, &mut channels_lock, &data);
+                    Self::add_nick_to_invitees(&mut channels_lock, &data, stream, logger);
+                }
+                Self::broadcast_message(&data, &server, nick_broadcaster);
             }
             return;
         }
@@ -157,7 +157,7 @@ impl InviteMessage {
                     stream.write_all(res.as_bytes()).unwrap();
                 }
                 Self::log_invite_sent(logger);
-                Self::broadcast_message(&data, server, client_inviter_nickname);
+                Self::broadcast_message(&data, &server, client_inviter_nickname);
             } else {
                 println!("CHECKPOINT 4");
                 let error = ClientHandler::response_from(ERR_NOSUCHNICK);
@@ -171,7 +171,7 @@ impl InviteMessage {
             // Then it invites the person to it.
             Self::add_nick_to_invitees(&mut channels_lock, &data, stream, logger);
             if let Some(nick) = nick {
-                Self::broadcast_message(&data, server, nick);
+                Self::broadcast_message(&data, &server, nick);
             };
         }
     }
@@ -243,14 +243,12 @@ impl InviteMessage {
         );
     }
 
-    fn broadcast_message(data: &InviteMessage, server: &Arc<Mutex<Server>>, client_nick: &str) {
-        if let Ok(server) = server.lock() {
-            if !Self::should_broadcast(data, &server) {
-                return;
-            }
-            let msg = Self::build_msg_to_broadcast(data, client_nick);
-            Self::send_signal_to_server(msg, &server.sender, client_nick);
+    fn broadcast_message(data: &InviteMessage, server: &MutexGuard<Server>, client_nick: &str) {
+        if !Self::should_broadcast(data, &server) {
+            return;
         }
+        let msg = Self::build_msg_to_broadcast(data, client_nick);
+        Self::send_signal_to_server(msg, &server.sender, client_nick);
     }
 
     fn should_broadcast(data: &InviteMessage, server: &MutexGuard<Server>) -> bool {

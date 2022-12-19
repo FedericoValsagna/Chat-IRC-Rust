@@ -84,7 +84,7 @@ impl NickMessage {
         }
         if Self::valid_nick_input(&data.nickname, clients, clients_db_info) {
             Self::log_saved_nick(logger);
-            Self::broadcast_nick(&data, server);
+            // Self::broadcast_nick(&data, server);
             Ok(Some(data.nickname.to_owned()))
         } else {
             let error = ClientHandler::response_from(ERR_NICKCOLLISION);

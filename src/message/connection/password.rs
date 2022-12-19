@@ -69,7 +69,7 @@ impl PasswordMessage {
             already_registred();
         }
 
-        Self::broadcast_password(data, server);
+        // Self::broadcast_password(data, server);
         Ok(data.password.to_owned())
     }
 

@@ -144,7 +144,7 @@ impl PrivateMessage {
         let mut text = data.text.to_owned();
         println!("CLIENTS MAP: {:?}", clients);
         Self::validate_msg_to_send(&text, sender.1)?;
-        let receivers = Self::get_receivers(&data.recievers, clients, sender.1)?;
+        let receivers = Self::get_receivers(&data.recievers, clients, sender.1, server)?;
         if let Ok(registered_clients) = server.registered_clients.lock() {
             Self::send_message_to_clients(
                 receivers,
@@ -306,6 +306,7 @@ impl PrivateMessage {
         receivers: &'a [String],
         clients: &'a HashMap<String, TcpStream>,
         sender: &TcpStream,
+        server: &MutexGuard<Server>,
     ) -> Result<Vec<(String, Option<&'a TcpStream>)>, Error> {
         let mut map = vec![];
         for nick in receivers.iter() {
@@ -314,9 +315,11 @@ impl PrivateMessage {
                     map.push((nick.to_owned(), Some(client)));
                 }
                 None => {
-                    let mut error_msg = format!("{}: {}", ERR_NOSUCHNICK, nick);
-                    Self::send_response(&mut error_msg, sender)?;
-                    map.push((nick.to_owned(), None));
+                    if !server.registered_clients.lock().unwrap().contains_key(nick) {
+                        let mut error_msg = format!("{} {}", ERR_NOSUCHNICK, nick);
+                        Self::send_response(&mut error_msg, sender)?;
+                        map.push((nick.to_owned(), None));
+                    }
                 }
             }
         }
