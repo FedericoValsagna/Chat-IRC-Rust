@@ -10,6 +10,7 @@ pub struct RegisteredClient {
     pub is_registered: bool,
     pub is_operator: bool,
 }
+
 impl RegisteredClient {
     pub fn client_data_as_str(client: &RegisteredClient) -> String {
         let mut res = String::new();

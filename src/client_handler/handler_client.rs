@@ -301,7 +301,7 @@ impl ClientHandler {
                         }
                         ServerMessage::Who(data) => {
                             if !WhoQueryMessage::handle_whomsg(
-                                clients,
+                                &self.server,
                                 data,
                                 &mut self.logger,
                                 &mut self.stream.try_clone().unwrap(),
