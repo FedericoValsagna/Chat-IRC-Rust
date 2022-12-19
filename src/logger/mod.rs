@@ -32,7 +32,6 @@ impl Logger {
         }
     }
     pub fn start_logging(&mut self) {
-        println!("Started writing log thread");
         let receiver = Arc::clone(&self.receiver);
         self.log_thread = Some(thread::spawn(move || loop {
             if let Ok(receiver) = receiver.lock() {
@@ -97,7 +96,6 @@ impl Logger {
                 println!("Error while stopping logger: {:?}", error);
             }
         }
-        println!("stopped thread");
     }
 
     pub fn error_log(&mut self, error_msg: &str, log_msg: String) {

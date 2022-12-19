@@ -114,7 +114,6 @@ fn join_client_handles(mut client_handles: Vec<Option<JoinHandle<()>>>, port: &s
             };
         }
     }
-    println!("Finished joining threads!");
 }
 
 fn connect_to_root(server: &Server) {

@@ -187,12 +187,10 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
 
                         let client_clone = client.clone();
                         receiver.attach(None, move |text| {
-                            println!("Incoming text from server to client: {:?}", text);
                             if text_is_an_error(&text){
                                 match text.as_str() {
                                     "ERR_NICKCOLLISION" => {
                                         if let Ok(mut client) = client_clone.lock() {
-                                            println!("Se esta setteando nickname_collision");
                                             client.nickname_collision = true;
                                             nickname_collision_window.show();
                                         }
@@ -628,8 +626,6 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         let is_moderated = channel_creation_moderated_checkbox.is_active();
 
         if name.is_empty() {
-            println!("Must input a name");
-            // Show error
             return;
         }
         let name = name.replace('#', "");
