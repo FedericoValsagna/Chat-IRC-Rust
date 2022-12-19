@@ -114,11 +114,13 @@ impl ClientHandler {
                         ServerMessage::Pass(data) => {
                             match PasswordMessage::handle_passmsg(
                                 &mut self.logger,
-                                data,
+                                &data,
                                 self.client_connection.is_registered,
                             ) {
                                 Ok(res) => {
                                     self.client_connection.password = Some(res.clone());
+                                    let reply = Self::response_from("RPL_PASSOK");
+                                    Self::send_response(&mut self.stream, reply);
                                     self.logger
                                         .info_log("Logged INFO for pasword input".to_string());
                                 }
@@ -133,15 +135,18 @@ impl ClientHandler {
                             match NickMessage::handle_nickmsg(
                                 clients,
                                 &mut self.logger,
-                                data,
+                                &data,
                                 self.client_connection.password.clone(),
                                 self.stream.try_clone().unwrap(),
                                 &clients_info_db,
                             ) {
                                 Ok(nick) => {
                                     self.client_connection.nickname = nick;
+                                    let reply = Self::response_from("RPL_NICKOK");
+                                    Self::send_response(&mut self.stream, reply);
                                 }
                                 Err(res) => {
+                                    // TODO: see if i need to check if its a broadcast or not
                                     Self::send_response(&mut self.stream, res);
                                 }
                             }
@@ -180,6 +185,8 @@ impl ClientHandler {
                                         &data,
                                         &server,
                                     );
+                                    let msg = Self::response_from("RPL_USEROK");
+                                    Self::send_response(&mut self.stream, msg);
                                     self.logger
                                         .info_log("Logged INFO for user input".to_string());
                                 }
@@ -269,11 +276,11 @@ impl ClientHandler {
                         ServerMessage::Quit(data) => {
                             if QuitMessage::handle_quitmsg(
                                 clients,
-                                data,
+                                &data,
                                 &mut self.logger,
                                 self.client_connection.nickname.clone(),
+                                &self.server,
                             ) {
-                                // self.db.stop();
                                 self.logger.stop();
                             }
                         }
@@ -297,7 +304,7 @@ impl ClientHandler {
                         }
                         ServerMessage::Who(data) => {
                             if !WhoQueryMessage::handle_whomsg(
-                                clients,
+                                &self.server,
                                 data,
                                 &mut self.logger,
                                 &mut self.stream.try_clone().unwrap(),
@@ -380,9 +387,10 @@ impl ClientHandler {
                         ServerMessage::Away(data) => {
                             // TODO: add response RPL_UNAWAY & RPL_NOWAWAY
                             let is_away = AwayMessage::handle_awaymsg(
-                                data,
+                                &data,
                                 clients_data,
                                 self.client_connection.nickname.clone(),
+                                &self.server,
                             );
                             self.client_connection.is_away = is_away;
                         }

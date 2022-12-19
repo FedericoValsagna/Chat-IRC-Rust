@@ -133,8 +133,6 @@ impl OperatorMessage {
                 let error = ClientHandler::response_from(ERR_SENDINGSIGNALTOROOT);
                 return Err(error);
             }
-            let error = ClientHandler::response_from(ERR_NOSUCHNICK);
-            return Err(error);
         }
         Ok(Some(true))
     }

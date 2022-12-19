@@ -1,6 +1,7 @@
-use crate::client_handler::client::ClientMap;
 use crate::client_handler::handler_client::ClientHandler;
+use crate::client_handler::registered_client::RegisteredClient;
 use crate::logger::Logger;
+use crate::server::Server;
 use crate::utils::constants::{RPL_ENDOFWHO, RPL_WHOREPLY};
 use crate::{
     message::Message,
@@ -51,9 +52,9 @@ impl Message for WhoQueryMessage {
 
 impl WhoQueryMessage {
     /// This function is in charge of retrieving users from given query.  
-    pub fn get_users_from_query<R: Write>(
+    pub fn get_users_from_query(
         query: &str,
-        clients: &Arc<Mutex<HashMap<String, R>>>,
+        clients: &Arc<Mutex<HashMap<String, RegisteredClient>>>,
     ) -> Vec<Option<String>> {
         let clients = clients.lock().unwrap();
         clients
@@ -84,17 +85,20 @@ impl WhoQueryMessage {
 
     /// This function is in charge of processing the who message.  
     pub fn handle_whomsg(
-        clients: &ClientMap,
+        server: &Arc<Mutex<Server>>,
         data: WhoQueryMessage,
         logger: &mut Logger,
         stream: &mut TcpStream,
     ) -> bool {
-        let users = WhoQueryMessage::get_users_from_query(&data.query, clients);
-        let res = WhoQueryMessage::build_response(users);
-        let res = ClientHandler::response_from(&res);
-        if let Err(e) = stream.write_all(res.as_bytes()) {
-            Self::log_error_in_stream(logger, e);
-            return false;
+        if let Ok(server) = server.lock() {
+            let users =
+                WhoQueryMessage::get_users_from_query(&data.query, &server.registered_clients);
+            let res = WhoQueryMessage::build_response(users);
+            let res = ClientHandler::response_from(&res);
+            if let Err(e) = stream.write_all(res.as_bytes()) {
+                Self::log_error_in_stream(logger, e);
+                return false;
+            }
         }
         true
     }
@@ -107,16 +111,16 @@ impl WhoQueryMessage {
 #[cfg(test)]
 mod who_tests {
 
-    use crate::mocks::{ClientMapMock, MockTcpStream};
+    use crate::mocks::registered_clients_mock::RegisteredClientsMock;
 
     use super::WhoQueryMessage;
 
     #[test]
     fn test_get_users_from_query() {
-        let mut map = ClientMapMock::new();
-        let stream = MockTcpStream::new();
+        let mut map = RegisteredClientsMock::new();
+        let registered_client_mock = RegisteredClientsMock::mock_client();
 
-        map.insert("mickey_mouse".to_string(), stream);
+        map.insert("mickey_mouse".to_string(), registered_client_mock);
 
         let users = WhoQueryMessage::get_users_from_query("mickey_mouse", &map.clients);
 
@@ -125,10 +129,10 @@ mod who_tests {
 
     #[test]
     fn test_build_response() {
-        let mut map = ClientMapMock::new();
-        let stream = MockTcpStream::new();
+        let mut map = RegisteredClientsMock::new();
+        let registered_client_mock = RegisteredClientsMock::mock_client();
 
-        map.insert("mickey_mouse".to_string(), stream);
+        map.insert("mickey_mouse".to_string(), registered_client_mock);
 
         let users = WhoQueryMessage::get_users_from_query("mickey_mouse", &map.clients);
 

@@ -40,6 +40,7 @@ pub struct Server {
     pub receiver_thread: Option<JoinHandle<()>>,
     pub database: Option<DatabaseManager>,
     pub registered_clients: Arc<Mutex<HashMap<String, RegisteredClient>>>,
+    pub socket: Option<TcpStream>,
 }
 
 /// Type used for hash map of servers connected to root
@@ -62,17 +63,20 @@ impl Drop for Server {
 impl Server {
     /// Creates a new instance of a server. Depending on whether the server si root or not,
     /// it will create the hashmap of servers and set hopcount to zero.
-    pub fn new(port: &str, is_root: bool, root_address: Option<String>) -> Result<Server, Error> {
+    pub fn new(
+        address: &str,
+        is_root: bool,
+        root_address: Option<String>,
+    ) -> Result<Server, Error> {
         let hopcount = if is_root { 0 } else { 1 };
         let (sender, receiver) = mpsc::channel();
-        let address = format!("0.0.0.0:{}", port);
         let root_address = match root_address {
             Some(root_address) => root_address,
             None => address.to_owned(),
         };
         let connected_servers = if is_root { Some(HashMap::new()) } else { None };
         let connected_servers = Arc::new(Mutex::new(connected_servers));
-        let name = format!("server_{}", port);
+        let name = format!("server_{}", address);
         let database: Option<DatabaseManager>;
         let mut registered_clients: HashMap<String, RegisteredClient> =
             HashMap::<String, RegisteredClient>::new();
@@ -106,9 +110,9 @@ impl Server {
         }
         Ok(Server {
             name,
-            port: port.to_owned(),
+            port: address.to_owned(),
             hopcount,
-            address,
+            address: address.to_string(),
             is_online: false,
             is_root,
             connected_servers,
@@ -118,6 +122,7 @@ impl Server {
             receiver_thread: None,
             database,
             registered_clients: Arc::new(Mutex::new(registered_clients)),
+            socket: None,
         })
     }
 
@@ -243,8 +248,6 @@ impl Server {
                 Self::write_to(&server.address, &mut client_db_info_msg);
             }
         }
-
-        // let server = servers.as_mut().unwrap().get_mut(server_name).unwrap();
     }
 
     fn broadcast_message(
@@ -252,20 +255,39 @@ impl Server {
         data: (String, String),
         clients: MutexGuard<HashMap<String, RegisteredClient>>,
     ) {
-        println!("DATA TO BROADCAST: {:?}", data);
-        let (sender_port, mut msg) = data;
-        let client_sender = clients.get(&sender_port);
-        if let Some(sender) = client_sender {
-            if let Some(servers_map) = servers.as_mut() {
-                servers_map.iter().for_each(|(_, server)| {
-                    println!("BROADCAST DESDE: {}", sender.server);
-                    if sender.server != server.port {
-                        println!("ESCRIBO A {}", server.port);
+        let (sender, mut msg) = data;
+        let sender_port = Self::get_sender_port(sender, &msg, clients);
+        if let Some(servers_map) = servers.as_mut() {
+            servers_map.iter_mut().for_each(|(_, server)| {
+                if let Some(sender_port) = &sender_port {
+                    if sender_port != &server.port {
                         Self::write_to(&server.address, &mut msg);
                     }
-                });
-            }
+                }
+            });
         }
+    }
+
+    fn get_sender_port(
+        sender: String,
+        msg: &str,
+        clients: MutexGuard<HashMap<String, RegisteredClient>>,
+    ) -> Option<String> {
+        let client_sender = clients.get(&sender);
+        if Self::is_password_msg(msg) {
+            // Port will be sent if password
+            return Some(sender);
+        }
+        if let Some(sender) = client_sender {
+            return Some(sender.server.to_owned());
+        }
+        None
+    }
+
+    fn is_password_msg(msg: &str) -> bool {
+        let params: Vec<&str> = msg.split(' ').collect();
+        let command = params[1];
+        command == "PASS"
     }
 
     /// Writes a message to a given address. Used for broadcasting messages and

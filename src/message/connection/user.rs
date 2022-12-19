@@ -91,6 +91,8 @@ impl UserMessage {
         let is_registered_to_write = extra_data_splitted[1].to_string();
         let is_operator_to_write = extra_data_splitted[2].replace('\n', "");
 
+        println!("USER INFO: {:?}", pass_to_write);
+
         let mut data_to_write = Self::registration_data_to_write(
             nick_to_write.clone(),
             host_to_write.clone(),

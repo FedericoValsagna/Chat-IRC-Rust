@@ -2,7 +2,11 @@ use crate::client_handler::handler_client::ClientMessageStatus;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
+use crate::server::Server;
+use crate::threads::signals::Signal;
 use std::io::Write;
+use std::sync::mpsc::Sender;
+use std::sync::{Arc, Mutex, MutexGuard};
 
 /// This struct models an away operation in our server.  
 /// `command`: a command representing the action to be performed.  
@@ -44,11 +48,20 @@ impl Message for AwayMessage {
 impl AwayMessage {
     /// This function is in charge of processing the away message returning a response.
     pub fn handle_awaymsg(
-        data: AwayMessage,
+        data: &AwayMessage,
         clients_data: &ClientMessageStatus,
         nickname: Option<String>,
+        server: &Arc<Mutex<Server>>,
     ) -> Option<bool> {
-        if Self::valid_away_status(data, clients_data, nickname.as_ref().unwrap().to_string()) {
+        let nick = if data.is_broadcast {
+            &data.broadcast_sender
+        } else {
+            &nickname
+        };
+        if Self::valid_away_status(data, clients_data, nick.as_ref().unwrap().to_string()) {
+            if let Some(nick) = nick {
+                Self::broadcast_message(data, server, nick);
+            }
             Some(true)
         } else {
             Some(false)
@@ -56,19 +69,58 @@ impl AwayMessage {
     }
 
     fn valid_away_status(
-        data: AwayMessage,
+        data: &AwayMessage,
         clients_data: &ClientMessageStatus,
         nick_receiver: String,
     ) -> bool {
-        if let Some(msg) = data.message {
+        if let Some(msg) = &data.message {
             clients_data
                 .lock()
                 .unwrap()
-                .insert(nick_receiver, Some(msg));
+                .insert(nick_receiver.clone(), Some(msg.to_string()));
+            println!(
+                "AWAY STATUS DE {:?} IS {:?}",
+                nick_receiver,
+                clients_data.lock().unwrap().get(&nick_receiver).unwrap()
+            );
             true
         } else {
             clients_data.lock().unwrap().insert(nick_receiver, None);
             false
+        }
+    }
+
+    fn broadcast_message(data: &AwayMessage, server: &Arc<Mutex<Server>>, client_nick: &str) {
+        if let Ok(server) = server.lock() {
+            if !Self::should_broadcast(data, &server) {
+                return;
+            }
+            let msg = Self::build_msg_to_broadcast(data, client_nick);
+            Self::send_signal_to_server(msg, &server.sender, client_nick);
+        }
+    }
+
+    fn should_broadcast(data: &AwayMessage, server: &MutexGuard<Server>) -> bool {
+        !data.is_broadcast || server.is_root
+    }
+
+    fn build_msg_to_broadcast(data: &AwayMessage, client_nick: &str) -> String {
+        format!(
+            ":{} {} {}",
+            client_nick,
+            data.command,
+            data.params.join(" ")
+        )
+    }
+
+    fn send_signal_to_server(msg: String, sender: &Arc<Mutex<Sender<Signal>>>, nick: &str) {
+        if let Ok(server_sender) = sender.lock() {
+            if server_sender
+                .send(Signal::ServerBroadcast((nick.to_owned(), msg)))
+                .is_err()
+            {
+                println!("Error sending signal to server at join");
+            }
         }
     }
 }
@@ -97,7 +149,7 @@ mod away_tests {
         let clients_data = Arc::new(Mutex::new(HashMap::new()));
 
         let is_away =
-            AwayMessage::valid_away_status(status_data, &clients_data, "mickey_mouse".to_string());
+            AwayMessage::valid_away_status(&status_data, &clients_data, "mickey_mouse".to_string());
 
         let is_nick_added = clients_data.lock().unwrap().contains_key("mickey_mouse");
 
@@ -118,7 +170,7 @@ mod away_tests {
         let clients_data = Arc::new(Mutex::new(HashMap::new()));
 
         let is_away =
-            AwayMessage::valid_away_status(status_data, &clients_data, "mickey_mouse".to_string());
+            AwayMessage::valid_away_status(&status_data, &clients_data, "mickey_mouse".to_string());
 
         let is_nick_added = clients_data.lock().unwrap().contains_key("mickey_mouse");
 

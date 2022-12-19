@@ -58,12 +58,12 @@ impl NickMessage {
     pub fn handle_nickmsg(
         clients: &ClientMap,
         logger: &mut Logger,
-        data: NickMessage,
+        data: &NickMessage,
         password: Option<String>,
         stream: TcpStream,
         clients_db_info: &Arc<Mutex<HashMap<String, RegisteredClient, RandomState>>>,
     ) -> Result<Option<String>, String> {
-        if !Self::valid_params(&data) {
+        if !Self::valid_params(data) {
             let error = ClientHandler::response_from(ERR_NONICKNAMEGIVEN);
             Self::log_no_nickname_given(logger, &error);
             return Err(error);
@@ -73,14 +73,15 @@ impl NickMessage {
             password,
             clients,
             stream.try_clone().unwrap(),
-        ) {
+        ) && !data.is_broadcast
+        {
             let error = ClientHandler::response_from(ERR_PASSNEEDEDFIRST);
             Self::log_pass_needed_first(logger, &error);
             return Err(error);
         }
         if Self::valid_nick_input(&data.nickname, clients, clients_db_info) {
             Self::log_saved_nick(logger);
-            Ok(Some(data.nickname))
+            Ok(Some(data.nickname.to_owned()))
         } else {
             let error = ClientHandler::response_from(ERR_NICKCOLLISION);
             Self::log_nick_collision(logger, &error);

@@ -1,8 +1,8 @@
 use std::{
-    collections::HashMap,
+    collections::{HashMap, VecDeque},
     io::{BufRead, BufReader},
     net::TcpStream,
-    str,
+    str, thread,
 };
 
 use gtk::{
@@ -32,6 +32,7 @@ pub struct InterfaceHandler {
     current_selected_chat: Option<String>,
     names_display_modes: Option<NamesDisplayMode>,
     chats: HashMap<String, Vec<ChatMessage>>,
+    pub pending_messages_queue: VecDeque<String>,
     pub nickname_collision: bool,
 }
 
@@ -59,6 +60,7 @@ impl InterfaceHandler {
             current_selected_chat: None,
             names_display_modes: Some(NamesDisplayMode::NicksOfChannels),
             chats: HashMap::<String, Vec<ChatMessage>>::new(),
+            pending_messages_queue: VecDeque::<String>::new(),
             nickname_collision: false,
         }
     }
@@ -191,6 +193,7 @@ impl InterfaceHandler {
 
     /// Sends to the server the message associated with the string passed by parameter. If the given message has a client side response is returned in this function.
     fn send_message(&mut self, line: &str) -> Result<Option<String>, std::io::Error> {
+        println!("\n\nUI IS SENDING THIS MSG TO SERVER: {:?}\n\n", line);
         match self.socket.as_mut() {
             Some(socket) => {
                 let message = parser::new_message(line.to_string());
@@ -314,8 +317,9 @@ impl InterfaceHandler {
         //
         // Send Pass message
         //
-        let command = format!("PASS {}", password);
-        match self.send_message(&command) {
+        let message = format!("PASS {}", password);
+        thread::sleep(std::time::Duration::from_millis(10));
+        match self.send_message(&message) {
             Ok(_) => {}
             Err(error) => {
                 return Err(error);
@@ -326,8 +330,10 @@ impl InterfaceHandler {
         // Send Nick message
         //
         let message_parameters = format!("{} {}", nickname, 0);
-        let command = format!("NICK {}", &message_parameters);
-        match self.send_message(&command) {
+        let message = format!("NICK {}", &message_parameters);
+        thread::sleep(std::time::Duration::from_millis(10));
+        //self.pending_messages_queue.push_back(message);
+        match self.send_message(&message) {
             Ok(_) => {}
             Err(error) => {
                 return Err(error);
@@ -338,8 +344,10 @@ impl InterfaceHandler {
         // Send User message
         //
         let message_parameters = format!("{} {} {} {}", username, hostname, server, realname);
-        let command = format!("USER {}", &message_parameters);
-        match self.send_message(&command) {
+        let message = format!("USER {}", &message_parameters);
+        thread::sleep(std::time::Duration::from_millis(10));
+        // self.pending_messages_queue.push_back(message);
+        match self.send_message(&message) {
             Ok(_) => {}
             Err(error) => {
                 return Err(error);

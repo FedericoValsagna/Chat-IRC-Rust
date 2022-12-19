@@ -7,6 +7,7 @@ use krusty_krab::utils::utility_functions;
 use std::process::exit;
 use std::sync::Arc;
 use std::sync::Mutex;
+use std::thread;
 
 use krusty_krab::interface::{
     complementary_functions::*, display_modes::NamesDisplayMode, errors::*, interface_handler::*,
@@ -160,18 +161,22 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         let hostname = register_hostname_input.text().to_string();
         let address = server.to_string() + ":" + &register_port_input.text();
 
-        if nickname.is_empty() || username.is_empty() || server.is_empty()|| password.is_empty() || !is_a_valid_nickname(&nickname) || !is_valid_ip_v4(&server) ||  !is_valid_ip_v4(&hostname) {
+        // !is_valid_ip_v4(&server) Tiene que ser un servername, antes se chequeaba si era una ip válida, ahora mismo tiene que ser un puerto pero va a tener que ser probablemente ip:puerto
+        if nickname.is_empty() || username.is_empty() || server.is_empty()|| password.is_empty() || !is_a_valid_nickname(&nickname) ||  !is_valid_ip_v4(&hostname) {
             error_explaination_label.set_label("Check out there aren't any empty fields, the IP is valid and Nick has less than 9 characters");
             main_error_window.show();
         } else if let Ok(mut client_lock) = client.lock() {
                 match client_lock.client_run(&address){
                     Ok(receiver) => {
-                        match client_lock.login(&username, &realname, &nickname, &password, &hostname, &server){
+                        match client_lock.login(&username, &realname, &nickname, &password, &hostname, &address){
                             Ok(()) => {
                                 client_lock.set_nickname(&nickname);
                                 client_lock.set_names_display_modes(&NamesDisplayMode::JoinedChannels);
-                                client_lock.msg("NAMES ", &chat_history_label);
-                                client_lock.msg("WHO ", &chat_history_label);
+                                let msg = "NAMES ";
+                                client_lock.pending_messages_queue.push_back(msg.to_string());
+                                let msg = "WHO ";
+                                client_lock.pending_messages_queue.push_back(msg.to_string());
+                                //client_lock.msg("WHO ", &chat_history_label);
                                 main_chatroom_window.show_all();
                                 main_register_window.hide();
                             }
@@ -208,6 +213,30 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                             if text_is_a_reply(&text){
                                 let reply = cmd_params_from(&text);
                                 match reply[0].as_str() {
+                                    "RPL_PASSOK" => {
+                                        if let Ok(mut client_clone_lock) = client_clone.lock() {
+                                            if let Some(msg) = client_clone_lock.pending_messages_queue.pop_front() {
+                                                client_clone_lock.msg(&msg, &chat_history_label);
+                                            }
+                                        }
+                                    }
+                                    "RPL_NICKOK" => {
+                                        if let Ok(mut client_clone_lock) = client_clone.lock() {
+                                            if let Some(msg) = client_clone_lock.pending_messages_queue.pop_front() {
+                                                client_clone_lock.msg(&msg, &chat_history_label);
+                                            }
+                                        }
+                                    }
+                                    "RPL_USEROK" => {
+                                        if let Ok(mut client_clone_lock) = client_clone.lock() {
+                                            if let Some(msg) = client_clone_lock.pending_messages_queue.pop_front() {
+                                                client_clone_lock.msg(&msg, &chat_history_label);
+                                            }
+                                            if let Some(msg) = client_clone_lock.pending_messages_queue.pop_front() {
+                                                client_clone_lock.msg(&msg, &chat_history_label);
+                                            }
+                                        }
+                                    }
                                     "RPL_TOPIC" => {
                                         let chan_topic = reply[1..].join(" ");
                                         let line_to_write = format!("Channel topic is: {chan_topic}");
@@ -218,8 +247,19 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                         }
                                     }
                                     "RPL_NOTOPIC" => {
-                                        let line_to_write = "No channel topic set".to_string();
-                                        update_viewport(&chat_history_label, &line_to_write);
+                                        if let Ok(mut client_clone_lock) = client_clone.lock() {
+                                            if let Some(msg) = client_clone_lock.pending_messages_queue.pop_front() {
+                                                client_clone_lock.msg(&msg, &chat_history_label);
+                                                while !client_clone_lock.pending_messages_queue.is_empty() {
+                                                    if let Some(msg) = client_clone_lock.pending_messages_queue.pop_front(){
+                                                        client_clone_lock.msg(&msg, &chat_history_label);
+                                                    }
+                                                }
+                                            }
+                                        } else {
+                                            let line_to_write = "No channel topic set".to_string();
+                                            update_viewport(&chat_history_label, &line_to_write);
+                                        }
                                         if let Ok(mut client_clone_lock) = client_clone.lock() {
                                             client_clone_lock.set_names_display_modes(&NamesDisplayMode::JoinedChannels);
                                             client_clone_lock.msg("NAMES ", &chat_history_label);
@@ -414,7 +454,8 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                     user_input = "LIST  ".to_string();
                                 }
                                 "QUIT" => {
-                                    user_input = format!("{command} ");
+                                    main_chatroom_window.close();
+                                    return
                                 }
                                 "AWAY" => {
                                     user_input = format!("{command} ");
@@ -630,17 +671,23 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
 
             // Change topic if it was specified
             if !topic.is_empty() {
+                thread::sleep(std::time::Duration::from_millis(10));
                 let message = format!("TOPIC {name} {topic}");
+                //client_lock.pending_messages_queue.push_back(message);
                 client_lock.msg(&message, &chat_history_label);
             }
 
             // Send MODE message to set user limit
+            thread::sleep(std::time::Duration::from_millis(10));
             let message = format!("MODE {name} +l {user_limit}");
+            //client_lock.pending_messages_queue.push_back(message);
             client_lock.msg(&message, &chat_history_label);
 
             // Send MODE message with other subcommands
             if commands.len() > 1 {
+                thread::sleep(std::time::Duration::from_millis(10));
                 let message = format!("MODE {name} {commands}");
+                // client_lock.pending_messages_queue.push_back(message);
                 client_lock.msg(&message, &chat_history_label);
             }
         }

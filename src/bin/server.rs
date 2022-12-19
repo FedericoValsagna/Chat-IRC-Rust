@@ -12,13 +12,13 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::{str, thread};
 
-static ROOT_SERVER_ARGS: usize = 3;
-static SERVER_ARGS: usize = 5;
+static ROOT_SERVER_ARGS: usize = 4;
+static SERVER_ARGS: usize = 6;
 static ROOT_FLAG: &str = "ROOT";
 
 pub fn start() -> Result<(), Error> {
     let argv = args().collect::<Vec<String>>();
-    if argv.len() < ROOT_SERVER_ARGS || (argv[2] != ROOT_FLAG && argv.len() != SERVER_ARGS) {
+    if argv.len() < ROOT_SERVER_ARGS || (argv[3] != ROOT_FLAG && argv.len() != SERVER_ARGS) {
         let message_first_line = String::from("Invalid amount of arguments!");
         let app_name = &argv[0];
         let message_second_line = format!("{:?} <host> <port>", app_name);
@@ -28,14 +28,15 @@ pub fn start() -> Result<(), Error> {
             message,
         });
     }
-    let port = &argv[1];
-    let is_root = argv[2] == ROOT_FLAG;
+    let ip_address = &argv[1];
+    let port = &argv[2];
+    let is_root = argv[3] == ROOT_FLAG;
     let root_address = if argv.len() == SERVER_ARGS {
-        Some(format!("{}:{}", &argv[3], &argv[4]))
+        Some(format!("{}:{}", &argv[4], &argv[5]))
     } else {
         None
     };
-    let address = "0.0.0.0:".to_owned() + port;
+    let address = format!("{}:{}", ip_address, port);
     if let Err(e) = server_run(&address, port, is_root, root_address) {
         let message = format!("Error running server: {:?}", e);
         return Err(Error {
@@ -55,7 +56,7 @@ fn server_run(
     let listener = TcpListener::bind(address)?;
     let clients: ClientMap = Arc::new(Mutex::new(HashMap::new()));
     let channels: ChannelMap = Arc::new(Mutex::new(HashMap::new()));
-    let mut server = Server::new(port, is_root, root_address).unwrap();
+    let mut server = Server::new(address, is_root, root_address).unwrap();
     connect_to_root(&server);
     server.read_from_recv();
     let server = Arc::new(Mutex::new(server));

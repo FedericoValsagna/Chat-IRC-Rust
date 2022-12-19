@@ -49,10 +49,10 @@ impl PasswordMessage {
     /// This function is in charge of processing the password message with returning a response.  
     pub fn handle_passmsg(
         logger: &mut Logger,
-        data: PasswordMessage,
+        data: &PasswordMessage,
         is_registered: Option<bool>,
     ) -> Result<String, Error> {
-        if !Self::valid_params(&data) {
+        if !Self::valid_params(data) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
             Self::log_need_more_params(logger, &error);
             need_more_params();
@@ -64,7 +64,8 @@ impl PasswordMessage {
             already_registred();
         }
 
-        Ok(data.password)
+        // Self::broadcast_password(data, server);
+        Ok(data.password.to_owned())
     }
 
     fn valid_params(data: &PasswordMessage) -> bool {
