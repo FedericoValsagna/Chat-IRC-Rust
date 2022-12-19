@@ -1,4 +1,7 @@
-use std::{sync::{Arc, Mutex}, collections::HashMap};
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex},
+};
 
 use crate::client_handler::registered_client::RegisteredClient;
 
@@ -26,7 +29,7 @@ impl RegisteredClientsMock {
             password: "Goofy123".to_string(),
             server: "8081".to_string(),
             is_registered: true,
-            is_operator: false
+            is_operator: false,
         }
     }
 }

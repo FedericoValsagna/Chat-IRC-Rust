@@ -3,13 +3,15 @@ use crate::{
     errors::error_res::{ERR_NICKCOLLISION, ERR_NONICKNAMEGIVEN, ERR_PASSNEEDEDFIRST},
     logger::Logger,
     message::Message,
-    parser::{self, command::Command}, server::Server, threads::signals::Signal,
+    parser::{self, command::Command},
+    server::Server,
+    threads::signals::Signal,
 };
 use std::{
     collections::{hash_map::RandomState, HashMap},
     io::Write,
     net::TcpStream,
-    sync::{Arc, Mutex, mpsc::Sender},
+    sync::{mpsc::Sender, Arc, Mutex},
 };
 
 use crate::client_handler::handler_client::ClientHandler;
@@ -74,7 +76,8 @@ impl NickMessage {
             password,
             clients,
             stream.try_clone().unwrap(),
-        ) && !data.is_broadcast {
+        ) && !data.is_broadcast
+        {
             let error = ClientHandler::response_from(ERR_PASSNEEDEDFIRST);
             Self::log_pass_needed_first(logger, &error);
             return Err(error);
@@ -124,7 +127,12 @@ impl NickMessage {
     }
 
     fn build_msg_to_broadcast(data: &NickMessage) -> (String, String) {
-        let msg = format!(":{} {} {}", data.nickname, data.command, data.params.join(" "));
+        let msg = format!(
+            ":{} {} {}",
+            data.nickname,
+            data.command,
+            data.params.join(" ")
+        );
         (data.nickname.to_owned(), msg)
     }
 

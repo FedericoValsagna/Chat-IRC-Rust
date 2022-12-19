@@ -63,7 +63,11 @@ impl Drop for Server {
 impl Server {
     /// Creates a new instance of a server. Depending on whether the server si root or not,
     /// it will create the hashmap of servers and set hopcount to zero.
-    pub fn new(address: &str, is_root: bool, root_address: Option<String>) -> Result<Server, Error> {
+    pub fn new(
+        address: &str,
+        is_root: bool,
+        root_address: Option<String>,
+    ) -> Result<Server, Error> {
         let hopcount = if is_root { 0 } else { 1 };
         let (sender, receiver) = mpsc::channel();
         let root_address = match root_address {

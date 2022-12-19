@@ -66,7 +66,9 @@ impl PrivateMessage {
         channels: ChannelMap,
         server: &Arc<Mutex<Server>>,
     ) -> Result<(), Error> {
-        if let (Ok(clients), Ok(channels), Ok(server)) = (clients.lock(), channels.lock(), server.lock()) {
+        if let (Ok(clients), Ok(channels), Ok(server)) =
+            (clients.lock(), channels.lock(), server.lock())
+        {
             if let Some(sender_nick) = nickname {
                 let sender = (&sender_nick, &stream);
                 Self::send_message(sender, &data, &clients, &channels, clients_data, &server)?;
@@ -137,7 +139,7 @@ impl PrivateMessage {
         clients: &HashMap<String, TcpStream>,
         channels: &HashMap<String, Option<Channel>>,
         clients_data: &ClientMessageStatus,
-        server: &MutexGuard<Server>
+        server: &MutexGuard<Server>,
     ) -> Result<(), Error> {
         let mut text = data.text.to_owned();
         println!("CLIENTS MAP: {:?}", clients);
@@ -190,13 +192,16 @@ impl PrivateMessage {
         client_data: &ClientMessageStatus,
         is_broadcast: bool,
         registered_clients: &MutexGuard<HashMap<String, RegisteredClient>>,
-        port: &String
+        port: &String,
     ) -> Result<(), Error> {
         for client in receivers.iter() {
             let (name, stream) = client;
             match stream {
                 Some(receiver) => {
-                    println!("CLIENT TO SEND PRIVMSG: {:?}, is_broadcast = {}", client, is_broadcast);
+                    println!(
+                        "CLIENT TO SEND PRIVMSG: {:?}, is_broadcast = {}",
+                        client, is_broadcast
+                    );
                     let client = registered_clients.get(name);
                     if Self::should_send_message(client, port) {
                         println!("SENDING MESSAGE...");
@@ -231,7 +236,10 @@ impl PrivateMessage {
         Ok(())
     }
 
-    fn should_send_message(registered_client: Option<&RegisteredClient>, server_port: &String) -> bool {
+    fn should_send_message(
+        registered_client: Option<&RegisteredClient>,
+        server_port: &String,
+    ) -> bool {
         if let Some(client) = registered_client {
             if &client.server == server_port {
                 return true;
@@ -250,7 +258,7 @@ impl PrivateMessage {
         sender: (&String, &TcpStream),
         is_broadcast: bool,
         registered_clients: &MutexGuard<HashMap<String, RegisteredClient>>,
-        port: &str
+        port: &str,
     ) -> Result<(), Error> {
         let (sender_nick, sender_stream) = sender;
         for channel_name in channel_receivers.iter() {

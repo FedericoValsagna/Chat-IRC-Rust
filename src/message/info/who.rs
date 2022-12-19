@@ -91,7 +91,8 @@ impl WhoQueryMessage {
         stream: &mut TcpStream,
     ) -> bool {
         if let Ok(server) = server.lock() {
-            let users = WhoQueryMessage::get_users_from_query(&data.query, &server.registered_clients);
+            let users =
+                WhoQueryMessage::get_users_from_query(&data.query, &server.registered_clients);
             let res = WhoQueryMessage::build_response(users);
             let res = ClientHandler::response_from(&res);
             if let Err(e) = stream.write_all(res.as_bytes()) {
