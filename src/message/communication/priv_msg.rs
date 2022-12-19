@@ -1,6 +1,7 @@
 use crate::channel::{Channel, ChannelMap};
 use crate::client_handler::client::ClientMap;
 use crate::client_handler::handler_client::ClientMessageStatus;
+use crate::client_handler::registered_client::RegisteredClient;
 use crate::errors::error::{self, Error};
 use crate::errors::error_res::ERR_NOSUCHNICK;
 use crate::parser;
@@ -10,7 +11,7 @@ use crate::utils::constants::CRLF;
 use crate::{message::Message, parser::command::Command};
 use std::io::Write;
 use std::sync::mpsc::Sender;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::{collections::HashMap, net::TcpStream};
 
 /// This struct models a Private Message inside our server.
@@ -65,13 +66,13 @@ impl PrivateMessage {
         channels: ChannelMap,
         server: &Arc<Mutex<Server>>,
     ) -> Result<(), Error> {
-        if let (Ok(clients), Ok(channels)) = (clients.lock(), channels.lock()) {
+        if let (Ok(clients), Ok(channels), Ok(server)) = (clients.lock(), channels.lock(), server.lock()) {
             if let Some(sender_nick) = nickname {
                 let sender = (&sender_nick, &stream);
-                Self::send_message(sender, &data, &clients, &channels, clients_data)?;
+                Self::send_message(sender, &data, &clients, &channels, clients_data, &server)?;
                 Self::broadcast_message(
                     data.is_broadcast,
-                    server,
+                    &server,
                     &data.params,
                     &data.command,
                     &sender_nick,
@@ -83,22 +84,17 @@ impl PrivateMessage {
 
     fn broadcast_message(
         is_broadcast: bool,
-        server: &Arc<Mutex<Server>>,
+        server: &MutexGuard<Server>,
         params: &[String],
         command: &Command,
         sender_nick: &str,
     ) -> Result<(), Error> {
-        match server.lock() {
-            Ok(server) => {
-                if !Self::should_broadcast(is_broadcast, server.is_root) {
-                    return Ok(());
-                }
-                let msg = Self::format_message_to_broadcast(sender_nick, command, params);
-                Self::send_signal(&server.sender, msg, sender_nick)?;
-                Ok(())
-            }
-            Err(_) => Err(error::lock_error()),
+        if !Self::should_broadcast(is_broadcast, server.is_root) {
+            return Ok(());
         }
+        let msg = Self::format_message_to_broadcast(sender_nick, command, params);
+        Self::send_signal(&server.sender, msg, sender_nick)?;
+        Ok(())
     }
 
     fn format_message_to_broadcast(
@@ -141,24 +137,34 @@ impl PrivateMessage {
         clients: &HashMap<String, TcpStream>,
         channels: &HashMap<String, Option<Channel>>,
         clients_data: &ClientMessageStatus,
+        server: &MutexGuard<Server>
     ) -> Result<(), Error> {
         let mut text = data.text.to_owned();
+        println!("CLIENTS MAP: {:?}", clients);
         Self::validate_msg_to_send(&text, sender.1)?;
         let receivers = Self::get_receivers(&data.recievers, clients, sender.1)?;
-        Self::send_message_to_clients(
-            receivers,
-            &mut text,
-            sender,
-            clients_data,
-            data.is_broadcast,
-        )?;
-        Self::send_message_to_channels(
-            channels,
-            &data.channel_receivers,
-            clients,
-            &mut text,
-            sender,
-        )?;
+        if let Ok(registered_clients) = server.registered_clients.lock() {
+            Self::send_message_to_clients(
+                receivers,
+                &mut text,
+                sender,
+                clients_data,
+                data.is_broadcast,
+                &registered_clients,
+                &server.port,
+            )?;
+            Self::send_message_to_channels(
+                channels,
+                &data.channel_receivers,
+                clients,
+                &mut text,
+                sender,
+                data.is_broadcast,
+                &registered_clients,
+                &server.port,
+            )?;
+        }
+
         Ok(())
     }
 
@@ -183,22 +189,31 @@ impl PrivateMessage {
         sender: (&String, &TcpStream),
         client_data: &ClientMessageStatus,
         is_broadcast: bool,
+        registered_clients: &MutexGuard<HashMap<String, RegisteredClient>>,
+        port: &String
     ) -> Result<(), Error> {
         for client in receivers.iter() {
             let (name, stream) = client;
             match stream {
                 Some(receiver) => {
-                    let mut msg = format!("PRIVMSG {} {}", sender.0, msg);
-                    Self::send_response(&mut msg, *receiver)?;
+                    println!("CLIENT TO SEND PRIVMSG: {:?}, is_broadcast = {}", client, is_broadcast);
+                    let client = registered_clients.get(name);
+                    if Self::should_send_message(client, port) {
+                        println!("SENDING MESSAGE...");
+                        let mut msg = format!("PRIVMSG {} {}", sender.0, msg);
+                        Self::send_response(&mut msg, *receiver)?;
+                    }
 
                     let away_data = client_data.lock().unwrap();
 
                     if let Some(msg) = away_data.get(name) {
                         match msg {
                             Some(away_msg) => {
-                                let mut msg = format!("PRIVMSG {} {}", name, away_msg);
-                                Self::send_response(&mut msg, sender.1)?;
-                                println!("Setting away status")
+                                if Self::should_send_message(client, port) {
+                                    let mut msg = format!("PRIVMSG {} {}", name, away_msg);
+                                    Self::send_response(&mut msg, sender.1)?;
+                                    println!("Setting away status")
+                                }
                             }
                             None => println!("Unsetting away status"),
                         }
@@ -216,6 +231,15 @@ impl PrivateMessage {
         Ok(())
     }
 
+    fn should_send_message(registered_client: Option<&RegisteredClient>, server_port: &String) -> bool {
+        if let Some(client) = registered_client {
+            if &client.server == server_port {
+                return true;
+            }
+        }
+        false
+    }
+
     /// Sends the message to all of the members of the channel
     /// passed in the message params
     fn send_message_to_channels(
@@ -224,6 +248,9 @@ impl PrivateMessage {
         clients: &HashMap<String, TcpStream>,
         msg: &mut String,
         sender: (&String, &TcpStream),
+        is_broadcast: bool,
+        registered_clients: &MutexGuard<HashMap<String, RegisteredClient>>,
+        port: &str
     ) -> Result<(), Error> {
         let (sender_nick, sender_stream) = sender;
         for channel_name in channel_receivers.iter() {
@@ -234,15 +261,17 @@ impl PrivateMessage {
                             let mut msg =
                                 format!("PRIVMSG {} {} {}", channel_name, sender_nick, msg);
                             Self::send_response(&mut msg, receiver_stream)?;
-                        } else {
+                        } else if !is_broadcast {
                             let mut msg = format!("ERR_NORECIPIENT {} {}", channel_name, client);
                             Self::send_response(&mut msg, sender_stream)?;
                         }
                     }
                 }
             } else {
-                let mut msg = format!("ERR_CANNOTSENDTOCHAN {}", channel_name);
-                Self::send_response(&mut msg, sender_stream)?;
+                if !is_broadcast {
+                    let mut msg = format!("ERR_CANNOTSENDTOCHAN {}", channel_name);
+                    Self::send_response(&mut msg, sender_stream)?;
+                }
             }
         }
         Ok(())

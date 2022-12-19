@@ -114,8 +114,9 @@ impl ClientHandler {
                         ServerMessage::Pass(data) => {
                             match PasswordMessage::handle_passmsg(
                                 &mut self.logger,
-                                data,
+                                &data,
                                 self.client_connection.is_registered,
+                                &self.server,
                             ) {
                                 Ok(res) => {
                                     self.client_connection.password = Some(res.clone());
@@ -135,10 +136,11 @@ impl ClientHandler {
                             match NickMessage::handle_nickmsg(
                                 clients,
                                 &mut self.logger,
-                                data,
+                                &data,
                                 self.client_connection.password.clone(),
                                 self.stream.try_clone().unwrap(),
                                 &clients_info_db,
+                                &self.server
                             ) {
                                 Ok(nick) => {
                                     self.client_connection.nickname = nick;
@@ -146,6 +148,7 @@ impl ClientHandler {
                                     Self::send_response(&mut self.stream, reply);
                                 }
                                 Err(res) => {
+                                    // TODO: see if i need to check if its a broadcast or not
                                     Self::send_response(&mut self.stream, res);
                                 }
                             }
@@ -303,7 +306,7 @@ impl ClientHandler {
                         }
                         ServerMessage::Who(data) => {
                             if !WhoQueryMessage::handle_whomsg(
-                                clients,
+                                &self.server,
                                 data,
                                 &mut self.logger,
                                 &mut self.stream.try_clone().unwrap(),
@@ -354,6 +357,7 @@ impl ClientHandler {
                                 data,
                                 self.client_connection.nickname.clone(),
                                 self.channels.clone(),
+                                &self.server,
                             ) {
                                 Ok(Some((is_invisible, is_server_notice, is_oper))) => {
                                     self.client_connection.is_invisible = is_invisible;

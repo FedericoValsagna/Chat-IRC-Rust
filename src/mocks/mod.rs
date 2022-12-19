@@ -4,6 +4,8 @@ use std::{
     sync::{Arc, Mutex},
 };
 
+pub mod registered_clients_mock;
+
 pub struct MockTcpStream {
     pub write_data: Vec<u8>,
     pub read_data: Vec<u8>,
