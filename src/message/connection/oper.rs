@@ -85,9 +85,11 @@ impl OperatorMessage {
             if !Self::is_nick_registered_on_server(user, clients)
                 && (!data.is_broadcast || server.is_root)
             {
+                println!("BROADCAST SI NICK NO REGISTRADO");
                 Self::broadcast_message(data, sender_nick, server)?;
             }
         } else if server.is_root {
+            println!("BROADCAST SI SERVER ES ROOT");
             Self::broadcast_message(data, &data.broadcast_sender, server)?;
         }
 
