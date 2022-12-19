@@ -7,6 +7,7 @@ use krusty_krab::utils::utility_functions;
 use std::process::exit;
 use std::sync::Arc;
 use std::sync::Mutex;
+use std::thread;
 
 use krusty_krab::interface::{
     complementary_functions::*, display_modes::NamesDisplayMode, errors::*, interface_handler::*,
@@ -171,8 +172,11 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                             Ok(()) => {
                                 client_lock.set_nickname(&nickname);
                                 client_lock.set_names_display_modes(&NamesDisplayMode::JoinedChannels);
-                                client_lock.msg("NAMES ", &chat_history_label);
-                                client_lock.msg("WHO ", &chat_history_label);
+                                let msg = "NAMES ";
+                                client_lock.pending_messages_queue.push_back(msg.to_string());
+                                let msg = "WHO ";
+                                client_lock.pending_messages_queue.push_back(msg.to_string());
+                                //client_lock.msg("WHO ", &chat_history_label);
                                 main_chatroom_window.show_all();
                                 main_register_window.hide();
                             }
@@ -223,6 +227,16 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                             }
                                         }
                                     }
+                                    "RPL_USEROK" => {
+                                        if let Ok(mut client_clone_lock) = client_clone.lock() {
+                                            if let Some(msg) = client_clone_lock.pending_messages_queue.pop_front() {
+                                                client_clone_lock.msg(&msg, &chat_history_label);
+                                            }
+                                            if let Some(msg) = client_clone_lock.pending_messages_queue.pop_front() {
+                                                client_clone_lock.msg(&msg, &chat_history_label);
+                                            }
+                                        }
+                                    }
                                     "RPL_TOPIC" => {
                                         let chan_topic = reply[1..].join(" ");
                                         let line_to_write = format!("Channel topic is: {chan_topic}");
@@ -233,8 +247,19 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                         }
                                     }
                                     "RPL_NOTOPIC" => {
-                                        let line_to_write = "No channel topic set".to_string();
-                                        update_viewport(&chat_history_label, &line_to_write);
+                                        if let Ok(mut client_clone_lock) = client_clone.lock() {
+                                            if let Some(msg) = client_clone_lock.pending_messages_queue.pop_front() {
+                                                client_clone_lock.msg(&msg, &chat_history_label);
+                                                while !client_clone_lock.pending_messages_queue.is_empty() {
+                                                    if let Some(msg) = client_clone_lock.pending_messages_queue.pop_front(){
+                                                        client_clone_lock.msg(&msg, &chat_history_label);
+                                                    }
+                                                }
+                                            }
+                                        } else {
+                                            let line_to_write = "No channel topic set".to_string();
+                                            update_viewport(&chat_history_label, &line_to_write);
+                                        }
                                         if let Ok(mut client_clone_lock) = client_clone.lock() {
                                             client_clone_lock.set_names_display_modes(&NamesDisplayMode::JoinedChannels);
                                             client_clone_lock.msg("NAMES ", &chat_history_label);
@@ -645,21 +670,24 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
 
             // Change topic if it was specified
             if !topic.is_empty() {
+                thread::sleep(std::time::Duration::from_millis(10));
                 let message = format!("TOPIC {name} {topic}");
-                client_lock.pending_messages_queue.push_back(message);
-                // client_lock.msg(&message, &chat_history_label);
+                //client_lock.pending_messages_queue.push_back(message);
+                client_lock.msg(&message, &chat_history_label);
             }
 
             // Send MODE message to set user limit
+            thread::sleep(std::time::Duration::from_millis(10));
             let message = format!("MODE {name} +l {user_limit}");
-            client_lock.pending_messages_queue.push_back(message);
-            // client_lock.msg(&message, &chat_history_label);
+            //client_lock.pending_messages_queue.push_back(message);
+            client_lock.msg(&message, &chat_history_label);
 
             // Send MODE message with other subcommands
             if commands.len() > 1 {
+                thread::sleep(std::time::Duration::from_millis(10));
                 let message = format!("MODE {name} {commands}");
-                client_lock.pending_messages_queue.push_back(message);
-                // client_lock.msg(&message, &chat_history_label);
+                // client_lock.pending_messages_queue.push_back(message);
+                client_lock.msg(&message, &chat_history_label);
             }
         }
 

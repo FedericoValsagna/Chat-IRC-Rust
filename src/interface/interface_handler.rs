@@ -2,7 +2,7 @@ use std::{
     collections::{HashMap, VecDeque},
     io::{BufRead, BufReader},
     net::TcpStream,
-    str,
+    str, thread,
 };
 
 use gtk::{
@@ -193,6 +193,7 @@ impl InterfaceHandler {
 
     /// Sends to the server the message associated with the string passed by parameter. If the given message has a client side response is returned in this function.
     fn send_message(&mut self, line: &str) -> Result<Option<String>, std::io::Error> {
+        println!("\n\nUI IS SENDING THIS MSG TO SERVER: {:?}\n\n", line);
         match self.socket.as_mut() {
             Some(socket) => {
                 let message = parser::new_message(line.to_string());
@@ -317,6 +318,7 @@ impl InterfaceHandler {
         // Send Pass message
         //
         let message = format!("PASS {}", password);
+        thread::sleep(std::time::Duration::from_millis(10));
         match self.send_message(&message) {
             Ok(_) => {}
             Err(error) => {
@@ -329,26 +331,28 @@ impl InterfaceHandler {
         //
         let message_parameters = format!("{} {}", nickname, 0);
         let message = format!("NICK {}", &message_parameters);
-        self.pending_messages_queue.push_back(message);
-        // match self.send_message(&command) {
-        //     Ok(_) => {}
-        //     Err(error) => {
-        //         return Err(error);
-        //     }
-        // }
+        thread::sleep(std::time::Duration::from_millis(10));
+        //self.pending_messages_queue.push_back(message);
+        match self.send_message(&message) {
+            Ok(_) => {}
+            Err(error) => {
+                return Err(error);
+            }
+        }
 
         //
         // Send User message
         //
         let message_parameters = format!("{} {} {} {}", username, hostname, server, realname);
         let message = format!("USER {}", &message_parameters);
-        self.pending_messages_queue.push_back(message);
-        // match self.send_message(&message) {
-        //     Ok(_) => {}
-        //     Err(error) => {
-        //         return Err(error);
-        //     }
-        // };
+        thread::sleep(std::time::Duration::from_millis(10));
+        // self.pending_messages_queue.push_back(message);
+        match self.send_message(&message) {
+            Ok(_) => {}
+            Err(error) => {
+                return Err(error);
+            }
+        };
         Ok(())
     }
 

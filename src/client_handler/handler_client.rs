@@ -184,6 +184,8 @@ impl ClientHandler {
                                         &data,
                                         &server,
                                     );
+                                    let msg = Self::response_from("RPL_USEROK");
+                                    Self::send_response(&mut self.stream, msg);
                                     self.logger
                                         .info_log("Logged INFO for user input".to_string());
                                 }
