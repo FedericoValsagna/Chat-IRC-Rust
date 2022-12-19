@@ -78,6 +78,7 @@ impl PrivateMessage {
                     &data.params,
                     &data.command,
                     &sender_nick,
+                    false,
                 )?;
             }
         }
@@ -90,10 +91,13 @@ impl PrivateMessage {
         params: &[String],
         command: &Command,
         sender_nick: &str,
+        is_away: bool
     ) -> Result<(), Error> {
-        if !Self::should_broadcast(is_broadcast, server.is_root) {
+        if !Self::should_broadcast(is_broadcast, server.is_root, is_away) {
+            println!("ENTRA EN SHOULDBROAD");
             return Ok(());
         }
+        println!("TODO OK");
         let msg = Self::format_message_to_broadcast(sender_nick, command, params);
         Self::send_signal(&server.sender, msg, sender_nick)?;
         Ok(())
@@ -108,8 +112,8 @@ impl PrivateMessage {
         format!(":{} {} {}", sender_nick, command, params)
     }
 
-    fn should_broadcast(is_broadcast: bool, is_root: bool) -> bool {
-        is_root || !is_broadcast
+    fn should_broadcast(is_broadcast: bool, is_root: bool, is_away: bool) -> bool {
+        is_root || !is_broadcast || is_away
     }
 
     fn send_signal(
@@ -153,7 +157,7 @@ impl PrivateMessage {
                 clients_data,
                 data.is_broadcast,
                 &registered_clients,
-                &server.port,
+                &server,
             )?;
             Self::send_message_to_channels(
                 channels,
@@ -190,7 +194,7 @@ impl PrivateMessage {
         client_data: &ClientMessageStatus,
         is_broadcast: bool,
         registered_clients: &MutexGuard<HashMap<String, RegisteredClient>>,
-        port: &String,
+        server: &MutexGuard<Server>,  
     ) -> Result<(), Error> {
         for client in receivers.iter() {
             let (name, stream) = client;
@@ -201,21 +205,34 @@ impl PrivateMessage {
                         client, is_broadcast
                     );
                     let client = registered_clients.get(name);
-                    if Self::should_send_message(client, port) {
-                        println!("SENDING MESSAGE...");
-                        let mut msg = format!("PRIVMSG {} {}", sender.0, msg);
-                        Self::send_response(&mut msg, *receiver)?;
-                    }
+                    println!("SENDING MESSAGE...");
+                    let mut msg = format!("PRIVMSG {} {}", sender.0, msg);
+                    Self::send_response(&mut msg, *receiver)?;
 
                     let away_data = client_data.lock().unwrap();
-
+                    println!("AWAY STATUS A LA HORA DE MANDAR UN PRIVMSG DE {:?} IS {:?}", name, away_data.get(name));
                     if let Some(msg) = away_data.get(name) {
                         match msg {
                             Some(away_msg) => {
-                                if Self::should_send_message(client, port) {
+                                println!("Estamos en el awaymsg");
+                                if is_broadcast {
+                                    println!("Estamos en el isbroadcast");
+                                    let msg_params = format!("{} {}", sender.0, away_msg);
+                                    let msg_params: Vec<&str> = msg_params.split(' ').collect();
+                                    let params: Vec<String> = msg_params.iter().map(|param| param.to_string()).collect();
+                                    Self::broadcast_message(
+                                        is_broadcast,
+                                        server,
+                                        &params,
+                                        &Command::Privmsg,
+                                        name,
+                                        true,
+                                    )?;
+                                } else {
+                                    println!("NO ES ISBROADCAST");
                                     let mut msg = format!("PRIVMSG {} {}", name, away_msg);
                                     Self::send_response(&mut msg, sender.1)?;
-                                    println!("Setting away status")
+                                    println!("Setting away status");
                                 }
                             }
                             None => println!("Unsetting away status"),
@@ -223,6 +240,7 @@ impl PrivateMessage {
                     }
                 }
                 _ => {
+                    println!("ESTA ENTRANDO ACA!");
                     if is_broadcast {
                         return Ok(());
                     }
