@@ -68,7 +68,7 @@ impl InviteMessage {
         server: &Arc<Mutex<Server>>,
     ) {
         let mut channels_lock = channels.lock().unwrap();
-        let mut server = server.lock().unwrap();
+        let server = server.lock().unwrap();
         let clients_info_db = server.registered_clients.lock().unwrap();
         if InviteMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
@@ -88,7 +88,7 @@ impl InviteMessage {
                 if !clients_info_db.contains_key(client_inviter_nickname) {
                     let error = ClientHandler::response_from(ERR_NOSUCHNICK);
                     Self::log_no_such_nick(logger, &error);
-                    stream.write_all(error.as_bytes()).unwrap();   
+                    stream.write_all(error.as_bytes()).unwrap();
                 }
                 if let Some(nick) = nick {
                     Self::broadcast_message(&data, &server, nick);
@@ -106,11 +106,11 @@ impl InviteMessage {
             if !clients_info_db.contains_key(&data.nickname) && !data.is_broadcast {
                 let error = ClientHandler::response_from(ERR_NOSUCHNICK);
                 Self::log_no_such_nick(logger, &error);
-                stream.write_all(error.as_bytes()).unwrap();   
+                stream.write_all(error.as_bytes()).unwrap();
             }
             if let Some(nick_broadcaster) = nick {
                 println!("CHECKPOINT BROADCASTER...");
-                    //FIXME: privacy on priv channels.
+                //FIXME: privacy on priv channels.
                 if channels_lock.contains_key(&data.channel) {
                     Self::add_nick_to_invitees(&mut channels_lock, &data, stream, logger);
                 }
@@ -244,7 +244,7 @@ impl InviteMessage {
     }
 
     fn broadcast_message(data: &InviteMessage, server: &MutexGuard<Server>, client_nick: &str) {
-        if !Self::should_broadcast(data, &server) {
+        if !Self::should_broadcast(data, server) {
             return;
         }
         let msg = Self::build_msg_to_broadcast(data, client_nick);

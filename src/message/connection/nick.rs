@@ -4,14 +4,12 @@ use crate::{
     logger::Logger,
     message::Message,
     parser::{self, command::Command},
-    server::Server,
-    threads::signals::Signal,
 };
 use std::{
     collections::{hash_map::RandomState, HashMap},
     io::Write,
     net::TcpStream,
-    sync::{mpsc::Sender, Arc, Mutex},
+    sync::{Arc, Mutex},
 };
 
 use crate::client_handler::handler_client::ClientHandler;
@@ -64,9 +62,8 @@ impl NickMessage {
         password: Option<String>,
         stream: TcpStream,
         clients_db_info: &Arc<Mutex<HashMap<String, RegisteredClient, RandomState>>>,
-        server: &Arc<Mutex<Server>>,
     ) -> Result<Option<String>, String> {
-        if !Self::valid_params(&data) {
+        if !Self::valid_params(data) {
             let error = ClientHandler::response_from(ERR_NONICKNAMEGIVEN);
             Self::log_no_nickname_given(logger, &error);
             return Err(error);
@@ -84,7 +81,6 @@ impl NickMessage {
         }
         if Self::valid_nick_input(&data.nickname, clients, clients_db_info) {
             Self::log_saved_nick(logger);
-            // Self::broadcast_nick(&data, server);
             Ok(Some(data.nickname.to_owned()))
         } else {
             let error = ClientHandler::response_from(ERR_NICKCOLLISION);
@@ -107,33 +103,6 @@ impl NickMessage {
             return false;
         }
         true
-    }
-
-    fn broadcast_nick(data: &NickMessage, server: &Arc<Mutex<Server>>) {
-        if let Ok(server) = server.lock() {
-            if !data.is_broadcast || server.is_root {
-                let msg = Self::build_msg_to_broadcast(data);
-                Self::send_signal_to_broadcast(&server.sender, msg);
-            }
-        }
-    }
-
-    fn send_signal_to_broadcast(sender: &Arc<Mutex<Sender<Signal>>>, msg: (String, String)) {
-        if let Ok(sender) = sender.lock() {
-            if sender.send(Signal::ServerBroadcast(msg)).is_err() {
-                println!("Error while sending signal to broadcast at NICK message");
-            }
-        }
-    }
-
-    fn build_msg_to_broadcast(data: &NickMessage) -> (String, String) {
-        let msg = format!(
-            ":{} {} {}",
-            data.nickname,
-            data.command,
-            data.params.join(" ")
-        );
-        (data.nickname.to_owned(), msg)
     }
 
     fn was_pass_input_first<R: Write>(

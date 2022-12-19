@@ -270,7 +270,7 @@ impl Server {
 
     fn get_sender_port(
         sender: String,
-        msg: &String,
+        msg: &str,
         clients: MutexGuard<HashMap<String, RegisteredClient>>,
     ) -> Option<String> {
         let client_sender = clients.get(&sender);
@@ -284,8 +284,8 @@ impl Server {
         None
     }
 
-    fn is_password_msg(msg: &String) -> bool {
-        let params: Vec<&str> = msg.split(" ").collect();
+    fn is_password_msg(msg: &str) -> bool {
+        let params: Vec<&str> = msg.split(' ').collect();
         let command = params[1];
         command == "PASS"
     }

@@ -162,8 +162,6 @@ impl PrivateMessage {
                 &mut text,
                 sender,
                 data.is_broadcast,
-                &registered_clients,
-                &server.port,
             )?;
         }
 
@@ -257,8 +255,6 @@ impl PrivateMessage {
         msg: &mut String,
         sender: (&String, &TcpStream),
         is_broadcast: bool,
-        registered_clients: &MutexGuard<HashMap<String, RegisteredClient>>,
-        port: &str,
     ) -> Result<(), Error> {
         let (sender_nick, sender_stream) = sender;
         for channel_name in channel_receivers.iter() {
@@ -275,11 +271,9 @@ impl PrivateMessage {
                         }
                     }
                 }
-            } else {
-                if !is_broadcast {
-                    let mut msg = format!("ERR_CANNOTSENDTOCHAN {}", channel_name);
-                    Self::send_response(&mut msg, sender_stream)?;
-                }
+            } else if !is_broadcast {
+                let mut msg = format!("ERR_CANNOTSENDTOCHAN {}", channel_name);
+                Self::send_response(&mut msg, sender_stream)?;
             }
         }
         Ok(())

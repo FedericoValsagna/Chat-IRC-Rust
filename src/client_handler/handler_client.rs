@@ -116,7 +116,6 @@ impl ClientHandler {
                                 &mut self.logger,
                                 &data,
                                 self.client_connection.is_registered,
-                                &self.server,
                             ) {
                                 Ok(res) => {
                                     self.client_connection.password = Some(res.clone());
@@ -140,7 +139,6 @@ impl ClientHandler {
                                 self.client_connection.password.clone(),
                                 self.stream.try_clone().unwrap(),
                                 &clients_info_db,
-                                &self.server,
                             ) {
                                 Ok(nick) => {
                                     self.client_connection.nickname = nick;
