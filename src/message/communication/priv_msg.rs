@@ -1,7 +1,6 @@
 use crate::channel::{Channel, ChannelMap};
 use crate::client_handler::client::ClientMap;
 use crate::client_handler::handler_client::ClientMessageStatus;
-use crate::client_handler::registered_client::RegisteredClient;
 use crate::errors::error::{self, Error};
 use crate::errors::error_res::ERR_NOSUCHNICK;
 use crate::parser;
@@ -91,7 +90,7 @@ impl PrivateMessage {
         params: &[String],
         command: &Command,
         sender_nick: &str,
-        is_away: bool
+        is_away: bool,
     ) -> Result<(), Error> {
         if !Self::should_broadcast(is_broadcast, server.is_root, is_away) {
             println!("ENTRA EN SHOULDBROAD");
@@ -149,25 +148,22 @@ impl PrivateMessage {
         println!("CLIENTS MAP: {:?}", clients);
         Self::validate_msg_to_send(&text, sender.1)?;
         let receivers = Self::get_receivers(&data.recievers, clients, sender.1, server)?;
-        if let Ok(registered_clients) = server.registered_clients.lock() {
-            Self::send_message_to_clients(
-                receivers,
-                &mut text,
-                sender,
-                clients_data,
-                data.is_broadcast,
-                &registered_clients,
-                &server,
-            )?;
-            Self::send_message_to_channels(
-                channels,
-                &data.channel_receivers,
-                clients,
-                &mut text,
-                sender,
-                data.is_broadcast,
-            )?;
-        }
+        Self::send_message_to_clients(
+            receivers,
+            &mut text,
+            sender,
+            clients_data,
+            data.is_broadcast,
+            server,
+        )?;
+        Self::send_message_to_channels(
+            channels,
+            &data.channel_receivers,
+            clients,
+            &mut text,
+            sender,
+            data.is_broadcast,
+        )?;
 
         Ok(())
     }
@@ -193,8 +189,7 @@ impl PrivateMessage {
         sender: (&String, &TcpStream),
         client_data: &ClientMessageStatus,
         is_broadcast: bool,
-        registered_clients: &MutexGuard<HashMap<String, RegisteredClient>>,
-        server: &MutexGuard<Server>,  
+        server: &MutexGuard<Server>,
     ) -> Result<(), Error> {
         for client in receivers.iter() {
             let (name, stream) = client;
@@ -204,13 +199,16 @@ impl PrivateMessage {
                         "CLIENT TO SEND PRIVMSG: {:?}, is_broadcast = {}",
                         client, is_broadcast
                     );
-                    let client = registered_clients.get(name);
                     println!("SENDING MESSAGE...");
                     let mut msg = format!("PRIVMSG {} {}", sender.0, msg);
                     Self::send_response(&mut msg, *receiver)?;
 
                     let away_data = client_data.lock().unwrap();
-                    println!("AWAY STATUS A LA HORA DE MANDAR UN PRIVMSG DE {:?} IS {:?}", name, away_data.get(name));
+                    println!(
+                        "AWAY STATUS A LA HORA DE MANDAR UN PRIVMSG DE {:?} IS {:?}",
+                        name,
+                        away_data.get(name)
+                    );
                     if let Some(msg) = away_data.get(name) {
                         match msg {
                             Some(away_msg) => {
@@ -219,7 +217,8 @@ impl PrivateMessage {
                                     println!("Estamos en el isbroadcast");
                                     let msg_params = format!("{} {}", sender.0, away_msg);
                                     let msg_params: Vec<&str> = msg_params.split(' ').collect();
-                                    let params: Vec<String> = msg_params.iter().map(|param| param.to_string()).collect();
+                                    let params: Vec<String> =
+                                        msg_params.iter().map(|param| param.to_string()).collect();
                                     Self::broadcast_message(
                                         is_broadcast,
                                         server,
@@ -250,18 +249,6 @@ impl PrivateMessage {
             }
         }
         Ok(())
-    }
-
-    fn should_send_message(
-        registered_client: Option<&RegisteredClient>,
-        server_port: &String,
-    ) -> bool {
-        if let Some(client) = registered_client {
-            if &client.server == server_port {
-                return true;
-            }
-        }
-        false
     }
 
     /// Sends the message to all of the members of the channel

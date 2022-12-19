@@ -78,7 +78,11 @@ impl AwayMessage {
                 .lock()
                 .unwrap()
                 .insert(nick_receiver.clone(), Some(msg.to_string()));
-            println!("AWAY STATUS DE {:?} IS {:?}", nick_receiver, clients_data.lock().unwrap().get(&nick_receiver).unwrap());
+            println!(
+                "AWAY STATUS DE {:?} IS {:?}",
+                nick_receiver,
+                clients_data.lock().unwrap().get(&nick_receiver).unwrap()
+            );
             true
         } else {
             clients_data.lock().unwrap().insert(nick_receiver, None);
