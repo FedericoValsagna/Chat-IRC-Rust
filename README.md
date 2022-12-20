@@ -12,9 +12,14 @@
 To start our server you must run:
 
 ```shell
-cargo run --bin server <PORT>
+cargo run --bin server <SERVERIP> <SERVERPORT> <ROOTFLAG> <ROOTIP> <ROOTPORT>
 ```
-You can choose whatever port you like.
+Where ROOTFLAG is a string which must be "ROOT" if the server to initialize is a root server. In case the server is ROOT, the flag is the last parameter,<ROOTIP> and <ROOTPORT> should not be added to the command.
+
+<SERVERIP> is the ip address in which the server is hosted, should be the own computer IP
+<SERVERPORT> is the port in which the server will be opened
+<ROOTIP> is the ip address of the root server
+<ROOTPORT> is the port of the root server
 
 ## Starting the UI
 
@@ -36,8 +41,8 @@ After pressing the connect button you should see this screen:
 
 - The first 3 fields are the nickname, username and realname like the IRS fields.
 - Hostname refers to the own ipv4.
-- Servers refers to the ipv4 in which the server is located.
-- Port is the port in which the server is located. It should be the same as the one passed by parameter when running the server.
+- Servers refers to the ipv4 in which the server is located. It should be the same as the <SERVERIP> of the server to be connected.
+- Port is the port in which the server is located. It should be the same as the <SERVERPORT> of the server to be connected.
 - Password is the password like the IRS field.
 
 ### Main screen

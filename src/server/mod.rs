@@ -177,6 +177,7 @@ impl Server {
                     Signal::ClientInfo(client) => {
                         let mut registered_clients = registered_clients.lock().unwrap();
                         registered_clients.insert(client.nickname.clone(), client);
+                        println!("Base de datos: {:?}", registered_clients);
                     }
                     _ => println!("Only server signals are accepted!"),
                 }
