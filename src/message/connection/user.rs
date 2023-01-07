@@ -1,5 +1,5 @@
 use crate::{
-    client::{handler_client::ClientHandler, registered_client::RegisteredClient},
+    client::{handler::ClientHandler, registered_client::RegisteredClient},
     db::dbmanager::DatabaseManager,
     errors::error_res::{ERR_ALREADYREGISTRED, ERR_NEEDMOREPARAMS},
     logger::Logger,

@@ -1,5 +1,5 @@
 use crate::{
-    client::{handler_client::ClientHandler, registered_client::RegisteredClient, ClientMap},
+    client::{handler::ClientHandler, registered_client::RegisteredClient, ClientMap},
     errors::error_res::{ERR_NICKCOLLISION, ERR_NONICKNAMEGIVEN, ERR_PASSNEEDEDFIRST},
     logger::Logger,
     message::Message,

@@ -1,4 +1,4 @@
-use crate::client::{handler_client::ClientHandler, registered_client::RegisteredClient};
+use crate::client::{handler::ClientHandler, registered_client::RegisteredClient};
 use crate::logger::Logger;
 use crate::server::Server;
 use crate::utils::constants::{RPL_ENDOFWHO, RPL_WHOREPLY};

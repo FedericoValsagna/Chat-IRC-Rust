@@ -1,5 +1,5 @@
 use crate::channel::ChannelMap;
-use crate::client::handler_client::ClientHandler;
+use crate::client::handler::ClientHandler;
 use crate::errors::error_res::{
     ERR_BADCHANNELKEY, ERR_INVITEONLYCHAN, ERR_NEEDMOREPARAMS, ERR_NOSUCHCHANNEL,
 };

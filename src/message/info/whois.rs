@@ -1,4 +1,4 @@
-use crate::client::{handler_client::ClientHandler, registered_client::RegisteredClient};
+use crate::client::{handler::ClientHandler, registered_client::RegisteredClient};
 use crate::errors::error_res::{ERR_NONICKNAMEGIVEN, ERR_NOSUCHNICK};
 use crate::logger::Logger;
 use crate::{

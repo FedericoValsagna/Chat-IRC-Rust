@@ -2,7 +2,7 @@
 //! It reads lines received through stdout and sends them through the socket
 use krusty_krab::channel::ChannelMap;
 use krusty_krab::client::{
-    handler_client::{ClientHandler, ClientMessageStatus},
+    handler::{ClientHandler, ClientMessageStatus},
     ClientMap,
 };
 use krusty_krab::errors::error::Error;

@@ -1,6 +1,4 @@
-use crate::client::{
-    handler_client::ClientHandler, registered_client::RegisteredClient, ClientMap,
-};
+use crate::client::{handler::ClientHandler, registered_client::RegisteredClient, ClientMap};
 use crate::errors::error_res::{
     ERR_NEEDMOREPARAMS, ERR_NOOPERHOST, ERR_NOSUCHNICK, ERR_PASSWDMISMATCH, ERR_SENDINGSIGNALTOROOT,
 };
