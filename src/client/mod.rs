@@ -1,3 +1,6 @@
+pub mod handler_client;
+pub mod registered_client;
+
 use std::collections::HashMap;
 use std::net::TcpStream;
 use std::sync::{Arc, Mutex};

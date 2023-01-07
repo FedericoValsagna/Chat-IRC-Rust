@@ -1,5 +1,5 @@
 use crate::channel::{Channel, ChannelMap};
-use crate::client_handler::handler_client::ClientHandler;
+use crate::client::handler_client::ClientHandler;
 use crate::errors::error_res::ERR_NEEDMOREPARAMS;
 use crate::logger::Logger;
 use crate::message::Message;

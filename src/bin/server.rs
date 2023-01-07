@@ -1,8 +1,10 @@
 //! The server opens up a TCP port in the assigned port by argv
 //! It reads lines received through stdout and sends them through the socket
 use krusty_krab::channel::ChannelMap;
-use krusty_krab::client_handler::client::ClientMap;
-use krusty_krab::client_handler::handler_client::{ClientHandler, ClientMessageStatus};
+use krusty_krab::client::{
+    handler_client::{ClientHandler, ClientMessageStatus},
+    ClientMap,
+};
 use krusty_krab::errors::error::Error;
 use krusty_krab::server::Server;
 use std::collections::HashMap;

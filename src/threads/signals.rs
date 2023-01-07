@@ -1,4 +1,4 @@
-use crate::client_handler::{client::Client, registered_client::RegisteredClient};
+use crate::client::{registered_client::RegisteredClient, Client};
 use std::{collections::HashMap, sync::mpsc::Sender};
 
 /// Different signals to send to threads. DataToWrite signal

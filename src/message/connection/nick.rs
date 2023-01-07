@@ -1,5 +1,5 @@
 use crate::{
-    client_handler::{client::ClientMap, registered_client::RegisteredClient},
+    client::{handler_client::ClientHandler, registered_client::RegisteredClient, ClientMap},
     errors::error_res::{ERR_NICKCOLLISION, ERR_NONICKNAMEGIVEN, ERR_PASSNEEDEDFIRST},
     logger::Logger,
     message::Message,
@@ -11,8 +11,6 @@ use std::{
     net::TcpStream,
     sync::{Arc, Mutex},
 };
-
-use crate::client_handler::handler_client::ClientHandler;
 
 /// This struct models a nick message in our server.  
 /// `command`: a command representing the action to be performed.  

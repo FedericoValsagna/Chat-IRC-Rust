@@ -1,5 +1,5 @@
 pub mod channel;
-pub mod client_handler;
+pub mod client;
 pub mod db;
 pub mod errors;
 pub mod interface;

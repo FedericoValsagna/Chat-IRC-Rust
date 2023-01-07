@@ -1,4 +1,4 @@
-use crate::client_handler::registered_client::RegisteredClient;
+use crate::client::registered_client::RegisteredClient;
 use crate::db::dbmanager::DatabaseManager;
 use crate::errors::error::Error;
 use crate::threads::signals::Signal;

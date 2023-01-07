@@ -1,5 +1,4 @@
-use crate::client_handler::client::ClientMap;
-use crate::client_handler::handler_client::ClientHandler;
+use crate::client::{handler_client::ClientHandler, ClientMap};
 use crate::logger::Logger;
 use crate::utils::constants::RPL_NICKNAMES;
 use crate::{

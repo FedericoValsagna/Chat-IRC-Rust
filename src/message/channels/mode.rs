@@ -1,5 +1,5 @@
 use crate::channel::ChannelMap;
-use crate::client_handler::handler_client::ClientHandler;
+use crate::client::handler_client::ClientHandler;
 use crate::errors::error::Error;
 use crate::errors::error_res::{
     ERR_CHANOPRIVSNEEDED, ERR_INVALIDUSERLIMIT, ERR_NEEDMOREPARAMS, ERR_NOSUCHNICK,

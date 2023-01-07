@@ -1,5 +1,4 @@
-use crate::client_handler::client::Client;
-use crate::client_handler::registered_client::RegisteredClient;
+use crate::client::{registered_client::RegisteredClient, Client};
 use crate::threads::signals::Signal;
 use std::collections::HashMap;
 use std::fs::File;

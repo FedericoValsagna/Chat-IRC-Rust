@@ -3,7 +3,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use crate::client_handler::registered_client::RegisteredClient;
+use crate::client::registered_client::RegisteredClient;
 
 pub struct RegisteredClientsMock {
     pub clients: Arc<Mutex<HashMap<String, RegisteredClient>>>,
