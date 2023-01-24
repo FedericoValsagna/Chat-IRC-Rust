@@ -56,7 +56,7 @@ impl Message for PrivateMessage {
 
 impl PrivateMessage {
     /// Handles the private message and calls send_message method
-    pub fn handle_privmsg(
+    pub fn send_privmsg(
         clients: &ClientMap,
         data: PrivateMessage,
         clients_data: &ClientMessageStatus,

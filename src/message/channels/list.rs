@@ -55,19 +55,18 @@ impl ListMessage {
         stream: &mut TcpStream,
         channels: ChannelMap,
         nickname: Option<String>,
-    ) -> bool {
+    ) {
         if ListMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
             Self::log_need_more_params(logger, &error);
             stream.write_all(error.as_bytes()).unwrap();
-            return false;
+            return;
         }
 
         let channels = channels.lock().unwrap();
         if let (Some(cls), Some(client_nickname)) = (&data.channels, nickname) {
             if cls.len() == 1 && cls.contains(&"".to_string()) {
                 let mut message = format!("{} ", RPL_LIST);
-
                 for (channel_name, channel) in channels.iter() {
                     if let Some(channel) = channel {
                         if channel.is_secret && !channel.members.contains(&client_nickname) {
@@ -86,15 +85,13 @@ impl ListMessage {
                 let res = ClientHandler::response_from(message.as_str());
                 stream.write_all(res.as_bytes()).unwrap();
                 Self::log_list(logger);
-                return false;
+                return;
             }
             let res_msg = Self::list_channels(channels, cls);
             let res = ClientHandler::response_from(&res_msg);
             stream.write_all(res.as_bytes()).unwrap();
             Self::log_list(logger);
-            return false;
         }
-        true
     }
 
     /// This function is in charge of listing the channels.  

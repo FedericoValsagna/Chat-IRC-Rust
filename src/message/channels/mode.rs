@@ -61,7 +61,7 @@ type ModeOptions = (Option<bool>, Option<bool>, Option<bool>);
 
 impl ModeMessage {
     /// Function to be called in order to perform the MODE message. It returns an empty result if Ok and an error to be logged with send_error_response
-    pub fn handle_modemsg(
+    pub fn execute_modemsg(
         data: ModeMessage,
         nickname: Option<String>,
         channels: ChannelMap,

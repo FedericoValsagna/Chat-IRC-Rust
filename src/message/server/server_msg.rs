@@ -50,7 +50,7 @@ impl Message for ServerMsg {
 
 impl ServerMsg {
     /// Handles an incoming server message
-    pub fn handle_server(
+    pub fn execute_server(
         current_server: &Server,
         server_name: &str,
         hopcount: &str,

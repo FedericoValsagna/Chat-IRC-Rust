@@ -47,7 +47,7 @@ impl Message for PasswordMessage {
 
 impl PasswordMessage {
     /// This function is in charge of processing the password message with returning a response.  
-    pub fn handle_passmsg(
+    pub fn execute_passmsg(
         logger: &mut Logger,
         data: &PasswordMessage,
         is_registered: Option<bool>,

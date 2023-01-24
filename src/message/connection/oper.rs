@@ -53,7 +53,7 @@ impl Message for OperatorMessage {
 
 impl OperatorMessage {
     /// This function is in charge of processing the operator message with returning a response.  
-    pub fn handle_opermsg(
+    pub fn execute_opermsg(
         logger: &mut Logger,
         data: &OperatorMessage,
         clients: &ClientMap,

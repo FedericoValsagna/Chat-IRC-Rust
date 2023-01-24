@@ -79,7 +79,7 @@ impl NamesMessage {
     }
 
     /// This function is in charge of processing the names message.  
-    pub fn handle_namesmsg(
+    pub fn execute_namesmsg(
         data: NamesMessage,
         channels: ChannelMap,
         nickname: Option<&String>,
