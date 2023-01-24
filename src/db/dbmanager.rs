@@ -291,7 +291,7 @@ impl DatabaseManager {
                     is_away: None,
                     is_invisible: None,
                     is_server_notice_receiver: None,
-                    socket: None
+                    socket: None,
                 });
             }
             line = String::new();

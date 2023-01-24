@@ -41,7 +41,7 @@ impl Clone for Client {
             is_away: self.is_away,
             is_invisible: self.is_invisible,
             is_server_notice_receiver: self.is_server_notice_receiver,
-            socket
+            socket,
         }
     }
 }

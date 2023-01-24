@@ -8,11 +8,14 @@ use crate::{
     server::Server,
     threads::signals::Signal,
 };
-use std::{sync::{mpsc, mpsc::Sender, MutexGuard}, net::TcpStream};
 use std::{
     collections::HashMap,
     io::Write,
     sync::{Arc, Mutex},
+};
+use std::{
+    net::TcpStream,
+    sync::{mpsc, mpsc::Sender, MutexGuard},
 };
 
 /// This struct models an operator message in our server.  
@@ -126,7 +129,7 @@ impl UserMessage {
             is_away: Some(false),
             is_invisible: Some(false),
             is_server_notice_receiver: Some(false),
-            socket: client_socket
+            socket: client_socket,
         };
         let nickname = new_client.nickname.to_owned();
         Self::broadcast_registration(msg_data, server, &nickname.unwrap());
@@ -225,7 +228,7 @@ impl UserMessage {
         data: &UserMessage,
         is_registered: Option<bool>,
         db: Option<&DatabaseManager>,
-        registered_clients: &Arc<Mutex<HashMap<String, Client>>>
+        registered_clients: &Arc<Mutex<HashMap<String, Client>>>,
     ) -> Result<Option<bool>, String> {
         let mut is_operator = Some(false);
         if !Self::valid_params(data) {
