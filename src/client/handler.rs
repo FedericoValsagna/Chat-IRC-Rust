@@ -1,5 +1,5 @@
-use super::client::{Client, ClientMap};
 use crate::channel::ChannelMap;
+use crate::client::{Client, ClientMap};
 use crate::logger::Logger;
 use crate::message::channels::invite::InviteMessage;
 use crate::message::channels::join::JoinMessage;
@@ -194,7 +194,7 @@ impl ClientHandler {
                                     }
                                 }
                             }
-                            
+
                             let client_data = (
                                 // Oper ahora mismo no funciona xq se toma la data del client handler en vez de db y no están los cambios como para modificar el clienthandler
                                 Some(is_user_oper),

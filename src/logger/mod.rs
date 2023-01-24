@@ -5,7 +5,11 @@ use std::{
     thread,
 };
 
-use crate::{threads::signals::Signal, utils::constants::CRLF};
+use crate::{
+    errors::error::{self, Error},
+    threads::signals::Signal,
+    utils::constants::CRLF,
+};
 
 pub struct Logger {
     log_thread: Option<thread::JoinHandle<()>>,
@@ -31,6 +35,7 @@ impl Logger {
             receiver: Arc::new(Mutex::new(receiver)),
         }
     }
+
     pub fn start_logging(&mut self) {
         let receiver = Arc::clone(&self.receiver);
         self.log_thread = Some(thread::spawn(move || loop {
@@ -46,23 +51,10 @@ impl Logger {
                                 }
                             }
                             Err(e) => {
-                                if e.kind() == ErrorKind::AlreadyExists {
-                                    match File::options().append(true).open("logs") {
-                                        Ok(file) => {
-                                            let mut file = file;
-                                            if let Err(error) = file.write_all(data.as_bytes()) {
-                                                println!("Error while writing logs: {:?}", error);
-                                                break;
-                                            }
-                                        }
-                                        Err(error) => {
-                                            println!(
-                                                "Error while opening file to write: {:?}",
-                                                error
-                                            );
-                                            break;
-                                        }
-                                    }
+                                if e.kind() == ErrorKind::AlreadyExists
+                                    && Self::handle_file_exists_error(data).is_err()
+                                {
+                                    break;
                                 }
                             }
                         }
@@ -80,6 +72,23 @@ impl Logger {
                 }
             }
         }));
+    }
+
+    fn handle_file_exists_error(data: String) -> Result<(), Error> {
+        match File::options().append(true).open("logs") {
+            Ok(file) => {
+                let mut file = file;
+                if let Err(error) = file.write_all(data.as_bytes()) {
+                    println!("Error while writing logs: {:?}", error);
+                    return Err(error::write_file());
+                }
+                Ok(())
+            }
+            Err(error) => {
+                println!("Error while opening file to write: {:?}", error);
+                Err(error::open_file())
+            }
+        }
     }
 
     pub fn stop(&mut self) {

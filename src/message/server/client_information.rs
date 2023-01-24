@@ -1,5 +1,5 @@
 use crate::{
-    client_handler::registered_client::RegisteredClient,
+    client::registered_client::RegisteredClient,
     errors::error::Error,
     message::Message,
     parser::{self, command::Command},

@@ -2,7 +2,8 @@ use crate::errors::error_res::ERR_NEEDMOREPARAMS;
 
 use super::error_res::{
     ERR_ALREADYREGISTRED, ERR_CONNECTIONTOROOT, ERR_LOCK, ERR_LOOPROOTCONNECTION, ERR_NOOPERHOST,
-    ERR_NORECIPIENT, ERR_NOTONROOTSERVER, ERR_SENDSIGNAL, ERR_SERVERMSGFAILED,
+    ERR_NORECIPIENT, ERR_NOTONROOTSERVER, ERR_OPENINGFILE, ERR_SENDSIGNAL, ERR_SERVERMSGFAILED,
+    ERR_WRITINGFILE,
 };
 use std::fmt;
 
@@ -86,5 +87,19 @@ pub fn no_recipient() -> Error {
     Error {
         name: ERR_NORECIPIENT.to_string(),
         message: "No recipient for server response".to_string(),
+    }
+}
+
+pub fn open_file() -> Error {
+    Error {
+        name: ERR_OPENINGFILE.to_string(),
+        message: "Error while attempting to open file".to_string(),
+    }
+}
+
+pub fn write_file() -> Error {
+    Error {
+        name: ERR_WRITINGFILE.to_string(),
+        message: "Error while attempting to write to file".to_string(),
     }
 }
