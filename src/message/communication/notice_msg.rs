@@ -1,4 +1,4 @@
-use crate::client::ClientMap;
+use crate::client::{ClientMap, Client};
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
@@ -7,7 +7,7 @@ use crate::utils::constants::CRLF;
 use std::io::Write;
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
-use std::{collections::HashMap, net::TcpStream};
+use std::collections::HashMap;
 
 #[derive(PartialEq, Eq, Debug)]
 pub struct NoticeMessage {
@@ -48,15 +48,20 @@ impl NoticeMessage {
         sender: &Option<String>,
         recievers: &Vec<String>,
         text: &String,
-        clients: &HashMap<String, TcpStream>,
+        clients: &HashMap<String, Client>,
     ) {
         println!("HashMap {:?}", clients);
         println!("send_message({:?}, {:?}, {})", sender, recievers, text);
-        let recievers: Vec<Option<&TcpStream>> =
-            recievers.iter().map(|nick| clients.get(nick)).collect();
-        recievers.iter().for_each(move |client| match client {
-            Some(receiver) => {
-                let mut receiver = receiver.try_clone().unwrap();
+        let recievers: Vec<&Client> = recievers
+            .iter()
+            .map(|nick| clients.get(nick))
+            .filter(|client| client.is_some())
+            .map(|client| client.unwrap())
+            .collect();
+        recievers
+            .iter()
+            .for_each(move |client| {
+                let mut receiver = client.socket.unwrap().try_clone().unwrap();
                 if let Some(sender) = sender {
                     let res = Self::create_response(sender, text);
                     receiver.write_all(res.as_bytes()).unwrap();
@@ -64,11 +69,7 @@ impl NoticeMessage {
                 } else {
                     println!("error sending notice message");
                 }
-            }
-            _ => {
-                println!("error sending notice message");
-            }
-        })
+            })
     }
 
     fn create_response(sender: &str, text: &str) -> String {

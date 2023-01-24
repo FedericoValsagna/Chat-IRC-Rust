@@ -19,7 +19,7 @@ pub struct Client {
     pub socket: Option<TcpStream>,
 }
 
-pub type ClientMap = Arc<Mutex<HashMap<String, TcpStream>>>;
+pub type ClientMap = Arc<Mutex<HashMap<String, Client>>>;
 
 impl Clone for Client {
     fn clone(&self) -> Self {

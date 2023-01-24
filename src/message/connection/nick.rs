@@ -58,7 +58,6 @@ impl NickMessage {
         logger: &mut Logger,
         data: &NickMessage,
         password: Option<String>,
-        stream: TcpStream,
         clients_db_info: &Arc<Mutex<HashMap<String, Client, RandomState>>>,
     ) -> Result<Option<String>, String> {
         if !Self::valid_params(data) {
@@ -66,16 +65,18 @@ impl NickMessage {
             Self::log_no_nickname_given(logger, &error);
             return Err(error);
         }
-        if !Self::was_pass_input_first(
+        let client = Self::was_pass_input_first(
             &data.nickname,
             password,
             clients,
-            stream.try_clone().unwrap(),
-        ) && !data.is_broadcast
-        {
+        );
+        if client.is_none() && !data.is_broadcast {
             let error = ClientHandler::response_from(ERR_PASSNEEDEDFIRST);
             Self::log_pass_needed_first(logger, &error);
             return Err(error);
+        } else {
+            let mut clients = clients.lock().unwrap();
+            clients.insert(data.nickname.to_string(), client.unwrap());
         }
         if Self::valid_nick_input(&data.nickname, clients, clients_db_info) {
             Self::log_saved_nick(logger);
@@ -91,9 +92,9 @@ impl NickMessage {
         !NickMessage::validate_params_amount(data.params.to_owned())
     }
 
-    fn valid_nick_input<R: Write>(
+    fn valid_nick_input(
         nick: &String,
-        clients: &Arc<Mutex<HashMap<String, R>>>,
+        clients: &Arc<Mutex<HashMap<String, Client>>>,
         clients_db_info: &Arc<Mutex<HashMap<String, Client, RandomState>>>,
     ) -> bool {
         if clients_db_info.lock().unwrap().contains_key(nick) {
@@ -103,20 +104,19 @@ impl NickMessage {
         true
     }
 
-    fn was_pass_input_first<R: Write>(
+    fn was_pass_input_first(
         nick: &String,
         password: Option<String>,
-        clients: &Arc<Mutex<HashMap<String, R>>>,
-        stream: R,
-    ) -> bool {
-        if let Some(_pass) = password {
-            let mut clients = clients.lock().unwrap();
-            clients.insert(nick.to_string(), stream);
-            println!("Nick invalido");
-            return true;
+        clients: &Arc<Mutex<HashMap<String, Client>>>,
+    ) -> Option<Client> {
+        let clients = clients.lock().unwrap();
+        if let Some(client) = clients.get(nick) {
+            if let Some(_pass) = password {
+                return Some(client.clone());
+            }
         }
         println!("Nick invalido");
-        false
+        None
     }
 
     fn log_nick_collision(logger: &mut Logger, error: &str) {
@@ -193,33 +193,29 @@ mod nick_tests {
     #[test]
     fn test_password_input_needed_first() {
         let map = ClientMapMock::new();
-        let stream = MockTcpStream::new();
 
         let is_valid_nick = NickMessage::was_pass_input_first(
             &"mickey_mouse".to_string(),
             None,
             &map.clients,
-            stream,
         );
 
-        assert!(!is_valid_nick)
+        assert!(is_valid_nick.is_none())
     }
 
     #[test]
     fn test_nick_processed() {
         let map = ClientMapMock::new();
-        let stream = MockTcpStream::new();
 
         let is_valid_nick = NickMessage::was_pass_input_first(
             &"mickey_mouse".to_string(),
             Some("secret_pass".to_string()),
             &map.clients,
-            stream,
         );
 
         let is_nick_added = map.clients.lock().unwrap().contains_key("mickey_mouse");
 
-        assert!(is_valid_nick);
+        assert!(is_valid_nick.is_some());
         assert!(is_nick_added);
     }
 }

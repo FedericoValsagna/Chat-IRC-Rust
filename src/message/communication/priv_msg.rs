@@ -1,6 +1,6 @@
 use crate::channel::{Channel, ChannelMap};
 use crate::client::handler::ClientMessageStatus;
-use crate::client::ClientMap;
+use crate::client::{ClientMap, Client};
 use crate::errors::error::{self, Error};
 use crate::errors::error_res::ERR_NOSUCHNICK;
 use crate::parser;
@@ -137,7 +137,7 @@ impl PrivateMessage {
     fn send_message(
         sender: (&String, &TcpStream),
         data: &PrivateMessage,
-        clients: &HashMap<String, TcpStream>,
+        clients: &HashMap<String, Client>,
         channels: &HashMap<String, Option<Channel>>,
         clients_data: &ClientMessageStatus,
         server: &MutexGuard<Server>,
@@ -238,7 +238,7 @@ impl PrivateMessage {
     fn send_message_to_channels(
         channels: &HashMap<String, Option<Channel>>,
         channel_receivers: &[String],
-        clients: &HashMap<String, TcpStream>,
+        clients: &HashMap<String, Client>,
         msg: &mut String,
         sender: (&String, &TcpStream),
         is_broadcast: bool,
@@ -247,13 +247,13 @@ impl PrivateMessage {
         for channel_name in channel_receivers.iter() {
             if let Some(channel) = channels.get(channel_name) {
                 if let Some(channel) = channel {
-                    for client in channel.members.iter() {
-                        if let Some(receiver_stream) = clients.get(client) {
+                    for nick in channel.members.iter() {
+                        if let Some(client) = clients.get(nick) {
                             let mut msg =
                                 format!("PRIVMSG {} {} {}", channel_name, sender_nick, msg);
-                            Self::send_response(&mut msg, receiver_stream)?;
+                            Self::send_response(&mut msg, client.socket.unwrap())?;
                         } else if !is_broadcast {
-                            let mut msg = format!("ERR_NORECIPIENT {} {}", channel_name, client);
+                            let mut msg = format!("ERR_NORECIPIENT {} {}", channel_name, nick);
                             Self::send_response(&mut msg, sender_stream)?;
                         }
                     }
@@ -285,7 +285,7 @@ impl PrivateMessage {
     /// be sent to the sending client.
     fn get_receivers<'a>(
         receivers: &'a [String],
-        clients: &'a HashMap<String, TcpStream>,
+        clients: &'a HashMap<String, Client>,
         sender: &TcpStream,
         server: &MutexGuard<Server>,
     ) -> Result<Vec<(String, Option<&'a TcpStream>)>, Error> {
@@ -293,7 +293,7 @@ impl PrivateMessage {
         for nick in receivers.iter() {
             match clients.get(nick) {
                 Some(client) => {
-                    map.push((nick.to_owned(), Some(client)));
+                    map.push((nick.to_owned(), client.socket.as_ref()));
                 }
                 None => {
                     if !server.registered_clients.lock().unwrap().contains_key(nick) {
@@ -304,7 +304,7 @@ impl PrivateMessage {
                 }
             }
         }
-        Ok(map.to_owned())
+        Ok(map)
     }
 }
 

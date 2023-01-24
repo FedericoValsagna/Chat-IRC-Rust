@@ -374,8 +374,10 @@ impl ClientHandler {
             Ok(_) => {
                 if data.is_broadcast {
                     let clients = clients.lock().unwrap();
-                    if let Some(stream) = clients.get(&data.user) {
-                        Self::send_response(stream, ClientHandler::response_from(RPL_YOUREOPER));
+                    if let Some(client) = clients.get(&data.user) {
+                        if let Some(socket) = client.socket {
+                            Self::send_response(socket, ClientHandler::response_from(RPL_YOUREOPER));
+                        }
                     }
                 } else {
                     Self::send_response(&self.stream, ClientHandler::response_from(RPL_YOUREOPER));
@@ -437,7 +439,6 @@ impl ClientHandler {
             &mut self.logger,
             &data,
             self.client_connection.password.clone(),
-            self.stream.try_clone().unwrap(),
             &clients_info_db,
         ) {
             Ok(nick) => {

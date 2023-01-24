@@ -1,4 +1,4 @@
-use crate::client::ClientMap;
+use crate::client::{ClientMap, Client};
 use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
@@ -51,12 +51,12 @@ impl QuitMessage {
     pub fn send_message(
         sender: &Option<String>,
         quit: String,
-        clients: &HashMap<String, TcpStream>,
+        clients: &HashMap<String, Client>,
     ) {
-        clients.iter().for_each(|(_nick, mut stream)| {
+        clients.iter().for_each(|(_nick, client)| {
             if let Some(sender) = sender {
                 let res = Self::create_response(sender, &quit);
-                stream.write_all(res.as_bytes()).unwrap();
+                client.socket.as_ref().unwrap().write_all(res.as_bytes()).unwrap();
             } else {
                 println!("error sending quit message");
             }
