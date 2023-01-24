@@ -1,5 +1,5 @@
 use crate::{
-    client::registered_client::RegisteredClient,
+    client::Client,
     errors::error::Error,
     message::Message,
     parser::{self, command::Command},
@@ -49,15 +49,18 @@ impl ClientInfoMsg {
                 message: "".to_string(),
             });
         }
-        let registered_client = RegisteredClient {
-            nickname: data.params[0].to_string(),
-            hostname: data.params[1].to_string(),
-            username: data.params[2].to_string(),
-            realname: data.params[3].to_string(),
-            password: data.params[4].to_string(),
-            server: data.params[5].to_string(),
-            is_registered: data.params[6] == "true",
-            is_operator: data.params[7] == "true",
+        let registered_client = Client {
+            nickname: Some(data.params[0].to_string()),
+            hostname: Some(data.params[1].to_string()),
+            username: Some(data.params[2].to_string()),
+            realname: Some(data.params[3].to_string()),
+            password: Some(data.params[4].to_string()),
+            server: Some(data.params[5].to_string()),
+            is_registered: Some(data.params[6] == "true"),
+            is_operator: Some(data.params[7] == "true"),
+            is_away: Some(false),
+            is_invisible: Some(false),
+            is_server_notice_receiver: Some(false),
         };
         let signal = Signal::ClientInfo(registered_client);
         match sender.lock().unwrap().send(signal) {

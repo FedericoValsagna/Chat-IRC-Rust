@@ -1,5 +1,5 @@
 use crate::{
-    client::{handler::ClientHandler, registered_client::RegisteredClient, ClientMap},
+    client::{handler::ClientHandler, Client, ClientMap},
     errors::error_res::{ERR_NICKCOLLISION, ERR_NONICKNAMEGIVEN, ERR_PASSNEEDEDFIRST},
     logger::Logger,
     message::Message,
@@ -59,7 +59,7 @@ impl NickMessage {
         data: &NickMessage,
         password: Option<String>,
         stream: TcpStream,
-        clients_db_info: &Arc<Mutex<HashMap<String, RegisteredClient, RandomState>>>,
+        clients_db_info: &Arc<Mutex<HashMap<String, Client, RandomState>>>,
     ) -> Result<Option<String>, String> {
         if !Self::valid_params(data) {
             let error = ClientHandler::response_from(ERR_NONICKNAMEGIVEN);
@@ -94,7 +94,7 @@ impl NickMessage {
     fn valid_nick_input<R: Write>(
         nick: &String,
         clients: &Arc<Mutex<HashMap<String, R>>>,
-        clients_db_info: &Arc<Mutex<HashMap<String, RegisteredClient, RandomState>>>,
+        clients_db_info: &Arc<Mutex<HashMap<String, Client, RandomState>>>,
     ) -> bool {
         if clients_db_info.lock().unwrap().contains_key(nick) {
             clients.lock().unwrap().remove(nick);

@@ -67,7 +67,6 @@ impl ClientHandler {
             let message = parser::message_from(&mut reader);
             match message {
                 Ok(data) => {
-                    println!("Mensaje entrante: {:?}", data);
                     match data {
                         ServerMessage::PrivMsg(data) => {
                             Self::handle_privmsg(self, data, clients, clients_data)
@@ -255,7 +254,7 @@ impl ClientHandler {
         };
         if let Some(client_nick) = nick {
             if let Some(client) = registred_clients.get(client_nick) {
-                is_oper = client.is_operator;
+                is_oper = client.is_operator.is_some();
             }
         }
         if let Err(err) =
@@ -357,9 +356,7 @@ impl ClientHandler {
         if let Some(nick) = &self.client_connection.nickname {
             let registred_client = registred_clients.get(nick);
             if let Some(client) = registred_client {
-                if client.is_operator {
-                    is_user_oper = true;
-                }
+                is_user_oper = client.is_operator.is_some()
             }
         }
         let client_data = (

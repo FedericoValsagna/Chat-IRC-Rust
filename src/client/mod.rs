@@ -1,6 +1,4 @@
 pub mod handler;
-pub mod registered_client;
-
 use std::collections::HashMap;
 use std::net::TcpStream;
 use std::sync::{Arc, Mutex};
@@ -21,6 +19,24 @@ pub struct Client {
 }
 
 pub type ClientMap = Arc<Mutex<HashMap<String, TcpStream>>>;
+
+impl Clone for Client {
+    fn clone(&self) -> Self {
+        Self {
+            nickname: self.nickname.clone(),
+            hostname: self.hostname.clone(),
+            username: self.username.clone(),
+            realname: self.realname.clone(),
+            server: self.server.clone(),
+            password: self.password.clone(),
+            is_registered: self.is_registered,
+            is_operator: self.is_operator,
+            is_away: self.is_away,
+            is_invisible: self.is_invisible,
+            is_server_notice_receiver: self.is_server_notice_receiver,
+        }
+    }
+}
 
 impl Default for Client {
     fn default() -> Self {
