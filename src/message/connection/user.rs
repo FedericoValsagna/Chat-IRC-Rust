@@ -8,7 +8,7 @@ use crate::{
     server::Server,
     threads::signals::Signal,
 };
-use std::sync::{mpsc, mpsc::Sender, MutexGuard};
+use std::{sync::{mpsc, mpsc::Sender, MutexGuard}, net::TcpStream};
 use std::{
     collections::HashMap,
     io::Write,
@@ -71,11 +71,11 @@ impl UserMessage {
     pub fn save_registration_data(
         client_info: ClientInfo,
         extra_data: String,
-        db: Option<&DatabaseManager>,
         registered_clients: &Arc<Mutex<HashMap<String, Client>>>,
         msg_data: &UserMessage,
         server: &MutexGuard<Server>,
-    ) {
+        socket: &TcpStream,
+    ) -> Option<String> {
         let (nickname, hostname, username, realname, password) = client_info;
         let extra_data_splitted = extra_data.split(',').collect::<Vec<&str>>();
         let nick_to_write = if msg_data.is_broadcast {
@@ -103,14 +103,16 @@ impl UserMessage {
 
         data_to_write += &extra_data;
 
-        if let Some(db) = db {
-            if let Ok(sender) = db.sender.lock() {
-                println!("DATA TO WRITE AT ROOT: {:?}", data_to_write);
-                if let Err(err) = sender.send(Signal::DataToWrite(data_to_write)) {
-                    eprintln!("Error sending data to dbmanager: {err:?}");
-                }
-            }
+        let mut client_socket = None;
+        if let Ok(stream) = socket.try_clone() {
+            client_socket = Some(stream);
         }
+        if client_socket.is_none() {
+            // TODO: Add error
+            println!("Error cloning socket, cannot register client");
+            return None;
+        }
+
         let mut registered_clients = registered_clients.lock().unwrap();
         let new_client = Client {
             nickname: Some(nick_to_write.clone()),
@@ -124,10 +126,25 @@ impl UserMessage {
             is_away: Some(false),
             is_invisible: Some(false),
             is_server_notice_receiver: Some(false),
+            socket: client_socket
         };
         let nickname = new_client.nickname.to_owned();
         Self::broadcast_registration(msg_data, server, &nickname.unwrap());
         registered_clients.insert(nick_to_write, new_client);
+        Some(data_to_write)
+    }
+
+    pub fn register_client_to_db(db: Option<&DatabaseManager>, data_to_write: Option<String>) {
+        if let Some(db) = db {
+            if let Ok(sender) = db.sender.lock() {
+                println!("DATA TO WRITE AT ROOT: {:?}", data_to_write);
+                if let Some(data) = data_to_write {
+                    if let Err(err) = sender.send(Signal::DataToWrite(data)) {
+                        eprintln!("Error sending data to dbmanager: {err:?}");
+                    }
+                }
+            }
+        }
     }
 
     fn broadcast_registration(
@@ -208,7 +225,7 @@ impl UserMessage {
         data: &UserMessage,
         is_registered: Option<bool>,
         db: Option<&DatabaseManager>,
-        registered_clients: &Arc<Mutex<HashMap<String, Client>>>,
+        registered_clients: &Arc<Mutex<HashMap<String, Client>>>
     ) -> Result<Option<bool>, String> {
         let mut is_operator = Some(false);
         if !Self::valid_params(data) {

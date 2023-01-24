@@ -395,7 +395,7 @@ impl ClientHandler {
             &data,
             self.client_connection.is_registered,
             server.database.as_ref(),
-            &server.registered_clients,
+            &server.registered_clients
         ) {
             Ok(is_oper) => {
                 self.client_connection.is_operator = is_oper;
@@ -412,14 +412,15 @@ impl ClientHandler {
                     self.client_connection.realname.clone(),
                     self.client_connection.password.clone(),
                 );
-                UserMessage::save_registration_data(
+                let data_to_write = UserMessage::save_registration_data(
                     client_info,
                     extra_data,
-                    server.database.as_ref(),
                     &server.registered_clients,
                     &data,
                     &server,
+                    &self.stream
                 );
+                UserMessage::register_client_to_db(server.database.as_ref(), data_to_write);
                 let msg = Self::response_from("RPL_USEROK");
                 Self::send_response(&mut self.stream, msg);
                 self.logger
