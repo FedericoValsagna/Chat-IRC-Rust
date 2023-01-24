@@ -155,6 +155,7 @@ mod who_is_tests {
             is_away: Some(false),
             is_invisible: Some(false),
             is_server_notice_receiver: Some(false),
+            socket: None,
         };
 
         let r = WhoIsQueryMessage::build_client_response_from(vec![c]);

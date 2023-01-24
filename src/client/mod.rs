@@ -16,12 +16,19 @@ pub struct Client {
     pub is_away: Option<bool>,
     pub is_invisible: Option<bool>,
     pub is_server_notice_receiver: Option<bool>,
+    pub socket: Option<TcpStream>,
 }
 
 pub type ClientMap = Arc<Mutex<HashMap<String, TcpStream>>>;
 
 impl Clone for Client {
     fn clone(&self) -> Self {
+        let mut socket = None;
+        if let Some(stream) = &self.socket {
+            if let Ok(s) = stream.try_clone() {
+                socket = Some(s);
+            }
+        };
         Self {
             nickname: self.nickname.clone(),
             hostname: self.hostname.clone(),
@@ -34,6 +41,7 @@ impl Clone for Client {
             is_away: self.is_away,
             is_invisible: self.is_invisible,
             is_server_notice_receiver: self.is_server_notice_receiver,
+            socket
         }
     }
 }
@@ -52,6 +60,7 @@ impl Default for Client {
             is_away: Some(false),
             is_invisible: Some(false),
             is_server_notice_receiver: Some(false),
+            socket: None,
         }
     }
 }
