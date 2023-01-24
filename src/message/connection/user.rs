@@ -1,5 +1,5 @@
 use crate::{
-    client::{handler::ClientHandler, registered_client::RegisteredClient},
+    client::{handler::ClientHandler, Client},
     db::dbmanager::DatabaseManager,
     errors::error_res::{ERR_ALREADYREGISTRED, ERR_NEEDMOREPARAMS},
     logger::Logger,
@@ -72,7 +72,7 @@ impl UserMessage {
         client_info: ClientInfo,
         extra_data: String,
         db: Option<&DatabaseManager>,
-        registered_clients: &Arc<Mutex<HashMap<String, RegisteredClient>>>,
+        registered_clients: &Arc<Mutex<HashMap<String, Client>>>,
         msg_data: &UserMessage,
         server: &MutexGuard<Server>,
     ) {
@@ -112,17 +112,20 @@ impl UserMessage {
             }
         }
         let mut registered_clients = registered_clients.lock().unwrap();
-        let new_client = RegisteredClient {
-            nickname: nick_to_write.clone(),
-            hostname: host_to_write,
-            username: user_to_write,
-            realname: realname_to_write,
-            password: pass_to_write,
-            server: server_to_write,
-            is_registered: is_registered_to_write == "true",
-            is_operator: is_operator_to_write == "true",
+        let new_client = Client {
+            nickname: Some(nick_to_write.clone()),
+            hostname: Some(host_to_write),
+            username: Some(user_to_write),
+            realname: Some(realname_to_write),
+            password: Some(pass_to_write),
+            server: Some(server_to_write),
+            is_registered: Some(is_registered_to_write == "true"),
+            is_operator: Some(is_operator_to_write == "true"),
+            is_away: Some(false),
+            is_invisible: Some(false),
+            is_server_notice_receiver: Some(false),
         };
-        Self::broadcast_registration(msg_data, server, &new_client.nickname);
+        Self::broadcast_registration(msg_data, server, &new_client.nickname.unwrap());
         registered_clients.insert(nick_to_write, new_client);
     }
 
@@ -204,7 +207,7 @@ impl UserMessage {
         data: &UserMessage,
         is_registered: Option<bool>,
         db: Option<&DatabaseManager>,
-        registered_clients: &Arc<Mutex<HashMap<String, RegisteredClient>>>,
+        registered_clients: &Arc<Mutex<HashMap<String, Client>>>,
     ) -> Result<Option<bool>, String> {
         let mut is_operator = Some(false);
         if !Self::valid_params(data) {

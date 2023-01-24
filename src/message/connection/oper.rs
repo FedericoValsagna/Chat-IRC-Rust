@@ -1,4 +1,5 @@
-use crate::client::{handler::ClientHandler, registered_client::RegisteredClient, ClientMap};
+use crate::client::Client;
+use crate::client::{handler::ClientHandler, ClientMap};
 use crate::errors::error_res::{
     ERR_NEEDMOREPARAMS, ERR_NOOPERHOST, ERR_NOSUCHNICK, ERR_PASSWDMISMATCH, ERR_SENDINGSIGNALTOROOT,
 };
@@ -58,7 +59,7 @@ impl OperatorMessage {
         data: &OperatorMessage,
         clients: &ClientMap,
         server: &MutexGuard<Server>,
-        registered_clients: &mut MutexGuard<HashMap<String, RegisteredClient>>,
+        registered_clients: &mut MutexGuard<HashMap<String, Client>>,
         client_data: (Option<bool>, Option<String>, &Option<String>),
     ) -> Result<Option<bool>, String> {
         let (is_operator, password, sender_nick) = client_data;
@@ -102,7 +103,7 @@ impl OperatorMessage {
             if let (Some(client_info), Some(_client)) =
                 (registered_clients.get_mut(user), clients.get_mut(user))
             {
-                client_info.is_operator = true;
+                client_info.is_operator = Some(true);
 
                 // TODO: Cuando se cambie el mapa acá se debe settear q el client sea operator (Aunque realmente no se utiliza ya q se usa la DB para checkear por la condición)
                 // _client.is_operator = true;

@@ -1,4 +1,4 @@
-use crate::client::{registered_client::RegisteredClient, Client};
+use crate::client::Client;
 use crate::threads::signals::Signal;
 use std::collections::HashMap;
 use std::fs::File;
@@ -98,25 +98,28 @@ impl DatabaseManager {
                                         Ok(file) => {
                                             let reader = BufReader::new(file);
                                             let mut registered_clients_map =
-                                                HashMap::<String, RegisteredClient>::new();
+                                                HashMap::<String, Client>::new();
                                             for line in reader.lines().skip(1).flatten() {
                                                 let client_parameters =
                                                     line.split(',').collect::<Vec<&str>>();
                                                 if client_parameters.len() != 8 {
                                                     continue;
                                                 }
-                                                let registered_client = RegisteredClient {
-                                                    nickname: client_parameters[0].to_string(),
-                                                    hostname: client_parameters[1].to_string(),
-                                                    username: client_parameters[2].to_string(),
-                                                    realname: client_parameters[3].to_string(),
-                                                    password: client_parameters[4].to_string(),
-                                                    server: client_parameters[5].to_string(),
-                                                    is_registered: client_parameters[6] == "true",
-                                                    is_operator: client_parameters[7] == "true",
+                                                let registered_client = Client {
+                                                    nickname: Some(client_parameters[0].to_string()),
+                                                    hostname: Some(client_parameters[1].to_string()),
+                                                    username: Some(client_parameters[2].to_string()),
+                                                    realname: Some(client_parameters[3].to_string()),
+                                                    password: Some(client_parameters[4].to_string()),
+                                                    server: Some(client_parameters[5].to_string()),
+                                                    is_registered: Some(client_parameters[6] == "true"),
+                                                    is_operator: Some(client_parameters[7] == "true"),
+                                                    is_away: None,
+                                                    is_invisible: None,
+                                                    is_server_notice_receiver: None,
                                                 };
                                                 registered_clients_map.insert(
-                                                    registered_client.nickname.clone(),
+                                                    registered_client.nickname.unwrap().clone(),
                                                     registered_client,
                                                 );
                                             }

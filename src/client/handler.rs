@@ -92,7 +92,50 @@ impl ClientHandler {
                             Self::handle_usermsg(self, data);
                         }
                         ServerMessage::Operator(data) => {
-                            Self::handle_oper_msg(self, data, clients);
+                            let server = self.server.lock().unwrap();
+                            let mut registred_clients = server.registered_clients.lock().unwrap();
+                            let mut is_user_oper = false;
+                            if let Some(nick) = &self.client_connection.nickname {
+                                let registred_client = registred_clients.get(nick);
+                                if let Some(client) = registred_client {
+                                    if client.is_operator.unwrap() {
+                                        is_user_oper = true;
+                                    }
+                                }
+                            }
+
+                            let client_data = (
+                                // Oper ahora mismo no funciona xq se toma la data del client handler en vez de db y no están los cambios como para modificar el clienthandler
+                                Some(is_user_oper),
+                                self.client_connection.password.clone(),
+                                &self.client_connection.nickname,
+                            );
+                            match OperatorMessage::handle_opermsg(
+                                &mut self.logger,
+                                &data,
+                                clients,
+                                &server,
+                                &mut registred_clients,
+                                client_data,
+                            ) {
+                                Ok(_) => {
+                                    if data.is_broadcast {
+                                        let clients = clients.lock().unwrap();
+                                        if let Some(stream) = clients.get(&data.user) {
+                                            Self::send_response(
+                                                stream,
+                                                ClientHandler::response_from(RPL_YOUREOPER),
+                                            );
+                                        }
+                                    } else {
+                                        Self::send_response(
+                                            &self.stream,
+                                            ClientHandler::response_from(RPL_YOUREOPER),
+                                        );
+                                    }
+                                }
+                                Err(res) => Self::send_response(&self.stream, res),
+                            }
                         }
                         ServerMessage::Join(data) => {
                             Self::handle_join_msg(self, data);
@@ -191,7 +234,29 @@ impl ClientHandler {
                             self.client_connection.is_away = is_away;
                         }
                         ServerMessage::ServerQuit(data) => {
-                            Self::handle_server_quit(self, data);
+                            let server = self.server.lock().unwrap();
+                            let registred_clients = server.registered_clients.lock().unwrap();
+                            let mut is_oper = false;
+                            let nick = if data.is_broadcast {
+                                &data.broadcast_sender
+                            } else {
+                                &self.client_connection.nickname
+                            };
+                            if let Some(client_nick) = nick {
+                                if let Some(client) = registred_clients.get(client_nick) {
+                                    is_oper = client.is_operator.unwrap();
+                                }
+                            }
+                            if let Err(err) = ServerQuitMessage::handle_squit(
+                                data,
+                                &server.sender,
+                                Some(is_oper),
+                                server.is_root,
+                            ) {
+                                let res = Self::response_from(&err.name);
+                                self.logger.error_log(&err.name.to_string(), err.message);
+                                Self::send_response(&mut self.stream, res);
+                            }
                         }
                         ServerMessage::Server(data) => {
                             Self::handle_server_msg(self, data);

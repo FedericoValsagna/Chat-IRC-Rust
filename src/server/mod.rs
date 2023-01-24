@@ -1,4 +1,4 @@
-use crate::client::registered_client::RegisteredClient;
+use crate::client::Client;
 use crate::db::dbmanager::DatabaseManager;
 use crate::errors::error::Error;
 use crate::threads::signals::Signal;
@@ -39,7 +39,7 @@ pub struct Server {
     pub root_address: String,
     pub receiver_thread: Option<JoinHandle<()>>,
     pub database: Option<DatabaseManager>,
-    pub registered_clients: Arc<Mutex<HashMap<String, RegisteredClient>>>,
+    pub registered_clients: Arc<Mutex<HashMap<String, Client>>>,
     pub socket: Option<TcpStream>,
 }
 
@@ -78,8 +78,8 @@ impl Server {
         let connected_servers = Arc::new(Mutex::new(connected_servers));
         let name = format!("server_{}", address);
         let database: Option<DatabaseManager>;
-        let mut registered_clients: HashMap<String, RegisteredClient> =
-            HashMap::<String, RegisteredClient>::new();
+        let mut registered_clients: HashMap<String, Client> =
+            HashMap::<String, Client>::new();
         if is_root {
             let mut db = DatabaseManager::new();
             db.start_write();
@@ -176,7 +176,7 @@ impl Server {
                     }
                     Signal::ClientInfo(client) => {
                         let mut registered_clients = registered_clients.lock().unwrap();
-                        registered_clients.insert(client.nickname.clone(), client);
+                        registered_clients.insert(client.nickname.unwrap().clone(), client);
                         println!("Base de datos: {:?}", registered_clients);
                     }
                     _ => println!("Only server signals are accepted!"),
@@ -223,7 +223,7 @@ impl Server {
 
     fn send_database_info(
         servers: MutexGuard<Option<HashMap<String, Server, RandomState>>>,
-        registered_clients: MutexGuard<HashMap<String, RegisteredClient>>,
+        registered_clients: MutexGuard<HashMap<String, Client>>,
         data: &str,
     ) {
         let params: Vec<&str> = data.split(' ').collect();
@@ -253,7 +253,7 @@ impl Server {
     fn broadcast_message(
         servers: &mut MutexGuard<Option<HashMap<String, Server>>>,
         data: (String, String),
-        clients: MutexGuard<HashMap<String, RegisteredClient>>,
+        clients: MutexGuard<HashMap<String, Client>>,
     ) {
         let (sender, mut msg) = data;
         let sender_port = Self::get_sender_port(sender, &msg, clients);
@@ -271,7 +271,7 @@ impl Server {
     fn get_sender_port(
         sender: String,
         msg: &str,
-        clients: MutexGuard<HashMap<String, RegisteredClient>>,
+        clients: MutexGuard<HashMap<String, Client>>,
     ) -> Option<String> {
         let client_sender = clients.get(&sender);
         if Self::is_password_msg(msg) {
@@ -279,7 +279,7 @@ impl Server {
             return Some(sender);
         }
         if let Some(sender) = client_sender {
-            return Some(sender.server.to_owned());
+            return Some(sender.server.unwrap().to_owned());
         }
         None
     }

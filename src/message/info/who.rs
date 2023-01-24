@@ -1,4 +1,5 @@
-use crate::client::{handler::ClientHandler, registered_client::RegisteredClient};
+use crate::client::Client;
+use crate::client::handler::ClientHandler;
 use crate::logger::Logger;
 use crate::server::Server;
 use crate::utils::constants::{RPL_ENDOFWHO, RPL_WHOREPLY};
@@ -53,7 +54,7 @@ impl WhoQueryMessage {
     /// This function is in charge of retrieving users from given query.  
     pub fn get_users_from_query(
         query: &str,
-        clients: &Arc<Mutex<HashMap<String, RegisteredClient>>>,
+        clients: &Arc<Mutex<HashMap<String, Client>>>,
     ) -> Vec<Option<String>> {
         let clients = clients.lock().unwrap();
         clients

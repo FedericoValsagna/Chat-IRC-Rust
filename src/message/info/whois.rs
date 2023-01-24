@@ -1,4 +1,5 @@
-use crate::client::{handler::ClientHandler, registered_client::RegisteredClient};
+use crate::client::Client;
+use crate::client::handler::ClientHandler;
 use crate::errors::error_res::{ERR_NONICKNAMEGIVEN, ERR_NOSUCHNICK};
 use crate::logger::Logger;
 use crate::{
@@ -52,13 +53,13 @@ impl WhoIsQueryMessage {
     /// This function is in charge of retrieving user information from the db.  
     pub fn get_info_from(
         nicks: Vec<String>,
-        registered_clients: Arc<Mutex<HashMap<String, RegisteredClient>>>,
-    ) -> Option<Vec<RegisteredClient>> {
+        registered_clients: Arc<Mutex<HashMap<String, Client>>>,
+    ) -> Option<Vec<Client>> {
         let registered_clients = registered_clients.lock().unwrap();
-        let mut clients: Vec<RegisteredClient> = vec![];
+        let mut clients: Vec<Client> = vec![];
         for nick in nicks {
             if let Some(client) = registered_clients.get(&nick) {
-                clients.push(client.to_owned());
+                clients.push(*client);
             }
         }
         if clients.is_empty() {
@@ -68,12 +69,12 @@ impl WhoIsQueryMessage {
     }
 
     /// This function is in charge of building the response to be returned.  
-    pub fn build_client_response_from(data: Vec<RegisteredClient>) -> String {
+    pub fn build_client_response_from(data: Vec<Client>) -> String {
         let reply = "RPL_WHOISUSER";
 
         let users_info: Vec<String> = data
             .iter()
-            .map(RegisteredClient::client_data_as_str)
+            .map(Client::client_data_as_str)
             .collect();
         let whois_info = users_info.join(";");
         format!("{reply} {whois_info}")
@@ -84,8 +85,8 @@ impl WhoIsQueryMessage {
         data: WhoIsQueryMessage,
         logger: &mut Logger,
         stream: &mut TcpStream,
-        registered_clients: Arc<Mutex<HashMap<String, RegisteredClient>>>,
-    ) {
+        registered_clients: Arc<Mutex<HashMap<String, Client>>>,
+    ) -> bool {
         if WhoIsQueryMessage::validate_params_amount(data.params) {
             let res = ClientHandler::response_from(ERR_NONICKNAMEGIVEN);
             if let Err(e) = stream.write_all(res.as_bytes()) {
@@ -132,7 +133,7 @@ impl WhoIsQueryMessage {
 #[cfg(test)]
 mod who_is_tests {
 
-    use crate::{client::registered_client::RegisteredClient, message::Message};
+    use crate::{message::Message, client::Client};
 
     use super::WhoIsQueryMessage;
 
@@ -145,15 +146,18 @@ mod who_is_tests {
 
     #[test]
     fn test_client_response() {
-        let c = RegisteredClient {
-            nickname: "mickey".to_string(),
-            hostname: "127.0.01".to_string(),
-            username: "mickey_mouse".to_string(),
-            realname: "john_doe".to_string(),
-            server: "server01".to_string(),
-            password: "secret_pass".to_string(),
-            is_registered: true,
-            is_operator: true,
+        let c = Client {
+            nickname: Some("mickey".to_string()),
+            hostname: Some("127.0.01".to_string()),
+            username: Some("mickey_mouse".to_string()),
+            realname: Some("john_doe".to_string()),
+            server: Some("server01".to_string()),
+            password: Some("secret_pass".to_string()),
+            is_registered: Some(false),
+            is_operator: Some(false),
+            is_away: Some(false),
+            is_invisible: Some(false),
+            is_server_notice_receiver: Some(false),
         };
 
         let r = WhoIsQueryMessage::build_client_response_from(vec![c]);
