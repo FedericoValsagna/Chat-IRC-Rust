@@ -53,7 +53,7 @@ impl Message for NickMessage {
 
 impl NickMessage {
     /// This function is in charge of processing the nick message with returning a response.  
-    pub fn handle_nickmsg(
+    pub fn execute_nickmsg(
         clients: &ClientMap,
         logger: &mut Logger,
         data: &NickMessage,

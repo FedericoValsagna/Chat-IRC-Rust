@@ -199,7 +199,7 @@ impl UserMessage {
     }
 
     /// This function is in charge of processing the User Message.
-    pub fn handle_usermsg(
+    pub fn execute_usermsg(
         logger: &mut Logger,
         data: &UserMessage,
         is_registered: Option<bool>,

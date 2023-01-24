@@ -53,7 +53,7 @@ impl Message for JoinMessage {
 
 impl JoinMessage {
     /// This function is in charge of processing the join message.  
-    pub fn handle_joinmsg(
+    pub fn execute_joinmsg(
         channels: &mut ChannelMap,
         client_nick: &Option<String>,
         data: JoinMessage,

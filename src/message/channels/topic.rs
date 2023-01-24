@@ -108,7 +108,7 @@ impl TopicMessage {
     }
 
     /// Handles the flow when the topic message is called.
-    pub fn handle_topicmsg(
+    pub fn execute_topicmsg(
         data: TopicMessage,
         nickname: Option<String>,
         channels: ChannelMap,

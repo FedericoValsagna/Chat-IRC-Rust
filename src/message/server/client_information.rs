@@ -39,7 +39,7 @@ impl Message for ClientInfoMsg {
 }
 
 impl ClientInfoMsg {
-    pub fn handle_client_information(
+    pub fn execute_client_information(
         sender: &Arc<Mutex<Sender<Signal>>>,
         data: ClientInfoMsg,
     ) -> Result<(), Error> {
