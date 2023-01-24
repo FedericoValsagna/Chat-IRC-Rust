@@ -106,22 +106,36 @@ impl DatabaseManager {
                                                     continue;
                                                 }
                                                 let registered_client = Client {
-                                                    nickname: Some(client_parameters[0].to_string()),
-                                                    hostname: Some(client_parameters[1].to_string()),
-                                                    username: Some(client_parameters[2].to_string()),
-                                                    realname: Some(client_parameters[3].to_string()),
-                                                    password: Some(client_parameters[4].to_string()),
+                                                    nickname: Some(
+                                                        client_parameters[0].to_string(),
+                                                    ),
+                                                    hostname: Some(
+                                                        client_parameters[1].to_string(),
+                                                    ),
+                                                    username: Some(
+                                                        client_parameters[2].to_string(),
+                                                    ),
+                                                    realname: Some(
+                                                        client_parameters[3].to_string(),
+                                                    ),
+                                                    password: Some(
+                                                        client_parameters[4].to_string(),
+                                                    ),
                                                     server: Some(client_parameters[5].to_string()),
-                                                    is_registered: Some(client_parameters[6] == "true"),
-                                                    is_operator: Some(client_parameters[7] == "true"),
+                                                    is_registered: Some(
+                                                        client_parameters[6] == "true",
+                                                    ),
+                                                    is_operator: Some(
+                                                        client_parameters[7] == "true",
+                                                    ),
                                                     is_away: None,
                                                     is_invisible: None,
                                                     is_server_notice_receiver: None,
                                                 };
-                                                registered_clients_map.insert(
-                                                    registered_client.nickname.unwrap().clone(),
-                                                    registered_client,
-                                                );
+                                                let nickname =
+                                                    registered_client.nickname.to_owned();
+                                                registered_clients_map
+                                                    .insert(nickname.unwrap(), registered_client);
                                             }
                                             if sender.send(registered_clients_map).is_err() {
                                                 println!("Error while creating hashmap of registered clients");

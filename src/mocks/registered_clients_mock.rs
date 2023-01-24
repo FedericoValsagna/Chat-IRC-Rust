@@ -5,14 +5,13 @@ use std::{
 
 use crate::client::Client;
 
-
-pub struct RegisteredClientsMock {
+pub struct ClientMock {
     pub clients: Arc<Mutex<HashMap<String, Client>>>,
 }
 
-impl RegisteredClientsMock {
-    pub fn new() -> RegisteredClientsMock {
-        RegisteredClientsMock {
+impl ClientMock {
+    pub fn new() -> ClientMock {
+        ClientMock {
             clients: Arc::new(Mutex::new(HashMap::new())),
         }
     }
@@ -38,8 +37,8 @@ impl RegisteredClientsMock {
     }
 }
 
-impl Default for RegisteredClientsMock {
-    fn default() -> RegisteredClientsMock {
+impl Default for ClientMock {
+    fn default() -> ClientMock {
         Self::new()
     }
 }

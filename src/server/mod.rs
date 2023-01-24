@@ -78,8 +78,7 @@ impl Server {
         let connected_servers = Arc::new(Mutex::new(connected_servers));
         let name = format!("server_{}", address);
         let database: Option<DatabaseManager>;
-        let mut registered_clients: HashMap<String, Client> =
-            HashMap::<String, Client>::new();
+        let mut registered_clients: HashMap<String, Client> = HashMap::<String, Client>::new();
         if is_root {
             let mut db = DatabaseManager::new();
             db.start_write();
@@ -176,7 +175,8 @@ impl Server {
                     }
                     Signal::ClientInfo(client) => {
                         let mut registered_clients = registered_clients.lock().unwrap();
-                        registered_clients.insert(client.nickname.unwrap().clone(), client);
+                        let nickname = client.nickname.to_owned();
+                        registered_clients.insert(nickname.unwrap(), client);
                         println!("Base de datos: {:?}", registered_clients);
                     }
                     _ => println!("Only server signals are accepted!"),
@@ -236,14 +236,14 @@ impl Server {
             for client in registered_clients.values() {
                 let mut client_db_info_msg = format!(
                     "CLIINFODB {} {} {} {} {} {} {} {}",
-                    client.nickname,
-                    client.hostname,
-                    client.username,
-                    client.realname,
-                    client.password,
-                    client.server,
-                    client.is_registered,
-                    client.is_operator
+                    client.nickname.as_ref().unwrap(),
+                    client.hostname.as_ref().unwrap(),
+                    client.username.as_ref().unwrap(),
+                    client.realname.as_ref().unwrap(),
+                    client.password.as_ref().unwrap(),
+                    client.server.as_ref().unwrap(),
+                    client.is_registered.unwrap(),
+                    client.is_operator.unwrap()
                 );
                 Self::write_to(&server.address, &mut client_db_info_msg);
             }
@@ -279,7 +279,7 @@ impl Server {
             return Some(sender);
         }
         if let Some(sender) = client_sender {
-            return Some(sender.server.unwrap().to_owned());
+            return Some(sender.server.as_ref().unwrap().to_owned());
         }
         None
     }

@@ -1,5 +1,5 @@
-use crate::client::Client;
 use crate::client::handler::ClientHandler;
+use crate::client::Client;
 use crate::logger::Logger;
 use crate::server::Server;
 use crate::utils::constants::{RPL_ENDOFWHO, RPL_WHOREPLY};
@@ -109,14 +109,14 @@ impl WhoQueryMessage {
 #[cfg(test)]
 mod who_tests {
 
-    use crate::mocks::registered_clients_mock::RegisteredClientsMock;
+    use crate::mocks::registered_clients_mock::ClientMock;
 
     use super::WhoQueryMessage;
 
     #[test]
     fn test_get_users_from_query() {
-        let mut map = RegisteredClientsMock::new();
-        let registered_client_mock = RegisteredClientsMock::mock_client();
+        let mut map = ClientMock::new();
+        let registered_client_mock = ClientMock::mock_client();
 
         map.insert("mickey_mouse".to_string(), registered_client_mock);
 
@@ -127,8 +127,8 @@ mod who_tests {
 
     #[test]
     fn test_build_response() {
-        let mut map = RegisteredClientsMock::new();
-        let registered_client_mock = RegisteredClientsMock::mock_client();
+        let mut map = ClientMock::new();
+        let registered_client_mock = ClientMock::mock_client();
 
         map.insert("mickey_mouse".to_string(), registered_client_mock);
 

@@ -125,7 +125,8 @@ impl UserMessage {
             is_invisible: Some(false),
             is_server_notice_receiver: Some(false),
         };
-        Self::broadcast_registration(msg_data, server, &new_client.nickname.unwrap());
+        let nickname = new_client.nickname.to_owned();
+        Self::broadcast_registration(msg_data, server, &nickname.unwrap());
         registered_clients.insert(nick_to_write, new_client);
     }
 

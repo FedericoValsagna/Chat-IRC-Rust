@@ -1,5 +1,5 @@
-use crate::client::Client;
 use crate::client::handler::ClientHandler;
+use crate::client::Client;
 use crate::errors::error_res::{ERR_NONICKNAMEGIVEN, ERR_NOSUCHNICK};
 use crate::logger::Logger;
 use crate::{
@@ -59,7 +59,7 @@ impl WhoIsQueryMessage {
         let mut clients: Vec<Client> = vec![];
         for nick in nicks {
             if let Some(client) = registered_clients.get(&nick) {
-                clients.push(*client);
+                clients.push(client.clone());
             }
         }
         if clients.is_empty() {
@@ -72,10 +72,7 @@ impl WhoIsQueryMessage {
     pub fn build_client_response_from(data: Vec<Client>) -> String {
         let reply = "RPL_WHOISUSER";
 
-        let users_info: Vec<String> = data
-            .iter()
-            .map(Client::client_data_as_str)
-            .collect();
+        let users_info: Vec<String> = data.iter().map(Client::client_data_as_str).collect();
         let whois_info = users_info.join(";");
         format!("{reply} {whois_info}")
     }
@@ -86,7 +83,7 @@ impl WhoIsQueryMessage {
         logger: &mut Logger,
         stream: &mut TcpStream,
         registered_clients: Arc<Mutex<HashMap<String, Client>>>,
-    ) -> bool {
+    ) {
         if WhoIsQueryMessage::validate_params_amount(data.params) {
             let res = ClientHandler::response_from(ERR_NONICKNAMEGIVEN);
             if let Err(e) = stream.write_all(res.as_bytes()) {
@@ -133,7 +130,7 @@ impl WhoIsQueryMessage {
 #[cfg(test)]
 mod who_is_tests {
 
-    use crate::{message::Message, client::Client};
+    use crate::{client::Client, message::Message};
 
     use super::WhoIsQueryMessage;
 

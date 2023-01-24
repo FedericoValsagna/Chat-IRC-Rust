@@ -1,8 +1,9 @@
 use crate::{
+    client::Client,
     errors::error::Error,
     message::Message,
     parser::{self, command::Command},
-    threads::signals::Signal, client::Client,
+    threads::signals::Signal,
 };
 use std::{
     io::Write,
