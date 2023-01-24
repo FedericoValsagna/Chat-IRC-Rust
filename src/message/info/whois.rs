@@ -85,12 +85,12 @@ impl WhoIsQueryMessage {
         logger: &mut Logger,
         stream: &mut TcpStream,
         registered_clients: Arc<Mutex<HashMap<String, RegisteredClient>>>,
-    ) -> bool {
+    ) {
         if WhoIsQueryMessage::validate_params_amount(data.params) {
             let res = ClientHandler::response_from(ERR_NONICKNAMEGIVEN);
             if let Err(e) = stream.write_all(res.as_bytes()) {
                 Self::log_no_nickname_given(logger, e);
-                return false;
+                return;
             }
         }
         // TODO: add ERR_NOSUCHSERVER
@@ -100,17 +100,14 @@ impl WhoIsQueryMessage {
                 let res = ClientHandler::response_from(&client_data);
                 if let Err(e) = stream.write_all(res.as_bytes()) {
                     Self::log_error_in_stream(logger, e);
-                    return false;
                 }
             } else {
                 let res = ClientHandler::response_from(ERR_NOSUCHNICK);
                 if let Err(e) = stream.write_all(res.as_bytes()) {
                     Self::log_no_such_nick(logger, e);
-                    return false;
                 }
             };
         }
-        true
     }
 
     fn log_no_such_nick(logger: &mut Logger, e: std::io::Error) {

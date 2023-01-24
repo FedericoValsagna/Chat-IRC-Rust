@@ -88,7 +88,7 @@ impl WhoQueryMessage {
         data: WhoQueryMessage,
         logger: &mut Logger,
         stream: &mut TcpStream,
-    ) -> bool {
+    ) {
         if let Ok(server) = server.lock() {
             let users =
                 WhoQueryMessage::get_users_from_query(&data.query, &server.registered_clients);
@@ -96,10 +96,8 @@ impl WhoQueryMessage {
             let res = ClientHandler::response_from(&res);
             if let Err(e) = stream.write_all(res.as_bytes()) {
                 Self::log_error_in_stream(logger, e);
-                return false;
             }
         }
-        true
     }
 
     fn log_error_in_stream(logger: &mut Logger, e: std::io::Error) {
