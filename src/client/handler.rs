@@ -67,7 +67,6 @@ impl ClientHandler {
             let message = parser::message_from(&mut reader);
             match message {
                 Ok(data) => {
-                    println!("Mensaje entrante: {:?}", data);
                     match data {
                         ServerMessage::PrivMsg(data) => {
                             Self::handle_privmsg(self, data, clients, clients_data)
