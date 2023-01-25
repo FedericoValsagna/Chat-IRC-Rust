@@ -87,7 +87,7 @@ impl WhoIsQueryMessage {
         if WhoIsQueryMessage::validate_params_amount(data.params) {
             let res = ClientHandler::response_from(ERR_NONICKNAMEGIVEN);
             if let Err(e) = stream.write_all(res.as_bytes()) {
-                Self::log_no_nickname_given(logger, e);
+                logger.error_log(ERR_NONICKNAMEGIVEN);
                 return;
             }
         }
@@ -97,33 +97,15 @@ impl WhoIsQueryMessage {
                 let client_data = WhoIsQueryMessage::build_client_response_from(res);
                 let res = ClientHandler::response_from(&client_data);
                 if let Err(e) = stream.write_all(res.as_bytes()) {
-                    Self::log_error_in_stream(logger, e);
+                    logger.error_log(&"Logged ERROR for whois input".to_string());
                 }
             } else {
                 let res = ClientHandler::response_from(ERR_NOSUCHNICK);
                 if let Err(e) = stream.write_all(res.as_bytes()) {
-                    Self::log_no_such_nick(logger, e);
+                    logger.error_log(ERR_NOSUCHNICK);
                 }
             };
         }
-    }
-
-    fn log_no_such_nick(logger: &mut Logger, e: std::io::Error) {
-        logger.error_log(
-            &e.to_string(),
-            format!("Logged {} for whois input", ERR_NOSUCHNICK),
-        );
-    }
-
-    fn log_error_in_stream(logger: &mut Logger, e: std::io::Error) {
-        logger.error_log(&e.to_string(), "Logged ERROR for whois input".to_string());
-    }
-
-    fn log_no_nickname_given(logger: &mut Logger, e: std::io::Error) {
-        logger.error_log(
-            &e.to_string(),
-            format!("Logged {} for whois input", ERR_NONICKNAMEGIVEN),
-        );
     }
 }
 
