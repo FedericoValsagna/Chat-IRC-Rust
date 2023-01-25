@@ -8,7 +8,6 @@ use crate::{
 use std::{
     collections::{hash_map::RandomState, HashMap},
     io::Write,
-    net::TcpStream,
     sync::{Arc, Mutex},
 };
 
@@ -65,18 +64,10 @@ impl NickMessage {
             Self::log_no_nickname_given(logger, &error);
             return Err(error);
         }
-        let client = Self::was_pass_input_first(
-            &data.nickname,
-            password,
-            clients,
-        );
-        if client.is_none() && !data.is_broadcast {
+        if password.is_none() && !data.is_broadcast {
             let error = ClientHandler::response_from(ERR_PASSNEEDEDFIRST);
             Self::log_pass_needed_first(logger, &error);
             return Err(error);
-        } else {
-            let mut clients = clients.lock().unwrap();
-            clients.insert(data.nickname.to_string(), client.unwrap());
         }
         if Self::valid_nick_input(&data.nickname, clients, clients_db_info) {
             Self::log_saved_nick(logger);
@@ -102,21 +93,6 @@ impl NickMessage {
             return false;
         }
         true
-    }
-
-    fn was_pass_input_first(
-        nick: &String,
-        password: Option<String>,
-        clients: &Arc<Mutex<HashMap<String, Client>>>,
-    ) -> Option<Client> {
-        let clients = clients.lock().unwrap();
-        if let Some(client) = clients.get(nick) {
-            if let Some(_pass) = password {
-                return Some(client.clone());
-            }
-        }
-        println!("Nick invalido");
-        None
     }
 
     fn log_nick_collision(logger: &mut Logger, error: &str) {
@@ -146,12 +122,7 @@ impl NickMessage {
 }
 #[cfg(test)]
 mod nick_tests {
-
-    use crate::{
-        mocks::{ClientMapMock, MockTcpStream},
-        parser::command,
-    };
-
+    use crate::parser::command;
     use super::NickMessage;
 
     #[test]
@@ -188,34 +159,5 @@ mod nick_tests {
         let are_params_valid = NickMessage::valid_params(&nick_data);
 
         assert!(!are_params_valid)
-    }
-
-    #[test]
-    fn test_password_input_needed_first() {
-        let map = ClientMapMock::new();
-
-        let is_valid_nick = NickMessage::was_pass_input_first(
-            &"mickey_mouse".to_string(),
-            None,
-            &map.clients,
-        );
-
-        assert!(is_valid_nick.is_none())
-    }
-
-    #[test]
-    fn test_nick_processed() {
-        let map = ClientMapMock::new();
-
-        let is_valid_nick = NickMessage::was_pass_input_first(
-            &"mickey_mouse".to_string(),
-            Some("secret_pass".to_string()),
-            &map.clients,
-        );
-
-        let is_nick_added = map.clients.lock().unwrap().contains_key("mickey_mouse");
-
-        assert!(is_valid_nick.is_some());
-        assert!(is_nick_added);
     }
 }
