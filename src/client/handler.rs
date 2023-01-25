@@ -375,8 +375,11 @@ impl ClientHandler {
                 if data.is_broadcast {
                     let clients = clients.lock().unwrap();
                     if let Some(client) = clients.get(&data.user) {
-                        if let Some(socket) = client.socket {
-                            Self::send_response(socket, ClientHandler::response_from(RPL_YOUREOPER));
+                        if let Some(socket) = &client.socket {
+                            Self::send_response(
+                                socket,
+                                ClientHandler::response_from(RPL_YOUREOPER),
+                            );
                         }
                     }
                 } else {
