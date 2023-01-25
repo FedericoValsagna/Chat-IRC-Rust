@@ -32,8 +32,7 @@ use std::{collections::HashMap, io::Write, net::TcpStream};
 pub struct ClientHandler {
     pub db: DatabaseManager,
     pub logger: Logger,
-    pub stream: TcpStream,
-    pub client_connection: Client,
+    pub client: Client,
     pub channels: ChannelMap,
     pub server: Arc<Mutex<Server>>,
 }
@@ -46,163 +45,167 @@ impl ClientHandler {
         channels: ChannelMap,
         server: Arc<Mutex<Server>>,
     ) -> Result<Self, Error> {
-        let client_connection = Client::default();
+        let client = Client::new(stream);
         let db = DatabaseManager::new();
         let logger = Logger::new();
 
         Ok(Self {
             db,
             logger,
-            stream,
-            client_connection,
+            client,
             channels,
             server,
         })
     }
 
     pub fn handle(&mut self, clients: &ClientMap, clients_data: &ClientMessageStatus) -> bool {
-        let mut reader = BufReader::new(self.stream.try_clone().unwrap());
-        self.logger.start_logging();
-        loop {
-            let message = parser::message_from(&mut reader);
-            match message {
-                Ok(data) => match data {
-                    ServerMessage::PrivMsg(data) => {
-                        Self::handle_privmsg(self, data, clients, clients_data)
-                    }
-                    ServerMessage::Notice(data) => {
-                        let server = self.server.lock().unwrap();
-                        NoticeMessage::handle_noticemsg(
-                            clients,
-                            data,
-                            self.client_connection.nickname.clone(),
-                            &server.sender,
-                            &server.is_root,
-                        );
-                    }
-                    ServerMessage::Pass(data) => {
-                        Self::handle_pass_msg(self, data);
-                    }
-                    ServerMessage::Nick(data) => {
-                        Self::handle_nick_msg(self, data, clients);
-                    }
-                    ServerMessage::User(data) => {
-                        Self::handle_usermsg(self, data);
-                    }
-                    ServerMessage::Operator(data) => {
-                        Self::handle_oper_msg(self, data, clients);
-                    }
-                    ServerMessage::Join(data) => {
-                        Self::handle_join_msg(self, data);
-                    }
-                    ServerMessage::Part(data) => {
-                        PartMessage::handle_partmsg(
-                            data,
-                            self.channels.clone(),
-                            &mut self.logger,
-                            &mut self.stream.try_clone().unwrap(),
-                            &self.client_connection.nickname,
-                            &self.server,
-                        );
-                    }
-                    ServerMessage::Invite(data) => {
-                        InviteMessage::handle_invitemsg(
-                            clients,
-                            data,
-                            self.channels.clone(),
-                            &mut self.logger,
-                            &mut self.stream.try_clone().unwrap(),
-                            &self.client_connection.nickname,
-                            &self.server,
-                        );
-                    }
-                    ServerMessage::List(data) => {
-                        ListMessage::handle_listmsg(
-                            data,
-                            &mut self.logger,
-                            &mut self.stream.try_clone().unwrap(),
-                            self.channels.clone(),
-                            self.client_connection.nickname.clone(),
-                        );
-                    }
-                    ServerMessage::Quit(data) => {
-                        if QuitMessage::handle_quitmsg(
-                            clients,
-                            &data,
-                            &mut self.logger,
-                            self.client_connection.nickname.clone(),
-                            &self.server,
-                        ) {
-                            self.logger.stop();
+        if let Some(socket) = &self.client.socket {
+            let mut reader = BufReader::new(socket.try_clone().unwrap());
+            self.logger.start_logging();
+            loop {
+                let message = parser::message_from(&mut reader);
+                match message {
+                    Ok(data) => match data {
+                        ServerMessage::PrivMsg(data) => {
+                            Self::handle_privmsg(self, data, clients, clients_data)
                         }
+                        ServerMessage::Notice(data) => {
+                            let server = self.server.lock().unwrap();
+                            NoticeMessage::handle_noticemsg(
+                                clients,
+                                data,
+                                self.client.nickname.clone(),
+                                &server.sender,
+                                &server.is_root,
+                            );
+                        }
+                        ServerMessage::Pass(data) => {
+                            Self::handle_pass_msg(self, data);
+                        }
+                        ServerMessage::Nick(data) => {
+                            Self::handle_nick_msg(self, data, clients);
+                        }
+                        ServerMessage::User(data) => {
+                            Self::handle_usermsg(self, data);
+                        }
+                        ServerMessage::Operator(data) => {
+                            Self::handle_oper_msg(self, data, clients);
+                        }
+                        ServerMessage::Join(data) => {
+                            Self::handle_join_msg(self, data);
+                        }
+                        ServerMessage::Part(data) => {
+                            PartMessage::handle_partmsg(
+                                data,
+                                self.channels.clone(),
+                                &mut self.logger,
+                                &mut self.client.socket.as_ref().unwrap().try_clone().unwrap(),
+                                &self.client.nickname,
+                                &self.server,
+                            );
+                        }
+                        ServerMessage::Invite(data) => {
+                            InviteMessage::handle_invitemsg(
+                                clients,
+                                data,
+                                self.channels.clone(),
+                                &mut self.logger,
+                                &mut self.client.socket.as_ref().unwrap().try_clone().unwrap(),
+                                &self.client.nickname,
+                                &self.server,
+                            );
+                        }
+                        ServerMessage::List(data) => {
+                            ListMessage::handle_listmsg(
+                                data,
+                                &mut self.logger,
+                                &mut self.client.socket.as_ref().unwrap().try_clone().unwrap(),
+                                self.channels.clone(),
+                                self.client.nickname.clone(),
+                            );
+                        }
+                        ServerMessage::Quit(data) => {
+                            if QuitMessage::handle_quitmsg(
+                                clients,
+                                &data,
+                                &mut self.logger,
+                                self.client.nickname.clone(),
+                                &self.server,
+                            ) {
+                                self.logger.stop();
+                            }
+                        }
+                        ServerMessage::Names(data) => {
+                            Self::handle_names_msg(self, data);
+                        }
+                        ServerMessage::Who(data) => {
+                            WhoQueryMessage::handle_whomsg(
+                                &self.server,
+                                data,
+                                &mut self.logger,
+                                &mut self.client.socket.as_ref().unwrap().try_clone().unwrap(),
+                            );
+                        }
+                        ServerMessage::WhoIs(data) => {
+                            let server = self.server.lock().unwrap();
+                            WhoIsQueryMessage::handle_whoismsg(
+                                data,
+                                &mut self.logger,
+                                &mut self.client.socket.as_ref().unwrap().try_clone().unwrap(),
+                                server.registered_clients.clone(),
+                            );
+                        }
+                        ServerMessage::Topic(data) => {
+                            Self::handle_topic_msg(self, data);
+                        }
+                        ServerMessage::Nicknames(_data) => {
+                            NicknamesMessage::handle_nicknamesmsg(
+                                clients,
+                                &mut self.logger,
+                                &mut self.client.socket.as_ref().unwrap().try_clone().unwrap(),
+                            );
+                        }
+                        ServerMessage::Mode(data) => {
+                            Self::handle_mode_msg(self, data);
+                        }
+                        ServerMessage::Kick(data) => {
+                            KickMessage::handle_kickmsg(
+                                data,
+                                &mut self.logger,
+                                &self.client.nickname,
+                                self.channels.clone(),
+                                &mut self.client.socket.as_ref().unwrap().try_clone().unwrap(),
+                                &self.server,
+                            );
+                        }
+                        ServerMessage::Away(data) => {
+                            let is_away = AwayMessage::handle_awaymsg(
+                                &data,
+                                clients_data,
+                                self.client.nickname.clone(),
+                                &self.server,
+                            );
+                            self.client.is_away = is_away;
+                        }
+                        ServerMessage::ServerQuit(data) => {
+                            Self::handle_server_quit(self, data);
+                        }
+                        ServerMessage::Server(data) => {
+                            Self::handle_server_msg(self, data);
+                        }
+                        ServerMessage::ClientInfo(data) => {
+                            Self::handle_client_info_msg(self, data);
+                        }
+                    },
+                    Err(_) => {
+                        continue;
                     }
-                    ServerMessage::Names(data) => {
-                        Self::handle_names_msg(self, data);
-                    }
-                    ServerMessage::Who(data) => {
-                        WhoQueryMessage::handle_whomsg(
-                            &self.server,
-                            data,
-                            &mut self.logger,
-                            &mut self.stream.try_clone().unwrap(),
-                        );
-                    }
-                    ServerMessage::WhoIs(data) => {
-                        let server = self.server.lock().unwrap();
-                        WhoIsQueryMessage::handle_whoismsg(
-                            data,
-                            &mut self.logger,
-                            &mut self.stream.try_clone().unwrap(),
-                            server.registered_clients.clone(),
-                        );
-                    }
-                    ServerMessage::Topic(data) => {
-                        Self::handle_topic_msg(self, data);
-                    }
-                    ServerMessage::Nicknames(_data) => {
-                        NicknamesMessage::handle_nicknamesmsg(
-                            clients,
-                            &mut self.logger,
-                            &mut self.stream.try_clone().unwrap(),
-                        );
-                    }
-                    ServerMessage::Mode(data) => {
-                        Self::handle_mode_msg(self, data);
-                    }
-                    ServerMessage::Kick(data) => {
-                        KickMessage::handle_kickmsg(
-                            data,
-                            &mut self.logger,
-                            &self.client_connection.nickname,
-                            self.channels.clone(),
-                            &mut self.stream.try_clone().unwrap(),
-                            &self.server,
-                        );
-                    }
-                    ServerMessage::Away(data) => {
-                        let is_away = AwayMessage::handle_awaymsg(
-                            &data,
-                            clients_data,
-                            self.client_connection.nickname.clone(),
-                            &self.server,
-                        );
-                        self.client_connection.is_away = is_away;
-                    }
-                    ServerMessage::ServerQuit(data) => {
-                        Self::handle_server_quit(self, data);
-                    }
-                    ServerMessage::Server(data) => {
-                        Self::handle_server_msg(self, data);
-                    }
-                    ServerMessage::ClientInfo(data) => {
-                        Self::handle_client_info_msg(self, data);
-                    }
-                },
-                Err(_) => {
-                    continue;
                 }
             }
+        } else {
+            return false;
         }
+
     }
 
     pub fn send_response<S: Write>(mut stream: S, res: String) {
@@ -224,14 +227,14 @@ impl ClientHandler {
         let nick = if data.is_broadcast {
             data.broadcast_sender.clone()
         } else {
-            self.client_connection.nickname.clone()
+            self.client.nickname.clone()
         };
         if let Err(error) = PrivateMessage::send_privmsg(
             clients,
             data,
             clients_data,
             nick,
-            self.stream.try_clone().unwrap(),
+            self.client.socket.as_ref().unwrap().try_clone().unwrap(),
             self.channels.clone(),
             &self.server,
         ) {
@@ -248,7 +251,7 @@ impl ClientHandler {
         let nick = if data.is_broadcast {
             &data.broadcast_sender
         } else {
-            &self.client_connection.nickname
+            &self.client.nickname
         };
         if let Some(client_nick) = nick {
             if let Some(client) = registred_clients.get(client_nick) {
@@ -260,21 +263,21 @@ impl ClientHandler {
         {
             let res = Self::response_from(&err.name);
             self.logger.error_log(&err.name.to_string(), err.message);
-            Self::send_response(&mut self.stream, res);
+            Self::send_response(&mut self.client.socket.as_ref().unwrap(), res);
         }
     }
 
     fn handle_mode_msg(&mut self, data: ModeMessage) {
         match ModeMessage::execute_modemsg(
             data,
-            self.client_connection.nickname.clone(),
+            self.client.nickname.clone(),
             self.channels.clone(),
             &self.server,
         ) {
             Ok(Some((is_invisible, is_server_notice, is_oper))) => {
-                self.client_connection.is_invisible = is_invisible;
-                self.client_connection.is_server_notice_receiver = is_server_notice;
-                self.client_connection.is_operator = is_oper;
+                self.client.is_invisible = is_invisible;
+                self.client.is_server_notice_receiver = is_server_notice;
+                self.client.is_operator = is_oper;
                 self.logger.info_log(RPL_UMODE.to_string());
             }
             Ok(None) => {
@@ -282,7 +285,7 @@ impl ClientHandler {
             }
             Err(res) => {
                 let response = ClientHandler::response_from(&res.name.clone());
-                Self::send_response(&mut self.stream, response);
+                Self::send_response(&mut self.client.socket.as_ref().unwrap(), response);
                 self.logger.error_log(&res.name, res.message);
             }
         }
@@ -310,18 +313,18 @@ impl ClientHandler {
     fn handle_topic_msg(&mut self, data: TopicMessage) {
         match TopicMessage::execute_topicmsg(
             data,
-            self.client_connection.nickname.clone(),
+            self.client.nickname.clone(),
             self.channels.clone(),
             &self.server,
         ) {
             Err(error) => {
                 let res_msg = Self::response_from(&error.name);
-                Self::send_response(&mut self.stream, res_msg);
+                Self::send_response(&mut self.client.socket.as_ref().unwrap(), res_msg);
                 self.logger.error_log(&error.name, error.message);
             }
             Ok(res) => {
                 let res_msg = Self::response_from(&res);
-                Self::send_response(&mut self.stream, res_msg);
+                Self::send_response(&mut self.client.socket.as_ref().unwrap(), res_msg);
                 let log = format!("TOPIC_RES: {:?}", res);
                 self.logger.info_log(log);
             }
@@ -332,8 +335,8 @@ impl ClientHandler {
         match NamesMessage::execute_namesmsg(
             data,
             self.channels.clone(),
-            self.client_connection.nickname.clone().as_ref(),
-            &mut self.stream.try_clone().unwrap(),
+            self.client.nickname.clone().as_ref(),
+            &mut self.client.socket.as_ref().unwrap().try_clone().unwrap(),
             &mut self.logger,
         ) {
             Ok(_) => self
@@ -341,7 +344,7 @@ impl ClientHandler {
                 .info_log("Logged INFO for Names Message".to_string()),
             Err(error) => {
                 let res_msg = Self::response_from(&error.name);
-                Self::send_response(&mut self.stream, res_msg);
+                Self::send_response(&mut self.client.socket.as_ref().unwrap(), res_msg);
                 self.logger.error_log(&error.name, error.message);
             }
         };
@@ -351,7 +354,7 @@ impl ClientHandler {
         let server = self.server.lock().unwrap();
         let mut registred_clients = server.registered_clients.lock().unwrap();
         let mut is_user_oper = false;
-        if let Some(nick) = &self.client_connection.nickname {
+        if let Some(nick) = &self.client.nickname {
             let registred_client = registred_clients.get(nick);
             if let Some(client) = registred_client {
                 is_user_oper = client.is_operator.is_some()
@@ -360,8 +363,8 @@ impl ClientHandler {
         let client_data = (
             // Oper ahora mismo no funciona xq se toma la data del client handler en vez de db y no están los cambios como para modificar el clienthandler
             Some(is_user_oper),
-            self.client_connection.password.clone(),
-            &self.client_connection.nickname,
+            self.client.password.clone(),
+            &self.client.nickname,
         );
         match OperatorMessage::execute_opermsg(
             &mut self.logger,
@@ -383,10 +386,10 @@ impl ClientHandler {
                         }
                     }
                 } else {
-                    Self::send_response(&self.stream, ClientHandler::response_from(RPL_YOUREOPER));
+                    Self::send_response(self.client.socket.as_ref().unwrap(), ClientHandler::response_from(RPL_YOUREOPER));
                 }
             }
-            Err(res) => Self::send_response(&self.stream, res),
+            Err(res) => Self::send_response(&*self.client.socket.as_ref().unwrap(), res),
         }
     }
 
@@ -396,24 +399,24 @@ impl ClientHandler {
         match UserMessage::execute_usermsg(
             &mut self.logger,
             &data,
-            self.client_connection.is_registered,
+            self.client.is_registered,
             server.database.as_ref(),
             &server.registered_clients,
         ) {
             Ok(is_oper) => {
-                self.client_connection.is_operator = is_oper;
+                self.client.is_operator = is_oper;
                 self.build_client(&data);
                 let extra_data = UserMessage::save_extra_info_data(
-                    self.client_connection.is_registered,
-                    self.client_connection.is_operator,
-                    self.client_connection.server.clone(),
+                    self.client.is_registered,
+                    self.client.is_operator,
+                    self.client.server.clone(),
                 );
                 let client_info = (
-                    self.client_connection.nickname.clone(),
-                    self.client_connection.hostname.clone(),
-                    self.client_connection.username.clone(),
-                    self.client_connection.realname.clone(),
-                    self.client_connection.password.clone(),
+                    self.client.nickname.clone(),
+                    self.client.hostname.clone(),
+                    self.client.username.clone(),
+                    self.client.realname.clone(),
+                    self.client.password.clone(),
                 );
                 let data_to_write = UserMessage::save_registration_data(
                     client_info,
@@ -421,16 +424,16 @@ impl ClientHandler {
                     &server.registered_clients,
                     &data,
                     &server,
-                    &self.stream,
+                    &self.client.socket.as_ref().unwrap(),
                 );
                 UserMessage::register_client_to_db(server.database.as_ref(), data_to_write);
                 let msg = Self::response_from("RPL_USEROK");
-                Self::send_response(&mut self.stream, msg);
+                Self::send_response(&mut self.client.socket.as_ref().unwrap(), msg);
                 self.logger
                     .info_log("Logged INFO for user input".to_string());
             }
             Err(res) => {
-                Self::send_response(&mut self.stream, res);
+                Self::send_response(&mut self.client.socket.as_ref().unwrap(), res);
             }
         }
     }
@@ -441,17 +444,17 @@ impl ClientHandler {
             clients,
             &mut self.logger,
             &data,
-            self.client_connection.password.clone(),
+            self.client.password.clone(),
             &clients_info_db,
         ) {
             Ok(nick) => {
-                self.client_connection.nickname = nick;
+                self.client.nickname = nick;
                 let reply = Self::response_from("RPL_NICKOK");
-                Self::send_response(&mut self.stream, reply);
+                Self::send_response(&mut self.client.socket.as_ref().unwrap(), reply);
             }
             Err(res) => {
                 // TODO: see if i need to check if its a broadcast or not
-                Self::send_response(&mut self.stream, res);
+                Self::send_response(&mut self.client.socket.as_ref().unwrap(), res);
             }
         }
     }
@@ -460,17 +463,17 @@ impl ClientHandler {
         match PasswordMessage::execute_passmsg(
             &mut self.logger,
             &data,
-            self.client_connection.is_registered,
+            self.client.is_registered,
         ) {
             Ok(res) => {
-                self.client_connection.password = Some(res);
+                self.client.password = Some(res);
                 let reply = Self::response_from("RPL_PASSOK");
-                Self::send_response(&mut self.stream, reply);
+                Self::send_response(&mut self.client.socket.as_ref().unwrap(), reply);
                 self.logger
                     .info_log("Logged INFO for pasword input".to_string());
             }
             Err(err) => {
-                Self::send_response(&mut self.stream, err.name);
+                Self::send_response(&mut self.client.socket.as_ref().unwrap(), err.name);
             }
         }
     }
@@ -478,21 +481,21 @@ impl ClientHandler {
     fn handle_join_msg(&mut self, data: JoinMessage) {
         if let Some(res) = JoinMessage::execute_joinmsg(
             &mut self.channels,
-            &self.client_connection.nickname,
+            &self.client.nickname,
             data,
             &self.server,
         ) {
             self.logger
                 .info_log("Logged INFO for join input".to_string());
-            Self::send_response(&mut self.stream, res);
+            Self::send_response(&mut self.client.socket.as_ref().unwrap(), res);
         }
     }
 
     fn build_client(&mut self, data: &UserMessage) {
-        self.client_connection.username = Some(data.username.to_owned());
-        self.client_connection.hostname = Some(data.hostname.to_owned());
-        self.client_connection.realname = Some(data.realname.to_owned());
-        self.client_connection.server = Some(data.servername.to_owned());
-        self.client_connection.is_registered = Some(true);
+        self.client.username = Some(data.username.to_owned());
+        self.client.hostname = Some(data.hostname.to_owned());
+        self.client.realname = Some(data.realname.to_owned());
+        self.client.server = Some(data.servername.to_owned());
+        self.client.is_registered = Some(true);
     }
 }
