@@ -1,13 +1,13 @@
-use crate::client::{ClientMap, Client};
+use crate::client::{Client, ClientMap};
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
 use crate::threads::signals::Signal;
 use crate::utils::constants::CRLF;
+use std::collections::HashMap;
 use std::io::Write;
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
-use std::collections::HashMap;
 
 #[derive(PartialEq, Eq, Debug)]
 pub struct NoticeMessage {
@@ -70,6 +70,7 @@ impl NoticeMessage {
                     println!("error sending notice message");
                 }
             })
+            let mut receiver = client.socket.as_ref().unwrap().try_clone().unwrap();
     }
 
     fn create_response(sender: &str, text: &str) -> String {

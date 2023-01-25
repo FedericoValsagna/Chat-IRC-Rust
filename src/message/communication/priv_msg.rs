@@ -1,6 +1,6 @@
 use crate::channel::{Channel, ChannelMap};
 use crate::client::handler::ClientMessageStatus;
-use crate::client::{ClientMap, Client};
+use crate::client::{Client, ClientMap};
 use crate::errors::error::{self, Error};
 use crate::errors::error_res::ERR_NOSUCHNICK;
 use crate::parser;
@@ -251,7 +251,7 @@ impl PrivateMessage {
                         if let Some(client) = clients.get(nick) {
                             let mut msg =
                                 format!("PRIVMSG {} {} {}", channel_name, sender_nick, msg);
-                            Self::send_response(&mut msg, client.socket.unwrap())?;
+                            Self::send_response(&mut msg, client.socket.as_ref().unwrap())?;
                         } else if !is_broadcast {
                             let mut msg = format!("ERR_NORECIPIENT {} {}", channel_name, nick);
                             Self::send_response(&mut msg, sender_stream)?;
