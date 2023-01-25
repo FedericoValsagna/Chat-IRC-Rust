@@ -3,6 +3,7 @@ use crate::client::{handler::ClientHandler, ClientMap};
 use crate::errors::error_res::{
     ERR_NEEDMOREPARAMS, ERR_NOOPERHOST, ERR_NOSUCHNICK, ERR_PASSWDMISMATCH, ERR_SENDINGSIGNALTOROOT,
 };
+use crate::errors::MessageError;
 use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
@@ -64,15 +65,13 @@ impl OperatorMessage {
     ) -> Result<Option<bool>, String> {
         let (is_operator, password, sender_nick) = client_data;
         if !Self::valid_params(data) {
-            let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
-            Self::log_need_more_params(logger, &error);
-            return Err(error);
+            logger.error_log(&ERR_NEEDMOREPARAMS.to_string());
+            return Err(MessageError::ErrNeedmoreparams.to_string());
         }
         if let Some(is_oper) = is_operator {
             if !is_oper && !data.is_broadcast {
-                let error = ClientHandler::response_from(ERR_NOOPERHOST);
-                Self::log_no_oper_host(logger, &error);
-                return Err(error);
+                logger.error_log(&ERR_NOOPERHOST.to_string());
+                return Err(MessageError::ErrNooperhost.to_string());
             }
         }
         let user = &data.user;
@@ -80,9 +79,8 @@ impl OperatorMessage {
 
         if let Some(pass) = &password {
             if pass != &own_pass {
-                let error = ClientHandler::response_from(ERR_PASSWDMISMATCH);
-                Self::log_pass_mismatch(logger, &error);
-                return Err(error);
+                logger.error_log(&ERR_PASSWDMISMATCH.to_string());
+                return Err(MessageError::ErrPasswdmismatch.to_string());
             }
             if !Self::is_nick_registered_on_server(user, clients)
                 && (!data.is_broadcast || server.is_root)
@@ -94,9 +92,8 @@ impl OperatorMessage {
         }
 
         if Some(own_pass) != password && !data.is_broadcast {
-            let error = ClientHandler::response_from(ERR_PASSWDMISMATCH);
-            Self::log_pass_mismatch(logger, &error);
-            Err(error)
+            logger.error_log(&ERR_PASSWDMISMATCH.to_string());
+            return Err(MessageError::ErrPasswdmismatch.to_string());
         } else {
             let mut clients = clients.lock().unwrap();
 
@@ -108,11 +105,11 @@ impl OperatorMessage {
                 // TODO: Cuando se cambie el mapa acá se debe settear q el client sea operator (Aunque realmente no se utiliza ya q se usa la DB para checkear por la condición)
                 // _client.is_operator = true;
 
-                Self::log_saved_oper(logger);
+                logger.info_log("Logged INFO for operator input".to_string());
                 Ok(Some(true))
             } else {
-                let error = ClientHandler::response_from(ERR_NOSUCHNICK);
-                Err(error)
+                logger.error_log(&ERR_NOSUCHNICK.to_string());
+                return Err(MessageError::ErrNosuchnick.to_string());
             }
         }
     }
@@ -143,28 +140,6 @@ impl OperatorMessage {
 
     fn valid_params(data: &OperatorMessage) -> bool {
         !OperatorMessage::validate_params_amount(data.params.to_owned())
-    }
-
-    fn log_saved_oper(logger: &mut Logger) {
-        logger.info_log("Logged INFO for operator input".to_string());
-    }
-
-    fn log_pass_mismatch(logger: &mut Logger, error: &str) {
-        logger.error_log(
-            error,
-            format!("Logged {} in pasword input", ERR_PASSWDMISMATCH),
-        );
-    }
-
-    fn log_no_oper_host(logger: &mut Logger, error: &str) {
-        logger.error_log(error, format!("Logged {} in pasword input", ERR_NOOPERHOST));
-    }
-
-    fn log_need_more_params(logger: &mut Logger, error: &str) {
-        logger.error_log(
-            error,
-            format!("Logged {} in pasword input", ERR_NEEDMOREPARAMS),
-        );
     }
 }
 #[cfg(test)]

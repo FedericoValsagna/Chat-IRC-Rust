@@ -1,7 +1,10 @@
 use crate::{
     client::{handler::ClientHandler, Client},
     db::dbmanager::DatabaseManager,
-    errors::error_res::{ERR_ALREADYREGISTRED, ERR_NEEDMOREPARAMS},
+    errors::{
+        error_res::{ERR_ALREADYREGISTRED, ERR_NEEDMOREPARAMS},
+        MessageError,
+    },
     logger::Logger,
     message::Message,
     parser::{self, command::Command},
@@ -212,15 +215,13 @@ impl UserMessage {
     ) -> Result<Option<bool>, String> {
         let mut is_operator = Some(false);
         if !Self::valid_params(data) {
-            let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
-            Self::log_need_more_params(logger, &error);
-            return Err(error);
+            logger.error_log(&ERR_NEEDMOREPARAMS.to_string());
+            return Err(MessageError::ErrNeedmoreparams.to_string());
         }
 
         if Self::handle_already_registred(is_registered) {
-            let error = ClientHandler::response_from(ERR_ALREADYREGISTRED);
-            Self::log_already_registred(logger, &error);
-            return Err(error);
+            logger.error_log(&ERR_ALREADYREGISTRED.to_string());
+            return Err(MessageError::ErrAlreadyregistred.to_string());
         }
 
         // The line below will set as oper user to the first registered user.
@@ -229,7 +230,7 @@ impl UserMessage {
             if let Ok(sender) = db.sender.lock() {
                 if Self::amount_of_registered_users(&sender) == 1 {
                     is_operator = Some(true);
-                    Self::log_user_as_oper(logger);
+                    logger.info_log("New user set as operator".to_string());
                 } else {
                     Self::log_no_oper_priv_given(logger);
                 }
@@ -240,7 +241,7 @@ impl UserMessage {
 
         if registered_clients.is_empty() {
             is_operator = Some(true);
-            Self::log_user_as_oper(logger);
+            logger.info_log("New user set as operator".to_string());
         } else {
             Self::log_no_oper_priv_given(logger);
         }
@@ -289,26 +290,8 @@ impl UserMessage {
         "".to_string()
     }
 
-    fn log_already_registred(logger: &mut Logger, error: &str) {
-        logger.error_log(
-            error,
-            format!("Logged {} in pasword input", ERR_ALREADYREGISTRED),
-        );
-    }
-
-    fn log_need_more_params(logger: &mut Logger, error: &str) {
-        logger.error_log(
-            error,
-            format!("Logged {} in pasword input", ERR_NEEDMOREPARAMS),
-        );
-    }
-
     fn log_no_oper_priv_given(logger: &mut Logger) {
         logger.info_log("Logged INFO for user input".to_string());
-    }
-
-    fn log_user_as_oper(logger: &mut Logger) {
-        logger.info_log("New user set as operator".to_string());
     }
 }
 #[cfg(test)]

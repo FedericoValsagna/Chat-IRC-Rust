@@ -1,6 +1,9 @@
 use crate::{
     client::{handler::ClientHandler, Client, ClientMap},
-    errors::error_res::{ERR_NICKCOLLISION, ERR_NONICKNAMEGIVEN, ERR_PASSNEEDEDFIRST},
+    errors::{
+        error_res::{ERR_NICKCOLLISION, ERR_NONICKNAMEGIVEN, ERR_PASSNEEDEDFIRST},
+        MessageError,
+    },
     logger::Logger,
     message::Message,
     parser::{self, command::Command},
@@ -62,9 +65,8 @@ impl NickMessage {
         clients_db_info: &Arc<Mutex<HashMap<String, Client, RandomState>>>,
     ) -> Result<Option<String>, String> {
         if !Self::valid_params(data) {
-            let error = ClientHandler::response_from(ERR_NONICKNAMEGIVEN);
-            Self::log_no_nickname_given(logger, &error);
-            return Err(error);
+            logger.error_log(&ERR_NONICKNAMEGIVEN.to_string());
+            return Err(MessageError::ErrNonicknamegiven.to_string());
         }
         if !Self::was_pass_input_first(
             &data.nickname,
@@ -73,17 +75,15 @@ impl NickMessage {
             stream.try_clone().unwrap(),
         ) && !data.is_broadcast
         {
-            let error = ClientHandler::response_from(ERR_PASSNEEDEDFIRST);
-            Self::log_pass_needed_first(logger, &error);
-            return Err(error);
+            logger.error_log(&ERR_PASSNEEDEDFIRST.to_string());
+            return Err(MessageError::ErrPassneededfirst.to_string());
         }
         if Self::valid_nick_input(&data.nickname, clients, clients_db_info) {
-            Self::log_saved_nick(logger);
+            logger.info_log("Logged INFO for nick input".to_string());
             Ok(Some(data.nickname.to_owned()))
         } else {
-            let error = ClientHandler::response_from(ERR_NICKCOLLISION);
-            Self::log_nick_collision(logger, &error);
-            Err(error)
+            logger.error_log(&ERR_NICKCOLLISION.to_string());
+            return Err(MessageError::ErrNickcollision.to_string());
         }
     }
 
@@ -112,36 +112,9 @@ impl NickMessage {
         if let Some(_pass) = password {
             let mut clients = clients.lock().unwrap();
             clients.insert(nick.to_string(), stream);
-            println!("Nick invalido");
             return true;
         }
-        println!("Nick invalido");
         false
-    }
-
-    fn log_nick_collision(logger: &mut Logger, error: &str) {
-        logger.error_log(
-            error,
-            format!("Logged {} in pasword input", ERR_NICKCOLLISION),
-        );
-    }
-
-    fn log_saved_nick(logger: &mut Logger) {
-        logger.info_log("Logged INFO for nick input".to_string());
-    }
-
-    fn log_pass_needed_first(logger: &mut Logger, error: &str) {
-        logger.error_log(
-            error,
-            format!("Logged {} in pasword input", ERR_PASSNEEDEDFIRST),
-        );
-    }
-
-    fn log_no_nickname_given(logger: &mut Logger, error: &str) {
-        logger.error_log(
-            error,
-            format!("Logged {} in pasword input", ERR_NONICKNAMEGIVEN),
-        );
     }
 }
 #[cfg(test)]
