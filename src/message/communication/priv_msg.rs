@@ -3,6 +3,7 @@ use crate::client::handler::ClientMessageStatus;
 use crate::client::ClientMap;
 use crate::errors::error::{self, Error};
 use crate::errors::error_res::ERR_NOSUCHNICK;
+use crate::errors::SystemError;
 use crate::parser;
 use crate::server::Server;
 use crate::threads::signals::Signal;
@@ -64,7 +65,7 @@ impl PrivateMessage {
         stream: TcpStream,
         channels: ChannelMap,
         server: &Arc<Mutex<Server>>,
-    ) -> Result<(), Error> {
+    ) -> Result<(), SystemError> {
         if let (Ok(clients), Ok(channels), Ok(server)) =
             (clients.lock(), channels.lock(), server.lock())
         {
@@ -91,7 +92,7 @@ impl PrivateMessage {
         command: &Command,
         sender_nick: &str,
         is_away: bool,
-    ) -> Result<(), Error> {
+    ) -> Result<(), SystemError> {
         if !Self::should_broadcast(is_broadcast, server.is_root, is_away) {
             return Ok(());
         }
@@ -117,7 +118,7 @@ impl PrivateMessage {
         sender: &Arc<Mutex<Sender<Signal>>>,
         msg: String,
         sender_nick: &str,
-    ) -> Result<(), Error> {
+    ) -> Result<(), SystemError> {
         match sender.lock() {
             Ok(sender) => {
                 let sender_nick = sender_nick.to_string();
@@ -125,11 +126,11 @@ impl PrivateMessage {
                     .send(Signal::ServerBroadcast((sender_nick, msg)))
                     .is_err()
                 {
-                    return Err(error::send_signal_err());
+                    return Err(SystemError::ErrSendsignal);
                 }
                 Ok(())
             }
-            Err(_) => Err(error::lock_error()),
+            Err(_) => Err(SystemError::ErrLock),
         }
     }
 
@@ -141,10 +142,10 @@ impl PrivateMessage {
         channels: &HashMap<String, Option<Channel>>,
         clients_data: &ClientMessageStatus,
         server: &MutexGuard<Server>,
-    ) -> Result<(), Error> {
+    ) -> Result<(), SystemError> {
         let mut text = data.text.to_owned();
-        Self::validate_msg_to_send(&text, sender.1)?;
-        let receivers = Self::get_receivers(&data.recievers, clients, sender.1, server)?;
+        Self::validate_msg_to_send(&text, sender.1);
+        let receivers = Self::get_receivers(&data.recievers, clients, sender.1, server).unwrap();
         Self::send_message_to_clients(
             receivers,
             &mut text,
@@ -152,7 +153,7 @@ impl PrivateMessage {
             clients_data,
             data.is_broadcast,
             server,
-        )?;
+        );
         Self::send_message_to_channels(
             channels,
             &data.channel_receivers,
@@ -160,7 +161,7 @@ impl PrivateMessage {
             &mut text,
             sender,
             data.is_broadcast,
-        )?;
+        );
 
         Ok(())
     }
@@ -211,7 +212,7 @@ impl PrivateMessage {
                                         &Command::Privmsg,
                                         name,
                                         true,
-                                    )?;
+                                    );
                                 } else {
                                     let mut msg = format!("PRIVMSG {} {}", name, away_msg);
                                     Self::send_response(&mut msg, sender.1)?;
