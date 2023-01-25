@@ -1,10 +1,12 @@
-use super::error_res::{
-    ERR_ALREADYREGISTRED, ERR_CONNECTIONTOROOT, ERR_LOCK, ERR_LOOPROOTCONNECTION, ERR_NOOPERHOST,
-    ERR_NORECIPIENT, ERR_NOTONROOTSERVER, ERR_OPENINGFILE, ERR_SENDSIGNAL, ERR_SERVERMSGFAILED,
-    ERR_WRITINGFILE,
+use crate::errors::error_res::{
+    ERR_ALREADYREGISTRED, ERR_BADCHANNELKEY, ERR_CHANOPRIVSNEEDED, ERR_INVALIDUSERLIMIT,
+    ERR_INVITEONLYCHAN, ERR_NEEDMOREPARAMS, ERR_NICKCOLLISION, ERR_NONICKNAMEGIVEN, ERR_NOOPERHOST,
+    ERR_NORECIPIENT, ERR_NOSUCHCHANNEL, ERR_NOSUCHNICK, ERR_NOTONCHANNEL, ERR_PASSNEEDEDFIRST,
+    ERR_PASSWDMISMATCH, ERR_SEND_RES, ERR_UNKNOWNMODE, ERR_USERONCHANNEL, ERR_USERSDONTMATCH,
 };
-use crate::errors::error_res::ERR_NEEDMOREPARAMS;
 use std::fmt;
+
+use super::MessageError;
 
 pub struct Error {
     pub name: String,
@@ -18,87 +20,28 @@ impl fmt::Debug for Error {
     }
 }
 
-pub fn no_oper_host() -> Error {
-    Error {
-        name: ERR_NOOPERHOST.to_string(),
-        message: "Client is not operator".to_string(),
-    }
-}
-
-pub fn need_more_params() -> Error {
-    Error {
-        name: ERR_NEEDMOREPARAMS.to_string(),
-        message: "Password needs more params".to_string(),
-    }
-}
-
-pub fn already_registred() -> Error {
-    Error {
-        name: ERR_ALREADYREGISTRED.to_string(),
-        message: "Password is already registred".to_string(),
-    }
-}
-
-pub fn server_msg_failed() -> Error {
-    Error {
-        name: ERR_SERVERMSGFAILED.to_string(),
-        message: "Failed while attempting to send SERVER message".to_string(),
-    }
-}
-
-pub fn connection_to_root() -> Error {
-    Error {
-        name: ERR_CONNECTIONTOROOT.to_string(),
-        message: "Failed connecting to root".to_string(),
-    }
-}
-
-pub fn root_connection_loop() -> Error {
-    Error {
-        name: ERR_LOOPROOTCONNECTION.to_string(),
-        message: "Cannot attempt connection to root server from root".to_string(),
-    }
-}
-
-pub fn not_root() -> Error {
-    Error {
-        name: ERR_NOTONROOTSERVER.to_string(),
-        message: "You must be connected to root server in order to execute this command"
-            .to_string(),
-    }
-}
-
-pub fn lock_error() -> Error {
-    Error {
-        name: ERR_LOCK.to_string(),
-        message: "Error while attempting to lock mutext".to_string(),
-    }
-}
-
-pub fn send_signal_err() -> Error {
-    Error {
-        name: ERR_SENDSIGNAL.to_string(),
-        message: "An error occured when sending signal to receiver".to_string(),
-    }
-}
-
-pub fn no_recipient() -> Error {
-    Error {
-        name: ERR_NORECIPIENT.to_string(),
-        message: "No recipient for server response".to_string(),
-    }
-}
-
-pub fn open_file() -> Error {
-    Error {
-        name: ERR_OPENINGFILE.to_string(),
-        message: "Error while attempting to open file".to_string(),
-    }
-}
-
-pub fn write_file() -> Error {
-    Error {
-        name: ERR_WRITINGFILE.to_string(),
-        message: "Error while attempting to write to file".to_string(),
+impl fmt::Display for MessageError {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            MessageError::ErrNeedmoreparams => write!(f, "{ERR_NEEDMOREPARAMS}"),
+            MessageError::ErrAlreadyregistred => write!(f, "{ERR_ALREADYREGISTRED}"),
+            MessageError::ErrNonicknamegiven => write!(f, "{ERR_NONICKNAMEGIVEN}"),
+            MessageError::ErrPassneededfirst => write!(f, "{ERR_PASSNEEDEDFIRST}"),
+            MessageError::ErrNooperhost => write!(f, "{ERR_NOOPERHOST}"),
+            MessageError::ErrPasswdmismatch => write!(f, "{ERR_PASSWDMISMATCH}"),
+            MessageError::ErrNosuchnick => write!(f, "{ERR_NOSUCHNICK}"),
+            MessageError::ErrNotonchannel => write!(f, "{ERR_NOTONCHANNEL}"),
+            MessageError::ErrChanoprivsneeded => write!(f, "{ERR_CHANOPRIVSNEEDED}"),
+            MessageError::ErrUseronchannel => write!(f, "{ERR_USERONCHANNEL}"),
+            MessageError::ErrInviteonlychan => write!(f, "{ERR_INVITEONLYCHAN}"),
+            MessageError::ErrBadchannelkey => write!(f, "{ERR_BADCHANNELKEY}"),
+            MessageError::ErrNosuchchannel => write!(f, "{ERR_NOSUCHCHANNEL}"),
+            MessageError::ErrUnknownmode => write!(f, "{ERR_UNKNOWNMODE}"),
+            MessageError::ErrUsersdontmatch => write!(f, "{ERR_USERSDONTMATCH}"),
+            MessageError::ErrInvaliduserlimit => write!(f, "{ERR_INVALIDUSERLIMIT}"),
+            MessageError::ErrSendRes => write!(f, "{ERR_SEND_RES}"),
+            MessageError::ErrNickcollision => write!(f, "{ERR_NICKCOLLISION}"),
+            MessageError::ErrNorecipient => write!(f, "{ERR_NORECIPIENT}"),
+        }
     }
 }
