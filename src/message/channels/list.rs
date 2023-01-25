@@ -113,10 +113,7 @@ impl ListMessage {
     }
 
     fn log_need_more_params(logger: &mut Logger, error: &str) {
-        logger.error_log(
-            error,
-            format!("Logged {} for list input", ERR_NEEDMOREPARAMS),
-        );
+        logger.error_log(ERR_NEEDMOREPARAMS);
     }
 }
 

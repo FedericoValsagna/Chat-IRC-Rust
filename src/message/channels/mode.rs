@@ -383,7 +383,7 @@ impl ModeMessage {
         receiver: &mut R,
         logger: &mut Logger,
     ) -> Result<(), Error> {
-        logger.error_log(&error.name, error.message.to_string());
+        logger.error_log(&error.message.to_string());
 
         let mut text = ClientHandler::response_from(&error.name);
         text.push_str(CRLF);

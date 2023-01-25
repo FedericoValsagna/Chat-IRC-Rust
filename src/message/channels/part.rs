@@ -101,7 +101,7 @@ impl PartMessage {
     }
 
     fn log_not_on_channel(logger: &mut Logger, error: &str) {
-        logger.error_log(error, "Logged ERROR for part input".to_string());
+        logger.error_log(&"Logged ERROR for part input".to_string());
     }
 
     fn log_part_channel(logger: &mut Logger) {
@@ -109,7 +109,7 @@ impl PartMessage {
     }
 
     fn log_need_more_params(logger: &mut Logger, error: &str) {
-        logger.error_log(error, "Logged ERROR for part input".to_string());
+        logger.error_log(&"Logged ERROR for part input".to_string());
     }
 
     fn broadcast_message(data: &PartMessage, server: &Arc<Mutex<Server>>, client_nick: &str) {

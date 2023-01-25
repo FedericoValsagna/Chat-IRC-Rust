@@ -100,7 +100,7 @@ impl KickMessage {
     fn handle_params(data: &KickMessage, logger: &mut Logger) -> Result<(), Error> {
         if KickMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from("ERR_NEEDMOREPARAMS");
-            logger.error_log(&error, "Logged ERROR for kick input".to_string());
+            logger.error_log(&"Logged ERROR for kick input".to_string());
             return Err(Error {
                 name: error,
                 message: "".to_string(),
@@ -116,10 +116,7 @@ impl KickMessage {
     ) -> Result<(), Error> {
         if !handler_channels.contains_key(&data.channel) {
             let error = ClientHandler::response_from(ERR_NOSUCHCHANNEL);
-            logger.error_log(
-                &error,
-                format!("Logged {} for kick input", ERR_NOSUCHCHANNEL),
-            );
+            logger.error_log(ERR_NOSUCHCHANNEL);
             return Err(Error {
                 name: error,
                 message: "".to_string(),
@@ -140,10 +137,7 @@ impl KickMessage {
                 let oper_users = &channel.operators;
                 if !oper_users.contains(nick) {
                     let error = ClientHandler::response_from(ERR_CHANOPRIVSNEEDED);
-                    logger.error_log(
-                        &error,
-                        format!("Logged {} for kick input", ERR_CHANOPRIVSNEEDED),
-                    );
+                    logger.error_log(ERR_CHANOPRIVSNEEDED);
                     return Err(Error {
                         name: error,
                         message: "".to_string(),
@@ -170,10 +164,7 @@ impl KickMessage {
         if let Some(Some(channel)) = handler_channels.get(&data.channel) {
             if !channel.members.contains(&data.user) {
                 let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
-                logger.error_log(
-                    &error,
-                    format!("Logged {} for kick input", ERR_NOTONCHANNEL),
-                );
+                logger.error_log(ERR_NOTONCHANNEL);
                 return Err(Error {
                     name: error,
                     message: "".to_string(),
@@ -190,10 +181,7 @@ impl KickMessage {
             Ok(())
         } else {
             let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
-            logger.error_log(
-                &error,
-                format!("Logged {} for kick input", ERR_NOTONCHANNEL),
-            );
+            logger.error_log(ERR_NOTONCHANNEL);
             Err(Error {
                 name: error,
                 message: "".to_string(),

@@ -219,28 +219,19 @@ impl InviteMessage {
     }
 
     fn log_oper_priv_needed(logger: &mut Logger, error: &str) {
-        logger.error_log(
-            error,
-            format!("Logged {} for invite input", ERR_CHANOPRIVSNEEDED),
-        );
+        logger.error_log(ERR_CHANOPRIVSNEEDED);
     }
 
     fn log_not_on_channel(logger: &mut Logger, error: &str) {
-        logger.error_log(
-            error,
-            format!("Logged {} for invite input", ERR_NOTONCHANNEL),
-        );
+        logger.error_log(ERR_NOTONCHANNEL);
     }
 
     fn log_no_such_nick(logger: &mut Logger, error: &str) {
-        logger.error_log(error, format!("Logged {} for invite input", ERR_NOSUCHNICK));
+        logger.error_log(ERR_NOSUCHNICK);
     }
 
     fn log_need_more_params(logger: &mut Logger, error: &str) {
-        logger.error_log(
-            error,
-            format!("Logged {} for invite input", ERR_NEEDMOREPARAMS),
-        );
+        logger.error_log(ERR_NEEDMOREPARAMS);
     }
 
     fn broadcast_message(data: &InviteMessage, server: &MutexGuard<Server>, client_nick: &str) {
