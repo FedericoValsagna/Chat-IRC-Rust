@@ -1,6 +1,6 @@
 use crate::{
     errors::error,
-    errors::error::Error,
+    errors::{error::Error, MessageError, ServerError},
     message::Message,
     parser::{self, command::Command},
     threads::signals::Signal,
@@ -56,21 +56,21 @@ impl ServerQuitMessage {
         is_oper: Option<bool>,
         is_root: bool,
     ) -> Result<(), Error> {
-        Self::validate_operator_or_root(is_oper, is_root)?;
+        Self::validate_operator_or_root(is_oper, is_root);
         let sender = server.lock().unwrap();
-        Self::send_quit_signal(sender, &data.server_port, &data.comment)?;
+        Self::send_quit_signal(sender, &data.server_port, &data.comment);
         Ok(())
     }
 
     /// Returns Ok if client is operator or if server is root
-    fn validate_operator_or_root(oper: Option<bool>, is_root: bool) -> Result<(), Error> {
+    fn validate_operator_or_root(oper: Option<bool>, is_root: bool) -> Result<(), MessageError> {
         if let Some(is_oper) = oper {
             if is_oper || is_root {
                 return Ok(());
             }
-            Err(error::no_oper_host())
+            Err(MessageError::ErrNooperhost)
         } else {
-            Err(error::no_oper_host())
+            Err(MessageError::ErrNooperhost)
         }
     }
 
@@ -79,10 +79,10 @@ impl ServerQuitMessage {
         sender: MutexGuard<Sender<Signal>>,
         port: &str,
         comment: &str,
-    ) -> Result<(), Error> {
+    ) -> Result<(), ServerError> {
         let msg = format!("SQUIT {} {}", port, comment);
         if sender.send(Signal::ServerQuitSignal(msg)).is_err() {
-            return Err(error::server_msg_failed());
+            return Err(ServerError::ErrServermsgfailed);
         }
         Ok(())
     }
