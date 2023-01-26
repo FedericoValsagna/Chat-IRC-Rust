@@ -1,8 +1,5 @@
 use crate::channel::{Channel, ChannelMap};
-use crate::errors::error::Error;
-use crate::errors::error_res::{
-    ERR_CHANOPRIVSNEEDED, ERR_NEEDMOREPARAMS, ERR_NOSUCHCHANNEL, ERR_NOTONCHANNEL,
-};
+use crate::errors::MessageError;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
@@ -82,14 +79,11 @@ impl TopicMessage {
         oper_check: bool,
         topic: &Option<String>,
         channel: &String,
-    ) -> Result<(String, bool), Error> {
+    ) -> Result<(String, bool), MessageError> {
         if let Some(Some(chan_called)) = channels.get_mut(channel) {
             if let Some(new_topic) = topic {
                 if !oper_check {
-                    return Err(Error {
-                        name: ERR_CHANOPRIVSNEEDED.to_string(),
-                        message: "Topic message failed: needs oper priviligies".to_string(),
-                    });
+                    return Err(MessageError::ErrChanoprivsneeded);
                 }
                 let res_msg = format!("{} {}", RPL_TOPIC, &new_topic);
                 chan_called.topic = new_topic.to_string();
@@ -101,10 +95,7 @@ impl TopicMessage {
                 return Ok((res_msg, false));
             }
         }
-        Err(Error {
-            name: ERR_NOTONCHANNEL.to_string(),
-            message: "Topic message failed: user not on channel".to_string(),
-        })
+        return Err(MessageError::ErrNotonchannel);
     }
 
     /// Handles the flow when the topic message is called.
@@ -113,12 +104,9 @@ impl TopicMessage {
         nickname: Option<String>,
         channels: ChannelMap,
         server: &Arc<Mutex<Server>>,
-    ) -> Result<String, Error> {
+    ) -> Result<String, MessageError> {
         if Self::validate_params_amount(data.params.to_owned()) {
-            return Err(Error {
-                name: ERR_NEEDMOREPARAMS.to_string(),
-                message: "Topic message failed: needs more params".to_string(),
-            });
+            return Err(MessageError::ErrNeedmoreparams);
         }
 
         let mut channels = channels.lock().unwrap();
@@ -131,10 +119,7 @@ impl TopicMessage {
 
         if let Ok(server) = server.lock() {
             if !Self::check_member(&mut channels, nick, &data.channel) && !server.is_root {
-                return Err(Error {
-                    name: ERR_NOTONCHANNEL.to_string(),
-                    message: "Topic message failed: not on channel".to_string(),
-                });
+                return Err(MessageError::ErrNotonchannel);
             }
         }
 
@@ -151,16 +136,10 @@ impl TopicMessage {
                     }
                 }
             } else {
-                Err(Error {
-                    name: ERR_NOSUCHCHANNEL.to_string(),
-                    message: "There is not a channel with that name".to_string(),
-                })
+                return Err(MessageError::ErrNosuchchannel);
             }
         } else {
-            Err(Error {
-                name: "connection_no_nick".to_string(),
-                message: "There is not a nickname in the connection".to_string(),
-            })
+            return Err(MessageError::ErrNosuchnick);
         }
     }
 
@@ -258,7 +237,7 @@ mod topic_tests {
         let result: String;
         match TopicMessage::set_topic(&mut channels, false, &topic, &"#bar".to_string()) {
             Err(error) => {
-                result = error.name;
+                result = error.to_string();
             }
             Ok(res) => {
                 result = res.0;
@@ -281,7 +260,7 @@ mod topic_tests {
         let result: String;
         match TopicMessage::set_topic(&mut channels, true, &topic, &"#bar".to_string()) {
             Err(error) => {
-                result = error.name;
+                result = error.to_string();
             }
             Ok(res) => {
                 result = res.0;
@@ -303,7 +282,7 @@ mod topic_tests {
         let result: String;
         match TopicMessage::set_topic(&mut channels, false, &topic, &"#bar".to_string()) {
             Err(error) => {
-                result = error.name;
+                result = error.to_string();
             }
             Ok(res) => {
                 result = res.0;
@@ -326,7 +305,7 @@ mod topic_tests {
         let result: String;
         match TopicMessage::set_topic(&mut channels, false, &topic, &"#bar".to_string()) {
             Err(error) => {
-                result = error.name;
+                result = error.to_string();
             }
             Ok(res) => {
                 result = res.0;

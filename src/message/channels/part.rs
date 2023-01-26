@@ -67,7 +67,7 @@ impl PartMessage {
         let mut handler_channels = channels.lock().unwrap();
         if PartMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
-            Self::log_need_more_params(logger, &error);
+            logger.error_log(ERR_NEEDMOREPARAMS);
             stream.write_all(error.as_bytes()).unwrap();
             return;
         }
@@ -76,7 +76,7 @@ impl PartMessage {
                 if let Some(nick) = nick {
                     if channel.members.contains(nick) {
                         Self::remove_member_from_channel(channel, nick.to_string());
-                        Self::log_part_channel(logger);
+                        logger.info_log("Logged INFO for part input".to_string());
                         if channel.members.is_empty() {
                             handler_channels.remove(name);
                         }
@@ -84,12 +84,12 @@ impl PartMessage {
                         return;
                     }
                     let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
-                    Self::log_not_on_channel(logger, &error);
+                    logger.error_log(ERR_NOTONCHANNEL);
                     stream.write_all(error.as_bytes()).unwrap();
                 }
             } else {
                 let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
-                Self::log_not_on_channel(logger, &error);
+                logger.error_log(ERR_NOTONCHANNEL);
                 stream.write_all(error.as_bytes()).unwrap();
             }
         });
@@ -98,18 +98,6 @@ impl PartMessage {
     /// This ifunction is in charge of removing a member from a given channel.  
     fn remove_member_from_channel(channel: &mut Channel, nick: String) {
         channel.remove(&nick);
-    }
-
-    fn log_not_on_channel(logger: &mut Logger, error: &str) {
-        logger.error_log(&"Logged ERROR for part input".to_string());
-    }
-
-    fn log_part_channel(logger: &mut Logger) {
-        logger.info_log("Logged INFO for part input".to_string());
-    }
-
-    fn log_need_more_params(logger: &mut Logger, error: &str) {
-        logger.error_log(&"Logged ERROR for part input".to_string());
     }
 
     fn broadcast_message(data: &PartMessage, server: &Arc<Mutex<Server>>, client_nick: &str) {

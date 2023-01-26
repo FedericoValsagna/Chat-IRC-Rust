@@ -5,6 +5,7 @@ use crate::errors::error_res::{
     ERR_CHANOPRIVSNEEDED, ERR_INVALIDUSERLIMIT, ERR_NEEDMOREPARAMS, ERR_NOSUCHNICK,
     ERR_NOTONCHANNEL, ERR_SEND_RES, ERR_UNKNOWNMODE, ERR_USERSDONTMATCH,
 };
+use crate::errors::MessageError;
 use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
@@ -66,7 +67,7 @@ impl ModeMessage {
         nickname: Option<String>,
         channels: ChannelMap,
         server: &Arc<Mutex<Server>>,
-    ) -> Result<Option<ModeOptions>, Error> {
+    ) -> Result<Option<ModeOptions>, MessageError> {
         let nick = if data.is_broadcast {
             &data.broadcast_sender
         } else {
@@ -85,10 +86,7 @@ impl ModeMessage {
                 Self::broadcast_message(&data, server, &client_nickname);
             }
         } else {
-            return Err(Error {
-                name: ERR_NEEDMOREPARAMS.to_string(),
-                message: "Not enough parameters were given".to_string(),
-            });
+            return Err(MessageError::ErrNeedmoreparams);
         }
         Ok(values)
     }
@@ -98,30 +96,21 @@ impl ModeMessage {
         data: &ModeMessage,
         nickname: &String,
         channels: ChannelMap,
-    ) -> Result<(), Error> {
+    ) -> Result<(), MessageError> {
         if let Ok(mut channels) = channels.lock() {
             let channel = ModeMessage::get_channel(&mut channels, data)?;
 
             if !channel.members.contains(nickname) {
-                return Err(Error {
-                    name: ERR_NOTONCHANNEL.to_string(),
-                    message: "Nickname is not in the channel".to_string(),
-                });
+                return Err(MessageError::ErrNotonchannel);
             }
 
             if !channel.operators.contains(nickname) {
-                return Err(Error {
-                    name: ERR_CHANOPRIVSNEEDED.to_string(),
-                    message: "Client is not channel operator".to_string(),
-                });
+                return Err(MessageError::ErrChanoprivsneeded);
             }
 
             if let Some(plus_minus_character) = data.sub_commands.chars().next() {
                 if !(plus_minus_character == '+' || plus_minus_character == '-') {
-                    return Err(Error {
-                        name: ERR_UNKNOWNMODE.to_string(),
-                        message: "Invalid mode".to_string(),
-                    });
+                    return Err(MessageError::ErrUnknownmode);
                 }
                 let toggle_option = plus_minus_character == '+';
                 let character_commands = &data.sub_commands[1..];
@@ -163,18 +152,12 @@ impl ModeMessage {
                             ModeMessage::change_key(channel, data);
                         }
                         _ => {
-                            return Err(Error {
-                                name: ERR_UNKNOWNMODE.to_string(),
-                                message: "Invalid mode".to_string(),
-                            });
+                            return Err(MessageError::ErrUnknownmode);
                         }
                     }
                 }
             } else {
-                return Err(Error {
-                    name: ERR_UNKNOWNMODE.to_string(),
-                    message: "Invalid mode".to_string(),
-                });
+                return Err(MessageError::ErrUnknownmode);
             }
         }
         Ok(())
@@ -239,13 +222,10 @@ impl ModeMessage {
         channel: &mut Channel,
         data: &ModeMessage,
         toggle_option: bool,
-    ) -> Result<(), Error> {
+    ) -> Result<(), MessageError> {
         if let Some(nickname) = data.additional_keyword.clone() {
             if !channel.members.contains(&nickname) {
-                return Err(Error {
-                    name: ERR_NOTONCHANNEL.to_string(),
-                    message: "Nickname is not in the channel".to_string(),
-                });
+                return Err(MessageError::ErrNotonchannel);
             }
             if toggle_option {
                 channel.operators.insert(nickname.to_string());
@@ -254,10 +234,7 @@ impl ModeMessage {
             }
             Ok(())
         } else {
-            Err(Error {
-                name: ERR_NEEDMOREPARAMS.to_string(),
-                message: "Not enough parameters were given".to_string(),
-            })
+            return Err(MessageError::ErrNeedmoreparams);
         }
     }
 
@@ -287,29 +264,20 @@ impl ModeMessage {
     }
 
     /// Changes the channel user limit. It returns an error if the user limit is lower than the current joined users count
-    fn change_user_limit(channel: &mut Channel, data: &ModeMessage) -> Result<(), Error> {
+    fn change_user_limit(channel: &mut Channel, data: &ModeMessage) -> Result<(), MessageError> {
         if let Some(user_limit) = data.additional_keyword.clone() {
             if let Ok(user_limit) = user_limit.parse::<i32>() {
                 // Check if new limit is below current user count
                 if (channel.members.len() as i32) > user_limit {
-                    return Err(Error {
-                        name: ERR_INVALIDUSERLIMIT.to_string(),
-                        message: "The limit is lower that current clients in channel".to_string(),
-                    });
+                    return Err(MessageError::ErrInvaliduserlimit);
                 }
                 channel.user_limit = user_limit;
                 Ok(())
             } else {
-                Err(Error {
-                    name: ERR_NEEDMOREPARAMS.to_string(),
-                    message: "Not enough parameters were given".to_string(),
-                })
+                return Err(MessageError::ErrNeedmoreparams);
             }
         } else {
-            Err(Error {
-                name: ERR_NEEDMOREPARAMS.to_string(),
-                message: "Not enough parameters were given".to_string(),
-            })
+            return Err(MessageError::ErrNeedmoreparams);
         }
     }
 
@@ -318,13 +286,10 @@ impl ModeMessage {
         channel: &mut Channel,
         data: &ModeMessage,
         toggle_option: bool,
-    ) -> Result<(), Error> {
+    ) -> Result<(), MessageError> {
         if let Some(nickname) = data.additional_keyword.clone() {
             if !channel.members.contains(&nickname) {
-                return Err(Error {
-                    name: ERR_NOTONCHANNEL.to_string(),
-                    message: "Nickname is not in the channel".to_string(),
-                });
+                return Err(MessageError::ErrNotonchannel);
             }
             if toggle_option {
                 channel
@@ -335,10 +300,7 @@ impl ModeMessage {
             }
             Ok(())
         } else {
-            Err(Error {
-                name: ERR_NEEDMOREPARAMS.to_string(),
-                message: "Not enough parameters were given".to_string(),
-            })
+            return Err(MessageError::ErrNeedmoreparams);
         }
     }
 
@@ -352,93 +314,80 @@ impl ModeMessage {
     }
 
     // Gets the nickname of the ClientHandler connection
-    fn get_nickname(nickname: &Option<String>) -> Result<String, Error> {
+    fn get_nickname(nickname: &Option<String>) -> Result<String, MessageError> {
         match nickname {
             Some(nickname) => Ok(nickname.to_string()),
-            None => Err(Error {
-                name: ERR_NOSUCHNICK.to_owned(),
-                message: "There is not a nickname in the username handling this connection"
-                    .to_owned(),
-            }),
+            None => Err(MessageError::ErrNosuchnick),
         }
     }
+}
 
-    // Gets the channel of the channels map
-    fn get_channel<'a>(
-        channels: &'a mut HashMap<String, Option<Channel>>,
-        data: &ModeMessage,
-    ) -> Result<&'a mut Channel, Error> {
-        match channels.get_mut(&data.name) {
-            Some(Some(channel)) => Ok(channel),
-            _ => Err(Error {
-                name: ERR_NOTONCHANNEL.to_string(),
-                message: "There is no channel with that name".to_string(),
-            }),
+// Gets the channel of the channels map
+fn get_channel<'a>(
+    channels: &'a mut HashMap<String, Option<Channel>>,
+    data: &ModeMessage,
+) -> Result<&'a mut Channel, MessageError> {
+    match channels.get_mut(&data.name) {
+        Some(Some(channel)) => Ok(channel),
+        _ => Err(MessageError::ErrNotonchannel),
+    }
+}
+
+// Sends the error to the client and logs the error
+pub fn send_error_response<R: Write>(
+    error: Error,
+    receiver: &mut R,
+    logger: &mut Logger,
+) -> Result<(), MessageError> {
+    logger.error_log(&error.message.to_string());
+
+    let mut text = ClientHandler::response_from(&error.name);
+    text.push_str(CRLF);
+    if let Err(err) = receiver.write_all(text.as_bytes()) {
+        return Err(MessageError::ErrSendRes);
+    }
+    Ok(())
+}
+
+pub fn send_reply<R: Write>(reply: String, receiver: &mut R) -> Result<(), MessageError> {
+    let mut text = ClientHandler::response_from(&reply);
+    text.push_str(CRLF);
+    if let Err(err) = receiver.write_all(text.as_bytes()) {
+        return Err(MessageError::ErrSendRes);
+    }
+    Ok(())
+}
+
+fn broadcast_message(data: &ModeMessage, server: &Arc<Mutex<Server>>, client_nick: &str) {
+    if let Ok(server) = server.lock() {
+        if !Self::should_broadcast(data, &server) {
+            return;
         }
+        let msg = Self::build_msg_to_broadcast(data, client_nick);
+        Self::send_signal_to_server(msg, &server.sender, client_nick);
     }
+}
 
-    // Sends the error to the client and logs the error
-    pub fn send_error_response<R: Write>(
-        error: Error,
-        receiver: &mut R,
-        logger: &mut Logger,
-    ) -> Result<(), Error> {
-        logger.error_log(&error.message.to_string());
+fn should_broadcast(data: &ModeMessage, server: &MutexGuard<Server>) -> bool {
+    !data.is_broadcast || server.is_root
+}
 
-        let mut text = ClientHandler::response_from(&error.name);
-        text.push_str(CRLF);
-        if let Err(err) = receiver.write_all(text.as_bytes()) {
-            return Err(Error {
-                name: ERR_SEND_RES.to_string(),
-                message: err.to_string(),
-            });
-        }
-        Ok(())
-    }
+fn build_msg_to_broadcast(data: &ModeMessage, client_nick: &str) -> String {
+    format!(
+        ":{} {} {}",
+        client_nick,
+        data.command,
+        data.params.join(" ")
+    )
+}
 
-    pub fn send_reply<R: Write>(reply: String, receiver: &mut R) -> Result<(), Error> {
-        let mut text = ClientHandler::response_from(&reply);
-        text.push_str(CRLF);
-        if let Err(err) = receiver.write_all(text.as_bytes()) {
-            return Err(Error {
-                name: ERR_SEND_RES.to_string(),
-                message: err.to_string(),
-            });
-        }
-        Ok(())
-    }
-
-    fn broadcast_message(data: &ModeMessage, server: &Arc<Mutex<Server>>, client_nick: &str) {
-        if let Ok(server) = server.lock() {
-            if !Self::should_broadcast(data, &server) {
-                return;
-            }
-            let msg = Self::build_msg_to_broadcast(data, client_nick);
-            Self::send_signal_to_server(msg, &server.sender, client_nick);
-        }
-    }
-
-    fn should_broadcast(data: &ModeMessage, server: &MutexGuard<Server>) -> bool {
-        !data.is_broadcast || server.is_root
-    }
-
-    fn build_msg_to_broadcast(data: &ModeMessage, client_nick: &str) -> String {
-        format!(
-            ":{} {} {}",
-            client_nick,
-            data.command,
-            data.params.join(" ")
-        )
-    }
-
-    fn send_signal_to_server(msg: String, sender: &Arc<Mutex<Sender<Signal>>>, nick: &str) {
-        if let Ok(server_sender) = sender.lock() {
-            if server_sender
-                .send(Signal::ServerBroadcast((nick.to_owned(), msg)))
-                .is_err()
-            {
-                println!("Error sending signal to server at join");
-            }
+fn send_signal_to_server(msg: String, sender: &Arc<Mutex<Sender<Signal>>>, nick: &str) {
+    if let Ok(server_sender) = sender.lock() {
+        if server_sender
+            .send(Signal::ServerBroadcast((nick.to_owned(), msg)))
+            .is_err()
+        {
+            println!("Error sending signal to server at join");
         }
     }
 }
