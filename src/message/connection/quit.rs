@@ -9,7 +9,7 @@ use crate::utils::constants::CRLF;
 use std::io::Write;
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, MutexGuard};
-use std::{collections::HashMap, net::TcpStream};
+use std::collections::HashMap;
 
 /// This struct models a quit operation in our server.  
 /// `command`: a command representing the action to be performed.  

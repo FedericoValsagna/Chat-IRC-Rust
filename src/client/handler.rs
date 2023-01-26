@@ -63,9 +63,8 @@ impl ClientHandler {
             let mut reader = BufReader::new(socket.try_clone().unwrap());
             self.logger.start_logging();
             return self.handle_incomming_message(&mut reader, clients, clients_data);
-        } else {
-            return false;
         }
+        false
     }
 
     pub fn send_response<S: Write>(mut stream: S, res: String) {
@@ -400,7 +399,7 @@ impl ClientHandler {
                     );
                 }
             }
-            Err(res) => Self::send_response(&*self.client.socket.as_ref().unwrap(), res),
+            Err(res) => Self::send_response(self.client.socket.as_ref().unwrap(), res),
         }
     }
 
@@ -435,7 +434,7 @@ impl ClientHandler {
                     &server.registered_clients,
                     &data,
                     &server,
-                    &self.client.socket.as_ref().unwrap(),
+                    self.client.socket.as_ref().unwrap(),
                 );
                 UserMessage::register_client_to_db(server.database.as_ref(), data_to_write);
                 let msg = Self::response_from("RPL_USEROK");

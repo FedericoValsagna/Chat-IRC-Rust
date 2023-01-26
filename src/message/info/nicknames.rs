@@ -70,9 +70,8 @@ impl NicknamesMessage {
 #[cfg(test)]
 mod nicknames_tests {
 
-    use crate::{client::Client, mocks::ClientMapMock};
-
-    use super::NicknamesMessage;
+    // use crate::{client::Client, mocks::ClientMapMock};
+    // use super::NicknamesMessage;
 
     // #[test]
     // fn test_display_nicknames() {
