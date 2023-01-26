@@ -63,10 +63,10 @@ impl NickMessage {
         password: Option<String>,
         stream: TcpStream,
         clients_db_info: &Arc<Mutex<HashMap<String, Client, RandomState>>>,
-    ) -> Result<Option<String>, String> {
+    ) -> Result<Option<String>, MessageError> {
         if !Self::valid_params(data) {
             logger.error_log(ERR_NONICKNAMEGIVEN);
-            return Err(MessageError::ErrNonicknamegiven.to_string());
+            return Err(MessageError::ErrNonicknamegiven);
         }
         if !Self::was_pass_input_first(
             &data.nickname,
@@ -76,14 +76,14 @@ impl NickMessage {
         ) && !data.is_broadcast
         {
             logger.error_log(ERR_PASSNEEDEDFIRST);
-            return Err(MessageError::ErrPassneededfirst.to_string());
+            return Err(MessageError::ErrPassneededfirst);
         }
         if Self::valid_nick_input(&data.nickname, clients, clients_db_info) {
             logger.info_log("Logged INFO for nick input".to_string());
             Ok(Some(data.nickname.to_owned()))
         } else {
             logger.error_log(ERR_NICKCOLLISION);
-            return Err(MessageError::ErrNickcollision.to_string());
+            return Err(MessageError::ErrNickcollision);
         }
     }
 

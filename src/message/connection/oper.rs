@@ -3,7 +3,7 @@ use crate::client::{handler::ClientHandler, ClientMap};
 use crate::errors::error_res::{
     ERR_NEEDMOREPARAMS, ERR_NOOPERHOST, ERR_NOSUCHNICK, ERR_PASSWDMISMATCH, ERR_SENDINGSIGNALTOROOT,
 };
-use crate::errors::MessageError;
+use crate::errors::{MessageError, SystemError};
 use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
@@ -62,16 +62,16 @@ impl OperatorMessage {
         server: &MutexGuard<Server>,
         registered_clients: &mut MutexGuard<HashMap<String, Client>>,
         client_data: (Option<bool>, Option<String>, &Option<String>),
-    ) -> Result<Option<bool>, String> {
+    ) -> Result<Option<bool>, MessageError> {
         let (is_operator, password, sender_nick) = client_data;
         if !Self::valid_params(data) {
             logger.error_log(ERR_NEEDMOREPARAMS);
-            return Err(MessageError::ErrNeedmoreparams.to_string());
+            return Err(MessageError::ErrNeedmoreparams);
         }
         if let Some(is_oper) = is_operator {
             if !is_oper && !data.is_broadcast {
                 logger.error_log(ERR_NOOPERHOST);
-                return Err(MessageError::ErrNooperhost.to_string());
+                return Err(MessageError::ErrNooperhost);
             }
         }
         let user = &data.user;
@@ -80,20 +80,20 @@ impl OperatorMessage {
         if let Some(pass) = &password {
             if pass != &own_pass {
                 logger.error_log(ERR_PASSWDMISMATCH);
-                return Err(MessageError::ErrPasswdmismatch.to_string());
+                return Err(MessageError::ErrPasswdmismatch);
             }
             if !Self::is_nick_registered_on_server(user, clients)
                 && (!data.is_broadcast || server.is_root)
             {
-                Self::broadcast_message(data, sender_nick, server)?;
+                Self::broadcast_message(data, sender_nick, server).unwrap();
             }
         } else if server.is_root {
-            Self::broadcast_message(data, &data.broadcast_sender, server)?;
+            Self::broadcast_message(data, &data.broadcast_sender, server).unwrap();
         }
 
         if Some(own_pass) != password && !data.is_broadcast {
             logger.error_log(ERR_PASSWDMISMATCH);
-            return Err(MessageError::ErrPasswdmismatch.to_string());
+            return Err(MessageError::ErrPasswdmismatch);
         } else {
             let mut clients = clients.lock().unwrap();
 
@@ -109,7 +109,7 @@ impl OperatorMessage {
                 Ok(Some(true))
             } else {
                 logger.error_log(ERR_NOSUCHNICK);
-                return Err(MessageError::ErrNosuchnick.to_string());
+                return Err(MessageError::ErrNosuchnick);
             }
         }
     }
@@ -118,7 +118,7 @@ impl OperatorMessage {
         data: &OperatorMessage,
         nick: &Option<String>,
         server: &MutexGuard<Server>,
-    ) -> Result<Option<bool>, String> {
+    ) -> Result<Option<bool>, SystemError> {
         let sender = server.sender.lock().unwrap();
         if let Some(nick) = nick {
             let msg = format!(":{} {} {}", nick, data.command, data.params.join(" "));
@@ -127,7 +127,7 @@ impl OperatorMessage {
                 .is_err()
             {
                 let error = ClientHandler::response_from(ERR_SENDINGSIGNALTOROOT);
-                return Err(error);
+                return Err(SystemError::ErrSendingsignaltoroot);
             }
         }
         Ok(Some(true))
