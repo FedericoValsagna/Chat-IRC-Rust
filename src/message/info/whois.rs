@@ -1,5 +1,5 @@
 use crate::client::handler::ClientHandler;
-use crate::client::{Client, self};
+use crate::client::{self, Client};
 use crate::errors::error_res::{ERR_NONICKNAMEGIVEN, ERR_NOSUCHNICK};
 use crate::logger::Logger;
 use crate::{

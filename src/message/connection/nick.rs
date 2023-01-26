@@ -122,8 +122,8 @@ impl NickMessage {
 }
 #[cfg(test)]
 mod nick_tests {
-    use crate::parser::command;
     use super::NickMessage;
+    use crate::parser::command;
 
     #[test]
     fn test_valid_amount_of_params() {
