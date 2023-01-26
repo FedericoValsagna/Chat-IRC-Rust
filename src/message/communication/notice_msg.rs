@@ -50,27 +50,23 @@ impl NoticeMessage {
         text: &String,
         clients: &HashMap<String, Client>,
     ) {
-        println!("HashMap {:?}", clients);
+        println!("Clients HashMap {:?}", clients.keys());
         println!("send_message({:?}, {:?}, {})", sender, recievers, text);
         let recievers: Vec<&Client> = recievers
             .iter()
-            .map(|nick| clients.get(nick))
-            .filter(|client| client.is_some())
-            .map(|client| client.unwrap())
+            .filter_map(|nick| clients.get(nick))
             .collect();
-        recievers
-            .iter()
-            .for_each(move |client| {
-                let mut receiver = client.socket.unwrap().try_clone().unwrap();
-                if let Some(sender) = sender {
-                    let res = Self::create_response(sender, text);
-                    receiver.write_all(res.as_bytes()).unwrap();
-                    println!("sending notice message...");
-                } else {
-                    println!("error sending notice message");
+        recievers.iter().for_each(move |client| {
+            if let (Some(sender), Some(mut receiver_socket)) = (sender, client.socket.as_ref()) {
+                let res = Self::create_response(sender, text);
+                if let Err(err) = receiver_socket.write_all(res.as_bytes()) {
+                    println!("ERROR SENDING NOTICE: {:?}", err);
                 }
-            })
-            let mut receiver = client.socket.as_ref().unwrap().try_clone().unwrap();
+                println!("sending notice message...");
+            } else {
+                println!("error sending notice message");
+            }
+        })
     }
 
     fn create_response(sender: &str, text: &str) -> String {
