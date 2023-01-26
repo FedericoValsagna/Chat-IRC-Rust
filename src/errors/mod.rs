@@ -1,11 +1,13 @@
 pub mod error;
 pub mod error_res;
 
+#[derive(Debug)]
 pub enum FileError {
     OpeningError,
     WritingFile,
 }
 
+#[derive(Debug)]
 pub enum MessageError {
     ErrNeedmoreparams,
     ErrAlreadyregistred,
@@ -26,8 +28,10 @@ pub enum MessageError {
     ErrSendRes,
     ErrNickcollision,
     ErrNorecipient,
+    ErrNotexttosend
 }
 
+#[derive(Debug)]
 pub enum ServerError {
     ErrServermsgfailed,
     ErrServeralreadyconnected,
@@ -36,6 +40,7 @@ pub enum ServerError {
     ErrNotonrootserver,
 }
 
+#[derive(Debug)]
 pub enum SystemError {
     ErrLock,
     ErrSendingsignaltoroot,
