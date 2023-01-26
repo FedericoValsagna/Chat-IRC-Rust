@@ -235,7 +235,7 @@ impl ClientHandler {
             self.channels.clone(),
             &self.server,
         ) {
-            self.logger.error_log(&error)
+            self.logger.error_log(&error.to_string())
         } else {
             self.logger.info_log("OK_PRIVMSG".to_string());
         }
@@ -281,9 +281,9 @@ impl ClientHandler {
                 self.logger.info_log(RPL_UMODE.to_string());
             }
             Err(res) => {
-                let response = ClientHandler::response_from(&res.name.clone());
+                let response = ClientHandler::response_from(&res.to_string().clone());
                 Self::send_response(&mut self.stream, response);
-                self.logger.error_log(&res.message);
+                self.logger.error_log(&res.to_string());
             }
         }
     }
@@ -315,9 +315,9 @@ impl ClientHandler {
             &self.server,
         ) {
             Err(error) => {
-                let res_msg = Self::response_from(&error.name);
+                let res_msg = Self::response_from(&error.to_string());
                 Self::send_response(&mut self.stream, res_msg);
-                self.logger.error_log(&error.message);
+                self.logger.error_log(&error.to_string());
             }
             Ok(res) => {
                 let res_msg = Self::response_from(&res);
@@ -340,9 +340,9 @@ impl ClientHandler {
                 .logger
                 .info_log("Logged INFO for Names Message".to_string()),
             Err(error) => {
-                let res_msg = Self::response_from(&error.name);
+                let res_msg = Self::response_from(&error.to_string());
                 Self::send_response(&mut self.stream, res_msg);
-                self.logger.error_log(&error.message);
+                self.logger.error_log(&error.to_string());
             }
         };
     }
@@ -381,7 +381,7 @@ impl ClientHandler {
                     Self::send_response(&self.stream, ClientHandler::response_from(RPL_YOUREOPER));
                 }
             }
-            Err(res) => Self::send_response(&self.stream, res),
+            Err(res) => Self::send_response(&self.stream, res.to_string()),
         }
     }
 
@@ -446,7 +446,7 @@ impl ClientHandler {
             }
             Err(res) => {
                 // TODO: see if i need to check if its a broadcast or not
-                Self::send_response(&mut self.stream, res);
+                Self::send_response(&mut self.stream, res.to_string());
             }
         }
     }
@@ -465,7 +465,7 @@ impl ClientHandler {
                     .info_log("Logged INFO for pasword input".to_string());
             }
             Err(err) => {
-                Self::send_response(&mut self.stream, err);
+                Self::send_response(&mut self.stream, err.to_string());
             }
         }
     }
