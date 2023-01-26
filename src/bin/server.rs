@@ -58,7 +58,7 @@ fn server_run(
     let listener = TcpListener::bind(address)?;
     let clients: ClientMap = Arc::new(Mutex::new(HashMap::new()));
     let channels: ChannelMap = Arc::new(Mutex::new(HashMap::new()));
-    let mut server = Server::new(address, is_root, root_address).unwrap();
+    let mut server = Server::new(address, is_root, root_address, &clients).unwrap();
     connect_to_root(&server);
     server.read_from_recv();
     let server = Arc::new(Mutex::new(server));
