@@ -1,8 +1,5 @@
 use crate::{
-    errors::{
-        error::Error,
-        ServerError,
-    },
+    errors::{error::Error, ServerError},
     message::Message,
     parser::{self, command::Command},
     server::Server,

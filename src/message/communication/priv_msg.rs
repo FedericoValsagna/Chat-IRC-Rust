@@ -2,7 +2,7 @@ use crate::channel::{Channel, ChannelMap};
 use crate::client::handler::ClientMessageStatus;
 use crate::client::ClientMap;
 use crate::errors::error_res::{ERR_NOSUCHNICK, ERR_NOTEXTTOSEND};
-use crate::errors::{SystemError, MessageError};
+use crate::errors::{MessageError, SystemError};
 use crate::parser;
 use crate::server::Server;
 use crate::threads::signals::Signal;

@@ -28,7 +28,7 @@ pub enum MessageError {
     ErrSendRes,
     ErrNickcollision,
     ErrNorecipient,
-    ErrNotexttosend
+    ErrNotexttosend,
 }
 
 #[derive(Debug)]

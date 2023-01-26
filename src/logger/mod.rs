@@ -5,13 +5,7 @@ use std::{
     thread,
 };
 
-use crate::{
-    errors::{
-        FileError,
-    },
-    threads::signals::Signal,
-    utils::constants::CRLF,
-};
+use crate::{errors::FileError, threads::signals::Signal, utils::constants::CRLF};
 
 pub struct Logger {
     log_thread: Option<thread::JoinHandle<()>>,
