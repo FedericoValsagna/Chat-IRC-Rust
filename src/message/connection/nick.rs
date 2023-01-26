@@ -1,5 +1,5 @@
 use crate::{
-    client::{handler::ClientHandler, Client, ClientMap},
+    client::{Client, ClientMap},
     errors::{
         error_res::{ERR_NICKCOLLISION, ERR_NONICKNAMEGIVEN, ERR_PASSNEEDEDFIRST},
         MessageError,
@@ -65,7 +65,7 @@ impl NickMessage {
         clients_db_info: &Arc<Mutex<HashMap<String, Client, RandomState>>>,
     ) -> Result<Option<String>, String> {
         if !Self::valid_params(data) {
-            logger.error_log(&ERR_NONICKNAMEGIVEN.to_string());
+            logger.error_log(ERR_NONICKNAMEGIVEN);
             return Err(MessageError::ErrNonicknamegiven.to_string());
         }
         if !Self::was_pass_input_first(
@@ -75,14 +75,14 @@ impl NickMessage {
             stream.try_clone().unwrap(),
         ) && !data.is_broadcast
         {
-            logger.error_log(&ERR_PASSNEEDEDFIRST.to_string());
+            logger.error_log(ERR_PASSNEEDEDFIRST);
             return Err(MessageError::ErrPassneededfirst.to_string());
         }
         if Self::valid_nick_input(&data.nickname, clients, clients_db_info) {
             logger.info_log("Logged INFO for nick input".to_string());
             Ok(Some(data.nickname.to_owned()))
         } else {
-            logger.error_log(&ERR_NICKCOLLISION.to_string());
+            logger.error_log(ERR_NICKCOLLISION);
             return Err(MessageError::ErrNickcollision.to_string());
         }
     }

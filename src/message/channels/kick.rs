@@ -2,7 +2,7 @@ use crate::channel::{Channel, ChannelMap};
 use crate::client::handler::ClientHandler;
 use crate::errors::error::Error;
 use crate::errors::error_res::{
-    ERR_CHANOPRIVSNEEDED, ERR_NONICKNAMEGIVEN, ERR_NOSUCHCHANNEL, ERR_NOTONCHANNEL,
+    ERR_CHANOPRIVSNEEDED, ERR_NONICKNAMEGIVEN, ERR_NOSUCHCHANNEL, ERR_NOTONCHANNEL, ERR_NEEDMOREPARAMS,
 };
 use crate::logger::Logger;
 use crate::message::Message;
@@ -99,7 +99,7 @@ impl KickMessage {
 
     fn handle_params(data: &KickMessage, logger: &mut Logger) -> Result<(), Error> {
         if KickMessage::validate_params_amount(data.params.to_owned()) {
-            let error = ClientHandler::response_from("ERR_NEEDMOREPARAMS");
+            let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
             logger.error_log(&"Logged ERROR for kick input".to_string());
             return Err(Error {
                 name: error,

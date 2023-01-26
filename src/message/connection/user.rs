@@ -1,5 +1,5 @@
 use crate::{
-    client::{handler::ClientHandler, Client},
+    client::Client,
     db::dbmanager::DatabaseManager,
     errors::{
         error_res::{ERR_ALREADYREGISTRED, ERR_NEEDMOREPARAMS},
@@ -215,12 +215,12 @@ impl UserMessage {
     ) -> Result<Option<bool>, String> {
         let mut is_operator = Some(false);
         if !Self::valid_params(data) {
-            logger.error_log(&ERR_NEEDMOREPARAMS.to_string());
+            logger.error_log(ERR_NEEDMOREPARAMS);
             return Err(MessageError::ErrNeedmoreparams.to_string());
         }
 
         if Self::handle_already_registred(is_registered) {
-            logger.error_log(&ERR_ALREADYREGISTRED.to_string());
+            logger.error_log(ERR_ALREADYREGISTRED);
             return Err(MessageError::ErrAlreadyregistred.to_string());
         }
 

@@ -65,12 +65,12 @@ impl OperatorMessage {
     ) -> Result<Option<bool>, String> {
         let (is_operator, password, sender_nick) = client_data;
         if !Self::valid_params(data) {
-            logger.error_log(&ERR_NEEDMOREPARAMS.to_string());
+            logger.error_log(ERR_NEEDMOREPARAMS);
             return Err(MessageError::ErrNeedmoreparams.to_string());
         }
         if let Some(is_oper) = is_operator {
             if !is_oper && !data.is_broadcast {
-                logger.error_log(&ERR_NOOPERHOST.to_string());
+                logger.error_log(ERR_NOOPERHOST);
                 return Err(MessageError::ErrNooperhost.to_string());
             }
         }
@@ -79,7 +79,7 @@ impl OperatorMessage {
 
         if let Some(pass) = &password {
             if pass != &own_pass {
-                logger.error_log(&ERR_PASSWDMISMATCH.to_string());
+                logger.error_log(ERR_PASSWDMISMATCH);
                 return Err(MessageError::ErrPasswdmismatch.to_string());
             }
             if !Self::is_nick_registered_on_server(user, clients)
@@ -92,7 +92,7 @@ impl OperatorMessage {
         }
 
         if Some(own_pass) != password && !data.is_broadcast {
-            logger.error_log(&ERR_PASSWDMISMATCH.to_string());
+            logger.error_log(ERR_PASSWDMISMATCH);
             return Err(MessageError::ErrPasswdmismatch.to_string());
         } else {
             let mut clients = clients.lock().unwrap();
@@ -108,7 +108,7 @@ impl OperatorMessage {
                 logger.info_log("Logged INFO for operator input".to_string());
                 Ok(Some(true))
             } else {
-                logger.error_log(&ERR_NOSUCHNICK.to_string());
+                logger.error_log(ERR_NOSUCHNICK);
                 return Err(MessageError::ErrNosuchnick.to_string());
             }
         }

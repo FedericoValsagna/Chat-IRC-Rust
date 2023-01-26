@@ -1,6 +1,6 @@
 use crate::{
     errors::{
-        error::{self, Error},
+        error::Error,
         ServerError,
     },
     message::Message,

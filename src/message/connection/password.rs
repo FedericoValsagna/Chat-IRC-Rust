@@ -52,12 +52,12 @@ impl PasswordMessage {
         is_registered: Option<bool>,
     ) -> Result<String, MessageError> {
         if !Self::valid_params(data) {
-            logger.error_log(&ERR_NEEDMOREPARAMS.to_string());
+            logger.error_log(ERR_NEEDMOREPARAMS);
             return Err(MessageError::ErrNeedmoreparams);
         }
 
         if !Self::valid_registration(is_registered) {
-            logger.error_log(&ERR_ALREADYREGISTRED.to_string());
+            logger.error_log(ERR_ALREADYREGISTRED);
             return Err(MessageError::ErrAlreadyregistred);
         }
 

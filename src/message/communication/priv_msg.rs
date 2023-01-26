@@ -1,7 +1,7 @@
 use crate::channel::{Channel, ChannelMap};
 use crate::client::handler::ClientMessageStatus;
 use crate::client::ClientMap;
-use crate::errors::error::{self, Error};
+use crate::errors::error::Error;
 use crate::errors::error_res::ERR_NOSUCHNICK;
 use crate::errors::SystemError;
 use crate::parser;

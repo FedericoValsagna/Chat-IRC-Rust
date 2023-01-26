@@ -1,5 +1,4 @@
 use crate::{
-    errors::error,
     errors::{error::Error, MessageError, ServerError},
     message::Message,
     parser::{self, command::Command},
