@@ -3,9 +3,6 @@ use std::collections::HashMap;
 use std::net::TcpStream;
 use std::sync::{Arc, Mutex};
 
-use crate::errors::error::{Error, self};
-
-
 #[derive(Debug)]
 pub struct Client {
     pub nickname: Option<String>,
@@ -50,7 +47,6 @@ impl Clone for Client {
 }
 
 impl Client {
-
     pub fn new(socket: TcpStream) -> Self {
         Self {
             nickname: None,
@@ -67,19 +63,19 @@ impl Client {
             socket: Some(socket),
         }
     }
+}
 
-    pub fn client_data_as_str(client: &Client) -> String {
-        // TODO: add more info to response (I don't think we should show a clients pass)
-        let mut res = String::new();
-        if let Some(nick) = &client.nickname {
-            let nick = format!("NICK: {},", nick);
-            res.push_str(&nick);
-        }
-        if let Some(name) = &client.realname {
-            let name = format!("REALNAME: {},", name);
-            res.push_str(&name);
-        }
-        res.pop(); // get rid of new line that breaks reading res
-        res
+pub fn client_data_as_str(client: &Client) -> String {
+    // TODO: add more info to response (I don't think we should show a clients pass)
+    let mut res = String::new();
+    if let Some(nick) = &client.nickname {
+        let nick = format!("NICK: {},", nick);
+        res.push_str(&nick);
     }
+    if let Some(name) = &client.realname {
+        let name = format!("REALNAME: {},", name);
+        res.push_str(&name);
+    }
+    res.pop(); // get rid of new line that breaks reading res
+    res
 }
