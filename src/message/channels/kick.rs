@@ -1,8 +1,6 @@
 use crate::channel::{Channel, ChannelMap};
-use crate::client::handler::ClientHandler;
 use crate::errors::error_res::{
-    ERR_CHANOPRIVSNEEDED, ERR_NEEDMOREPARAMS, ERR_NONICKNAMEGIVEN, ERR_NOSUCHCHANNEL,
-    ERR_NOTONCHANNEL,
+    ERR_CHANOPRIVSNEEDED, ERR_NEEDMOREPARAMS, ERR_NOSUCHCHANNEL, ERR_NOTONCHANNEL,
 };
 use crate::errors::MessageError;
 use crate::logger::Logger;
@@ -100,7 +98,6 @@ impl KickMessage {
 
     fn handle_params(data: &KickMessage, logger: &mut Logger) -> Result<(), MessageError> {
         if KickMessage::validate_params_amount(data.params.to_owned()) {
-            let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
             logger.error_log(ERR_NEEDMOREPARAMS);
             return Err(MessageError::ErrNeedmoreparams);
         }
@@ -113,7 +110,6 @@ impl KickMessage {
         handler_channels: &MutexGuard<HashMap<String, Option<Channel>, RandomState>>,
     ) -> Result<(), MessageError> {
         if !handler_channels.contains_key(&data.channel) {
-            let error = ClientHandler::response_from(ERR_NOSUCHCHANNEL);
             logger.error_log(ERR_NOSUCHCHANNEL);
             return Err(MessageError::ErrNotonchannel);
         }
@@ -131,15 +127,13 @@ impl KickMessage {
             if let Some(channel) = chl {
                 let oper_users = &channel.operators;
                 if !oper_users.contains(nick) {
-                    let error = ClientHandler::response_from(ERR_CHANOPRIVSNEEDED);
                     logger.error_log(ERR_CHANOPRIVSNEEDED);
                     return Err(MessageError::ErrChanoprivsneeded);
                 }
             }
             Ok(())
         } else {
-            let error = ClientHandler::response_from(ERR_NONICKNAMEGIVEN);
-            return Err(MessageError::ErrNonicknamegiven);
+            Err(MessageError::ErrNonicknamegiven)
         }
     }
 
@@ -152,7 +146,6 @@ impl KickMessage {
     ) -> Result<(), MessageError> {
         if let Some(Some(channel)) = handler_channels.get(&data.channel) {
             if !channel.members.contains(&data.user) {
-                let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
                 logger.error_log(ERR_NOTONCHANNEL);
                 return Err(MessageError::ErrNotonchannel);
             }
@@ -166,9 +159,8 @@ impl KickMessage {
         if is_removed {
             Ok(())
         } else {
-            let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
             logger.error_log(ERR_NOTONCHANNEL);
-            return Err(MessageError::ErrNotonchannel);
+            Err(MessageError::ErrNotonchannel)
         }
     }
 

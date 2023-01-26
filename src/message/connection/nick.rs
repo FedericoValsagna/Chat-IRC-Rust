@@ -83,7 +83,7 @@ impl NickMessage {
             Ok(Some(data.nickname.to_owned()))
         } else {
             logger.error_log(ERR_NICKCOLLISION);
-            return Err(MessageError::ErrNickcollision);
+            Err(MessageError::ErrNickcollision)
         }
     }
 

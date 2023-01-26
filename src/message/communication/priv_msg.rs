@@ -143,7 +143,7 @@ impl PrivateMessage {
         server: &MutexGuard<Server>,
     ) -> Result<(), SystemError> {
         let mut text = data.text.to_owned();
-        Self::validate_msg_to_send(&text, sender.1);
+        Self::validate_msg_to_send(&text, sender.1).unwrap();
         let receivers = Self::get_receivers(&data.recievers, clients, sender.1, server).unwrap();
         Self::send_message_to_clients(
             receivers,
@@ -152,7 +152,8 @@ impl PrivateMessage {
             clients_data,
             data.is_broadcast,
             server,
-        );
+        )
+        .unwrap();
         Self::send_message_to_channels(
             channels,
             &data.channel_receivers,
@@ -160,7 +161,8 @@ impl PrivateMessage {
             &mut text,
             sender,
             data.is_broadcast,
-        );
+        )
+        .unwrap();
 
         Ok(())
     }
@@ -172,8 +174,8 @@ impl PrivateMessage {
             return Ok(());
         }
         let mut err_msg = String::from(ERR_NOTEXTTOSEND);
-        Self::send_response(&mut err_msg, sender);
-        return Err(MessageError::ErrNotexttosend);
+        Self::send_response(&mut err_msg, sender)?;
+        Err(MessageError::ErrNotexttosend)
     }
 
     /// Receives a list of clients and sends the message to each of them
@@ -208,7 +210,8 @@ impl PrivateMessage {
                                         &Command::Privmsg,
                                         name,
                                         true,
-                                    );
+                                    )
+                                    .unwrap();
                                 } else {
                                     let mut msg = format!("PRIVMSG {} {}", name, away_msg);
                                     Self::send_response(&mut msg, sender.1)?;
@@ -267,7 +270,7 @@ impl PrivateMessage {
     /// end of the message and attempts to send the message to the given stream.
     fn send_response<R: Write>(text: &mut String, mut receiver: R) -> Result<(), MessageError> {
         text.push_str(CRLF);
-        if let Err(err) = receiver.write_all(text.as_bytes()) {
+        if let Err(_err) = receiver.write_all(text.as_bytes()) {
             return Err(MessageError::ErrSendRes);
         }
         println!("Sending response...");

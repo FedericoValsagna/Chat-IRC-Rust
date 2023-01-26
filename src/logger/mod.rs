@@ -74,14 +74,14 @@ impl Logger {
         match File::options().append(true).open("logs") {
             Ok(file) => {
                 let mut file = file;
-                if let Err(error) = file.write_all(data.as_bytes()) {
+                if let Err(_error) = file.write_all(data.as_bytes()) {
                     return Err(FileError::WritingFile);
                 }
                 Ok(())
             }
             Err(error) => {
                 println!("Error while opening file to write: {:?}", error);
-                return Err(FileError::OpeningError);
+                Err(FileError::OpeningError)
             }
         }
     }
@@ -109,7 +109,7 @@ impl Logger {
             error_msg.pop(); // remove LF
         }
         if let Ok(sender) = self.sender.lock() {
-            match sender.send(Signal::DataToLog(error_msg)) {
+            match sender.send(Signal::DataToLog(error_msg.clone())) {
                 Ok(_) => println!("{}", error_msg),
                 Err(_) => println!("Error when registring log to db"),
             }

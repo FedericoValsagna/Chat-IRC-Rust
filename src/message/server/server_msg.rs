@@ -81,7 +81,7 @@ impl ServerMsg {
     ) -> Result<(), Error> {
         let server_msg = format!("SERVER {} {} {}", name, hopcount, port);
         let signal = Signal::ServerSignal(server_msg);
-        Self::send_signal(sender, signal);
+        Self::send_signal(sender, signal).unwrap();
         Ok(())
     }
 

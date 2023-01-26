@@ -55,9 +55,9 @@ impl ServerQuitMessage {
         is_oper: Option<bool>,
         is_root: bool,
     ) -> Result<(), Error> {
-        Self::validate_operator_or_root(is_oper, is_root);
+        Self::validate_operator_or_root(is_oper, is_root).unwrap();
         let sender = server.lock().unwrap();
-        Self::send_quit_signal(sender, &data.server_port, &data.comment);
+        Self::send_quit_signal(sender, &data.server_port, &data.comment).unwrap();
         Ok(())
     }
 

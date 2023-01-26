@@ -93,7 +93,7 @@ impl OperatorMessage {
 
         if Some(own_pass) != password && !data.is_broadcast {
             logger.error_log(ERR_PASSWDMISMATCH);
-            return Err(MessageError::ErrPasswdmismatch);
+            Err(MessageError::ErrPasswdmismatch)
         } else {
             let mut clients = clients.lock().unwrap();
 
@@ -109,7 +109,7 @@ impl OperatorMessage {
                 Ok(Some(true))
             } else {
                 logger.error_log(ERR_NOSUCHNICK);
-                return Err(MessageError::ErrNosuchnick);
+                Err(MessageError::ErrNosuchnick)
             }
         }
     }
@@ -126,7 +126,7 @@ impl OperatorMessage {
                 .send(Signal::ServerBroadcast((nick.to_owned(), msg)))
                 .is_err()
             {
-                let error = ClientHandler::response_from(ERR_SENDINGSIGNALTOROOT);
+                let _error = ClientHandler::response_from(ERR_SENDINGSIGNALTOROOT);
                 return Err(SystemError::ErrSendingsignaltoroot);
             }
         }

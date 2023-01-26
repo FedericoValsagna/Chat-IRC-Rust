@@ -95,7 +95,7 @@ impl TopicMessage {
                 return Ok((res_msg, false));
             }
         }
-        return Err(MessageError::ErrNotonchannel);
+        Err(MessageError::ErrNotonchannel)
     }
 
     /// Handles the flow when the topic message is called.
@@ -136,10 +136,10 @@ impl TopicMessage {
                     }
                 }
             } else {
-                return Err(MessageError::ErrNosuchchannel);
+                Err(MessageError::ErrNosuchchannel)
             }
         } else {
-            return Err(MessageError::ErrNosuchnick);
+            Err(MessageError::ErrNosuchnick)
         }
     }
 

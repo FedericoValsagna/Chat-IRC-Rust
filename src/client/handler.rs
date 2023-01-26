@@ -281,7 +281,7 @@ impl ClientHandler {
                 self.logger.info_log(RPL_UMODE.to_string());
             }
             Err(res) => {
-                let response = ClientHandler::response_from(&res.to_string().clone());
+                let response = ClientHandler::response_from(&res.to_string());
                 Self::send_response(&mut self.stream, response);
                 self.logger.error_log(&res.to_string());
             }
