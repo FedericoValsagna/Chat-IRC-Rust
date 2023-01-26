@@ -2,11 +2,11 @@ use crate::errors::error_res::{
     ERR_ALREADYREGISTRED, ERR_BADCHANNELKEY, ERR_CHANOPRIVSNEEDED, ERR_INVALIDUSERLIMIT,
     ERR_INVITEONLYCHAN, ERR_NEEDMOREPARAMS, ERR_NICKCOLLISION, ERR_NONICKNAMEGIVEN, ERR_NOOPERHOST,
     ERR_NORECIPIENT, ERR_NOSUCHCHANNEL, ERR_NOSUCHNICK, ERR_NOTONCHANNEL, ERR_PASSNEEDEDFIRST,
-    ERR_PASSWDMISMATCH, ERR_SEND_RES, ERR_UNKNOWNMODE, ERR_USERONCHANNEL, ERR_USERSDONTMATCH,
+    ERR_PASSWDMISMATCH, ERR_SEND_RES, ERR_UNKNOWNMODE, ERR_USERONCHANNEL, ERR_USERSDONTMATCH, ERR_NOTEXTTOSEND, ERR_LOCK, ERR_SENDINGSIGNALTOROOT, ERR_SENDSIGNAL, ERR_OPENINGFILE, ERR_WRITINGFILE, ERR_SERVERMSGFAILED, ERR_SERVERALREADYCONNECTED, ERR_CONNECTIONTOROOT, ERR_LOOPROOTCONNECTION, ERR_NOTONROOTSERVER,
 };
 use std::fmt;
 
-use super::MessageError;
+use super::{MessageError, SystemError, FileError, ServerError};
 
 pub struct Error {
     pub name: String,
@@ -42,6 +42,41 @@ impl fmt::Display for MessageError {
             MessageError::ErrSendRes => write!(f, "{ERR_SEND_RES}"),
             MessageError::ErrNickcollision => write!(f, "{ERR_NICKCOLLISION}"),
             MessageError::ErrNorecipient => write!(f, "{ERR_NORECIPIENT}"),
+            MessageError::ErrNotexttosend => write!(f, "{ERR_NOTEXTTOSEND}")
         }
     }
 }
+
+
+
+impl fmt::Display for SystemError {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            SystemError::ErrLock => write!(f, "{ERR_LOCK}"),
+            SystemError::ErrSendingsignaltoroot => write!(f, "{ERR_SENDINGSIGNALTOROOT}"),
+            SystemError::ErrSendsignal => write!(f, "{ERR_SENDSIGNAL}"),
+        }
+    }
+}
+
+impl fmt::Display for FileError {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            FileError::OpeningError => write!(f, "{ERR_WRITINGFILE}"),
+            FileError::WritingFile => write!(f, "{ERR_OPENINGFILE}"),
+        }
+    }
+}
+
+impl fmt::Display for ServerError {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            ServerError::ErrServermsgfailed => write!(f, "{ERR_SERVERMSGFAILED}"),
+            ServerError::ErrServeralreadyconnected => write!(f, "{ERR_SERVERALREADYCONNECTED}"),
+            ServerError::ErrConnectiontoroot => write!(f, "{ERR_CONNECTIONTOROOT}"),
+            ServerError::ErrLooprootconnection => write!(f, "{ERR_LOOPROOTCONNECTION}"),
+            ServerError::ErrNotonrootserver => write!(f, "{ERR_NOTONROOTSERVER}"),
+        }
+    }
+}
+
