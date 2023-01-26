@@ -1,4 +1,4 @@
-use crate::client::{ClientMap, Client};
+use crate::client::{Client, ClientMap};
 use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
@@ -48,15 +48,11 @@ impl Message for QuitMessage {
 }
 
 impl QuitMessage {
-    pub fn send_message(
-        sender: &Option<String>,
-        quit: String,
-        clients: &HashMap<String, Client>,
-    ) {
+    pub fn send_message(sender: &Option<String>, quit: String, clients: &HashMap<String, Client>) {
         clients.iter().for_each(|(_nick, client)| {
-            if let Some(sender) = sender {
+            if let (Some(sender), Some(mut socket)) = (sender, client.socket.as_ref()) {
                 let res = Self::create_response(sender, &quit);
-                client.socket.as_ref().unwrap().write_all(res.as_bytes()).unwrap();
+                socket.write_all(res.as_bytes()).unwrap();
             } else {
                 println!("error sending quit message");
             }
