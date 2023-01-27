@@ -1,6 +1,6 @@
 use crate::channel::{Channel, ChannelMap};
 use crate::client::handler::ClientMessageStatus;
-use crate::client::{Client, ClientMap};
+use crate::client::Client;
 use crate::errors::error::{self, Error};
 use crate::errors::error_res::ERR_NOSUCHNICK;
 use crate::parser;
@@ -57,7 +57,6 @@ impl Message for PrivateMessage {
 impl PrivateMessage {
     /// Handles the private message and calls send_message method
     pub fn send_privmsg(
-        clients: &ClientMap,
         data: PrivateMessage,
         clients_data: &ClientMessageStatus,
         nickname: Option<String>,
@@ -65,10 +64,8 @@ impl PrivateMessage {
         channels: ChannelMap,
         server: &Arc<Mutex<Server>>,
     ) -> Result<(), Error> {
-        if let (Ok(clients), Ok(channels), Ok(server)) =
-            (clients.lock(), channels.lock(), server.lock())
-        {
-            if let Some(sender_nick) = nickname {
+        if let (Ok(channels), Ok(server)) = (channels.lock(), server.lock()) {
+            if let (Some(sender_nick), Ok(clients)) = (nickname, server.registered_clients.lock()) {
                 let sender = (&sender_nick, &stream);
                 Self::send_message(sender, &data, &clients, &channels, clients_data, &server)?;
                 Self::broadcast_message(

@@ -1,4 +1,4 @@
-use crate::client::{Client, ClientMap};
+use crate::client::Client;
 use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
@@ -9,7 +9,7 @@ use crate::utils::constants::CRLF;
 use std::collections::HashMap;
 use std::io::Write;
 use std::sync::mpsc::Sender;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex};
 
 /// This struct models a quit operation in our server.  
 /// `command`: a command representing the action to be performed.  
@@ -67,7 +67,6 @@ impl QuitMessage {
 
     /// This function is in charge of processing the quit message with returning a response.  
     pub fn handle_quitmsg(
-        clients: &ClientMap,
         data: &QuitMessage,
         logger: &mut Logger,
         nickname: Option<String>,
@@ -78,7 +77,8 @@ impl QuitMessage {
         } else {
             &nickname
         };
-        let mut clients = clients.lock().unwrap();
+        let server = server.lock().unwrap();
+        let mut clients = server.registered_clients.lock().unwrap();
         if let Some(quit_msg) = &data.quit {
             if quit_msg.is_empty() {
                 Self::send_message(nick, "user disconnected".to_string(), &clients);
@@ -89,24 +89,22 @@ impl QuitMessage {
             Self::send_message(nick, "user disconnected".to_string(), &clients);
         }
         if let Some(nick) = &nick {
-            Self::broadcast_message(data, server, nick);
+            Self::broadcast_message(data, &server, nick);
             clients.remove(nick);
         }
         logger.info_log("Logged INFO for quit input".to_string());
         true
     }
 
-    fn broadcast_message(data: &QuitMessage, server: &Arc<Mutex<Server>>, client_nick: &str) {
-        if let Ok(server) = server.lock() {
-            if !Self::should_broadcast(data, &server) {
-                return;
-            }
-            let msg = Self::build_msg_to_broadcast(data, client_nick);
-            Self::send_signal_to_server(msg, &server.sender, client_nick);
+    fn broadcast_message(data: &QuitMessage, server: &Server, client_nick: &str) {
+        if !Self::should_broadcast(data, server) {
+            return;
         }
+        let msg = Self::build_msg_to_broadcast(data, client_nick);
+        Self::send_signal_to_server(msg, &server.sender, client_nick);
     }
 
-    fn should_broadcast(data: &QuitMessage, server: &MutexGuard<Server>) -> bool {
+    fn should_broadcast(data: &QuitMessage, server: &Server) -> bool {
         !data.is_broadcast || server.is_root
     }
 

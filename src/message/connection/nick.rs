@@ -1,12 +1,12 @@
 use crate::{
-    client::{handler::ClientHandler, Client, ClientMap},
+    client::{handler::ClientHandler, ClientMap},
     errors::error_res::{ERR_NICKCOLLISION, ERR_NONICKNAMEGIVEN, ERR_PASSNEEDEDFIRST},
     logger::Logger,
     message::Message,
     parser::{self, command::Command},
+    server::Server,
 };
 use std::{
-    collections::{hash_map::RandomState, HashMap},
     io::Write,
     sync::{Arc, Mutex},
 };
@@ -53,11 +53,10 @@ impl Message for NickMessage {
 impl NickMessage {
     /// This function is in charge of processing the nick message with returning a response.  
     pub fn execute_nickmsg(
-        clients: &ClientMap,
+        server: &Arc<Mutex<Server>>,
         logger: &mut Logger,
         data: &NickMessage,
         password: Option<String>,
-        clients_db_info: &Arc<Mutex<HashMap<String, Client, RandomState>>>,
     ) -> Result<Option<String>, String> {
         if !Self::valid_params(data) {
             let error = ClientHandler::response_from(ERR_NONICKNAMEGIVEN);
@@ -69,13 +68,17 @@ impl NickMessage {
             Self::log_pass_needed_first(logger, &error);
             return Err(error);
         }
-        if Self::valid_nick_input(&data.nickname, clients, clients_db_info) {
-            Self::log_saved_nick(logger);
-            Ok(Some(data.nickname.to_owned()))
+        if let Ok(server) = server.lock() {
+            if Self::valid_nick_input(&data.nickname, &server.registered_clients) {
+                Self::log_saved_nick(logger);
+                Ok(Some(data.nickname.to_owned()))
+            } else {
+                let error = ClientHandler::response_from(ERR_NICKCOLLISION);
+                Self::log_nick_collision(logger, &error);
+                Err(error)
+            }
         } else {
-            let error = ClientHandler::response_from(ERR_NICKCOLLISION);
-            Self::log_nick_collision(logger, &error);
-            Err(error)
+            Err("Error locking server".to_string())
         }
     }
 
@@ -83,13 +86,13 @@ impl NickMessage {
         !NickMessage::validate_params_amount(data.params.to_owned())
     }
 
-    fn valid_nick_input(
-        nick: &String,
-        clients: &Arc<Mutex<HashMap<String, Client>>>,
-        clients_db_info: &Arc<Mutex<HashMap<String, Client, RandomState>>>,
-    ) -> bool {
-        if clients_db_info.lock().unwrap().contains_key(nick) {
-            clients.lock().unwrap().remove(nick);
+    fn valid_nick_input(nick: &String, clients: &ClientMap) -> bool {
+        if let Ok(mut clients) = clients.lock() {
+            if clients.contains_key(nick) {
+                clients.remove(nick);
+                return false;
+            }
+        } else {
             return false;
         }
         true

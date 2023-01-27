@@ -1,6 +1,5 @@
 use crate::channel::ChannelMap;
 use crate::client::handler::ClientHandler;
-use crate::client::ClientMap;
 use crate::errors::error_res::{
     ERR_CHANOPRIVSNEEDED, ERR_NEEDMOREPARAMS, ERR_NOSUCHNICK, ERR_NOTONCHANNEL, ERR_USERONCHANNEL,
 };
@@ -59,7 +58,6 @@ impl Message for InviteMessage {
 impl InviteMessage {
     /// This function is in charge of processing the invite mesasage.  
     pub fn handle_invitemsg(
-        clients: &ClientMap,
         data: InviteMessage,
         channels: ChannelMap,
         logger: &mut Logger,
@@ -76,7 +74,7 @@ impl InviteMessage {
             stream.write_all(error.as_bytes()).unwrap();
             return;
         }
-        let clients_lock = clients.lock().unwrap();
+        let clients = server.registered_clients.lock().unwrap();
 
         let nick = if data.is_broadcast {
             &data.broadcast_sender
@@ -84,7 +82,7 @@ impl InviteMessage {
             nickname
         };
         if let Some(client_inviter_nickname) = nick {
-            if !clients_lock.contains_key(client_inviter_nickname) && !data.is_broadcast {
+            if !clients.contains_key(client_inviter_nickname) && !data.is_broadcast {
                 if !clients_info_db.contains_key(client_inviter_nickname) {
                     let error = ClientHandler::response_from(ERR_NOSUCHNICK);
                     Self::log_no_such_nick(logger, &error);
@@ -96,13 +94,12 @@ impl InviteMessage {
                 return;
             }
         } else {
-            println!("CHECKPOINT 2");
             let error = ClientHandler::response_from(ERR_NOSUCHNICK);
             Self::log_no_such_nick(logger, &error);
             stream.write_all(error.as_bytes()).unwrap();
             return;
         }
-        if !clients_lock.contains_key(&data.nickname) {
+        if !clients.contains_key(&data.nickname) {
             if !clients_info_db.contains_key(&data.nickname) && !data.is_broadcast {
                 let error = ClientHandler::response_from(ERR_NOSUCHNICK);
                 Self::log_no_such_nick(logger, &error);

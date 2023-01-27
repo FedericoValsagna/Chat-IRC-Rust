@@ -1,5 +1,5 @@
 use crate::channel::ChannelMap;
-use crate::client::{Client, ClientMap};
+use crate::client::Client;
 use crate::logger::Logger;
 use crate::message::channels::invite::InviteMessage;
 use crate::message::channels::join::JoinMessage;
@@ -58,11 +58,11 @@ impl ClientHandler {
         })
     }
 
-    pub fn handle(&mut self, clients: &ClientMap, clients_data: &ClientMessageStatus) -> bool {
+    pub fn handle(&mut self, clients_data: &ClientMessageStatus) -> bool {
         if let Some(socket) = &self.client.socket {
             let mut reader = BufReader::new(socket.try_clone().unwrap());
             self.logger.start_logging();
-            return self.handle_incomming_message(&mut reader, clients, clients_data);
+            return self.handle_incomming_message(&mut reader, clients_data);
         }
         false
     }
@@ -80,37 +80,32 @@ impl ClientHandler {
     fn handle_incomming_message(
         &mut self,
         reader: &mut BufReader<TcpStream>,
-        clients: &ClientMap,
         clients_data: &ClientMessageStatus,
     ) -> bool {
         loop {
             let message = parser::message_from(reader);
             match message {
                 Ok(data) => match data {
-                    ServerMessage::PrivMsg(data) => {
-                        Self::handle_privmsg(self, data, clients, clients_data)
-                    }
+                    ServerMessage::PrivMsg(data) => Self::handle_privmsg(self, data, clients_data),
                     ServerMessage::Notice(data) => {
                         let server = self.server.lock().unwrap();
                         NoticeMessage::handle_noticemsg(
-                            clients,
                             data,
                             self.client.nickname.clone(),
-                            &server.sender,
-                            &server.is_root,
+                            &server,
                         );
                     }
                     ServerMessage::Pass(data) => {
                         Self::handle_pass_msg(self, data);
                     }
                     ServerMessage::Nick(data) => {
-                        Self::handle_nick_msg(self, data, clients);
+                        Self::handle_nick_msg(self, data);
                     }
                     ServerMessage::User(data) => {
                         Self::handle_usermsg(self, data);
                     }
                     ServerMessage::Operator(data) => {
-                        Self::handle_oper_msg(self, data, clients);
+                        Self::handle_oper_msg(self, data);
                     }
                     ServerMessage::Join(data) => {
                         Self::handle_join_msg(self, data);
@@ -127,7 +122,6 @@ impl ClientHandler {
                     }
                     ServerMessage::Invite(data) => {
                         InviteMessage::handle_invitemsg(
-                            clients,
                             data,
                             self.channels.clone(),
                             &mut self.logger,
@@ -147,7 +141,6 @@ impl ClientHandler {
                     }
                     ServerMessage::Quit(data) => {
                         if QuitMessage::handle_quitmsg(
-                            clients,
                             &data,
                             &mut self.logger,
                             self.client.nickname.clone(),
@@ -180,11 +173,13 @@ impl ClientHandler {
                         Self::handle_topic_msg(self, data);
                     }
                     ServerMessage::Nicknames(_data) => {
-                        NicknamesMessage::handle_nicknamesmsg(
-                            clients,
-                            &mut self.logger,
-                            &mut self.client.socket.as_ref().unwrap().try_clone().unwrap(),
-                        );
+                        if let Ok(server) = self.server.lock() {
+                            NicknamesMessage::handle_nicknamesmsg(
+                                &server.registered_clients,
+                                &mut self.logger,
+                                &mut self.client.socket.as_ref().unwrap().try_clone().unwrap(),
+                            );
+                        }
                     }
                     ServerMessage::Mode(data) => {
                         Self::handle_mode_msg(self, data);
@@ -225,19 +220,13 @@ impl ClientHandler {
         }
     }
 
-    fn handle_privmsg(
-        &mut self,
-        data: PrivateMessage,
-        clients: &ClientMap,
-        clients_data: &ClientMessageStatus,
-    ) {
+    fn handle_privmsg(&mut self, data: PrivateMessage, clients_data: &ClientMessageStatus) {
         let nick = if data.is_broadcast {
             data.broadcast_sender.clone()
         } else {
             self.client.nickname.clone()
         };
         if let Err(error) = PrivateMessage::send_privmsg(
-            clients,
             data,
             clients_data,
             nick,
@@ -357,12 +346,12 @@ impl ClientHandler {
         };
     }
 
-    fn handle_oper_msg(&mut self, data: OperatorMessage, clients: &ClientMap) {
+    fn handle_oper_msg(&mut self, data: OperatorMessage) {
         let server = self.server.lock().unwrap();
-        let mut registred_clients = server.registered_clients.lock().unwrap();
+        let mut clients = server.registered_clients.lock().unwrap();
         let mut is_user_oper = false;
         if let Some(nick) = &self.client.nickname {
-            let registred_client = registred_clients.get(nick);
+            let registred_client = clients.get(nick);
             if let Some(client) = registred_client {
                 is_user_oper = client.is_operator.is_some()
             }
@@ -376,14 +365,12 @@ impl ClientHandler {
         match OperatorMessage::execute_opermsg(
             &mut self.logger,
             &data,
-            clients,
+            &mut clients,
             &server,
-            &mut registred_clients,
             client_data,
         ) {
             Ok(_) => {
                 if data.is_broadcast {
-                    let clients = clients.lock().unwrap();
                     if let Some(client) = clients.get(&data.user) {
                         if let Some(socket) = &client.socket {
                             Self::send_response(
@@ -448,14 +435,12 @@ impl ClientHandler {
         }
     }
 
-    fn handle_nick_msg(&mut self, data: NickMessage, clients: &ClientMap) {
-        let clients_info_db = self.server.lock().unwrap().registered_clients.clone();
+    fn handle_nick_msg(&mut self, data: NickMessage) {
         match NickMessage::execute_nickmsg(
-            clients,
+            &self.server,
             &mut self.logger,
             &data,
             self.client.password.clone(),
-            &clients_info_db,
         ) {
             Ok(nick) => {
                 self.client.nickname = nick;

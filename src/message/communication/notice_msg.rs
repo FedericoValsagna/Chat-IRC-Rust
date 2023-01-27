@@ -1,7 +1,8 @@
-use crate::client::{Client, ClientMap};
+use crate::client::Client;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
+use crate::server::Server;
 use crate::threads::signals::Signal;
 use crate::utils::constants::CRLF;
 use std::collections::HashMap;
@@ -98,22 +99,17 @@ impl NoticeMessage {
         format!(":{} {} {}", sender_nick, message.command, params)
     }
 
-    pub fn handle_noticemsg(
-        clients: &ClientMap,
-        data: NoticeMessage,
-        nickname: Option<String>,
-        server_sender: &Arc<Mutex<Sender<Signal>>>,
-        is_root: &bool,
-    ) {
-        let clients = clients.lock().unwrap();
+    pub fn handle_noticemsg(data: NoticeMessage, nickname: Option<String>, server: &Server) {
         let nick = if data.broadcast_sender.is_some() {
             &data.broadcast_sender
         } else {
             &nickname
         };
-        NoticeMessage::send_message(nick, &data.recievers, &data.text, &clients);
-        if !data.is_broadcast || *is_root {
-            NoticeMessage::broadcast_to_servers(nick, &data, server_sender);
+        if let Ok(clients) = &server.registered_clients.lock() {
+            NoticeMessage::send_message(nick, &data.recievers, &data.text, clients);
+        }
+        if !data.is_broadcast || server.is_root {
+            NoticeMessage::broadcast_to_servers(nick, &data, &server.sender);
         }
     }
 }

@@ -69,7 +69,6 @@ fn server_run(
         let connection: TcpStream = stream?;
         connect_client(
             &channels,
-            &clients,
             &client_status,
             connection,
             &server,
@@ -82,7 +81,6 @@ fn server_run(
 
 fn connect_client(
     channels: &ChannelMap,
-    clients: &ClientMap,
     client_status: &ClientMessageStatus,
     connection: TcpStream,
     server_data: &Arc<Mutex<Server>>,
@@ -92,11 +90,10 @@ fn connect_client(
     let server = Arc::clone(server_data);
     match ClientHandler::new(connection, channels, server) {
         Ok(handler) => {
-            let clients = Arc::clone(clients);
             let client_status = Arc::clone(client_status);
             let mut handler = handler;
             let handle = Some(thread::spawn(move || loop {
-                if handler.handle(&clients, &client_status) {
+                if handler.handle(&client_status) {
                     break;
                 }
             }));
