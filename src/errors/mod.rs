@@ -45,4 +45,6 @@ pub enum SystemError {
     ErrLock,
     ErrSendingsignaltoroot,
     ErrSendsignal,
+    InvalidArguments,
+    ErrRunningserver,
 }

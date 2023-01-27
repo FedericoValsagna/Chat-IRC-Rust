@@ -1,7 +1,5 @@
 use crate::channel::ChannelMap;
 use crate::client::handler::ClientHandler;
-use crate::errors::error::Error;
-use crate::errors::error_res::ERR_SEND_RES;
 use crate::errors::MessageError;
 use crate::logger::Logger;
 use crate::message::Message;
@@ -322,13 +320,13 @@ impl ModeMessage {
 
     // Sends the error to the client and logs the error
     pub fn send_error_response<R: Write>(
-        error: Error,
+        error: &str,
         receiver: &mut R,
         logger: &mut Logger,
     ) -> Result<(), MessageError> {
-        logger.error_log(&error.message);
+        logger.error_log(error);
 
-        let mut text = ClientHandler::response_from(&error.name);
+        let mut text = ClientHandler::response_from(error);
         text.push_str(CRLF);
         if let Err(_err) = receiver.write_all(text.as_bytes()) {
             return Err(MessageError::ErrSendRes);
@@ -336,14 +334,11 @@ impl ModeMessage {
         Ok(())
     }
 
-    pub fn send_reply<R: Write>(reply: String, receiver: &mut R) -> Result<(), Error> {
+    pub fn send_reply<R: Write>(reply: String, receiver: &mut R) -> Result<(), MessageError> {
         let mut text = ClientHandler::response_from(&reply);
         text.push_str(CRLF);
-        if let Err(err) = receiver.write_all(text.as_bytes()) {
-            return Err(Error {
-                name: ERR_SEND_RES.to_string(),
-                message: err.to_string(),
-            });
+        if let Err(_err) = receiver.write_all(text.as_bytes()) {
+            return Err(MessageError::ErrSendRes);
         }
         Ok(())
     }

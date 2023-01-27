@@ -1,5 +1,5 @@
 use crate::{
-    errors::{error::Error, ServerError},
+    errors::ServerError,
     message::Message,
     parser::{self, command::Command},
     server::Server,
@@ -55,7 +55,7 @@ impl ServerMsg {
         server_name: &str,
         hopcount: &str,
         port: &str,
-    ) -> Result<(), Error> {
+    ) -> Result<(), ServerError> {
         if let Ok(server_sender) = current_server.sender.lock() {
             if current_server.is_root {
                 Self::send_signal_to_server(server_sender, server_name, hopcount, port)?;
@@ -78,10 +78,10 @@ impl ServerMsg {
         name: &str,
         hopcount: &str,
         port: &str,
-    ) -> Result<(), Error> {
+    ) -> Result<(), ServerError> {
         let server_msg = format!("SERVER {} {} {}", name, hopcount, port);
         let signal = Signal::ServerSignal(server_msg);
-        Self::send_signal(sender, signal).unwrap();
+        Self::send_signal(sender, signal)?;
         Ok(())
     }
 

@@ -5,7 +5,7 @@ use krusty_krab::client::{
     handler::{ClientHandler, ClientMessageStatus},
     ClientMap,
 };
-use krusty_krab::errors::error::Error;
+use krusty_krab::errors::SystemError;
 use krusty_krab::server::Server;
 use std::collections::HashMap;
 use std::env::args;
@@ -18,17 +18,15 @@ static ROOT_SERVER_ARGS: usize = 4;
 static SERVER_ARGS: usize = 6;
 static ROOT_FLAG: &str = "ROOT";
 
-pub fn start() -> Result<(), Error> {
+pub fn start() -> Result<(), SystemError> {
     let argv = args().collect::<Vec<String>>();
     if argv.len() < ROOT_SERVER_ARGS || (argv[3] != ROOT_FLAG && argv.len() != SERVER_ARGS) {
         let message_first_line = String::from("Invalid amount of arguments!");
         let app_name = &argv[0];
         let message_second_line = format!("{:?} <host> <port>", app_name);
         let message = [message_first_line, message_second_line].join("\n");
-        return Err(Error {
-            name: String::from("InvalidArguments"),
-            message,
-        });
+        println!("{}", message);
+        return Err(krusty_krab::errors::SystemError::InvalidArguments);
     }
     let ip_address = &argv[1];
     let port = &argv[2];
@@ -39,12 +37,8 @@ pub fn start() -> Result<(), Error> {
         None
     };
     let address = format!("{}:{}", ip_address, port);
-    if let Err(e) = server_run(&address, port, is_root, root_address) {
-        let message = format!("Error running server: {:?}", e);
-        return Err(Error {
-            name: String::from("RunningServerError"),
-            message,
-        });
+    if let Err(_e) = server_run(&address, port, is_root, root_address) {
+        return Err(krusty_krab::errors::SystemError::ErrRunningserver);
     }
     Ok(())
 }
@@ -90,22 +84,16 @@ fn connect_client(
 ) {
     let channels = Arc::clone(channels);
     let server = Arc::clone(server_data);
-    match ClientHandler::new(connection, channels, server) {
-        Ok(handler) => {
-            let clients = Arc::clone(clients);
-            let client_status = Arc::clone(client_status);
-            let mut handler = handler;
-            let handle = Some(thread::spawn(move || loop {
-                if handler.handle(&clients, &client_status) {
-                    break;
-                }
-            }));
-            client_handles.push(handle);
+    let handler = ClientHandler::new(connection, channels, server);
+    let clients = Arc::clone(clients);
+    let client_status = Arc::clone(client_status);
+    let mut handler = handler;
+    let handle = Some(thread::spawn(move || loop {
+        if handler.handle(&clients, &client_status) {
+            break;
         }
-        Err(error) => {
-            eprintln!("Could not create handler for client, with error: {error:?}");
-        }
-    };
+    }));
+    client_handles.push(handle);
 }
 
 fn join_client_handles(mut client_handles: Vec<Option<JoinHandle<()>>>, port: &str) {

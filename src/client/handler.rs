@@ -24,7 +24,7 @@ use crate::message::server::server_quit::ServerQuitMessage;
 use crate::message::ServerMessage;
 use crate::server::Server;
 use crate::utils::constants::{CRLF, RPL_UMODE, RPL_YOUREOPER};
-use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser};
+use crate::{db::dbmanager::DatabaseManager, parser};
 use std::io::BufReader;
 use std::sync::{Arc, Mutex};
 use std::{collections::HashMap, io::Write, net::TcpStream};
@@ -41,23 +41,19 @@ pub struct ClientHandler {
 pub type ClientMessageStatus = Arc<Mutex<HashMap<String, Option<String>>>>;
 
 impl ClientHandler {
-    pub fn new(
-        stream: TcpStream,
-        channels: ChannelMap,
-        server: Arc<Mutex<Server>>,
-    ) -> Result<Self, Error> {
+    pub fn new(stream: TcpStream, channels: ChannelMap, server: Arc<Mutex<Server>>) -> Self {
         let client_connection = Client::default();
         let db = DatabaseManager::new();
         let logger = Logger::new();
 
-        Ok(Self {
+        Self {
             db,
             logger,
             stream,
             client_connection,
             channels,
             server,
-        })
+        }
     }
 
     pub fn handle(&mut self, clients: &ClientMap, clients_data: &ClientMessageStatus) -> bool {
@@ -258,8 +254,8 @@ impl ClientHandler {
         if let Err(err) =
             ServerQuitMessage::execute_squit(data, &server.sender, Some(is_oper), server.is_root)
         {
-            let res = Self::response_from(&err.name);
-            self.logger.error_log(&err.message);
+            let res = Self::response_from(&err.to_string());
+            self.logger.error_log(&err.to_string());
             Self::send_response(&mut self.stream, res);
         }
     }
@@ -293,14 +289,14 @@ impl ClientHandler {
         if let Err(err) =
             ServerMsg::execute_server(&server, &data.name, &data.hop_count, &data.server_port)
         {
-            self.logger.error_log(&err.message);
+            self.logger.error_log(&err.to_string());
         }
     }
 
     fn handle_client_info_msg(&mut self, data: ClientInfoMsg) {
         let server = self.server.lock().unwrap();
         if let Err(err) = ClientInfoMsg::execute_client_information(&server.sender, data) {
-            self.logger.error_log(&err.message);
+            self.logger.error_log(&err.to_string());
         } else {
             self.logger
                 .info_log("Client information succesfully loaded");
@@ -336,9 +332,7 @@ impl ClientHandler {
             &mut self.stream.try_clone().unwrap(),
             &mut self.logger,
         ) {
-            Ok(_) => self
-                .logger
-                .info_log("Logged INFO for Names Message"),
+            Ok(_) => self.logger.info_log("Logged INFO for Names Message"),
             Err(error) => {
                 let res_msg = Self::response_from(&error.to_string());
                 Self::send_response(&mut self.stream, res_msg);
@@ -420,8 +414,7 @@ impl ClientHandler {
                 );
                 let msg = Self::response_from("RPL_USEROK");
                 Self::send_response(&mut self.stream, msg);
-                self.logger
-                    .info_log("Logged INFO for user input");
+                self.logger.info_log("Logged INFO for user input");
             }
             Err(res) => {
                 Self::send_response(&mut self.stream, res);
@@ -461,8 +454,7 @@ impl ClientHandler {
                 self.client_connection.password = Some(res);
                 let reply = Self::response_from("RPL_PASSOK");
                 Self::send_response(&mut self.stream, reply);
-                self.logger
-                    .info_log("Logged INFO for pasword input");
+                self.logger.info_log("Logged INFO for pasword input");
             }
             Err(err) => {
                 Self::send_response(&mut self.stream, err.to_string());
@@ -477,8 +469,7 @@ impl ClientHandler {
             data,
             &self.server,
         ) {
-            self.logger
-                .info_log("Logged INFO for join input");
+            self.logger.info_log("Logged INFO for join input");
             Self::send_response(&mut self.stream, res);
         }
     }

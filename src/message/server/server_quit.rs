@@ -1,5 +1,5 @@
 use crate::{
-    errors::{error::Error, MessageError, ServerError},
+    errors::{MessageError, ServerError},
     message::Message,
     parser::{self, command::Command},
     threads::signals::Signal,
@@ -54,7 +54,7 @@ impl ServerQuitMessage {
         server: &Arc<Mutex<Sender<Signal>>>,
         is_oper: Option<bool>,
         is_root: bool,
-    ) -> Result<(), Error> {
+    ) -> Result<(), ServerError> {
         Self::validate_operator_or_root(is_oper, is_root).unwrap();
         let sender = server.lock().unwrap();
         Self::send_quit_signal(sender, &data.server_port, &data.comment).unwrap();

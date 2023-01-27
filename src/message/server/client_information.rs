@@ -1,6 +1,6 @@
 use crate::{
     client::Client,
-    errors::error::Error,
+    errors::MessageError,
     message::Message,
     parser::{self, command::Command},
     threads::signals::Signal,
@@ -42,12 +42,9 @@ impl ClientInfoMsg {
     pub fn execute_client_information(
         sender: &Arc<Mutex<Sender<Signal>>>,
         data: ClientInfoMsg,
-    ) -> Result<(), Error> {
+    ) -> Result<(), MessageError> {
         if data.params.len() != 8 {
-            return Err(Error {
-                name: "".to_string(),
-                message: "".to_string(),
-            });
+            return Err(MessageError::ErrNeedmoreparams);
         }
         let registered_client = Client {
             nickname: Some(data.params[0].to_string()),
@@ -65,10 +62,7 @@ impl ClientInfoMsg {
         let signal = Signal::ClientInfo(registered_client);
         match sender.lock().unwrap().send(signal) {
             Ok(_) => Ok(()),
-            Err(_) => Err(Error {
-                name: "".to_string(),
-                message: "".to_string(),
-            }),
+            Err(_) => Err(MessageError::ErrSendRes),
         }
     }
 }

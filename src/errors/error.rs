@@ -1,27 +1,16 @@
 use crate::errors::error_res::{
     ERR_ALREADYREGISTRED, ERR_BADCHANNELKEY, ERR_CHANOPRIVSNEEDED, ERR_CONNECTIONTOROOT,
-    ERR_INVALIDUSERLIMIT, ERR_INVITEONLYCHAN, ERR_LOCK, ERR_LOOPROOTCONNECTION, ERR_NEEDMOREPARAMS,
-    ERR_NICKCOLLISION, ERR_NONICKNAMEGIVEN, ERR_NOOPERHOST, ERR_NORECIPIENT, ERR_NOSUCHCHANNEL,
-    ERR_NOSUCHNICK, ERR_NOTEXTTOSEND, ERR_NOTONCHANNEL, ERR_NOTONROOTSERVER, ERR_OPENINGFILE,
-    ERR_PASSNEEDEDFIRST, ERR_PASSWDMISMATCH, ERR_SENDINGSIGNALTOROOT, ERR_SENDSIGNAL, ERR_SEND_RES,
+    ERR_INVALIDARGUMENTS, ERR_INVALIDUSERLIMIT, ERR_INVITEONLYCHAN, ERR_LOCK,
+    ERR_LOOPROOTCONNECTION, ERR_NEEDMOREPARAMS, ERR_NICKCOLLISION, ERR_NONICKNAMEGIVEN,
+    ERR_NOOPERHOST, ERR_NORECIPIENT, ERR_NOSUCHCHANNEL, ERR_NOSUCHNICK, ERR_NOTEXTTOSEND,
+    ERR_NOTONCHANNEL, ERR_NOTONROOTSERVER, ERR_OPENINGFILE, ERR_PASSNEEDEDFIRST,
+    ERR_PASSWDMISMATCH, ERR_RUNNINGSERVER, ERR_SENDINGSIGNALTOROOT, ERR_SENDSIGNAL, ERR_SEND_RES,
     ERR_SERVERALREADYCONNECTED, ERR_SERVERMSGFAILED, ERR_UNKNOWNMODE, ERR_USERONCHANNEL,
     ERR_USERSDONTMATCH, ERR_WRITINGFILE,
 };
 use std::fmt;
 
 use super::{FileError, MessageError, ServerError, SystemError};
-
-pub struct Error {
-    pub name: String,
-    pub message: String,
-}
-
-/// A unique format for dubugging output
-impl fmt::Debug for Error {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "{}", self.message)
-    }
-}
 
 impl fmt::Display for MessageError {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
@@ -56,6 +45,8 @@ impl fmt::Display for SystemError {
             SystemError::ErrLock => write!(f, "{ERR_LOCK}"),
             SystemError::ErrSendingsignaltoroot => write!(f, "{ERR_SENDINGSIGNALTOROOT}"),
             SystemError::ErrSendsignal => write!(f, "{ERR_SENDSIGNAL}"),
+            SystemError::InvalidArguments => write!(f, "{ERR_INVALIDARGUMENTS}"),
+            SystemError::ErrRunningserver => write!(f, "{ERR_RUNNINGSERVER}"),
         }
     }
 }
