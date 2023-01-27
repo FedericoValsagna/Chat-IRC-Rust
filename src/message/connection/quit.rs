@@ -6,10 +6,10 @@ use crate::parser::command::Command;
 use crate::server::Server;
 use crate::threads::signals::Signal;
 use crate::utils::constants::CRLF;
+use std::collections::HashMap;
 use std::io::Write;
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, MutexGuard};
-use std::collections::HashMap;
 
 /// This struct models a quit operation in our server.  
 /// `command`: a command representing the action to be performed.  
