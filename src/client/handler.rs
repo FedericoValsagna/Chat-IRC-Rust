@@ -237,7 +237,7 @@ impl ClientHandler {
         ) {
             self.logger.error_log(&error.to_string())
         } else {
-            self.logger.info_log("OK_PRIVMSG".to_string());
+            self.logger.info_log("OK_PRIVMSG");
         }
     }
 
@@ -275,10 +275,10 @@ impl ClientHandler {
                 self.client_connection.is_invisible = is_invisible;
                 self.client_connection.is_server_notice_receiver = is_server_notice;
                 self.client_connection.is_operator = is_oper;
-                self.logger.info_log(RPL_UMODE.to_string());
+                self.logger.info_log(RPL_UMODE);
             }
             Ok(None) => {
-                self.logger.info_log(RPL_UMODE.to_string());
+                self.logger.info_log(RPL_UMODE);
             }
             Err(res) => {
                 let response = ClientHandler::response_from(&res.to_string());
@@ -303,7 +303,7 @@ impl ClientHandler {
             self.logger.error_log(&err.message);
         } else {
             self.logger
-                .info_log("Client information succesfully loaded".to_string());
+                .info_log("Client information succesfully loaded");
         }
     }
 
@@ -323,7 +323,7 @@ impl ClientHandler {
                 let res_msg = Self::response_from(&res);
                 Self::send_response(&mut self.stream, res_msg);
                 let log = format!("TOPIC_RES: {:?}", res);
-                self.logger.info_log(log);
+                self.logger.info_log(&log);
             }
         }
     }
@@ -338,7 +338,7 @@ impl ClientHandler {
         ) {
             Ok(_) => self
                 .logger
-                .info_log("Logged INFO for Names Message".to_string()),
+                .info_log("Logged INFO for Names Message"),
             Err(error) => {
                 let res_msg = Self::response_from(&error.to_string());
                 Self::send_response(&mut self.stream, res_msg);
@@ -421,7 +421,7 @@ impl ClientHandler {
                 let msg = Self::response_from("RPL_USEROK");
                 Self::send_response(&mut self.stream, msg);
                 self.logger
-                    .info_log("Logged INFO for user input".to_string());
+                    .info_log("Logged INFO for user input");
             }
             Err(res) => {
                 Self::send_response(&mut self.stream, res);
@@ -462,7 +462,7 @@ impl ClientHandler {
                 let reply = Self::response_from("RPL_PASSOK");
                 Self::send_response(&mut self.stream, reply);
                 self.logger
-                    .info_log("Logged INFO for pasword input".to_string());
+                    .info_log("Logged INFO for pasword input");
             }
             Err(err) => {
                 Self::send_response(&mut self.stream, err.to_string());
@@ -478,7 +478,7 @@ impl ClientHandler {
             &self.server,
         ) {
             self.logger
-                .info_log("Logged INFO for join input".to_string());
+                .info_log("Logged INFO for join input");
             Self::send_response(&mut self.stream, res);
         }
     }
