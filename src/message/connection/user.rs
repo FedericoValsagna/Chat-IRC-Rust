@@ -118,10 +118,6 @@ impl UserMessage {
 
         let mut registered_clients = registered_clients.lock().unwrap();
 
-        if msg_data.is_broadcast && registered_clients.contains_key(&nick_to_write) {
-            return None;
-        }
-
         let new_client = Client {
             nickname: Some(nick_to_write.clone()),
             hostname: Some(host_to_write),
