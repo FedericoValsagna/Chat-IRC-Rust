@@ -79,7 +79,7 @@ impl NickMessage {
             return Err(MessageError::ErrPassneededfirst);
         }
         if Self::valid_nick_input(&data.nickname, clients, clients_db_info) {
-            logger.info_log("Logged INFO for nick input".to_string());
+            logger.info_log("Logged INFO for nick input");
             Ok(Some(data.nickname.to_owned()))
         } else {
             logger.error_log(ERR_NICKCOLLISION);

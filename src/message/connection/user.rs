@@ -230,7 +230,7 @@ impl UserMessage {
             if let Ok(sender) = db.sender.lock() {
                 if Self::amount_of_registered_users(&sender) == 1 {
                     is_operator = Some(true);
-                    logger.info_log("New user set as operator".to_string());
+                    logger.info_log("New user set as operator");
                 } else {
                     Self::log_no_oper_priv_given(logger);
                 }
@@ -241,7 +241,7 @@ impl UserMessage {
 
         if registered_clients.is_empty() {
             is_operator = Some(true);
-            logger.info_log("New user set as operator".to_string());
+            logger.info_log("New user set as operator");
         } else {
             Self::log_no_oper_priv_given(logger);
         }
@@ -291,7 +291,7 @@ impl UserMessage {
     }
 
     fn log_no_oper_priv_given(logger: &mut Logger) {
-        logger.info_log("Logged INFO for user input".to_string());
+        logger.info_log("Logged INFO for user input");
     }
 }
 #[cfg(test)]

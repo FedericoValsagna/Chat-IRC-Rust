@@ -96,7 +96,7 @@ impl QuitMessage {
             Self::broadcast_message(data, server, nick);
             clients.remove(nick);
         }
-        logger.info_log("Logged INFO for quit input".to_string());
+        logger.info_log("Logged INFO for quit input");
         true
     }
 

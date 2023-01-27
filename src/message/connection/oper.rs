@@ -105,7 +105,7 @@ impl OperatorMessage {
                 // TODO: Cuando se cambie el mapa acá se debe settear q el client sea operator (Aunque realmente no se utiliza ya q se usa la DB para checkear por la condición)
                 // _client.is_operator = true;
 
-                logger.info_log("Logged INFO for operator input".to_string());
+                logger.info_log("Logged INFO for operator input");
                 Ok(Some(true))
             } else {
                 logger.error_log(ERR_NOSUCHNICK);

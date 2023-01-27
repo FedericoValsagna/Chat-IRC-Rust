@@ -47,7 +47,7 @@ impl NicknamesMessage {
     pub fn handle_nicknamesmsg(clients: &ClientMap, logger: &mut Logger, stream: &mut TcpStream) {
         let res = Self::display_nicknames(clients);
         stream.write_all(res.as_bytes()).unwrap();
-        logger.info_log("Logged INFO for nicknames input".to_string());
+        logger.info_log("Logged INFO for nicknames input");
     }
 
     /// This function is in charge of displaying the nicknames.  
