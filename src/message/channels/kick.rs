@@ -91,7 +91,7 @@ impl KickMessage {
         {
             stream.write_all(error.to_string().as_bytes()).unwrap();
         } else {
-            logger.info_log("Logged INFO for kick input".to_string());
+            logger.info_log("Logged INFO for kick input");
         }
         true
     }

@@ -76,7 +76,7 @@ impl PartMessage {
                 if let Some(nick) = nick {
                     if channel.members.contains(nick) {
                         Self::remove_member_from_channel(channel, nick.to_string());
-                        logger.info_log("Logged INFO for part input".to_string());
+                        logger.info_log("Logged INFO for part input");
                         if channel.members.is_empty() {
                             handler_channels.remove(name);
                         }

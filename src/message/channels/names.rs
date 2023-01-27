@@ -96,7 +96,7 @@ impl NamesMessage {
         }
         let res = ClientHandler::response_from(&res);
         stream.write_all(res.as_bytes()).unwrap();
-        logger.info_log("Logged INFO for names input".to_string());
+        logger.info_log("Logged INFO for names input");
         Ok(())
     }
 }

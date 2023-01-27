@@ -84,13 +84,13 @@ impl ListMessage {
 
                 let res = ClientHandler::response_from(message.as_str());
                 stream.write_all(res.as_bytes()).unwrap();
-                logger.info_log("Logged INFO for list input".to_string());
+                logger.info_log("Logged INFO for list input");
                 return;
             }
             let res_msg = Self::list_channels(channels, cls);
             let res = ClientHandler::response_from(&res_msg);
             stream.write_all(res.as_bytes()).unwrap();
-            logger.info_log("Logged INFO for list input".to_string());
+            logger.info_log("Logged INFO for list input");
         }
     }
 

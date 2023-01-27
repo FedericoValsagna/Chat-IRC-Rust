@@ -146,7 +146,7 @@ impl InviteMessage {
                     return;
                 }
 
-                logger.info_log("ADDING TO EXISTING CHANNELS".to_string());
+                logger.info_log("ADDING TO EXISTING CHANNELS");
 
                 channel
                     .pending_invited_members
@@ -155,7 +155,7 @@ impl InviteMessage {
                 if !data.is_broadcast {
                     stream.write_all(res.as_bytes()).unwrap();
                 }
-                logger.info_log("Logged INFO for invite input".to_string());
+                logger.info_log("Logged INFO for invite input");
                 Self::broadcast_message(&data, &server, client_inviter_nickname);
             } else {
                 println!("CHECKPOINT 4");
@@ -189,7 +189,7 @@ impl InviteMessage {
             if !data.is_broadcast {
                 stream.write_all(res.as_bytes()).unwrap();
             }
-            logger.info_log(format!("Logged {} for invite input", RPL_INVITING));
+            logger.info_log(&format!("Logged {} for invite input", RPL_INVITING));
         }
     }
 
