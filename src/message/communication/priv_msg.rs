@@ -181,20 +181,34 @@ impl PrivateMessage {
 
     /// Receives a list of clients and sends the message to each of them
     fn send_message_to_clients(
-        receivers: Vec<(String, Option<&TcpStream>)>,
+        receivers: Vec<Option<&Client>>,
         msg: &mut String,
         sender: (&String, &TcpStream),
         client_data: &ClientMessageStatus,
         is_broadcast: bool,
         server: &MutexGuard<Server>,
     ) -> Result<(), Error> {
+        let receivers: Vec<&Client> = receivers
+            .iter()
+            .filter(|client| {
+                if let Some(client_info) = client {
+                    if let Some(client_server) = &client_info.server {
+                        client_server == &server.port
+                    } else {
+                        false
+                    }
+                } else {
+                    false
+                }
+            })
+            .map(|client| client.unwrap())
+            .collect();
         for client in receivers.iter() {
-            let (name, stream) = client;
-            match stream {
+            let name = client.nickname.as_ref().unwrap();
+            match &client.socket {
                 Some(receiver) => {
                     let mut msg = format!("PRIVMSG {} {}", sender.0, msg);
-                    Self::send_response(&mut msg, *receiver)?;
-
+                    Self::send_response(&mut msg, receiver)?;
                     let away_data = client_data.lock().unwrap();
                     if let Some(msg) = away_data.get(name) {
                         match msg {
@@ -288,18 +302,18 @@ impl PrivateMessage {
         clients: &'a HashMap<String, Client>,
         sender: &TcpStream,
         server: &MutexGuard<Server>,
-    ) -> Result<Vec<(String, Option<&'a TcpStream>)>, Error> {
+    ) -> Result<Vec<Option<&'a Client>>, Error> {
         let mut map = vec![];
         for nick in receivers.iter() {
             match clients.get(nick) {
                 Some(client) => {
-                    map.push((nick.to_owned(), client.socket.as_ref()));
+                    map.push(Some(client));
                 }
                 None => {
                     if !server.registered_clients.lock().unwrap().contains_key(nick) {
                         let mut error_msg = format!("{} {}", ERR_NOSUCHNICK, nick);
                         Self::send_response(&mut error_msg, sender)?;
-                        map.push((nick.to_owned(), None));
+                        map.push(None);
                     }
                 }
             }
