@@ -116,7 +116,7 @@ impl Logger {
         }
     }
 
-    pub fn warn_log(&mut self, mut error_msg: String, log_msg: String) {
+    pub fn warn_log(&mut self, mut error_msg: String, log_msg: &str) {
         error_msg.pop(); // need to remove the /0 char
         let log_to_write = format!("WARN: {}\n", error_msg);
         if let Ok(sender) = self.sender.lock() {
@@ -127,7 +127,7 @@ impl Logger {
         }
     }
 
-    pub fn info_log(&mut self, log_msg: String) {
+    pub fn info_log(&mut self, log_msg: &str) {
         let log_to_write = "INFO: OK_REPLY\n".to_string();
         if let Ok(sender) = self.sender.lock() {
             match sender.send(Signal::DataToLog(log_to_write)) {
