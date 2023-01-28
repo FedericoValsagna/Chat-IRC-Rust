@@ -93,7 +93,11 @@ fn connect_client(
             let client_status = Arc::clone(client_status);
             let mut handler = handler;
             let handle = Some(thread::spawn(move || loop {
-                if handler.handle(&client_status) {
+                if let Ok(handle_res) = handler.handle(&client_status) {
+                    if handle_res {
+                        break;
+                    }
+                } else {
                     break;
                 }
             }));
