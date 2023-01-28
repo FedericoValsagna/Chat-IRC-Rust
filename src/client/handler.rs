@@ -3,7 +3,6 @@ use crate::channel::ChannelMap;
 use crate::client::Client;
 use crate::errors::error;
 use crate::logger::Logger;
-use crate::message::connection::user::UserMessage;
 use crate::message::ServerMessage;
 use crate::server::Server;
 use crate::utils::constants::CRLF;
@@ -102,14 +101,5 @@ impl ClientHandler {
         let mut res = String::from(text);
         res.push_str(CRLF);
         res
-    }
-
-    pub fn build_client(&mut self, data: &UserMessage) {
-        // Esta funcion no tendria que estar adentro del modulo de client?
-        self.client.username = Some(data.username.to_owned());
-        self.client.hostname = Some(data.hostname.to_owned());
-        self.client.realname = Some(data.realname.to_owned());
-        self.client.server = Some(data.servername.to_owned());
-        self.client.is_registered = Some(true);
     }
 }

@@ -20,6 +20,7 @@ use crate::message::server::client_information::ClientInfoMsg;
 use crate::message::server::server_msg::ServerMsg;
 use crate::message::server::server_quit::ServerQuitMessage;
 use crate::utils::constants::{RPL_UMODE, RPL_YOUREOPER};
+use crate::client;
 
 pub fn handle_away(
     handler: &mut ClientHandler,
@@ -312,7 +313,7 @@ pub fn handle_usermsg(handler: &mut ClientHandler, data: UserMessage) {
     ) {
         Ok(is_oper) => {
             handler.client.is_operator = is_oper;
-            handler.build_client(&data);
+            client::build_client(&mut handler.client, &data);
             let extra_data = UserMessage::save_extra_info_data(
                 handler.client.is_registered,
                 handler.client.is_operator,

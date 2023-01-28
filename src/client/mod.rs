@@ -3,6 +3,7 @@ pub mod handles;
 use std::collections::HashMap;
 use std::net::TcpStream;
 use std::sync::{Arc, Mutex};
+use crate::message::connection::user::UserMessage;
 
 #[derive(Debug)]
 pub struct Client {
@@ -79,4 +80,12 @@ pub fn client_data_as_str(client: &Client) -> String {
     }
     res.pop(); // get rid of new line that breaks reading res
     res
+}
+
+pub fn build_client(client: &mut Client, data: &UserMessage) {
+    client.username = Some(data.username.to_owned());
+    client.hostname = Some(data.hostname.to_owned());
+    client.realname = Some(data.realname.to_owned());
+    client.server = Some(data.servername.to_owned());
+    client.is_registered = Some(true);
 }
