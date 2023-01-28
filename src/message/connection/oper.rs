@@ -96,10 +96,6 @@ impl OperatorMessage {
             Err(error)
         } else if let Some(client_info) = clients.get_mut(user) {
             client_info.is_operator = Some(true);
-
-            // TODO: Cuando se cambie el mapa acá se debe settear q el client sea operator (Aunque realmente no se utiliza ya q se usa la DB para checkear por la condición)
-            // _client.is_operator = true;
-
             Self::log_saved_oper(logger);
             Ok(Some(true))
         } else {
