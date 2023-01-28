@@ -70,18 +70,16 @@ impl NicknamesMessage {
 #[cfg(test)]
 mod nicknames_tests {
 
-    // use crate::{client::Client, mocks::ClientMapMock};
-    // use super::NicknamesMessage;
+    use crate::mocks::{ClientMapMock, registered_clients_mock::ClientMock};
+    use super::NicknamesMessage;
 
-    // #[test]
-    // fn test_display_nicknames() {
-    //     let mut map = ClientMapMock::new();
-    //     let client = Client::default();
-    //
-    //     map.insert("mickey_mouse".to_string(), client);
-    //
-    //     let nicknames = NicknamesMessage::display_nicknames(&map.clients);
-    //
-    //     assert_eq!(nicknames, "RPL_NICKNAMES mickey_mouse\r\n")
-    // }
+    #[test]
+    fn test_display_nicknames() {
+        let mut map = ClientMapMock::new();
+        let client = ClientMock::mock_client();
+        map.insert("mickey_mouse".to_string(), client);
+        let nicknames = NicknamesMessage::display_nicknames(&map.clients);
+    
+        assert_eq!(nicknames, "RPL_NICKNAMES mickey_mouse\r\n")
+    }
 }
