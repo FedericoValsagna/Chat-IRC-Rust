@@ -33,6 +33,7 @@ impl ClientMock {
             is_away: Some(false),
             is_invisible: Some(false),
             is_server_notice_receiver: Some(false),
+            socket: None,
         }
     }
 }

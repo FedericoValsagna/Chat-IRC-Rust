@@ -131,6 +131,7 @@ impl DatabaseManager {
                                                     is_away: None,
                                                     is_invisible: None,
                                                     is_server_notice_receiver: None,
+                                                    socket: None,
                                                 };
                                                 let nickname =
                                                     registered_client.nickname.to_owned();
@@ -290,6 +291,7 @@ impl DatabaseManager {
                     is_away: None,
                     is_invisible: None,
                     is_server_notice_receiver: None,
+                    socket: None,
                 });
             }
             line = String::new();

@@ -1,3 +1,4 @@
+use crate::client::Client;
 use crate::client::{handler::ClientHandler, ClientMap};
 use crate::logger::Logger;
 use crate::utils::constants::RPL_NICKNAMES;
@@ -51,7 +52,7 @@ impl NicknamesMessage {
     }
 
     /// This function is in charge of displaying the nicknames.  
-    fn display_nicknames<R: Write>(clients: &Arc<Mutex<HashMap<String, R>>>) -> String {
+    fn display_nicknames(clients: &Arc<Mutex<HashMap<String, Client>>>) -> String {
         let mut nicknames_list: Vec<String> = vec![];
         nicknames_list.push(String::from(RPL_NICKNAMES));
         clients.lock().unwrap().iter().for_each(|(nickname, _)| {
@@ -69,19 +70,16 @@ impl NicknamesMessage {
 #[cfg(test)]
 mod nicknames_tests {
 
-    use crate::mocks::{ClientMapMock, MockTcpStream};
-
+    use crate::mocks::{ClientMapMock, registered_clients_mock::ClientMock};
     use super::NicknamesMessage;
 
     #[test]
     fn test_display_nicknames() {
         let mut map = ClientMapMock::new();
-        let stream = MockTcpStream::new();
-
-        map.insert("mickey_mouse".to_string(), stream);
-
+        let client = ClientMock::mock_client();
+        map.insert("mickey_mouse".to_string(), client);
         let nicknames = NicknamesMessage::display_nicknames(&map.clients);
-
+    
         assert_eq!(nicknames, "RPL_NICKNAMES mickey_mouse\r\n")
     }
 }

@@ -1,4 +1,6 @@
 pub mod handler;
+pub mod handles;
+use crate::message::connection::user::UserMessage;
 use std::collections::HashMap;
 use std::net::TcpStream;
 use std::sync::{Arc, Mutex};
@@ -16,12 +18,19 @@ pub struct Client {
     pub is_away: Option<bool>,
     pub is_invisible: Option<bool>,
     pub is_server_notice_receiver: Option<bool>,
+    pub socket: Option<TcpStream>,
 }
 
-pub type ClientMap = Arc<Mutex<HashMap<String, TcpStream>>>;
+pub type ClientMap = Arc<Mutex<HashMap<String, Client>>>;
 
 impl Clone for Client {
     fn clone(&self) -> Self {
+        let mut socket = None;
+        if let Some(stream) = &self.socket {
+            if let Ok(s) = stream.try_clone() {
+                socket = Some(s);
+            }
+        }
         Self {
             nickname: self.nickname.clone(),
             hostname: self.hostname.clone(),
@@ -34,12 +43,13 @@ impl Clone for Client {
             is_away: self.is_away,
             is_invisible: self.is_invisible,
             is_server_notice_receiver: self.is_server_notice_receiver,
+            socket,
         }
     }
 }
 
-impl Default for Client {
-    fn default() -> Self {
+impl Client {
+    pub fn new(socket: TcpStream) -> Self {
         Self {
             nickname: None,
             hostname: None,
@@ -52,23 +62,30 @@ impl Default for Client {
             is_away: Some(false),
             is_invisible: Some(false),
             is_server_notice_receiver: Some(false),
+            socket: Some(socket),
         }
     }
 }
 
-impl Client {
-    pub fn client_data_as_str(client: &Client) -> String {
-        // TODO: add more info to response (I don't think we should show a clients pass)
-        let mut res = String::new();
-        if let Some(nick) = &client.nickname {
-            let nick = format!("NICK: {},", nick);
-            res.push_str(&nick);
-        }
-        if let Some(name) = &client.realname {
-            let name = format!("REALNAME: {},", name);
-            res.push_str(&name);
-        }
-        res.pop(); // get rid of new line that breaks reading res
-        res
+pub fn client_data_as_str(client: &Client) -> String {
+    // TODO: add more info to response (I don't think we should show a clients pass)
+    let mut res = String::new();
+    if let Some(nick) = &client.nickname {
+        let nick = format!("NICK: {},", nick);
+        res.push_str(&nick);
     }
+    if let Some(name) = &client.realname {
+        let name = format!("REALNAME: {},", name);
+        res.push_str(&name);
+    }
+    res.pop(); // get rid of new line that breaks reading res
+    res
+}
+
+pub fn build_client(client: &mut Client, data: &UserMessage) {
+    client.username = Some(data.username.to_owned());
+    client.hostname = Some(data.hostname.to_owned());
+    client.realname = Some(data.realname.to_owned());
+    client.server = Some(data.servername.to_owned());
+    client.is_registered = Some(true);
 }

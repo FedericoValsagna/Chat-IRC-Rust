@@ -1,5 +1,5 @@
+use crate::client::handler::ClientHandler;
 use crate::client::Client;
-use crate::client::{handler::ClientHandler, ClientMap};
 use crate::errors::error_res::{
     ERR_NEEDMOREPARAMS, ERR_NOOPERHOST, ERR_NOSUCHNICK, ERR_PASSWDMISMATCH, ERR_SENDINGSIGNALTOROOT,
 };
@@ -57,9 +57,8 @@ impl OperatorMessage {
     pub fn execute_opermsg(
         logger: &mut Logger,
         data: &OperatorMessage,
-        clients: &ClientMap,
+        clients: &mut HashMap<String, Client>,
         server: &MutexGuard<Server>,
-        registered_clients: &mut MutexGuard<HashMap<String, Client>>,
         client_data: (Option<bool>, Option<String>, &Option<String>),
     ) -> Result<Option<bool>, String> {
         let (is_operator, password, sender_nick) = client_data;
@@ -84,9 +83,7 @@ impl OperatorMessage {
                 Self::log_pass_mismatch(logger, &error);
                 return Err(error);
             }
-            if !Self::is_nick_registered_on_server(user, clients)
-                && (!data.is_broadcast || server.is_root)
-            {
+            if !clients.contains_key(user) && (!data.is_broadcast || server.is_root) {
                 Self::broadcast_message(data, sender_nick, server)?;
             }
         } else if server.is_root {
@@ -97,23 +94,13 @@ impl OperatorMessage {
             let error = ClientHandler::response_from(ERR_PASSWDMISMATCH);
             Self::log_pass_mismatch(logger, &error);
             Err(error)
+        } else if let Some(client_info) = clients.get_mut(user) {
+            client_info.is_operator = Some(true);
+            Self::log_saved_oper(logger);
+            Ok(Some(true))
         } else {
-            let mut clients = clients.lock().unwrap();
-
-            if let (Some(client_info), Some(_client)) =
-                (registered_clients.get_mut(user), clients.get_mut(user))
-            {
-                client_info.is_operator = Some(true);
-
-                // TODO: Cuando se cambie el mapa acá se debe settear q el client sea operator (Aunque realmente no se utiliza ya q se usa la DB para checkear por la condición)
-                // _client.is_operator = true;
-
-                Self::log_saved_oper(logger);
-                Ok(Some(true))
-            } else {
-                let error = ClientHandler::response_from(ERR_NOSUCHNICK);
-                Err(error)
-            }
+            let error = ClientHandler::response_from(ERR_NOSUCHNICK);
+            Err(error)
         }
     }
 
@@ -134,11 +121,6 @@ impl OperatorMessage {
             }
         }
         Ok(Some(true))
-    }
-
-    fn is_nick_registered_on_server(nick: &str, clients: &ClientMap) -> bool {
-        let clients = clients.lock().unwrap();
-        clients.contains_key(nick)
     }
 
     fn valid_params(data: &OperatorMessage) -> bool {

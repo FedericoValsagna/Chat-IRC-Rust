@@ -1,4 +1,4 @@
-use crate::client::Client;
+use crate::client::{Client, ClientMap};
 use crate::db::dbmanager::DatabaseManager;
 use crate::errors::error::Error;
 use crate::threads::signals::Signal;
@@ -39,7 +39,7 @@ pub struct Server {
     pub root_address: String,
     pub receiver_thread: Option<JoinHandle<()>>,
     pub database: Option<DatabaseManager>,
-    pub registered_clients: Arc<Mutex<HashMap<String, Client>>>,
+    pub registered_clients: ClientMap,
     pub socket: Option<TcpStream>,
 }
 
@@ -67,6 +67,7 @@ impl Server {
         address: &str,
         is_root: bool,
         root_address: Option<String>,
+        clients: &ClientMap,
     ) -> Result<Server, Error> {
         let hopcount = if is_root { 0 } else { 1 };
         let (sender, receiver) = mpsc::channel();
@@ -78,7 +79,7 @@ impl Server {
         let connected_servers = Arc::new(Mutex::new(connected_servers));
         let name = format!("server_{}", address);
         let database: Option<DatabaseManager>;
-        let mut registered_clients: HashMap<String, Client> = HashMap::<String, Client>::new();
+        let mut registered_clients = Arc::clone(clients);
         if is_root {
             let mut db = DatabaseManager::new();
             db.start_write();
@@ -92,7 +93,7 @@ impl Server {
                         });
                     }
                     if let Ok(result) = receiver.recv() {
-                        registered_clients = result;
+                        registered_clients = Arc::new(Mutex::new(result));
                     }
                 }
                 Err(_) => {
@@ -120,7 +121,7 @@ impl Server {
             root_address,
             receiver_thread: None,
             database,
-            registered_clients: Arc::new(Mutex::new(registered_clients)),
+            registered_clients,
             socket: None,
         })
     }
@@ -213,7 +214,7 @@ impl Server {
                 println!("Server already registered");
                 return;
             }
-            let server = Server::new(port, false, None);
+            let server = Server::new(port, false, None, &Arc::new(Mutex::new(HashMap::new())));
             if let Ok(server) = server {
                 servers_map.insert(port.to_string(), server);
                 println!("registered new server: {:?}", servers_map.keys());
