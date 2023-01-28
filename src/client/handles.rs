@@ -1,4 +1,5 @@
 use super::handler::{ClientHandler, ClientMessageStatus};
+use crate::client;
 use crate::message::channels::invite::InviteMessage;
 use crate::message::channels::join::JoinMessage;
 use crate::message::channels::kick::KickMessage;
@@ -20,7 +21,6 @@ use crate::message::server::client_information::ClientInfoMsg;
 use crate::message::server::server_msg::ServerMsg;
 use crate::message::server::server_quit::ServerQuitMessage;
 use crate::utils::constants::{RPL_UMODE, RPL_YOUREOPER};
-use crate::client;
 
 pub fn handle_away(
     handler: &mut ClientHandler,

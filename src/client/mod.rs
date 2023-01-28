@@ -1,9 +1,9 @@
 pub mod handler;
 pub mod handles;
+use crate::message::connection::user::UserMessage;
 use std::collections::HashMap;
 use std::net::TcpStream;
 use std::sync::{Arc, Mutex};
-use crate::message::connection::user::UserMessage;
 
 #[derive(Debug)]
 pub struct Client {
