@@ -1,13 +1,14 @@
-use crate::client::ClientMap;
+use crate::client::Client;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
+use crate::server::Server;
 use crate::threads::signals::Signal;
 use crate::utils::constants::CRLF;
+use std::collections::HashMap;
 use std::io::Write;
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
-use std::{collections::HashMap, net::TcpStream};
 
 #[derive(PartialEq, Eq, Debug)]
 pub struct NoticeMessage {
@@ -48,24 +49,22 @@ impl NoticeMessage {
         sender: &Option<String>,
         recievers: &Vec<String>,
         text: &String,
-        clients: &HashMap<String, TcpStream>,
+        clients: &HashMap<String, Client>,
     ) {
-        println!("HashMap {:?}", clients);
+        println!("Clients HashMap {:?}", clients.keys());
         println!("send_message({:?}, {:?}, {})", sender, recievers, text);
-        let recievers: Vec<Option<&TcpStream>> =
-            recievers.iter().map(|nick| clients.get(nick)).collect();
-        recievers.iter().for_each(move |client| match client {
-            Some(receiver) => {
-                let mut receiver = receiver.try_clone().unwrap();
-                if let Some(sender) = sender {
-                    let res = Self::create_response(sender, text);
-                    receiver.write_all(res.as_bytes()).unwrap();
-                    println!("sending notice message...");
-                } else {
-                    println!("error sending notice message");
+        let recievers: Vec<&Client> = recievers
+            .iter()
+            .filter_map(|nick| clients.get(nick))
+            .collect();
+        recievers.iter().for_each(move |client| {
+            if let (Some(sender), Some(mut receiver_socket)) = (sender, client.socket.as_ref()) {
+                let res = Self::create_response(sender, text);
+                if let Err(err) = receiver_socket.write_all(res.as_bytes()) {
+                    println!("ERROR SENDING NOTICE: {:?}", err);
                 }
-            }
-            _ => {
+                println!("sending notice message...");
+            } else {
                 println!("error sending notice message");
             }
         })
@@ -100,22 +99,17 @@ impl NoticeMessage {
         format!(":{} {} {}", sender_nick, message.command, params)
     }
 
-    pub fn handle_noticemsg(
-        clients: &ClientMap,
-        data: NoticeMessage,
-        nickname: Option<String>,
-        server_sender: &Arc<Mutex<Sender<Signal>>>,
-        is_root: &bool,
-    ) {
-        let clients = clients.lock().unwrap();
+    pub fn handle_noticemsg(data: NoticeMessage, nickname: Option<String>, server: &Server) {
         let nick = if data.broadcast_sender.is_some() {
             &data.broadcast_sender
         } else {
             &nickname
         };
-        NoticeMessage::send_message(nick, &data.recievers, &data.text, &clients);
-        if !data.is_broadcast || *is_root {
-            NoticeMessage::broadcast_to_servers(nick, &data, server_sender);
+        if let Ok(clients) = &server.registered_clients.lock() {
+            NoticeMessage::send_message(nick, &data.recievers, &data.text, clients);
+        }
+        if !data.is_broadcast || server.is_root {
+            NoticeMessage::broadcast_to_servers(nick, &data, &server.sender);
         }
     }
 }

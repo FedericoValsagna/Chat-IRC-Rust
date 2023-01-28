@@ -4,6 +4,8 @@ use std::{
     sync::{Arc, Mutex},
 };
 
+use crate::client::Client;
+
 pub mod registered_clients_mock;
 
 pub struct MockTcpStream {
@@ -11,8 +13,8 @@ pub struct MockTcpStream {
     pub read_data: Vec<u8>,
 }
 
-pub struct ClientMapMock<W: Write> {
-    pub clients: Arc<Mutex<HashMap<String, W>>>,
+pub struct ClientMapMock {
+    pub clients: Arc<Mutex<HashMap<String, Client>>>,
 }
 
 impl Write for MockTcpStream {
@@ -31,20 +33,20 @@ impl Default for MockTcpStream {
     }
 }
 
-impl<W: Write> Default for ClientMapMock<W> {
+impl Default for ClientMapMock {
     fn default() -> Self {
         Self::new()
     }
 }
 
-impl<W: Write> ClientMapMock<W> {
-    pub fn new() -> ClientMapMock<W> {
+impl ClientMapMock {
+    pub fn new() -> ClientMapMock {
         ClientMapMock {
             clients: Arc::new(Mutex::new(HashMap::new())),
         }
     }
 
-    pub fn insert(&mut self, k: String, v: W) {
+    pub fn insert(&mut self, k: String, v: Client) {
         self.clients.lock().unwrap().insert(k, v);
     }
 }

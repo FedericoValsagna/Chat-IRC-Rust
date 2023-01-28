@@ -52,7 +52,7 @@ fn server_run(
     let listener = TcpListener::bind(address)?;
     let clients: ClientMap = Arc::new(Mutex::new(HashMap::new()));
     let channels: ChannelMap = Arc::new(Mutex::new(HashMap::new()));
-    let mut server = Server::new(address, is_root, root_address).unwrap();
+    let mut server = Server::new(address, is_root, root_address, &clients).unwrap();
     connect_to_root(&server);
     server.read_from_recv();
     let server = Arc::new(Mutex::new(server));
@@ -63,7 +63,6 @@ fn server_run(
         let connection: TcpStream = stream?;
         connect_client(
             &channels,
-            &clients,
             &client_status,
             connection,
             &server,
@@ -76,7 +75,6 @@ fn server_run(
 
 fn connect_client(
     channels: &ChannelMap,
-    clients: &ClientMap,
     client_status: &ClientMessageStatus,
     connection: TcpStream,
     server_data: &Arc<Mutex<Server>>,
@@ -84,15 +82,20 @@ fn connect_client(
 ) {
     let channels = Arc::clone(channels);
     let server = Arc::clone(server_data);
-    let handler = ClientHandler::new(connection, channels, server);
-    let clients = Arc::clone(clients);
-    let client_status = Arc::clone(client_status);
-    let mut handler = handler;
-    let handle = Some(thread::spawn(move || loop {
-        if handler.handle(&clients, &client_status) {
-            break;
+    match ClientHandler::new(connection, channels, server) {
+        Ok(handler) => {
+            let client_status = Arc::clone(client_status);
+            let mut handler = handler;
+            let handle = Some(thread::spawn(move || {
+                while let Ok(handle_res) = handler.handle(&client_status) {
+                    if handle_res {
+                        break;
+                    }
+                }
+            }));
+            client_handles.push(handle);
         }
-    }));
+    };
     client_handles.push(handle);
 }
 

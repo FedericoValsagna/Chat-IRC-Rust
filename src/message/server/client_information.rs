@@ -58,6 +58,7 @@ impl ClientInfoMsg {
             is_away: Some(false),
             is_invisible: Some(false),
             is_server_notice_receiver: Some(false),
+            socket: None,
         };
         let signal = Signal::ClientInfo(registered_client);
         match sender.lock().unwrap().send(signal) {

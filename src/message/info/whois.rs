@@ -1,5 +1,5 @@
 use crate::client::handler::ClientHandler;
-use crate::client::Client;
+use crate::client::{self, Client};
 use crate::errors::error_res::{ERR_NONICKNAMEGIVEN, ERR_NOSUCHNICK};
 use crate::logger::Logger;
 use crate::{
@@ -72,7 +72,7 @@ impl WhoIsQueryMessage {
     pub fn build_client_response_from(data: Vec<Client>) -> String {
         let reply = "RPL_WHOISUSER";
 
-        let users_info: Vec<String> = data.iter().map(Client::client_data_as_str).collect();
+        let users_info: Vec<String> = data.iter().map(client::client_data_as_str).collect();
         let whois_info = users_info.join(";");
         format!("{reply} {whois_info}")
     }
@@ -137,6 +137,7 @@ mod who_is_tests {
             is_away: Some(false),
             is_invisible: Some(false),
             is_server_notice_receiver: Some(false),
+            socket: None,
         };
 
         let r = WhoIsQueryMessage::build_client_response_from(vec![c]);

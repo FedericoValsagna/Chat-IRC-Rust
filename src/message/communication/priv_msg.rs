@@ -1,8 +1,10 @@
 use crate::channel::{Channel, ChannelMap};
 use crate::client::handler::ClientMessageStatus;
 use crate::client::ClientMap;
-use crate::errors::error_res::{ERR_NOSUCHNICK, ERR_NOTEXTTOSEND};
+use crate::errors::error_res::{ERR_NOSUCHNICK, ERR_NOTEXTTOSEND, ERR_NORECIPIENT};
 use crate::errors::{MessageError, SystemError};
+use crate::client::Client;
+use crate::errors::error::{self, Error};
 use crate::parser;
 use crate::server::Server;
 use crate::threads::signals::Signal;
@@ -10,7 +12,7 @@ use crate::utils::constants::CRLF;
 use crate::{message::Message, parser::command::Command};
 use std::io::Write;
 use std::sync::mpsc::Sender;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex};
 use std::{collections::HashMap, net::TcpStream};
 
 /// This struct models a Private Message inside our server.
@@ -57,18 +59,15 @@ impl Message for PrivateMessage {
 impl PrivateMessage {
     /// Handles the private message and calls send_message method
     pub fn send_privmsg(
-        clients: &ClientMap,
         data: PrivateMessage,
         clients_data: &ClientMessageStatus,
         nickname: Option<String>,
         stream: TcpStream,
         channels: ChannelMap,
         server: &Arc<Mutex<Server>>,
-    ) -> Result<(), SystemError> {
-        if let (Ok(clients), Ok(channels), Ok(server)) =
-            (clients.lock(), channels.lock(), server.lock())
-        {
-            if let Some(sender_nick) = nickname {
+    ) -> Result<(), Error> {
+        if let (Ok(channels), Ok(server)) = (channels.lock(), server.lock()) {
+            if let (Some(sender_nick), Ok(clients)) = (nickname, server.registered_clients.lock()) {
                 let sender = (&sender_nick, &stream);
                 Self::send_message(sender, &data, &clients, &channels, clients_data, &server)?;
                 Self::broadcast_message(
@@ -86,7 +85,7 @@ impl PrivateMessage {
 
     fn broadcast_message(
         is_broadcast: bool,
-        server: &MutexGuard<Server>,
+        server: &Server,
         params: &[String],
         command: &Command,
         sender_nick: &str,
@@ -137,10 +136,10 @@ impl PrivateMessage {
     fn send_message(
         sender: (&String, &TcpStream),
         data: &PrivateMessage,
-        clients: &HashMap<String, TcpStream>,
+        clients: &HashMap<String, Client>,
         channels: &HashMap<String, Option<Channel>>,
         clients_data: &ClientMessageStatus,
-        server: &MutexGuard<Server>,
+        server: &Server,
     ) -> Result<(), SystemError> {
         let mut text = data.text.to_owned();
         Self::validate_msg_to_send(&text, sender.1).unwrap();
@@ -152,19 +151,46 @@ impl PrivateMessage {
             clients_data,
             data.is_broadcast,
             server,
-        )
-        .unwrap();
+        )?;
+        Self::validate_receiving_channels(&data.channel_receivers, channels, sender);
+        let receiving_channels = Self::get_receiving_channels(channels, &data.channel_receivers);
         Self::send_message_to_channels(
-            channels,
-            &data.channel_receivers,
+            receiving_channels,
             clients,
             &mut text,
             sender,
             data.is_broadcast,
-        )
-        .unwrap();
+            &server.port,
+        )?;
 
         Ok(())
+    }
+
+    /// This function will send the ERR_CANNOTSENDTOCHAN message to client if channel
+    /// does not exist.
+    fn validate_receiving_channels<'a>(
+        receiving_channels: &'a [String],
+        channels: &'a HashMap<String, Option<Channel>>,
+        sender: (&String, &TcpStream),
+    ) {
+        receiving_channels.iter().for_each(|name| {
+            if !channels.contains_key(name) {
+                let mut msg = format!("ERR_CANNOTSENDTOCHAN {}", name);
+                Self::send_response(&mut msg, sender.1).unwrap();
+            }
+        });
+    }
+
+    /// Gets the receiving channles from the channel map
+    fn get_receiving_channels<'a>(
+        channels: &'a HashMap<String, Option<Channel>>,
+        receiving_channels: &'a [String],
+    ) -> Vec<&'a Channel> {
+        channels
+            .iter()
+            .filter(|(name, channel)| channel.is_some() && receiving_channels.contains(name))
+            .map(|(_, channel)| channel.as_ref().unwrap())
+            .collect()
     }
 
     /// Receives a message and checks if its empty. If its empty it
@@ -180,20 +206,34 @@ impl PrivateMessage {
 
     /// Receives a list of clients and sends the message to each of them
     fn send_message_to_clients(
-        receivers: Vec<(String, Option<&TcpStream>)>,
+        receivers: Vec<Option<&Client>>,
         msg: &mut String,
         sender: (&String, &TcpStream),
         client_data: &ClientMessageStatus,
         is_broadcast: bool,
-        server: &MutexGuard<Server>,
-    ) -> Result<(), MessageError> {
+        server: &Server,
+    ) -> Result<(), Error> {
+        let receivers: Vec<&Client> = receivers
+            .iter()
+            .filter(|client| {
+                if let Some(client_info) = client {
+                    if let Some(client_server) = &client_info.server {
+                        client_server == &server.port
+                    } else {
+                        false
+                    }
+                } else {
+                    false
+                }
+            })
+            .map(|client| client.unwrap())
+            .collect();
         for client in receivers.iter() {
-            let (name, stream) = client;
-            match stream {
+            let name = client.nickname.as_ref().unwrap();
+            match &client.socket {
                 Some(receiver) => {
                     let mut msg = format!("PRIVMSG {} {}", sender.0, msg);
-                    Self::send_response(&mut msg, *receiver)?;
-
+                    Self::send_response(&mut msg, receiver)?;
                     let away_data = client_data.lock().unwrap();
                     if let Some(msg) = away_data.get(name) {
                         match msg {
@@ -225,8 +265,7 @@ impl PrivateMessage {
                     if is_broadcast {
                         return Ok(());
                     }
-                    let mut msg = format!("ERR_NORECIPIENT {}", name);
-                    Self::send_response(&mut msg, sender.1)?;
+                    Self::send_response(&mut ERR_NORECIPIENT.to_string(), sender.1)?;
                 }
             }
         }
@@ -236,31 +275,31 @@ impl PrivateMessage {
     /// Sends the message to all of the members of the channel
     /// passed in the message params
     fn send_message_to_channels(
-        channels: &HashMap<String, Option<Channel>>,
-        channel_receivers: &[String],
-        clients: &HashMap<String, TcpStream>,
+        channels: Vec<&Channel>,
+        clients: &HashMap<String, Client>,
         msg: &mut String,
         sender: (&String, &TcpStream),
         is_broadcast: bool,
-    ) -> Result<(), MessageError> {
+        server_name: &str,
+    ) -> Result<(), Error> {
         let (sender_nick, sender_stream) = sender;
-        for channel_name in channel_receivers.iter() {
-            if let Some(channel) = channels.get(channel_name) {
-                if let Some(channel) = channel {
-                    for client in channel.members.iter() {
-                        if let Some(receiver_stream) = clients.get(client) {
+        for channel in channels.iter() {
+            for nick in channel.members.iter() {
+                if let Some(client) = clients.get(nick) {
+                    if let Some(client_server) = &client.server {
+                        if client_server == server_name {
+                            // TODO: change channel.topic to channel.name once we have that
+                            // attribute
                             let mut msg =
-                                format!("PRIVMSG {} {} {}", channel_name, sender_nick, msg);
-                            Self::send_response(&mut msg, receiver_stream)?;
-                        } else if !is_broadcast {
-                            let mut msg = format!("ERR_NORECIPIENT {} {}", channel_name, client);
-                            Self::send_response(&mut msg, sender_stream)?;
+                                format!("PRIVMSG {} {} {}", channel.topic, sender_nick, msg);
+                            Self::send_response(&mut msg, client.socket.as_ref().unwrap())?;
                         }
                     }
+                } else if !is_broadcast {
+                    // TODO: change channel.topic to channel.name once we have that attribute
+                    let mut msg = format!("ERR_NORECIPIENT {} {}", channel.topic, nick);
+                    Self::send_response(&mut msg, sender_stream)?;
                 }
-            } else if !is_broadcast {
-                let mut msg = format!("ERR_CANNOTSENDTOCHAN {}", channel_name);
-                Self::send_response(&mut msg, sender_stream)?;
             }
         }
         Ok(())
@@ -282,26 +321,26 @@ impl PrivateMessage {
     /// be sent to the sending client.
     fn get_receivers<'a>(
         receivers: &'a [String],
-        clients: &'a HashMap<String, TcpStream>,
+        clients: &'a HashMap<String, Client>,
         sender: &TcpStream,
-        server: &MutexGuard<Server>,
-    ) -> Result<Vec<(String, Option<&'a TcpStream>)>, MessageError> {
+        server: &Server,
+    ) -> Result<Vec<Option<&'a Client>>, Error> {
         let mut map = vec![];
         for nick in receivers.iter() {
             match clients.get(nick) {
                 Some(client) => {
-                    map.push((nick.to_owned(), Some(client)));
+                    map.push(Some(client));
                 }
                 None => {
                     if !server.registered_clients.lock().unwrap().contains_key(nick) {
                         let mut error_msg = format!("{} {}", ERR_NOSUCHNICK, nick);
                         Self::send_response(&mut error_msg, sender)?;
-                        map.push((nick.to_owned(), None));
+                        map.push(None);
                     }
                 }
             }
         }
-        Ok(map.to_owned())
+        Ok(map)
     }
 }
 

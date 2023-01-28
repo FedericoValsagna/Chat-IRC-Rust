@@ -1,5 +1,5 @@
+use crate::client::handler::ClientHandler;
 use crate::client::Client;
-use crate::client::{handler::ClientHandler, ClientMap};
 use crate::errors::error_res::{
     ERR_NEEDMOREPARAMS, ERR_NOOPERHOST, ERR_NOSUCHNICK, ERR_PASSWDMISMATCH, ERR_SENDINGSIGNALTOROOT,
 };
@@ -58,9 +58,8 @@ impl OperatorMessage {
     pub fn execute_opermsg(
         logger: &mut Logger,
         data: &OperatorMessage,
-        clients: &ClientMap,
+        clients: &mut HashMap<String, Client>,
         server: &MutexGuard<Server>,
-        registered_clients: &mut MutexGuard<HashMap<String, Client>>,
         client_data: (Option<bool>, Option<String>, &Option<String>),
     ) -> Result<Option<bool>, MessageError> {
         let (is_operator, password, sender_nick) = client_data;
@@ -82,9 +81,7 @@ impl OperatorMessage {
                 logger.error_log(ERR_PASSWDMISMATCH);
                 return Err(MessageError::ErrPasswdmismatch);
             }
-            if !Self::is_nick_registered_on_server(user, clients)
-                && (!data.is_broadcast || server.is_root)
-            {
+            if !clients.contains_key(user) && (!data.is_broadcast || server.is_root) {
                 Self::broadcast_message(data, sender_nick, server).unwrap();
             }
         } else if server.is_root {
@@ -94,23 +91,13 @@ impl OperatorMessage {
         if Some(own_pass) != password && !data.is_broadcast {
             logger.error_log(ERR_PASSWDMISMATCH);
             Err(MessageError::ErrPasswdmismatch)
+        } else if let Some(client_info) = clients.get_mut(user) {
+            client_info.is_operator = Some(true);
+            logger.info_log("Logged INFO for operator input");
+            Ok(Some(true))
         } else {
-            let mut clients = clients.lock().unwrap();
-
-            if let (Some(client_info), Some(_client)) =
-                (registered_clients.get_mut(user), clients.get_mut(user))
-            {
-                client_info.is_operator = Some(true);
-
-                // TODO: Cuando se cambie el mapa acá se debe settear q el client sea operator (Aunque realmente no se utiliza ya q se usa la DB para checkear por la condición)
-                // _client.is_operator = true;
-
-                logger.info_log("Logged INFO for operator input");
-                Ok(Some(true))
-            } else {
-                logger.error_log(ERR_NOSUCHNICK);
-                Err(MessageError::ErrNosuchnick)
-            }
+            logger.error_log(ERR_NOSUCHNICK);
+            Err(MessageError::ErrNosuchnick)
         }
     }
 
@@ -131,11 +118,6 @@ impl OperatorMessage {
             }
         }
         Ok(Some(true))
-    }
-
-    fn is_nick_registered_on_server(nick: &str, clients: &ClientMap) -> bool {
-        let clients = clients.lock().unwrap();
-        clients.contains_key(nick)
     }
 
     fn valid_params(data: &OperatorMessage) -> bool {
