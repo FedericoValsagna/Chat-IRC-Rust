@@ -74,7 +74,7 @@ impl Logger {
         match File::options().append(true).open("logs") {
             Ok(file) => {
                 let mut file = file;
-                if let Err(_error) = file.write_all(data.as_bytes()) {
+                if file.write_all(data.as_bytes()).is_err() {
                     return Err(FileError::WritingFile);
                 }
                 Ok(())
