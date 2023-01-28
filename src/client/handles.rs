@@ -1,3 +1,4 @@
+use super::handler::{ClientHandler, ClientMessageStatus};
 use crate::message::channels::invite::InviteMessage;
 use crate::message::channels::join::JoinMessage;
 use crate::message::channels::kick::KickMessage;
@@ -8,6 +9,10 @@ use crate::message::channels::part::PartMessage;
 use crate::message::channels::topic::TopicMessage;
 use crate::message::communication::away_msg::AwayMessage;
 use crate::message::communication::{notice_msg::NoticeMessage, priv_msg::PrivateMessage};
+use crate::message::connection::{
+    nick::NickMessage, oper::OperatorMessage, password::PasswordMessage, quit::QuitMessage,
+    user::UserMessage,
+};
 use crate::message::info::nicknames::NicknamesMessage;
 use crate::message::info::who::WhoQueryMessage;
 use crate::message::info::whois::WhoIsQueryMessage;
@@ -15,13 +20,12 @@ use crate::message::server::client_information::ClientInfoMsg;
 use crate::message::server::server_msg::ServerMsg;
 use crate::message::server::server_quit::ServerQuitMessage;
 use crate::utils::constants::{RPL_UMODE, RPL_YOUREOPER};
-use super::handler::{ClientMessageStatus, ClientHandler};
-use crate::message::connection::{
-    nick::NickMessage, oper::OperatorMessage, password::PasswordMessage, quit::QuitMessage,
-    user::UserMessage,
-};
 
-pub fn handle_away(handler: &mut ClientHandler, data: AwayMessage, clients_data: &ClientMessageStatus) {
+pub fn handle_away(
+    handler: &mut ClientHandler,
+    data: AwayMessage,
+    clients_data: &ClientMessageStatus,
+) {
     let is_away = AwayMessage::handle_awaymsg(
         &data,
         clients_data,
@@ -96,11 +100,7 @@ pub fn handle_part(handler: &mut ClientHandler, data: PartMessage) {
 
 pub fn handle_notice(handler: &ClientHandler, data: NoticeMessage) {
     if let Ok(server) = handler.server.lock() {
-        NoticeMessage::handle_noticemsg(
-            data,
-            handler.client.nickname.clone(),
-            &server,
-        );
+        NoticeMessage::handle_noticemsg(data, handler.client.nickname.clone(), &server);
     }
 }
 
@@ -125,7 +125,11 @@ pub fn handle_whois(handler: &mut ClientHandler, data: WhoIsQueryMessage) {
     }
 }
 
-pub fn handle_privmsg(handler: &mut ClientHandler, data: PrivateMessage, clients_data: &ClientMessageStatus) {
+pub fn handle_privmsg(
+    handler: &mut ClientHandler,
+    data: PrivateMessage,
+    clients_data: &ClientMessageStatus,
+) {
     let nick = if data.is_broadcast {
         data.broadcast_sender.clone()
     } else {
@@ -206,7 +210,8 @@ pub fn handle_client_info_msg(handler: &mut ClientHandler, data: ClientInfoMsg) 
     if let Err(err) = ClientInfoMsg::execute_client_information(&server.sender, data) {
         handler.logger.error_log(&err.name.to_string(), err.message);
     } else {
-        handler.logger
+        handler
+            .logger
             .info_log("Client information succesfully loaded".to_string());
     }
 }
@@ -331,7 +336,8 @@ pub fn handle_usermsg(handler: &mut ClientHandler, data: UserMessage) {
             UserMessage::register_client_to_db(server.database.as_ref(), data_to_write);
             let msg = ClientHandler::response_from("RPL_USEROK");
             ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), msg);
-            handler.logger
+            handler
+                .logger
                 .info_log("Logged INFO for user input".to_string());
         }
         Err(res) => {
@@ -360,12 +366,14 @@ pub fn handle_nick_msg(handler: &mut ClientHandler, data: NickMessage) {
 }
 
 pub fn handle_pass_msg(handler: &mut ClientHandler, data: PasswordMessage) {
-    match PasswordMessage::execute_passmsg(&mut handler.logger, &data, handler.client.is_registered) {
+    match PasswordMessage::execute_passmsg(&mut handler.logger, &data, handler.client.is_registered)
+    {
         Ok(res) => {
             handler.client.password = Some(res);
             let reply = ClientHandler::response_from("RPL_PASSOK");
             ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), reply);
-            handler.logger
+            handler
+                .logger
                 .info_log("Logged INFO for pasword input".to_string());
         }
         Err(err) => {
@@ -381,10 +389,9 @@ pub fn handle_join_msg(handler: &mut ClientHandler, data: JoinMessage) {
         data,
         &handler.server,
     ) {
-        handler.logger
+        handler
+            .logger
             .info_log("Logged INFO for join input".to_string());
         ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), res);
     }
 }
-
-

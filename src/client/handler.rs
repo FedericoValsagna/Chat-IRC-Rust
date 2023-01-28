@@ -1,3 +1,4 @@
+use super::handles::*;
 use crate::channel::ChannelMap;
 use crate::client::Client;
 use crate::errors::error;
@@ -5,13 +6,12 @@ use crate::logger::Logger;
 use crate::message::connection::user::UserMessage;
 use crate::message::ServerMessage;
 use crate::server::Server;
+use crate::utils::constants::CRLF;
 use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser};
 use std::io::BufReader;
+use std::io::Write;
 use std::sync::{Arc, Mutex};
 use std::{collections::HashMap, net::TcpStream};
-use crate::utils::constants::CRLF;
-use std::io::Write;
-use super::handles::*;
 
 pub struct ClientHandler {
     pub db: DatabaseManager,
