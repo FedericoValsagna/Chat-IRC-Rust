@@ -26,13 +26,12 @@ pub fn handle_away(
     handler: &mut ClientHandler,
     data: AwayMessage,
 ) {
-    let is_away = AwayMessage::handle_awaymsg(
+    AwayMessage::handle_awaymsg(
         &data,
         &handler.server.lock().unwrap().registered_clients,
         handler.client.nickname.clone(),
         &handler.server,
     );
-    handler.client.is_away = is_away;
 }
 
 pub fn handle_kick(handler: &mut ClientHandler, data: KickMessage) {
