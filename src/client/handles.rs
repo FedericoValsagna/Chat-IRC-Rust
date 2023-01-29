@@ -1,4 +1,5 @@
-use super::handler::{ClientHandler, ClientMessageStatus};
+use super::ClientMap;
+use super::handler::ClientHandler;
 use crate::client;
 use crate::message::channels::invite::InviteMessage;
 use crate::message::channels::join::JoinMessage;
@@ -25,11 +26,11 @@ use crate::utils::constants::{RPL_UMODE, RPL_YOUREOPER};
 pub fn handle_away(
     handler: &mut ClientHandler,
     data: AwayMessage,
-    clients_data: &ClientMessageStatus,
+    clients: &ClientMap,
 ) {
     let is_away = AwayMessage::handle_awaymsg(
         &data,
-        clients_data,
+        clients,
         handler.client.nickname.clone(),
         &handler.server,
     );
@@ -129,7 +130,7 @@ pub fn handle_whois(handler: &mut ClientHandler, data: WhoIsQueryMessage) {
 pub fn handle_privmsg(
     handler: &mut ClientHandler,
     data: PrivateMessage,
-    clients_data: &ClientMessageStatus,
+    clients: &ClientMap,
 ) {
     let nick = if data.is_broadcast {
         data.broadcast_sender.clone()
@@ -138,7 +139,7 @@ pub fn handle_privmsg(
     };
     if let Err(error) = PrivateMessage::send_privmsg(
         data,
-        clients_data,
+        clients,
         nick,
         handler.client.socket.as_ref().unwrap().try_clone().unwrap(),
         handler.channels.clone(),

@@ -2,7 +2,7 @@
 //! It reads lines received through stdout and sends them through the socket
 use krusty_krab::channel::ChannelMap;
 use krusty_krab::client::{
-    handler::{ClientHandler, ClientMessageStatus},
+    handler::ClientHandler,
     ClientMap,
 };
 use krusty_krab::errors::SystemError;
@@ -56,14 +56,13 @@ fn server_run(
     connect_to_root(&server);
     server.read_from_recv();
     let server = Arc::new(Mutex::new(server));
-    let client_status: ClientMessageStatus = Arc::new(Mutex::new(HashMap::new()));
     let mut client_handles: Vec<Option<JoinHandle<()>>> = vec![];
     for stream in listener.incoming() {
         println!("New connection received!: {:?}", stream);
         let connection: TcpStream = stream?;
         connect_client(
             &channels,
-            &client_status,
+            &clients,
             connection,
             &server,
             &mut client_handles,
@@ -75,7 +74,7 @@ fn server_run(
 
 fn connect_client(
     channels: &ChannelMap,
-    client_status: &ClientMessageStatus,
+    clients: &ClientMap,
     connection: TcpStream,
     server_data: &Arc<Mutex<Server>>,
     client_handles: &mut Vec<Option<JoinHandle<()>>>,
@@ -84,10 +83,10 @@ fn connect_client(
     let server = Arc::clone(server_data);
     match ClientHandler::new(connection, channels, server) {
         Ok(handler) => {
-            let client_status = Arc::clone(client_status);
+            let clients = Arc::clone(clients);
             let mut handler = handler;
             let handle = Some(thread::spawn(move || {
-                while let Ok(handle_res) = handler.handle(&client_status) {
+                while let Ok(handle_res) = handler.handle(&clients) {
                     if handle_res {
                         break;
                     }

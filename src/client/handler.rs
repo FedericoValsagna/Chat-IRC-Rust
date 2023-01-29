@@ -1,4 +1,4 @@
-use super::handles::*;
+use super::{handles::*, ClientMap};
 use crate::channel::ChannelMap;
 use crate::client::Client;
 use crate::errors::SystemError;
@@ -41,12 +41,12 @@ impl ClientHandler {
         })
     }
 
-    pub fn handle(&mut self, clients_data: &ClientMessageStatus) -> Result<bool, SystemError> {
+    pub fn handle(&mut self, clients: &ClientMap) -> Result<bool, SystemError> {
         if let Some(socket) = &self.client.socket {
             if let Ok(socket) = socket.try_clone() {
                 let mut reader = BufReader::new(socket);
                 self.logger.start_logging();
-                self.handle_incomming_message(&mut reader, clients_data);
+                self.handle_incomming_message(&mut reader, clients);
             } else {
                 return Err(SystemError::ErrLock);
             }
@@ -57,13 +57,13 @@ impl ClientHandler {
     fn handle_incomming_message(
         &mut self,
         reader: &mut BufReader<TcpStream>,
-        clients_data: &ClientMessageStatus,
+        clients: &ClientMap,
     ) {
         loop {
             let message = parser::message_from(reader);
             match message {
                 Ok(data) => match data {
-                    ServerMessage::PrivMsg(data) => handle_privmsg(self, data, clients_data),
+                    ServerMessage::PrivMsg(data) => handle_privmsg(self, data, clients),
                     ServerMessage::Notice(data) => handle_notice(self, data),
                     ServerMessage::Pass(data) => handle_pass_msg(self, data),
                     ServerMessage::Nick(data) => handle_nick_msg(self, data),
@@ -81,7 +81,7 @@ impl ClientHandler {
                     ServerMessage::Nicknames(_) => handle_nicknames(self),
                     ServerMessage::Mode(data) => handle_mode_msg(self, data),
                     ServerMessage::Kick(data) => handle_kick(self, data),
-                    ServerMessage::Away(data) => handle_away(self, data, clients_data),
+                    ServerMessage::Away(data) => handle_away(self, data, clients),
                     ServerMessage::ServerQuit(data) => handle_server_quit(self, data),
                     ServerMessage::Server(data) => handle_server_msg(self, data),
                     ServerMessage::ClientInfo(data) => handle_client_info_msg(self, data),
