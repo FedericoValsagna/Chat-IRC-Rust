@@ -1,8 +1,7 @@
 use crate::channel::{Channel, ChannelMap};
-use crate::client::handler::ClientMessageStatus;
 use crate::errors::error_res::{ERR_NOSUCHNICK, ERR_NOTEXTTOSEND, ERR_NORECIPIENT};
 use crate::errors::{MessageError, SystemError};
-use crate::client::Client;
+use crate::client::{Client, ClientMap};
 use crate::parser;
 use crate::server::Server;
 use crate::threads::signals::Signal;
@@ -58,7 +57,7 @@ impl PrivateMessage {
     /// Handles the private message and calls send_message method
     pub fn send_privmsg(
         data: PrivateMessage,
-        clients_data: &ClientMessageStatus,
+        clients_data: &ClientMap,
         nickname: Option<String>,
         stream: TcpStream,
         channels: ChannelMap,
@@ -67,7 +66,7 @@ impl PrivateMessage {
         if let (Ok(channels), Ok(server)) = (channels.lock(), server.lock()) {
             if let (Some(sender_nick), Ok(clients)) = (nickname, server.registered_clients.lock()) {
                 let sender = (&sender_nick, &stream);
-                Self::send_message(sender, &data, &clients, &channels, clients_data, &server)?;
+                Self::send_message(sender, &data, &clients, clients_data, &channels, &server)?;
                 Self::broadcast_message(
                     data.is_broadcast,
                     &server,
@@ -135,8 +134,8 @@ impl PrivateMessage {
         sender: (&String, &TcpStream),
         data: &PrivateMessage,
         clients: &HashMap<String, Client>,
+        clients_data: &ClientMap,
         channels: &HashMap<String, Option<Channel>>,
-        clients_data: &ClientMessageStatus,
         server: &Server,
     ) -> Result<(), SystemError> {
         let mut text = data.text.to_owned();
@@ -207,7 +206,7 @@ impl PrivateMessage {
         receivers: Vec<Option<&Client>>,
         msg: &mut String,
         sender: (&String, &TcpStream),
-        client_data: &ClientMessageStatus,
+        _clients: &ClientMap,
         is_broadcast: bool,
         server: &Server,
     ) -> Result<(), MessageError> {
@@ -232,32 +231,28 @@ impl PrivateMessage {
                 Some(receiver) => {
                     let mut msg = format!("PRIVMSG {} {}", sender.0, msg);
                     Self::send_response(&mut msg, receiver)?;
-                    let away_data = client_data.lock().unwrap();
-                    if let Some(msg) = away_data.get(name) {
-                        match msg {
-                            Some(away_msg) => {
-                                if is_broadcast {
-                                    let msg_params = format!("{} {}", sender.0, away_msg);
-                                    let msg_params: Vec<&str> = msg_params.split(' ').collect();
-                                    let params: Vec<String> =
-                                        msg_params.iter().map(|param| param.to_string()).collect();
-                                    Self::broadcast_message(
-                                        is_broadcast,
-                                        server,
-                                        &params,
-                                        &Command::Privmsg,
-                                        name,
-                                        true,
-                                    )
-                                    .unwrap();
-                                } else {
-                                    let mut msg = format!("PRIVMSG {} {}", name, away_msg);
-                                    Self::send_response(&mut msg, sender.1)?;
-                                }
+                        if let Some(true) = client.is_away {
+                            if is_broadcast {
+                                let msg_params = format!("{} {}", sender.0, client.away_msg.as_ref().unwrap());
+                                let msg_params: Vec<&str> = msg_params.split(' ').collect();
+                                let params: Vec<String> =
+                                    msg_params.iter().map(|param| param.to_string()).collect();
+                                Self::broadcast_message(
+                                    is_broadcast,
+                                    server,
+                                    &params,
+                                    &Command::Privmsg,
+                                    name,
+                                    true,
+                                )
+                                .unwrap();
+                            } else {
+                                let mut msg = format!("PRIVMSG {} {}", name, client.away_msg.as_ref().unwrap());
+                                Self::send_response(&mut msg, sender.1)?;
                             }
-                            None => println!("Unsetting away status"),
+                        } else {
+                            println!("Unsetting away status")
                         }
-                    }
                 }
                 _ => {
                     if is_broadcast {

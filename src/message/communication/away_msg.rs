@@ -1,4 +1,4 @@
-use crate::client::handler::ClientMessageStatus;
+use crate::client::ClientMap;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
@@ -49,7 +49,7 @@ impl AwayMessage {
     /// This function is in charge of processing the away message returning a response.
     pub fn handle_awaymsg(
         data: &AwayMessage,
-        clients_data: &ClientMessageStatus,
+        clients: &ClientMap,
         nickname: Option<String>,
         server: &Arc<Mutex<Server>>,
     ) -> Option<bool> {
@@ -58,7 +58,7 @@ impl AwayMessage {
         } else {
             &nickname
         };
-        if Self::valid_away_status(data, clients_data, nick.as_ref().unwrap().to_string()) {
+        if Self::valid_away_status(data, clients, nick.as_ref().unwrap().to_string()) {
             if let Some(nick) = nick {
                 Self::broadcast_message(data, server, nick);
             }
@@ -70,24 +70,28 @@ impl AwayMessage {
 
     fn valid_away_status(
         data: &AwayMessage,
-        clients_data: &ClientMessageStatus,
+        clients: &ClientMap,
         nick_receiver: String,
     ) -> bool {
+        let mut clients = clients.lock().unwrap();
+        let client = clients.get_mut(&nick_receiver);
         if let Some(msg) = &data.message {
-            clients_data
-                .lock()
-                .unwrap()
-                .insert(nick_receiver.clone(), Some(msg.to_string()));
-            println!(
-                "AWAY STATUS DE {:?} IS {:?}",
-                nick_receiver,
-                clients_data.lock().unwrap().get(&nick_receiver).unwrap()
-            );
-            true
-        } else {
-            clients_data.lock().unwrap().insert(nick_receiver, None);
+            if let Some(client) = client {
+                client.is_away = Some(true);
+                client.away_msg = Some(msg.to_string());
+                true
+            } else {
+                println!("Error obtaining client!");
+                false
+            }
+        } else if let Some(client) = client {
+            client.is_away = Some(false);
+            client.away_msg = None;
             false
-        }
+        } else {
+            println!("Error obtaining client!");
+            false
+    }
     }
 
     fn broadcast_message(data: &AwayMessage, server: &Arc<Mutex<Server>>, client_nick: &str) {
