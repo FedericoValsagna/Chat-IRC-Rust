@@ -95,8 +95,8 @@ fn connect_client(
             }));
             client_handles.push(handle);
         }
+        Err(error) => eprintln!("Could not create handler for client, with error: {error:?}"),
     };
-    client_handles.push(handle);
 }
 
 fn join_client_handles(mut client_handles: Vec<Option<JoinHandle<()>>>, port: &str) {

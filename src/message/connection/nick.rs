@@ -79,7 +79,8 @@ impl NickMessage {
             }
         } else {
             println!("Error locking server");
-            Ok(())
+            // ACA DEBERIA IR EL ERROR DE LOCK
+            Err(MessageError::ErrNickcollision)
         }
     }
 

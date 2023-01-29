@@ -1,10 +1,8 @@
 use crate::channel::{Channel, ChannelMap};
 use crate::client::handler::ClientMessageStatus;
-use crate::client::ClientMap;
 use crate::errors::error_res::{ERR_NOSUCHNICK, ERR_NOTEXTTOSEND, ERR_NORECIPIENT};
 use crate::errors::{MessageError, SystemError};
 use crate::client::Client;
-use crate::errors::error::{self, Error};
 use crate::parser;
 use crate::server::Server;
 use crate::threads::signals::Signal;
@@ -65,7 +63,7 @@ impl PrivateMessage {
         stream: TcpStream,
         channels: ChannelMap,
         server: &Arc<Mutex<Server>>,
-    ) -> Result<(), Error> {
+    ) -> Result<(), SystemError> {
         if let (Ok(channels), Ok(server)) = (channels.lock(), server.lock()) {
             if let (Some(sender_nick), Ok(clients)) = (nickname, server.registered_clients.lock()) {
                 let sender = (&sender_nick, &stream);
@@ -151,7 +149,7 @@ impl PrivateMessage {
             clients_data,
             data.is_broadcast,
             server,
-        )?;
+        ).unwrap();
         Self::validate_receiving_channels(&data.channel_receivers, channels, sender);
         let receiving_channels = Self::get_receiving_channels(channels, &data.channel_receivers);
         Self::send_message_to_channels(
@@ -161,7 +159,7 @@ impl PrivateMessage {
             sender,
             data.is_broadcast,
             &server.port,
-        )?;
+        ).unwrap();
 
         Ok(())
     }
@@ -212,7 +210,7 @@ impl PrivateMessage {
         client_data: &ClientMessageStatus,
         is_broadcast: bool,
         server: &Server,
-    ) -> Result<(), Error> {
+    ) -> Result<(), MessageError> {
         let receivers: Vec<&Client> = receivers
             .iter()
             .filter(|client| {
@@ -281,7 +279,7 @@ impl PrivateMessage {
         sender: (&String, &TcpStream),
         is_broadcast: bool,
         server_name: &str,
-    ) -> Result<(), Error> {
+    ) -> Result<(), MessageError> {
         let (sender_nick, sender_stream) = sender;
         for channel in channels.iter() {
             for nick in channel.members.iter() {
@@ -324,7 +322,7 @@ impl PrivateMessage {
         clients: &'a HashMap<String, Client>,
         sender: &TcpStream,
         server: &Server,
-    ) -> Result<Vec<Option<&'a Client>>, Error> {
+    ) -> Result<Vec<Option<&'a Client>>, MessageError> {
         let mut map = vec![];
         for nick in receivers.iter() {
             match clients.get(nick) {
