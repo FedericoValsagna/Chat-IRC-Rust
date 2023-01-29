@@ -136,7 +136,6 @@ pub fn handle_privmsg(
     };
     if let Err(error) = PrivateMessage::send_privmsg(
         data,
-        &handler.server.lock().unwrap().registered_clients,
         nick,
         handler.client.socket.as_ref().unwrap().try_clone().unwrap(),
         handler.channels.clone(),

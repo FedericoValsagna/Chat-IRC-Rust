@@ -1,7 +1,7 @@
 use crate::channel::{Channel, ChannelMap};
 use crate::errors::error_res::{ERR_NOSUCHNICK, ERR_NOTEXTTOSEND, ERR_NORECIPIENT};
 use crate::errors::{MessageError, SystemError};
-use crate::client::{Client, ClientMap};
+use crate::client::Client;
 use crate::parser;
 use crate::server::Server;
 use crate::threads::signals::Signal;
@@ -57,7 +57,6 @@ impl PrivateMessage {
     /// Handles the private message and calls send_message method
     pub fn send_privmsg(
         data: PrivateMessage,
-        clients_data: &ClientMap,
         nickname: Option<String>,
         stream: TcpStream,
         channels: ChannelMap,
@@ -66,7 +65,7 @@ impl PrivateMessage {
         if let (Ok(channels), Ok(server)) = (channels.lock(), server.lock()) {
             if let (Some(sender_nick), Ok(clients)) = (nickname, server.registered_clients.lock()) {
                 let sender = (&sender_nick, &stream);
-                Self::send_message(sender, &data, &clients, clients_data, &channels, &server)?;
+                Self::send_message(sender, &data, &clients, &channels, &server)?;
                 Self::broadcast_message(
                     data.is_broadcast,
                     &server,
@@ -134,7 +133,6 @@ impl PrivateMessage {
         sender: (&String, &TcpStream),
         data: &PrivateMessage,
         clients: &HashMap<String, Client>,
-        clients_data: &ClientMap,
         channels: &HashMap<String, Option<Channel>>,
         server: &Server,
     ) -> Result<(), SystemError> {
@@ -145,7 +143,6 @@ impl PrivateMessage {
             receivers,
             &mut text,
             sender,
-            clients_data,
             data.is_broadcast,
             server,
         ).unwrap();
@@ -206,7 +203,6 @@ impl PrivateMessage {
         receivers: Vec<Option<&Client>>,
         msg: &mut String,
         sender: (&String, &TcpStream),
-        _clients: &ClientMap,
         is_broadcast: bool,
         server: &Server,
     ) -> Result<(), MessageError> {
