@@ -56,6 +56,7 @@ impl ClientInfoMsg {
             is_registered: Some(data.params[6] == "true"),
             is_operator: Some(data.params[7] == "true"),
             is_away: Some(false),
+            away_msg: None,
             is_invisible: Some(false),
             is_server_notice_receiver: Some(false),
             socket: None,

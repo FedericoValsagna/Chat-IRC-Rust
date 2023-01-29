@@ -31,6 +31,7 @@ impl ClientMock {
             is_registered: Some(true),
             is_operator: Some(false),
             is_away: Some(false),
+            away_msg: None,
             is_invisible: Some(false),
             is_server_notice_receiver: Some(false),
             socket: None,

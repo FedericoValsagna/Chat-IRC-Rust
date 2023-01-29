@@ -131,6 +131,7 @@ impl UserMessage {
             is_registered: Some(is_registered_to_write == "true"),
             is_operator: Some(is_operator_to_write == "true"),
             is_away: Some(false),
+            away_msg: None,
             is_invisible: Some(false),
             is_server_notice_receiver: Some(false),
             socket: client_socket,
