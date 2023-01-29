@@ -1,10 +1,7 @@
 //! The server opens up a TCP port in the assigned port by argv
 //! It reads lines received through stdout and sends them through the socket
 use krusty_krab::channel::ChannelMap;
-use krusty_krab::client::{
-    handler::ClientHandler,
-    ClientMap,
-};
+use krusty_krab::client::{handler::ClientHandler, ClientMap};
 use krusty_krab::errors::SystemError;
 use krusty_krab::server::Server;
 use std::collections::HashMap;
@@ -60,12 +57,7 @@ fn server_run(
     for stream in listener.incoming() {
         println!("New connection received!: {:?}", stream);
         let connection: TcpStream = stream?;
-        connect_client(
-            &channels,
-            connection,
-            &server,
-            &mut client_handles,
-        );
+        connect_client(&channels, connection, &server, &mut client_handles);
     }
     join_client_handles(client_handles, port);
     Ok(())

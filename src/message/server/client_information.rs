@@ -75,16 +75,15 @@ fn build_client_data(data: ClientInfoMsg) -> Client {
 
 #[cfg(test)]
 mod client_info_tests {
-    use crate::{parser::command, message::Message, mocks::registered_clients_mock::ClientMock};
+    use crate::{message::Message, mocks::registered_clients_mock::ClientMock, parser::command};
 
-    use super::{ClientInfoMsg, build_client_data};
-
+    use super::{build_client_data, ClientInfoMsg};
 
     #[test]
     fn test_invalid_amount_of_params() {
         let client_info_data: ClientInfoMsg = ClientInfoMsg {
             command: command::Command::ClientInfo,
-            params: vec![]
+            params: vec![],
         };
 
         let are_params_valid = ClientInfoMsg::validate_params_amount(client_info_data.params);
@@ -92,13 +91,12 @@ mod client_info_tests {
         assert_ne!(are_params_valid, false)
     }
 
-
     #[test]
     fn test_build_client_data() {
         let client = ClientMock::mock_client();
         let mut client_info_data: ClientInfoMsg = ClientInfoMsg {
             command: command::Command::ClientInfo,
-            params: vec![]
+            params: vec![],
         };
         client_info_data.params.push(client.nickname.unwrap());
         client_info_data.params.push(client.hostname.unwrap());
@@ -121,7 +119,7 @@ mod client_info_tests {
         assert_eq!(built_client.hostname, Some("8081".to_string()));
         assert_eq!(built_client.username, Some("mickey_mouse".to_string()));
         assert_eq!(built_client.realname, Some("Micheal Mouse".to_string()));
-        assert_eq!(built_client.password,Some("Goofy123".to_string()));
+        assert_eq!(built_client.password, Some("Goofy123".to_string()));
         assert_eq!(built_client.server, Some("8081".to_string()));
         assert_eq!(built_client.is_registered, Some(false));
         assert_eq!(built_client.is_operator, Some(true));
@@ -129,6 +127,5 @@ mod client_info_tests {
         assert_eq!(built_client.away_msg, None);
         assert_eq!(built_client.is_invisible, Some(false));
         assert_eq!(built_client.is_server_notice_receiver, Some(false));
-
     }
 }

@@ -22,10 +22,7 @@ use crate::message::server::server_msg::ServerMsg;
 use crate::message::server::server_quit::ServerQuitMessage;
 use crate::utils::constants::{RPL_UMODE, RPL_YOUREOPER};
 
-pub fn handle_away(
-    handler: &mut ClientHandler,
-    data: AwayMessage,
-) {
+pub fn handle_away(handler: &mut ClientHandler, data: AwayMessage) {
     AwayMessage::handle_awaymsg(
         &data,
         &handler.server.lock().unwrap().registered_clients,
@@ -124,10 +121,7 @@ pub fn handle_whois(handler: &mut ClientHandler, data: WhoIsQueryMessage) {
     }
 }
 
-pub fn handle_privmsg(
-    handler: &mut ClientHandler,
-    data: PrivateMessage,
-) {
+pub fn handle_privmsg(handler: &mut ClientHandler, data: PrivateMessage) {
     let nick = if data.is_broadcast {
         data.broadcast_sender.clone()
     } else {
@@ -242,9 +236,7 @@ pub fn handle_names_msg(handler: &mut ClientHandler, data: NamesMessage) {
         &mut handler.client.socket.as_ref().unwrap().try_clone().unwrap(),
         &mut handler.logger,
     ) {
-        Ok(_) => handler
-            .logger
-            .info_log("Logged INFO for Names Message"),
+        Ok(_) => handler.logger.info_log("Logged INFO for Names Message"),
         Err(error) => {
             let res_msg = ClientHandler::response_from(&error.to_string());
             ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), res_msg);
@@ -293,7 +285,9 @@ pub fn handle_oper_msg(handler: &mut ClientHandler, data: OperatorMessage) {
                 );
             }
         }
-        Err(res) => ClientHandler::send_response(handler.client.socket.as_ref().unwrap(), res.to_string()),
+        Err(res) => {
+            ClientHandler::send_response(handler.client.socket.as_ref().unwrap(), res.to_string())
+        }
     }
 }
 
@@ -333,9 +327,7 @@ pub fn handle_usermsg(handler: &mut ClientHandler, data: UserMessage) {
             UserMessage::register_client_to_db(server.database.as_ref(), data_to_write);
             let msg = ClientHandler::response_from("RPL_USEROK");
             ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), msg);
-            handler
-                .logger
-                .info_log("Logged INFO for user input");
+            handler.logger.info_log("Logged INFO for user input");
         }
         Err(res) => {
             ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), res);
@@ -357,7 +349,10 @@ pub fn handle_nick_msg(handler: &mut ClientHandler, data: NickMessage) {
         }
         Err(res) => {
             // TODO: see if i need to check if its a broadcast or not
-            ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), res.to_string());
+            ClientHandler::send_response(
+                &mut handler.client.socket.as_ref().unwrap(),
+                res.to_string(),
+            );
         }
     }
 }
@@ -369,12 +364,13 @@ pub fn handle_pass_msg(handler: &mut ClientHandler, data: PasswordMessage) {
             handler.client.password = Some(res);
             let reply = ClientHandler::response_from("RPL_PASSOK");
             ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), reply);
-            handler
-                .logger
-                .info_log("Logged INFO for pasword input");
+            handler.logger.info_log("Logged INFO for pasword input");
         }
         Err(err) => {
-            ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), err.to_string());
+            ClientHandler::send_response(
+                &mut handler.client.socket.as_ref().unwrap(),
+                err.to_string(),
+            );
         }
     }
 }
@@ -386,9 +382,7 @@ pub fn handle_join_msg(handler: &mut ClientHandler, data: JoinMessage) {
         data,
         &handler.server,
     ) {
-        handler
-            .logger
-            .info_log("Logged INFO for join input");
+        handler.logger.info_log("Logged INFO for join input");
         ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), res);
     }
 }

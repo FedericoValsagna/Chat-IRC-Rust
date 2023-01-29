@@ -7,8 +7,8 @@ use crate::message::ServerMessage;
 use crate::server::Server;
 use crate::utils::constants::CRLF;
 use crate::{db::dbmanager::DatabaseManager, parser};
-use std::io::{BufReader, Error};
 use std::io::Write;
+use std::io::{BufReader, Error};
 use std::sync::{Arc, Mutex};
 use std::{collections::HashMap, net::TcpStream};
 
@@ -54,10 +54,7 @@ impl ClientHandler {
         Ok(false)
     }
 
-    fn handle_incomming_message(
-        &mut self,
-        reader: &mut BufReader<TcpStream>,
-    ) {
+    fn handle_incomming_message(&mut self, reader: &mut BufReader<TcpStream>) {
         loop {
             let message = parser::message_from(reader);
             match message {
