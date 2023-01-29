@@ -77,7 +77,7 @@ fn build_client_data(data: ClientInfoMsg) -> Client {
 mod client_info_tests {
     use crate::{parser::command, message::Message, mocks::registered_clients_mock::ClientMock};
 
-    use super::ClientInfoMsg;
+    use super::{ClientInfoMsg, build_client_data};
 
 
     #[test]
@@ -96,9 +96,39 @@ mod client_info_tests {
     #[test]
     fn test_build_client_data() {
         let client = ClientMock::mock_client();
-        // let client_info_data: ClientInfoMsg = ClientInfoMsg {
-        //     command: command::Command::ClientInfo,
-        //     params: vec![client.to_owned()]
-        // };
+        let mut client_info_data: ClientInfoMsg = ClientInfoMsg {
+            command: command::Command::ClientInfo,
+            params: vec![]
+        };
+        client_info_data.params.push(client.nickname.unwrap());
+        client_info_data.params.push(client.hostname.unwrap());
+        client_info_data.params.push(client.username.unwrap());
+        client_info_data.params.push(client.realname.unwrap());
+        client_info_data.params.push(client.password.unwrap());
+        client_info_data.params.push(client.server.unwrap());
+        client_info_data.params.push("false".to_string());
+        client_info_data.params.push("true".to_string());
+        client_info_data.params.push("false".to_string());
+        client_info_data.params.push("".to_string());
+        client_info_data.params.push("false".to_string());
+        client_info_data.params.push("false".to_string());
+        client_info_data.params.push("".to_string());
+
+        let built_client = self::build_client_data(client_info_data);
+        println!("{:?}", built_client);
+
+        assert_eq!(built_client.nickname, Some("mickey_mouse".to_string()));
+        assert_eq!(built_client.hostname, Some("8081".to_string()));
+        assert_eq!(built_client.username, Some("mickey_mouse".to_string()));
+        assert_eq!(built_client.realname, Some("Micheal Mouse".to_string()));
+        assert_eq!(built_client.password,Some("Goofy123".to_string()));
+        assert_eq!(built_client.server, Some("8081".to_string()));
+        assert_eq!(built_client.is_registered, Some(false));
+        assert_eq!(built_client.is_operator, Some(true));
+        assert_eq!(built_client.is_away, Some(false));
+        assert_eq!(built_client.away_msg, None);
+        assert_eq!(built_client.is_invisible, Some(false));
+        assert_eq!(built_client.is_server_notice_receiver, Some(false));
+
     }
 }
