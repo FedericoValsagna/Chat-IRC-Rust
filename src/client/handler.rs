@@ -48,7 +48,7 @@ impl ClientHandler {
                 self.logger.start_logging();
                 self.handle_incomming_message(&mut reader);
             } else {
-                return Err(SystemError::ErrLock);
+                return Err(SystemError::ErrClone);
             }
         }
         Ok(false)
