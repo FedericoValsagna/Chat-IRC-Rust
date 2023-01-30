@@ -65,7 +65,7 @@ fn build_client_data(data: ClientInfoMsg) -> Client {
         server: Some(data.params[5].to_string()),
         is_registered: Some(data.params[6] == "true"),
         is_operator: Some(data.params[7] == "true"),
-        is_away: Some(false),
+        is_away: false,
         away_msg: None,
         is_invisible: Some(false),
         is_server_notice_receiver: Some(false),
@@ -123,7 +123,7 @@ mod client_info_tests {
         assert_eq!(built_client.server, Some("8081".to_string()));
         assert_eq!(built_client.is_registered, Some(false));
         assert_eq!(built_client.is_operator, Some(true));
-        assert_eq!(built_client.is_away, Some(false));
+        assert_eq!(built_client.is_away, false);
         assert_eq!(built_client.away_msg, None);
         assert_eq!(built_client.is_invisible, Some(false));
         assert_eq!(built_client.is_server_notice_receiver, Some(false));

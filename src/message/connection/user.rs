@@ -130,7 +130,7 @@ impl UserMessage {
             server: Some(server_to_write),
             is_registered: Some(is_registered_to_write == "true"),
             is_operator: Some(is_operator_to_write == "true"),
-            is_away: Some(false),
+            is_away: false,
             away_msg: None,
             is_invisible: Some(false),
             is_server_notice_receiver: Some(false),

@@ -134,7 +134,7 @@ mod who_is_tests {
             password: Some("secret_pass".to_string()),
             is_registered: Some(false),
             is_operator: Some(false),
-            is_away: Some(false),
+            is_away: false,
             away_msg: None,
             is_invisible: Some(false),
             is_server_notice_receiver: Some(false),

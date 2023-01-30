@@ -128,7 +128,7 @@ impl DatabaseManager {
                                                     is_operator: Some(
                                                         client_parameters[7] == "true",
                                                     ),
-                                                    is_away: None,
+                                                    is_away: false,
                                                     away_msg: None,
                                                     is_invisible: None,
                                                     is_server_notice_receiver: None,
@@ -289,7 +289,7 @@ impl DatabaseManager {
                     server: Some(data[5].to_string()),
                     is_registered: Some(registry),
                     is_operator: Some(oper),
-                    is_away: None,
+                    is_away: false,
                     away_msg: None,
                     is_invisible: None,
                     is_server_notice_receiver: None,
