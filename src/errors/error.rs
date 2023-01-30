@@ -10,7 +10,7 @@ use crate::errors::error_res::{
 };
 use std::fmt;
 
-use super::{FileError, MessageError, ServerError, SystemError, AnyError};
+use super::{FileError, MessageError, ServerError, SystemError, InternalServerError};
 
 impl fmt::Display for MessageError {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
@@ -73,13 +73,13 @@ impl fmt::Display for ServerError {
     }
 }
 
-impl fmt::Display for AnyError {
+impl fmt::Display for InternalServerError {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
-            AnyError::MessageError(_) => write!(f, "An error message ocurred"),
-            AnyError::ServerError(_) => write!(f, "A server error ocurred"),
-            AnyError::SystemError(_) => write!(f, "A system error ocurred"),
-            AnyError::FileError(_) => write!(f, "A file error ocurred"),
+            InternalServerError::MessageError(_) => write!(f, "An error message ocurred"),
+            InternalServerError::ServerError(_) => write!(f, "A server error ocurred"),
+            InternalServerError::SystemError(_) => write!(f, "A system error ocurred"),
+            InternalServerError::FileError(_) => write!(f, "A file error ocurred"),
         }
     }
 }
