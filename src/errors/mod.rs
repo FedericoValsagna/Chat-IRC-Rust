@@ -47,4 +47,13 @@ pub enum SystemError {
     ErrSendsignal,
     InvalidArguments,
     ErrRunningserver,
+    ErrClone
+}
+
+#[derive(Debug)]
+pub enum AnyError {
+    MessageError(MessageError),
+    ServerError(ServerError),
+    SystemError(SystemError),
+    FileError(FileError)
 }
