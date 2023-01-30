@@ -6,11 +6,11 @@ use crate::errors::error_res::{
     ERR_NOTONCHANNEL, ERR_NOTONROOTSERVER, ERR_OPENINGFILE, ERR_PASSNEEDEDFIRST,
     ERR_PASSWDMISMATCH, ERR_RUNNINGSERVER, ERR_SENDINGSIGNALTOROOT, ERR_SENDSIGNAL, ERR_SEND_RES,
     ERR_SERVERALREADYCONNECTED, ERR_SERVERMSGFAILED, ERR_UNKNOWNMODE, ERR_USERONCHANNEL,
-    ERR_USERSDONTMATCH, ERR_WRITINGFILE,
+    ERR_USERSDONTMATCH, ERR_WRITINGFILE, ERR_CLONE
 };
 use std::fmt;
 
-use super::{FileError, MessageError, ServerError, SystemError};
+use super::{FileError, MessageError, ServerError, SystemError, AnyError};
 
 impl fmt::Display for MessageError {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
@@ -47,6 +47,7 @@ impl fmt::Display for SystemError {
             SystemError::ErrSendsignal => write!(f, "{ERR_SENDSIGNAL}"),
             SystemError::InvalidArguments => write!(f, "{ERR_INVALIDARGUMENTS}"),
             SystemError::ErrRunningserver => write!(f, "{ERR_RUNNINGSERVER}"),
+            SystemError::ErrClone => write!(f, "{ERR_CLONE}")
         }
     }
 }
@@ -68,6 +69,17 @@ impl fmt::Display for ServerError {
             ServerError::ErrConnectiontoroot => write!(f, "{ERR_CONNECTIONTOROOT}"),
             ServerError::ErrLooprootconnection => write!(f, "{ERR_LOOPROOTCONNECTION}"),
             ServerError::ErrNotonrootserver => write!(f, "{ERR_NOTONROOTSERVER}"),
+        }
+    }
+}
+
+impl fmt::Display for AnyError {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            AnyError::MessageError(_) => write!(f, "An error message ocurred"),
+            AnyError::ServerError(_) => write!(f, "A server error ocurred"),
+            AnyError::SystemError(_) => write!(f, "A system error ocurred"),
+            AnyError::FileError(_) => write!(f, "A file error ocurred"),
         }
     }
 }
