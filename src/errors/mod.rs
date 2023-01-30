@@ -51,7 +51,7 @@ pub enum SystemError {
 }
 
 #[derive(Debug)]
-pub enum AnyError {
+pub enum InternalServerError {
     MessageError(MessageError),
     ServerError(ServerError),
     SystemError(SystemError),
