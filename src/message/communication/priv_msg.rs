@@ -58,13 +58,13 @@ impl PrivateMessage {
     pub fn send_privmsg(
         data: PrivateMessage,
         nickname: Option<String>,
-        stream: TcpStream,
+        stream: &Option<TcpStream>,
         channels: ChannelMap,
         server: &Arc<Mutex<Server>>,
     ) -> Result<(), SystemError> {
-        if let (Ok(channels), Ok(server)) = (channels.lock(), server.lock()) {
+        if let (Ok(channels), Ok(server), Some(stream)) = (channels.lock(), server.lock(), stream) {
             if let (Some(sender_nick), Ok(clients)) = (nickname, server.registered_clients.lock()) {
-                let sender = (&sender_nick, &stream);
+                let sender = (&sender_nick, stream);
                 Self::send_message(sender, &data, &clients, &channels, &server)?;
                 Self::broadcast_message(
                     data.is_broadcast,
