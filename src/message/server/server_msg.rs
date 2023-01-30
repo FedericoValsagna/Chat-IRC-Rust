@@ -1,5 +1,5 @@
 use crate::{
-    errors::{ServerError, InternalServerError},
+    errors::{InternalServerError, ServerError},
     message::Message,
     parser::{self, command::Command},
     server::Server,
@@ -86,9 +86,14 @@ impl ServerMsg {
     }
 
     /// Sends signal to receiver of connected server
-    fn send_signal(sender: MutexGuard<Sender<Signal>>, signal: Signal) -> Result<(), InternalServerError> {
+    fn send_signal(
+        sender: MutexGuard<Sender<Signal>>,
+        signal: Signal,
+    ) -> Result<(), InternalServerError> {
         if sender.send(signal).is_err() {
-            return Err(InternalServerError::ServerError(ServerError::ErrServermsgfailed));
+            return Err(InternalServerError::ServerError(
+                ServerError::ErrServermsgfailed,
+            ));
         }
         Ok(())
     }

@@ -1,5 +1,5 @@
 use crate::{
-    errors::{MessageError, ServerError, InternalServerError},
+    errors::{InternalServerError, MessageError, ServerError},
     message::Message,
     parser::{self, command::Command},
     threads::signals::Signal,
@@ -62,14 +62,21 @@ impl ServerQuitMessage {
     }
 
     /// Returns Ok if client is operator or if server is root
-    fn validate_operator_or_root(oper: Option<bool>, is_root: bool) -> Result<(), InternalServerError> {
+    fn validate_operator_or_root(
+        oper: Option<bool>,
+        is_root: bool,
+    ) -> Result<(), InternalServerError> {
         if let Some(is_oper) = oper {
             if is_oper || is_root {
                 return Ok(());
             }
-            Err(InternalServerError::MessageError(MessageError::ErrNooperhost))
+            Err(InternalServerError::MessageError(
+                MessageError::ErrNooperhost,
+            ))
         } else {
-            Err(InternalServerError::MessageError(MessageError::ErrNooperhost))
+            Err(InternalServerError::MessageError(
+                MessageError::ErrNooperhost,
+            ))
         }
     }
 
@@ -81,7 +88,9 @@ impl ServerQuitMessage {
     ) -> Result<(), InternalServerError> {
         let msg = format!("SQUIT {} {}", port, comment);
         if sender.send(Signal::ServerQuitSignal(msg)).is_err() {
-            return Err(InternalServerError::ServerError(ServerError::ErrServermsgfailed))
+            return Err(InternalServerError::ServerError(
+                ServerError::ErrServermsgfailed,
+            ));
         }
         Ok(())
     }

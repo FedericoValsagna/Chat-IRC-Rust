@@ -2,7 +2,7 @@ use crate::{
     client::ClientMap,
     errors::{
         error_res::{ERR_NICKCOLLISION, ERR_NONICKNAMEGIVEN, ERR_PASSNEEDEDFIRST},
-        MessageError, InternalServerError, SystemError,
+        InternalServerError, MessageError, SystemError,
     },
     logger::Logger,
     message::Message,
@@ -63,11 +63,15 @@ impl NickMessage {
     ) -> Result<Option<String>, InternalServerError> {
         if !Self::valid_params(data) {
             logger.error_log(ERR_NONICKNAMEGIVEN);
-            return Err(InternalServerError::MessageError(MessageError::ErrNonicknamegiven))
+            return Err(InternalServerError::MessageError(
+                MessageError::ErrNonicknamegiven,
+            ));
         }
         if password.is_none() && !data.is_broadcast {
             logger.error_log(ERR_PASSNEEDEDFIRST);
-            return Err(InternalServerError::MessageError(MessageError::ErrPassneededfirst))
+            return Err(InternalServerError::MessageError(
+                MessageError::ErrPassneededfirst,
+            ));
         }
         if let Ok(server) = server.lock() {
             if Self::valid_nick_input(&data.nickname, &server.registered_clients) {
@@ -75,7 +79,9 @@ impl NickMessage {
                 Ok(Some(data.nickname.to_owned()))
             } else {
                 logger.error_log(ERR_NICKCOLLISION);
-                Err(InternalServerError::MessageError(MessageError::ErrNickcollision))
+                Err(InternalServerError::MessageError(
+                    MessageError::ErrNickcollision,
+                ))
             }
         } else {
             println!("Error locking server");

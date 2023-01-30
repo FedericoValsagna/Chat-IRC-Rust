@@ -23,11 +23,7 @@ use crate::message::server::server_quit::ServerQuitMessage;
 use crate::utils::constants::{RPL_UMODE, RPL_YOUREOPER};
 
 pub fn handle_away(handler: &mut ClientHandler, data: AwayMessage) {
-    AwayMessage::handle_awaymsg(
-        &data,
-        handler.client.nickname.clone(),
-        &handler.server,
-    );
+    AwayMessage::handle_awaymsg(&data, handler.client.nickname.clone(), &handler.server);
 }
 
 pub fn handle_kick(handler: &mut ClientHandler, data: KickMessage) {

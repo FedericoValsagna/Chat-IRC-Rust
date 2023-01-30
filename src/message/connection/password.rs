@@ -1,5 +1,5 @@
 use crate::errors::error_res::{ERR_ALREADYREGISTRED, ERR_NEEDMOREPARAMS};
-use crate::errors::{MessageError, InternalServerError};
+use crate::errors::{InternalServerError, MessageError};
 use crate::logger::Logger;
 use crate::{
     message::Message,
@@ -53,12 +53,16 @@ impl PasswordMessage {
     ) -> Result<String, InternalServerError> {
         if !Self::valid_params(data) {
             logger.error_log(ERR_NEEDMOREPARAMS);
-            return Err(InternalServerError::MessageError(MessageError::ErrNeedmoreparams));
+            return Err(InternalServerError::MessageError(
+                MessageError::ErrNeedmoreparams,
+            ));
         }
 
         if !Self::valid_registration(is_registered) {
             logger.error_log(ERR_ALREADYREGISTRED);
-            return Err(InternalServerError::MessageError(MessageError::ErrAlreadyregistred));
+            return Err(InternalServerError::MessageError(
+                MessageError::ErrAlreadyregistred,
+            ));
         }
 
         Ok(data.password.to_owned())

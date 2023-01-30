@@ -2,7 +2,7 @@ use crate::channel::{Channel, ChannelMap};
 use crate::errors::error_res::{
     ERR_CHANOPRIVSNEEDED, ERR_NEEDMOREPARAMS, ERR_NOSUCHCHANNEL, ERR_NOTONCHANNEL,
 };
-use crate::errors::{MessageError, InternalServerError};
+use crate::errors::{InternalServerError, MessageError};
 use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
@@ -99,7 +99,9 @@ impl KickMessage {
     fn handle_params(data: &KickMessage, logger: &mut Logger) -> Result<(), InternalServerError> {
         if KickMessage::validate_params_amount(data.params.to_owned()) {
             logger.error_log(ERR_NEEDMOREPARAMS);
-            return Err(InternalServerError::MessageError(MessageError::ErrNeedmoreparams))
+            return Err(InternalServerError::MessageError(
+                MessageError::ErrNeedmoreparams,
+            ));
         }
         Ok(())
     }
@@ -111,7 +113,9 @@ impl KickMessage {
     ) -> Result<(), InternalServerError> {
         if !handler_channels.contains_key(&data.channel) {
             logger.error_log(ERR_NOSUCHCHANNEL);
-            return Err(InternalServerError::MessageError(MessageError::ErrNotonchannel))
+            return Err(InternalServerError::MessageError(
+                MessageError::ErrNotonchannel,
+            ));
         }
         Ok(())
     }
@@ -128,12 +132,16 @@ impl KickMessage {
                 let oper_users = &channel.operators;
                 if !oper_users.contains(nick) {
                     logger.error_log(ERR_CHANOPRIVSNEEDED);
-                    return Err(InternalServerError::MessageError(MessageError::ErrChanoprivsneeded))
+                    return Err(InternalServerError::MessageError(
+                        MessageError::ErrChanoprivsneeded,
+                    ));
                 }
             }
             Ok(())
         } else {
-            Err(InternalServerError::MessageError(MessageError::ErrNonicknamegiven))
+            Err(InternalServerError::MessageError(
+                MessageError::ErrNonicknamegiven,
+            ))
         }
     }
 
@@ -147,7 +155,9 @@ impl KickMessage {
         if let Some(Some(channel)) = handler_channels.get(&data.channel) {
             if !channel.members.contains(&data.user) {
                 logger.error_log(ERR_NOTONCHANNEL);
-                return Err(InternalServerError::MessageError(MessageError::ErrNotonchannel))
+                return Err(InternalServerError::MessageError(
+                    MessageError::ErrNotonchannel,
+                ));
             }
         }
 
@@ -160,7 +170,9 @@ impl KickMessage {
             Ok(())
         } else {
             logger.error_log(ERR_NOTONCHANNEL);
-            Err(InternalServerError::MessageError(MessageError::ErrNotonchannel))
+            Err(InternalServerError::MessageError(
+                MessageError::ErrNotonchannel,
+            ))
         }
     }
 

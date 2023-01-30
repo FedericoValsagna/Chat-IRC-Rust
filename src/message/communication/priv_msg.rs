@@ -1,7 +1,7 @@
 use crate::channel::{Channel, ChannelMap};
 use crate::client::Client;
 use crate::errors::error_res::{ERR_NORECIPIENT, ERR_NOSUCHNICK, ERR_NOTEXTTOSEND};
-use crate::errors::{MessageError, SystemError, InternalServerError};
+use crate::errors::{InternalServerError, MessageError, SystemError};
 use crate::parser;
 use crate::server::Server;
 use crate::threads::signals::Signal;
@@ -120,7 +120,7 @@ impl PrivateMessage {
                     .send(Signal::ServerBroadcast((sender_nick, msg)))
                     .is_err()
                 {
-                    return Err(InternalServerError::SystemError(SystemError::ErrSendsignal))
+                    return Err(InternalServerError::SystemError(SystemError::ErrSendsignal));
                 }
                 Ok(())
             }
@@ -191,7 +191,9 @@ impl PrivateMessage {
         }
         let mut err_msg = String::from(ERR_NOTEXTTOSEND);
         Self::send_response(&mut err_msg, sender)?;
-        Err(InternalServerError::MessageError(MessageError::ErrNotexttosend))
+        Err(InternalServerError::MessageError(
+            MessageError::ErrNotexttosend,
+        ))
     }
 
     /// Receives a list of clients and sends the message to each of them
@@ -292,10 +294,13 @@ impl PrivateMessage {
 
     /// Receives a message and stream. Appends the CRLF char at the
     /// end of the message and attempts to send the message to the given stream.
-    fn send_response<R: Write>(text: &mut String, mut receiver: R) -> Result<(), InternalServerError> {
+    fn send_response<R: Write>(
+        text: &mut String,
+        mut receiver: R,
+    ) -> Result<(), InternalServerError> {
         text.push_str(CRLF);
         if let Err(_err) = receiver.write_all(text.as_bytes()) {
-            return Err(InternalServerError::MessageError(MessageError::ErrSendRes))
+            return Err(InternalServerError::MessageError(MessageError::ErrSendRes));
         }
         println!("Sending response...");
         Ok(())

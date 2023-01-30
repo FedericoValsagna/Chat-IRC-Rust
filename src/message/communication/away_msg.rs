@@ -58,7 +58,11 @@ impl AwayMessage {
             &nickname
         };
         if let Ok(server) = server.lock() {
-            if Self::valid_away_status(data, &server.registered_clients, nick.as_ref().unwrap().to_string()) {
+            if Self::valid_away_status(
+                data,
+                &server.registered_clients,
+                nick.as_ref().unwrap().to_string(),
+            ) {
                 if let Some(nick) = nick {
                     Self::broadcast_message(data, &server, nick);
                 }
@@ -69,7 +73,6 @@ impl AwayMessage {
         } else {
             Some(false)
         }
-
     }
 
     fn valid_away_status(data: &AwayMessage, clients: &ClientMap, nick_receiver: String) -> bool {

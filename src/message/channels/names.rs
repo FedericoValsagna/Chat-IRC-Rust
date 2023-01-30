@@ -1,6 +1,6 @@
 use crate::channel::{Channel, ChannelMap};
 use crate::client::handler::ClientHandler;
-use crate::errors::{MessageError, InternalServerError};
+use crate::errors::{InternalServerError, MessageError};
 use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
@@ -92,7 +92,9 @@ impl NamesMessage {
         } else if let Some(nickname) = nickname {
             res = Self::get_required_names(&vec![], channels, nickname.to_string());
         } else {
-            return Err(InternalServerError::MessageError(MessageError::ErrNonicknamegiven));
+            return Err(InternalServerError::MessageError(
+                MessageError::ErrNonicknamegiven,
+            ));
         }
         let res = ClientHandler::response_from(&res);
         stream.write_all(res.as_bytes()).unwrap();

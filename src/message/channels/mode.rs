@@ -1,6 +1,6 @@
 use crate::channel::ChannelMap;
 use crate::client::handler::ClientHandler;
-use crate::errors::{MessageError, InternalServerError};
+use crate::errors::{InternalServerError, MessageError};
 use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
@@ -81,7 +81,9 @@ impl ModeMessage {
                 Self::broadcast_message(&data, server, &client_nickname);
             }
         } else {
-            return Err(InternalServerError::MessageError(MessageError::ErrNeedmoreparams));
+            return Err(InternalServerError::MessageError(
+                MessageError::ErrNeedmoreparams,
+            ));
         }
         Ok(values)
     }
@@ -96,16 +98,22 @@ impl ModeMessage {
             let channel = ModeMessage::get_channel(&mut channels, data)?;
 
             if !channel.members.contains(nickname) {
-                return Err(InternalServerError::MessageError(MessageError::ErrNotonchannel));
+                return Err(InternalServerError::MessageError(
+                    MessageError::ErrNotonchannel,
+                ));
             }
 
             if !channel.operators.contains(nickname) {
-                return Err(InternalServerError::MessageError(MessageError::ErrChanoprivsneeded));
+                return Err(InternalServerError::MessageError(
+                    MessageError::ErrChanoprivsneeded,
+                ));
             }
 
             if let Some(plus_minus_character) = data.sub_commands.chars().next() {
                 if !(plus_minus_character == '+' || plus_minus_character == '-') {
-                    return Err(InternalServerError::MessageError(MessageError::ErrUnknownmode));
+                    return Err(InternalServerError::MessageError(
+                        MessageError::ErrUnknownmode,
+                    ));
                 }
                 let toggle_option = plus_minus_character == '+';
                 let character_commands = &data.sub_commands[1..];
@@ -147,12 +155,16 @@ impl ModeMessage {
                             ModeMessage::change_key(channel, data);
                         }
                         _ => {
-                            return Err(InternalServerError::MessageError(MessageError::ErrNotonchannel));
+                            return Err(InternalServerError::MessageError(
+                                MessageError::ErrNotonchannel,
+                            ));
                         }
                     }
                 }
             } else {
-                return Err(InternalServerError::MessageError(MessageError::ErrNotonchannel));
+                return Err(InternalServerError::MessageError(
+                    MessageError::ErrNotonchannel,
+                ));
             }
         }
         Ok(())
@@ -164,13 +176,17 @@ impl ModeMessage {
         nickname: &String,
     ) -> Result<ModeOptions, InternalServerError> {
         if nickname != &data.name {
-            return Err(InternalServerError::MessageError(MessageError::ErrUsersdontmatch));
+            return Err(InternalServerError::MessageError(
+                MessageError::ErrUsersdontmatch,
+            ));
         }
 
         match data.sub_commands.chars().next() {
             Some(plus_minus_character) => {
                 if !(plus_minus_character == '+' || plus_minus_character == '-') {
-                    return Err(InternalServerError::MessageError(MessageError::ErrUnknownmode));
+                    return Err(InternalServerError::MessageError(
+                        MessageError::ErrUnknownmode,
+                    ));
                 }
 
                 let toggle_option = plus_minus_character == '+';
@@ -193,13 +209,17 @@ impl ModeMessage {
                             }
                         }
                         _ => {
-                            return Err(InternalServerError::MessageError(MessageError::ErrUnknownmode));
+                            return Err(InternalServerError::MessageError(
+                                MessageError::ErrUnknownmode,
+                            ));
                         }
                     }
                 }
                 Ok((is_invisible, is_server_notice_receiver, is_operator))
             }
-            None => Err(InternalServerError::MessageError(MessageError::ErrUnknownmode)),
+            None => Err(InternalServerError::MessageError(
+                MessageError::ErrUnknownmode,
+            )),
         }
     }
 
@@ -211,7 +231,9 @@ impl ModeMessage {
     ) -> Result<(), InternalServerError> {
         if let Some(nickname) = data.additional_keyword.clone() {
             if !channel.members.contains(&nickname) {
-                return Err(InternalServerError::MessageError(MessageError::ErrNotonchannel));
+                return Err(InternalServerError::MessageError(
+                    MessageError::ErrNotonchannel,
+                ));
             }
             if toggle_option {
                 channel.operators.insert(nickname.to_string());
@@ -220,7 +242,9 @@ impl ModeMessage {
             }
             Ok(())
         } else {
-            Err(InternalServerError::MessageError(MessageError::ErrNeedmoreparams))
+            Err(InternalServerError::MessageError(
+                MessageError::ErrNeedmoreparams,
+            ))
         }
     }
 
@@ -250,20 +274,29 @@ impl ModeMessage {
     }
 
     /// Changes the channel user limit. It returns an error if the user limit is lower than the current joined users count
-    fn change_user_limit(channel: &mut Channel, data: &ModeMessage) -> Result<(), InternalServerError> {
+    fn change_user_limit(
+        channel: &mut Channel,
+        data: &ModeMessage,
+    ) -> Result<(), InternalServerError> {
         if let Some(user_limit) = data.additional_keyword.clone() {
             if let Ok(user_limit) = user_limit.parse::<i32>() {
                 // Check if new limit is below current user count
                 if (channel.members.len() as i32) > user_limit {
-                    return Err(InternalServerError::MessageError(MessageError::ErrInvaliduserlimit));
+                    return Err(InternalServerError::MessageError(
+                        MessageError::ErrInvaliduserlimit,
+                    ));
                 }
                 channel.user_limit = user_limit;
                 Ok(())
             } else {
-                Err(InternalServerError::MessageError(MessageError::ErrNeedmoreparams))
+                Err(InternalServerError::MessageError(
+                    MessageError::ErrNeedmoreparams,
+                ))
             }
         } else {
-            Err(InternalServerError::MessageError(MessageError::ErrNeedmoreparams))
+            Err(InternalServerError::MessageError(
+                MessageError::ErrNeedmoreparams,
+            ))
         }
     }
 
@@ -275,7 +308,9 @@ impl ModeMessage {
     ) -> Result<(), InternalServerError> {
         if let Some(nickname) = data.additional_keyword.clone() {
             if !channel.members.contains(&nickname) {
-                return Err(InternalServerError::MessageError(MessageError::ErrNotonchannel));
+                return Err(InternalServerError::MessageError(
+                    MessageError::ErrNotonchannel,
+                ));
             }
             if toggle_option {
                 channel
@@ -286,7 +321,9 @@ impl ModeMessage {
             }
             Ok(())
         } else {
-            Err(InternalServerError::MessageError(MessageError::ErrNeedmoreparams))
+            Err(InternalServerError::MessageError(
+                MessageError::ErrNeedmoreparams,
+            ))
         }
     }
 
@@ -303,7 +340,9 @@ impl ModeMessage {
     fn get_nickname(nickname: &Option<String>) -> Result<String, InternalServerError> {
         match nickname {
             Some(nickname) => Ok(nickname.to_string()),
-            None => Err(InternalServerError::MessageError(MessageError::ErrNosuchnick)),
+            None => Err(InternalServerError::MessageError(
+                MessageError::ErrNosuchnick,
+            )),
         }
     }
 
@@ -314,7 +353,9 @@ impl ModeMessage {
     ) -> Result<&'a mut Channel, InternalServerError> {
         match channels.get_mut(&data.name) {
             Some(Some(channel)) => Ok(channel),
-            _ => Err(InternalServerError::MessageError(MessageError::ErrNotonchannel)),
+            _ => Err(InternalServerError::MessageError(
+                MessageError::ErrNotonchannel,
+            )),
         }
     }
 
@@ -334,7 +375,10 @@ impl ModeMessage {
         Ok(())
     }
 
-    pub fn send_reply<R: Write>(reply: String, receiver: &mut R) -> Result<(), InternalServerError> {
+    pub fn send_reply<R: Write>(
+        reply: String,
+        receiver: &mut R,
+    ) -> Result<(), InternalServerError> {
         let mut text = ClientHandler::response_from(&reply);
         text.push_str(CRLF);
         if let Err(_err) = receiver.write_all(text.as_bytes()) {

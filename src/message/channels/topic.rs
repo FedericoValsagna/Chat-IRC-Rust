@@ -1,5 +1,5 @@
 use crate::channel::{Channel, ChannelMap};
-use crate::errors::{MessageError, InternalServerError};
+use crate::errors::{InternalServerError, MessageError};
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
@@ -83,7 +83,9 @@ impl TopicMessage {
         if let Some(Some(chan_called)) = channels.get_mut(channel) {
             if let Some(new_topic) = topic {
                 if !oper_check {
-                    return Err(InternalServerError::MessageError(MessageError::ErrChanoprivsneeded));
+                    return Err(InternalServerError::MessageError(
+                        MessageError::ErrChanoprivsneeded,
+                    ));
                 }
                 let res_msg = format!("{} {}", RPL_TOPIC, &new_topic);
                 chan_called.topic = new_topic.to_string();
@@ -95,7 +97,9 @@ impl TopicMessage {
                 return Ok((res_msg, false));
             }
         }
-        Err(InternalServerError::MessageError(MessageError::ErrNotonchannel))
+        Err(InternalServerError::MessageError(
+            MessageError::ErrNotonchannel,
+        ))
     }
 
     /// Handles the flow when the topic message is called.
@@ -106,7 +110,9 @@ impl TopicMessage {
         server: &Arc<Mutex<Server>>,
     ) -> Result<String, InternalServerError> {
         if Self::validate_params_amount(data.params.to_owned()) {
-            return Err(InternalServerError::MessageError(MessageError::ErrNeedmoreparams));
+            return Err(InternalServerError::MessageError(
+                MessageError::ErrNeedmoreparams,
+            ));
         }
 
         let mut channels = channels.lock().unwrap();
@@ -119,7 +125,9 @@ impl TopicMessage {
 
         if let Ok(server) = server.lock() {
             if !Self::check_member(&mut channels, nick, &data.channel) && !server.is_root {
-                return Err(InternalServerError::MessageError(MessageError::ErrNotonchannel));
+                return Err(InternalServerError::MessageError(
+                    MessageError::ErrNotonchannel,
+                ));
             }
         }
 
@@ -136,10 +144,14 @@ impl TopicMessage {
                     }
                 }
             } else {
-                Err(InternalServerError::MessageError(MessageError::ErrNosuchchannel))
+                Err(InternalServerError::MessageError(
+                    MessageError::ErrNosuchchannel,
+                ))
             }
         } else {
-            Err(InternalServerError::MessageError(MessageError::ErrNosuchnick))
+            Err(InternalServerError::MessageError(
+                MessageError::ErrNosuchnick,
+            ))
         }
     }
 
