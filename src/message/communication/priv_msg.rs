@@ -217,15 +217,12 @@ impl PrivateMessage {
             })
             .map(|client| client.unwrap())
             .collect();
-        println!("Mis clientes registrados son: {:?}", server.registered_clients.lock().unwrap());
         for client in receivers.iter() {
             let name = client.nickname.as_ref().unwrap();
             match &client.socket {
                 Some(receiver) => {
                     let mut msg = format!("PRIVMSG {} {}", sender.0, msg);
                     Self::send_response(&mut msg, receiver)?;
-                    println!("EL SENDER DEL PRIVMSG ES: {}", sender.0);
-                    println!("CLIENT RECEIVER: {:?}", client);
                     if client.is_away {
                         if is_broadcast {
                             let msg_params =
@@ -247,12 +244,9 @@ impl PrivateMessage {
                                 format!("PRIVMSG {} {}", name, client.away_msg.as_ref().unwrap());
                             Self::send_response(&mut msg, sender.1)?;
                         }
-                    } else {
-                        println!("Unsetting away status")
                     }
                 }
                 _ => {
-                    println!("Entre al brazo de afuera del receiver");
                     if is_broadcast {
                         return Ok(());
                     }

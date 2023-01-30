@@ -25,7 +25,6 @@ use crate::utils::constants::{RPL_UMODE, RPL_YOUREOPER};
 pub fn handle_away(handler: &mut ClientHandler, data: AwayMessage) {
     AwayMessage::handle_awaymsg(
         &data,
-        &handler.server.lock().unwrap().registered_clients,
         handler.client.nickname.clone(),
         &handler.server,
     );
@@ -122,11 +121,13 @@ pub fn handle_whois(handler: &mut ClientHandler, data: WhoIsQueryMessage) {
 }
 
 pub fn handle_privmsg(handler: &mut ClientHandler, data: PrivateMessage) {
+    println!("HANDLE PRIVMSG");
     let nick = if data.is_broadcast {
         data.broadcast_sender.clone()
     } else {
         handler.client.nickname.clone()
     };
+    println!("After clone");
     if let Err(error) = PrivateMessage::send_privmsg(
         data,
         nick,
@@ -134,10 +135,12 @@ pub fn handle_privmsg(handler: &mut ClientHandler, data: PrivateMessage) {
         handler.channels.clone(),
         &handler.server,
     ) {
+        println!("salio error de send_privmsg");
         handler.logger.error_log(&error.to_string())
     } else {
         handler.logger.info_log("OK_PRIVMSG");
     }
+    println!("After send_privmsg");
 }
 
 pub fn handle_server_quit(handler: &mut ClientHandler, data: ServerQuitMessage) {

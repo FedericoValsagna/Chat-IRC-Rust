@@ -49,7 +49,6 @@ impl AwayMessage {
     /// This function is in charge of processing the away message returning a response.
     pub fn handle_awaymsg(
         data: &AwayMessage,
-        clients: &ClientMap,
         nickname: Option<String>,
         server: &Arc<Mutex<Server>>,
     ) -> Option<bool> {
@@ -58,36 +57,36 @@ impl AwayMessage {
         } else {
             &nickname
         };
-        if Self::valid_away_status(data, clients, nick.as_ref().unwrap().to_string()) {
-            if let Some(nick) = nick {
-                Self::broadcast_message(data, server, nick);
+        if let Ok(server) = server.lock() {
+            if Self::valid_away_status(data, &server.registered_clients, nick.as_ref().unwrap().to_string()) {
+                if let Some(nick) = nick {
+                    Self::broadcast_message(data, &server, nick);
+                }
+                Some(true)
+            } else {
+                Some(false)
             }
-            Some(true)
         } else {
             Some(false)
         }
+
     }
 
     fn valid_away_status(data: &AwayMessage, clients: &ClientMap, nick_receiver: String) -> bool {
         let mut clients = clients.lock().unwrap();
         let client = clients.get_mut(&nick_receiver);
-        println!("Este es mi cliente: {:?}", &client.as_ref().unwrap());
         if let Some(msg) = &data.message {
             if let Some(client) = client {
-                println!("Seteo AWAY");
                 client.is_away = true;
                 client.away_msg = Some(msg.to_string());
-                println!("CLIENTE CON AWAY: {:?}", client);
                 true
             } else {
                 println!("Error obtaining client!");
                 false
             }
         } else if let Some(client) = client {
-            println!("Deseteo AWAY");
             client.is_away = false;
             client.away_msg = None;
-            println!("CLIENTE SIN AWAY: {:?}", client);
             false
         } else {
             println!("Error obtaining client!");
@@ -95,17 +94,15 @@ impl AwayMessage {
         }
     }
 
-    fn broadcast_message(data: &AwayMessage, server: &Arc<Mutex<Server>>, client_nick: &str) {
-        if let Ok(server) = server.lock() {
-            if !Self::should_broadcast(data, &server) {
-                return;
-            }
-            let msg = Self::build_msg_to_broadcast(data, client_nick);
-            Self::send_signal_to_server(msg, &server.sender, client_nick);
+    fn broadcast_message(data: &AwayMessage, server: &Server, client_nick: &str) {
+        if !Self::should_broadcast(data, server) {
+            return;
         }
+        let msg = Self::build_msg_to_broadcast(data, client_nick);
+        Self::send_signal_to_server(msg, &server.sender, client_nick);
     }
 
-    fn should_broadcast(data: &AwayMessage, server: &MutexGuard<Server>) -> bool {
+    fn should_broadcast(data: &AwayMessage, server: &Server) -> bool {
         !data.is_broadcast || server.is_root
     }
 
