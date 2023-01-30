@@ -1,6 +1,6 @@
 use crate::{
     client::Client,
-    errors::MessageError,
+    errors::{MessageError, InternalServerError},
     message::Message,
     parser::{self, command::Command},
     threads::signals::Signal,
@@ -42,15 +42,15 @@ impl ClientInfoMsg {
     pub fn execute_client_information(
         sender: &Arc<Mutex<Sender<Signal>>>,
         data: ClientInfoMsg,
-    ) -> Result<(), MessageError> {
+    ) -> Result<(), InternalServerError> {
         if !Self::validate_params_amount(data.params.clone()) {
-            return Err(MessageError::ErrNeedmoreparams);
+            return Err(InternalServerError::MessageError(MessageError::ErrNeedmoreparams));
         }
         let registered_client = build_client_data(data);
         let signal = Signal::ClientInfo(registered_client);
         match sender.lock().unwrap().send(signal) {
             Ok(_) => Ok(()),
-            Err(_) => Err(MessageError::ErrSendRes),
+            Err(_) => Err(InternalServerError::MessageError(MessageError::ErrSendRes)),
         }
     }
 }

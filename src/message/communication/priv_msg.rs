@@ -1,7 +1,7 @@
 use crate::channel::{Channel, ChannelMap};
 use crate::client::Client;
 use crate::errors::error_res::{ERR_NORECIPIENT, ERR_NOSUCHNICK, ERR_NOTEXTTOSEND};
-use crate::errors::{MessageError, SystemError};
+use crate::errors::{MessageError, SystemError, InternalServerError};
 use crate::parser;
 use crate::server::Server;
 use crate::threads::signals::Signal;
@@ -61,7 +61,7 @@ impl PrivateMessage {
         stream: &Option<TcpStream>,
         channels: ChannelMap,
         server: &Arc<Mutex<Server>>,
-    ) -> Result<(), SystemError> {
+    ) -> Result<(), InternalServerError> {
         if let (Ok(channels), Ok(server), Some(stream)) = (channels.lock(), server.lock(), stream) {
             if let (Some(sender_nick), Ok(clients)) = (nickname, server.registered_clients.lock()) {
                 let sender = (&sender_nick, stream);
@@ -86,7 +86,7 @@ impl PrivateMessage {
         command: &Command,
         sender_nick: &str,
         is_away: bool,
-    ) -> Result<(), SystemError> {
+    ) -> Result<(), InternalServerError> {
         if !Self::should_broadcast(is_broadcast, server.is_root, is_away) {
             return Ok(());
         }
@@ -112,7 +112,7 @@ impl PrivateMessage {
         sender: &Arc<Mutex<Sender<Signal>>>,
         msg: String,
         sender_nick: &str,
-    ) -> Result<(), SystemError> {
+    ) -> Result<(), InternalServerError> {
         match sender.lock() {
             Ok(sender) => {
                 let sender_nick = sender_nick.to_string();
@@ -120,11 +120,11 @@ impl PrivateMessage {
                     .send(Signal::ServerBroadcast((sender_nick, msg)))
                     .is_err()
                 {
-                    return Err(SystemError::ErrSendsignal);
+                    return Err(InternalServerError::SystemError(SystemError::ErrSendsignal))
                 }
                 Ok(())
             }
-            Err(_) => Err(SystemError::ErrLock),
+            Err(_) => Err(InternalServerError::SystemError(SystemError::ErrLock)),
         }
     }
 
@@ -135,7 +135,7 @@ impl PrivateMessage {
         clients: &HashMap<String, Client>,
         channels: &HashMap<String, Option<Channel>>,
         server: &Server,
-    ) -> Result<(), SystemError> {
+    ) -> Result<(), InternalServerError> {
         let mut text = data.text.to_owned();
         Self::validate_msg_to_send(&text, sender.1).unwrap();
         let receivers = Self::get_receivers(&data.recievers, clients, sender.1, server).unwrap();
@@ -185,13 +185,13 @@ impl PrivateMessage {
 
     /// Receives a message and checks if its empty. If its empty it
     /// will send the ERR_NOTEXTTOSEND error to sending client
-    fn validate_msg_to_send(msg: &String, sender: &TcpStream) -> Result<(), MessageError> {
+    fn validate_msg_to_send(msg: &String, sender: &TcpStream) -> Result<(), InternalServerError> {
         if !msg.is_empty() {
             return Ok(());
         }
         let mut err_msg = String::from(ERR_NOTEXTTOSEND);
         Self::send_response(&mut err_msg, sender)?;
-        Err(MessageError::ErrNotexttosend)
+        Err(InternalServerError::MessageError(MessageError::ErrNotexttosend))
     }
 
     /// Receives a list of clients and sends the message to each of them
@@ -201,7 +201,7 @@ impl PrivateMessage {
         sender: (&String, &TcpStream),
         is_broadcast: bool,
         server: &Server,
-    ) -> Result<(), MessageError> {
+    ) -> Result<(), InternalServerError> {
         let receivers: Vec<&Client> = receivers
             .iter()
             .filter(|client| {
@@ -266,7 +266,7 @@ impl PrivateMessage {
         sender: (&String, &TcpStream),
         is_broadcast: bool,
         server_name: &str,
-    ) -> Result<(), MessageError> {
+    ) -> Result<(), InternalServerError> {
         let (sender_nick, sender_stream) = sender;
         for channel in channels.iter() {
             for nick in channel.members.iter() {
@@ -292,10 +292,10 @@ impl PrivateMessage {
 
     /// Receives a message and stream. Appends the CRLF char at the
     /// end of the message and attempts to send the message to the given stream.
-    fn send_response<R: Write>(text: &mut String, mut receiver: R) -> Result<(), MessageError> {
+    fn send_response<R: Write>(text: &mut String, mut receiver: R) -> Result<(), InternalServerError> {
         text.push_str(CRLF);
         if let Err(_err) = receiver.write_all(text.as_bytes()) {
-            return Err(MessageError::ErrSendRes);
+            return Err(InternalServerError::MessageError(MessageError::ErrSendRes))
         }
         println!("Sending response...");
         Ok(())
@@ -309,7 +309,7 @@ impl PrivateMessage {
         clients: &'a HashMap<String, Client>,
         sender: &TcpStream,
         server: &Server,
-    ) -> Result<Vec<Option<&'a Client>>, MessageError> {
+    ) -> Result<Vec<Option<&'a Client>>, InternalServerError> {
         let mut map = vec![];
         for nick in receivers.iter() {
             match clients.get(nick) {

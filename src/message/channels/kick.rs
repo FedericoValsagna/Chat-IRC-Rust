@@ -2,7 +2,7 @@ use crate::channel::{Channel, ChannelMap};
 use crate::errors::error_res::{
     ERR_CHANOPRIVSNEEDED, ERR_NEEDMOREPARAMS, ERR_NOSUCHCHANNEL, ERR_NOTONCHANNEL,
 };
-use crate::errors::MessageError;
+use crate::errors::{MessageError, InternalServerError};
 use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
@@ -96,10 +96,10 @@ impl KickMessage {
         true
     }
 
-    fn handle_params(data: &KickMessage, logger: &mut Logger) -> Result<(), MessageError> {
+    fn handle_params(data: &KickMessage, logger: &mut Logger) -> Result<(), InternalServerError> {
         if KickMessage::validate_params_amount(data.params.to_owned()) {
             logger.error_log(ERR_NEEDMOREPARAMS);
-            return Err(MessageError::ErrNeedmoreparams);
+            return Err(InternalServerError::MessageError(MessageError::ErrNeedmoreparams))
         }
         Ok(())
     }
@@ -108,10 +108,10 @@ impl KickMessage {
         data: &KickMessage,
         logger: &mut Logger,
         handler_channels: &MutexGuard<HashMap<String, Option<Channel>, RandomState>>,
-    ) -> Result<(), MessageError> {
+    ) -> Result<(), InternalServerError> {
         if !handler_channels.contains_key(&data.channel) {
             logger.error_log(ERR_NOSUCHCHANNEL);
-            return Err(MessageError::ErrNotonchannel);
+            return Err(InternalServerError::MessageError(MessageError::ErrNotonchannel))
         }
         Ok(())
     }
@@ -121,19 +121,19 @@ impl KickMessage {
         handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>, RandomState>>,
         channel: &String,
         nick: &Option<String>,
-    ) -> Result<(), MessageError> {
+    ) -> Result<(), InternalServerError> {
         if let Some(nick) = nick {
             let chl = handler_channels.get_mut(channel).unwrap();
             if let Some(channel) = chl {
                 let oper_users = &channel.operators;
                 if !oper_users.contains(nick) {
                     logger.error_log(ERR_CHANOPRIVSNEEDED);
-                    return Err(MessageError::ErrChanoprivsneeded);
+                    return Err(InternalServerError::MessageError(MessageError::ErrChanoprivsneeded))
                 }
             }
             Ok(())
         } else {
-            Err(MessageError::ErrNonicknamegiven)
+            Err(InternalServerError::MessageError(MessageError::ErrNonicknamegiven))
         }
     }
 
@@ -143,11 +143,11 @@ impl KickMessage {
         handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>, RandomState>>,
         server: &Arc<Mutex<Server>>,
         nick: &Option<String>,
-    ) -> Result<(), MessageError> {
+    ) -> Result<(), InternalServerError> {
         if let Some(Some(channel)) = handler_channels.get(&data.channel) {
             if !channel.members.contains(&data.user) {
                 logger.error_log(ERR_NOTONCHANNEL);
-                return Err(MessageError::ErrNotonchannel);
+                return Err(InternalServerError::MessageError(MessageError::ErrNotonchannel))
             }
         }
 
@@ -160,7 +160,7 @@ impl KickMessage {
             Ok(())
         } else {
             logger.error_log(ERR_NOTONCHANNEL);
-            Err(MessageError::ErrNotonchannel)
+            Err(InternalServerError::MessageError(MessageError::ErrNotonchannel))
         }
     }
 

@@ -6,7 +6,7 @@ use crate::server::Server;
 use crate::threads::signals::Signal;
 use std::io::Write;
 use std::sync::mpsc::Sender;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex};
 
 /// This struct models an away operation in our server.  
 /// `command`: a command representing the action to be performed.  
