@@ -68,30 +68,31 @@ impl AwayMessage {
         }
     }
 
-    fn valid_away_status(
-        data: &AwayMessage,
-        clients: &ClientMap,
-        nick_receiver: String,
-    ) -> bool {
+    fn valid_away_status(data: &AwayMessage, clients: &ClientMap, nick_receiver: String) -> bool {
         let mut clients = clients.lock().unwrap();
         let client = clients.get_mut(&nick_receiver);
+        println!("Este es mi cliente: {:?}", &client.as_ref().unwrap());
         if let Some(msg) = &data.message {
             if let Some(client) = client {
-                client.is_away = Some(true);
+                println!("Seteo AWAY");
+                client.is_away = true;
                 client.away_msg = Some(msg.to_string());
+                println!("CLIENTE CON AWAY: {:?}", client);
                 true
             } else {
                 println!("Error obtaining client!");
                 false
             }
         } else if let Some(client) = client {
-            client.is_away = Some(false);
+            println!("Deseteo AWAY");
+            client.is_away = false;
             client.away_msg = None;
+            println!("CLIENTE SIN AWAY: {:?}", client);
             false
         } else {
             println!("Error obtaining client!");
             false
-    }
+        }
     }
 
     fn broadcast_message(data: &AwayMessage, server: &Arc<Mutex<Server>>, client_nick: &str) {
