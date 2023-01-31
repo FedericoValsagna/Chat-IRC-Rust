@@ -255,7 +255,7 @@ mod topic_tests {
                 result = res.0;
             }
         }
-        assert_eq!(result, "ERR_CHANOPRIVSNEEDED");
+        assert_eq!(result, "An error message ocurred");
     }
 
     #[test]

@@ -132,12 +132,11 @@ impl AwayMessage {
 
 #[cfg(test)]
 mod away_tests {
-    use std::{
-        collections::HashMap,
-        sync::{Arc, Mutex},
-    };
 
-    use crate::parser::command;
+    use crate::{
+        mocks::{registered_clients_mock::ClientMock, ClientMapMock},
+        parser::command,
+    };
 
     use super::AwayMessage;
 
@@ -148,18 +147,24 @@ mod away_tests {
             message: Some("vacaciones!".to_string()),
             is_broadcast: false,
             broadcast_sender: None,
-            params: vec!["vacaciones".to_string()],
+            params: vec!["vacaciones!".to_string()],
         };
 
-        let clients_data = Arc::new(Mutex::new(HashMap::new()));
+        let mut clients_data = ClientMapMock::new();
+        let client = ClientMock::mock_client();
+        clients_data.insert("mickey_mouse".to_string(), client.clone());
 
-        let is_away =
-            AwayMessage::valid_away_status(&status_data, &clients_data, "mickey_mouse".to_string());
+        AwayMessage::valid_away_status(
+            &status_data,
+            &clients_data.clients,
+            "mickey_mouse".to_string(),
+        );
 
-        let is_nick_added = clients_data.lock().unwrap().contains_key("mickey_mouse");
+        let mut client_lock = clients_data.clients.lock().unwrap();
+        let client = client_lock.get_mut(&"mickey_mouse".to_string());
 
-        assert!(is_away);
-        assert!(is_nick_added);
+        assert!(client.as_ref().unwrap().is_away);
+        assert_eq!(client.unwrap().away_msg.as_ref().unwrap(), "vacaciones!");
     }
 
     #[test]
@@ -172,14 +177,20 @@ mod away_tests {
             params: vec![],
         };
 
-        let clients_data = Arc::new(Mutex::new(HashMap::new()));
+        let mut clients_data = ClientMapMock::new();
+        let client = ClientMock::mock_client();
+        clients_data.insert("mickey_mouse".to_string(), client.clone());
 
-        let is_away =
-            AwayMessage::valid_away_status(&status_data, &clients_data, "mickey_mouse".to_string());
+        AwayMessage::valid_away_status(
+            &status_data,
+            &clients_data.clients,
+            "mickey_mouse".to_string(),
+        );
 
-        let is_nick_added = clients_data.lock().unwrap().contains_key("mickey_mouse");
+        let mut client_lock = clients_data.clients.lock().unwrap();
+        let client = client_lock.get_mut(&"mickey_mouse".to_string());
 
-        assert!(!is_away);
-        assert!(is_nick_added);
+        assert!(!client.as_ref().unwrap().is_away);
+        assert!(client.unwrap().away_msg.is_none());
     }
 }
