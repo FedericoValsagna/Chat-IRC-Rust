@@ -58,7 +58,7 @@ impl ListMessage {
     ) {
         if ListMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
-            Self::log_need_more_params(logger, &error);
+            logger.error_log(ERR_NEEDMOREPARAMS);
             stream.write_all(error.as_bytes()).unwrap();
             return;
         }
@@ -84,13 +84,13 @@ impl ListMessage {
 
                 let res = ClientHandler::response_from(message.as_str());
                 stream.write_all(res.as_bytes()).unwrap();
-                Self::log_list(logger);
+                logger.info_log("Logged INFO for list input");
                 return;
             }
             let res_msg = Self::list_channels(channels, cls);
             let res = ClientHandler::response_from(&res_msg);
             stream.write_all(res.as_bytes()).unwrap();
-            Self::log_list(logger);
+            logger.info_log("Logged INFO for list input");
         }
     }
 
@@ -106,17 +106,6 @@ impl ListMessage {
             }
         });
         format!("{} {:?}", RPL_LISTEND, channels_to_list)
-    }
-
-    fn log_list(logger: &mut Logger) {
-        logger.info_log("Logged INFO for list input".to_string());
-    }
-
-    fn log_need_more_params(logger: &mut Logger, error: &str) {
-        logger.error_log(
-            error,
-            format!("Logged {} for list input", ERR_NEEDMOREPARAMS),
-        );
     }
 }
 

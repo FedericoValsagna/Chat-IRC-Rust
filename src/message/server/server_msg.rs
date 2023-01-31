@@ -1,5 +1,5 @@
 use crate::{
-    errors::error::{self, Error},
+    errors::{InternalServerError, ServerError},
     message::Message,
     parser::{self, command::Command},
     server::Server,
@@ -55,7 +55,7 @@ impl ServerMsg {
         server_name: &str,
         hopcount: &str,
         port: &str,
-    ) -> Result<(), Error> {
+    ) -> Result<(), InternalServerError> {
         if let Ok(server_sender) = current_server.sender.lock() {
             if current_server.is_root {
                 Self::send_signal_to_server(server_sender, server_name, hopcount, port)?;
@@ -78,7 +78,7 @@ impl ServerMsg {
         name: &str,
         hopcount: &str,
         port: &str,
-    ) -> Result<(), Error> {
+    ) -> Result<(), InternalServerError> {
         let server_msg = format!("SERVER {} {} {}", name, hopcount, port);
         let signal = Signal::ServerSignal(server_msg);
         Self::send_signal(sender, signal)?;
@@ -86,9 +86,14 @@ impl ServerMsg {
     }
 
     /// Sends signal to receiver of connected server
-    fn send_signal(sender: MutexGuard<Sender<Signal>>, signal: Signal) -> Result<(), Error> {
+    fn send_signal(
+        sender: MutexGuard<Sender<Signal>>,
+        signal: Signal,
+    ) -> Result<(), InternalServerError> {
         if sender.send(signal).is_err() {
-            return Err(error::server_msg_failed());
+            return Err(InternalServerError::ServerError(
+                ServerError::ErrServermsgfailed,
+            ));
         }
         Ok(())
     }

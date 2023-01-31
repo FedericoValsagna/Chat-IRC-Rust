@@ -48,7 +48,7 @@ impl NicknamesMessage {
     pub fn handle_nicknamesmsg(clients: &ClientMap, logger: &mut Logger, stream: &mut TcpStream) {
         let res = Self::display_nicknames(clients);
         stream.write_all(res.as_bytes()).unwrap();
-        Self::log_nicknames_display(logger);
+        logger.info_log("Logged INFO for nicknames input");
     }
 
     /// This function is in charge of displaying the nicknames.  
@@ -61,17 +61,13 @@ impl NicknamesMessage {
         let res = nicknames_list.join(" ");
         ClientHandler::response_from(&res)
     }
-
-    fn log_nicknames_display(logger: &mut Logger) {
-        logger.info_log("Logged INFO for nicknames input".to_string());
-    }
 }
 
 #[cfg(test)]
 mod nicknames_tests {
 
-    use crate::mocks::{ClientMapMock, registered_clients_mock::ClientMock};
     use super::NicknamesMessage;
+    use crate::mocks::{registered_clients_mock::ClientMock, ClientMapMock};
 
     #[test]
     fn test_display_nicknames() {
@@ -79,7 +75,7 @@ mod nicknames_tests {
         let client = ClientMock::mock_client();
         map.insert("mickey_mouse".to_string(), client);
         let nicknames = NicknamesMessage::display_nicknames(&map.clients);
-    
+
         assert_eq!(nicknames, "RPL_NICKNAMES mickey_mouse\r\n")
     }
 }

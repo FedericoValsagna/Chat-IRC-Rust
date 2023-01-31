@@ -1,4 +1,4 @@
-use crate::client::handler::ClientMessageStatus;
+use crate::client::ClientMap;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
@@ -6,7 +6,7 @@ use crate::server::Server;
 use crate::threads::signals::Signal;
 use std::io::Write;
 use std::sync::mpsc::Sender;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex};
 
 /// This struct models an away operation in our server.  
 /// `command`: a command representing the action to be performed.  
@@ -49,7 +49,6 @@ impl AwayMessage {
     /// This function is in charge of processing the away message returning a response.
     pub fn handle_awaymsg(
         data: &AwayMessage,
-        clients_data: &ClientMessageStatus,
         nickname: Option<String>,
         server: &Arc<Mutex<Server>>,
     ) -> Option<bool> {
@@ -58,49 +57,55 @@ impl AwayMessage {
         } else {
             &nickname
         };
-        if Self::valid_away_status(data, clients_data, nick.as_ref().unwrap().to_string()) {
-            if let Some(nick) = nick {
-                Self::broadcast_message(data, server, nick);
+        if let Ok(server) = server.lock() {
+            if Self::valid_away_status(
+                data,
+                &server.registered_clients,
+                nick.as_ref().unwrap().to_string(),
+            ) {
+                if let Some(nick) = nick {
+                    Self::broadcast_message(data, &server, nick);
+                }
+                Some(true)
+            } else {
+                Some(false)
             }
-            Some(true)
         } else {
             Some(false)
         }
     }
 
-    fn valid_away_status(
-        data: &AwayMessage,
-        clients_data: &ClientMessageStatus,
-        nick_receiver: String,
-    ) -> bool {
+    fn valid_away_status(data: &AwayMessage, clients: &ClientMap, nick_receiver: String) -> bool {
+        let mut clients = clients.lock().unwrap();
+        let client = clients.get_mut(&nick_receiver);
         if let Some(msg) = &data.message {
-            clients_data
-                .lock()
-                .unwrap()
-                .insert(nick_receiver.clone(), Some(msg.to_string()));
-            println!(
-                "AWAY STATUS DE {:?} IS {:?}",
-                nick_receiver,
-                clients_data.lock().unwrap().get(&nick_receiver).unwrap()
-            );
-            true
+            if let Some(client) = client {
+                client.is_away = true;
+                client.away_msg = Some(msg.to_string());
+                true
+            } else {
+                println!("Error obtaining client!");
+                false
+            }
+        } else if let Some(client) = client {
+            client.is_away = false;
+            client.away_msg = None;
+            false
         } else {
-            clients_data.lock().unwrap().insert(nick_receiver, None);
+            println!("Error obtaining client!");
             false
         }
     }
 
-    fn broadcast_message(data: &AwayMessage, server: &Arc<Mutex<Server>>, client_nick: &str) {
-        if let Ok(server) = server.lock() {
-            if !Self::should_broadcast(data, &server) {
-                return;
-            }
-            let msg = Self::build_msg_to_broadcast(data, client_nick);
-            Self::send_signal_to_server(msg, &server.sender, client_nick);
+    fn broadcast_message(data: &AwayMessage, server: &Server, client_nick: &str) {
+        if !Self::should_broadcast(data, server) {
+            return;
         }
+        let msg = Self::build_msg_to_broadcast(data, client_nick);
+        Self::send_signal_to_server(msg, &server.sender, client_nick);
     }
 
-    fn should_broadcast(data: &AwayMessage, server: &MutexGuard<Server>) -> bool {
+    fn should_broadcast(data: &AwayMessage, server: &Server) -> bool {
         !data.is_broadcast || server.is_root
     }
 
@@ -127,12 +132,11 @@ impl AwayMessage {
 
 #[cfg(test)]
 mod away_tests {
-    use std::{
-        collections::HashMap,
-        sync::{Arc, Mutex},
-    };
 
-    use crate::parser::command;
+    use crate::{
+        mocks::{registered_clients_mock::ClientMock, ClientMapMock},
+        parser::command,
+    };
 
     use super::AwayMessage;
 
@@ -143,18 +147,24 @@ mod away_tests {
             message: Some("vacaciones!".to_string()),
             is_broadcast: false,
             broadcast_sender: None,
-            params: vec!["vacaciones".to_string()],
+            params: vec!["vacaciones!".to_string()],
         };
 
-        let clients_data = Arc::new(Mutex::new(HashMap::new()));
+        let mut clients_data = ClientMapMock::new();
+        let client = ClientMock::mock_client();
+        clients_data.insert("mickey_mouse".to_string(), client.clone());
 
-        let is_away =
-            AwayMessage::valid_away_status(&status_data, &clients_data, "mickey_mouse".to_string());
+        AwayMessage::valid_away_status(
+            &status_data,
+            &clients_data.clients,
+            "mickey_mouse".to_string(),
+        );
 
-        let is_nick_added = clients_data.lock().unwrap().contains_key("mickey_mouse");
+        let mut client_lock = clients_data.clients.lock().unwrap();
+        let client = client_lock.get_mut(&"mickey_mouse".to_string());
 
-        assert!(is_away);
-        assert!(is_nick_added);
+        assert!(client.as_ref().unwrap().is_away);
+        assert_eq!(client.unwrap().away_msg.as_ref().unwrap(), "vacaciones!");
     }
 
     #[test]
@@ -167,14 +177,20 @@ mod away_tests {
             params: vec![],
         };
 
-        let clients_data = Arc::new(Mutex::new(HashMap::new()));
+        let mut clients_data = ClientMapMock::new();
+        let client = ClientMock::mock_client();
+        clients_data.insert("mickey_mouse".to_string(), client.clone());
 
-        let is_away =
-            AwayMessage::valid_away_status(&status_data, &clients_data, "mickey_mouse".to_string());
+        AwayMessage::valid_away_status(
+            &status_data,
+            &clients_data.clients,
+            "mickey_mouse".to_string(),
+        );
 
-        let is_nick_added = clients_data.lock().unwrap().contains_key("mickey_mouse");
+        let mut client_lock = clients_data.clients.lock().unwrap();
+        let client = client_lock.get_mut(&"mickey_mouse".to_string());
 
-        assert!(!is_away);
-        assert!(is_nick_added);
+        assert!(!client.as_ref().unwrap().is_away);
+        assert!(client.unwrap().away_msg.is_none());
     }
 }

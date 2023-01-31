@@ -1,9 +1,8 @@
 use crate::channel::{Channel, ChannelMap};
-use crate::client::handler::ClientHandler;
-use crate::errors::error::Error;
 use crate::errors::error_res::{
-    ERR_CHANOPRIVSNEEDED, ERR_NONICKNAMEGIVEN, ERR_NOSUCHCHANNEL, ERR_NOTONCHANNEL,
+    ERR_CHANOPRIVSNEEDED, ERR_NEEDMOREPARAMS, ERR_NOSUCHCHANNEL, ERR_NOTONCHANNEL,
 };
+use crate::errors::{InternalServerError, MessageError};
 use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
@@ -74,37 +73,35 @@ impl KickMessage {
         let mut handler_channels = channels.lock().unwrap();
 
         if let Err(error) = Self::handle_params(&data, logger) {
-            stream.write_all(error.name.as_bytes()).unwrap();
+            stream.write_all(error.to_string().as_bytes()).unwrap();
             return false;
         };
         if let Err(error) = Self::handle_no_such_channel(&data, logger, &handler_channels) {
-            stream.write_all(error.name.as_bytes()).unwrap();
+            stream.write_all(error.to_string().as_bytes()).unwrap();
             return false;
         };
         if let Err(error) =
             Self::handle_oper_priviligies_needed(logger, &mut handler_channels, &data.channel, nick)
         {
-            stream.write_all(error.name.as_bytes()).unwrap();
+            stream.write_all(error.to_string().as_bytes()).unwrap();
             return false;
         };
         if let Err(error) =
             Self::handle_not_on_channel(&data, logger, &mut handler_channels, server, nick)
         {
-            stream.write_all(error.name.as_bytes()).unwrap();
+            stream.write_all(error.to_string().as_bytes()).unwrap();
         } else {
-            Self::log_kick_operation(logger);
+            logger.info_log("Logged INFO for kick input");
         }
         true
     }
 
-    fn handle_params(data: &KickMessage, logger: &mut Logger) -> Result<(), Error> {
+    fn handle_params(data: &KickMessage, logger: &mut Logger) -> Result<(), InternalServerError> {
         if KickMessage::validate_params_amount(data.params.to_owned()) {
-            let error = ClientHandler::response_from("ERR_NEEDMOREPARAMS");
-            logger.error_log(&error, "Logged ERROR for kick input".to_string());
-            return Err(Error {
-                name: error,
-                message: "".to_string(),
-            });
+            logger.error_log(ERR_NEEDMOREPARAMS);
+            return Err(InternalServerError::MessageError(
+                MessageError::ErrNeedmoreparams,
+            ));
         }
         Ok(())
     }
@@ -113,17 +110,12 @@ impl KickMessage {
         data: &KickMessage,
         logger: &mut Logger,
         handler_channels: &MutexGuard<HashMap<String, Option<Channel>, RandomState>>,
-    ) -> Result<(), Error> {
+    ) -> Result<(), InternalServerError> {
         if !handler_channels.contains_key(&data.channel) {
-            let error = ClientHandler::response_from(ERR_NOSUCHCHANNEL);
-            logger.error_log(
-                &error,
-                format!("Logged {} for kick input", ERR_NOSUCHCHANNEL),
-            );
-            return Err(Error {
-                name: error,
-                message: "".to_string(),
-            });
+            logger.error_log(ERR_NOSUCHCHANNEL);
+            return Err(InternalServerError::MessageError(
+                MessageError::ErrNotonchannel,
+            ));
         }
         Ok(())
     }
@@ -133,30 +125,23 @@ impl KickMessage {
         handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>, RandomState>>,
         channel: &String,
         nick: &Option<String>,
-    ) -> Result<(), Error> {
+    ) -> Result<(), InternalServerError> {
         if let Some(nick) = nick {
             let chl = handler_channels.get_mut(channel).unwrap();
             if let Some(channel) = chl {
                 let oper_users = &channel.operators;
                 if !oper_users.contains(nick) {
-                    let error = ClientHandler::response_from(ERR_CHANOPRIVSNEEDED);
-                    logger.error_log(
-                        &error,
-                        format!("Logged {} for kick input", ERR_CHANOPRIVSNEEDED),
-                    );
-                    return Err(Error {
-                        name: error,
-                        message: "".to_string(),
-                    });
+                    logger.error_log(ERR_CHANOPRIVSNEEDED);
+                    return Err(InternalServerError::MessageError(
+                        MessageError::ErrChanoprivsneeded,
+                    ));
                 }
             }
             Ok(())
         } else {
-            let error = ClientHandler::response_from(ERR_NONICKNAMEGIVEN);
-            Err(Error {
-                name: error,
-                message: "".to_string(),
-            })
+            Err(InternalServerError::MessageError(
+                MessageError::ErrNonicknamegiven,
+            ))
         }
     }
 
@@ -166,18 +151,13 @@ impl KickMessage {
         handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>, RandomState>>,
         server: &Arc<Mutex<Server>>,
         nick: &Option<String>,
-    ) -> Result<(), Error> {
+    ) -> Result<(), InternalServerError> {
         if let Some(Some(channel)) = handler_channels.get(&data.channel) {
             if !channel.members.contains(&data.user) {
-                let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
-                logger.error_log(
-                    &error,
-                    format!("Logged {} for kick input", ERR_NOTONCHANNEL),
-                );
-                return Err(Error {
-                    name: error,
-                    message: "".to_string(),
-                });
+                logger.error_log(ERR_NOTONCHANNEL);
+                return Err(InternalServerError::MessageError(
+                    MessageError::ErrNotonchannel,
+                ));
             }
         }
 
@@ -189,15 +169,10 @@ impl KickMessage {
         if is_removed {
             Ok(())
         } else {
-            let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
-            logger.error_log(
-                &error,
-                format!("Logged {} for kick input", ERR_NOTONCHANNEL),
-            );
-            Err(Error {
-                name: error,
-                message: "".to_string(),
-            })
+            logger.error_log(ERR_NOTONCHANNEL);
+            Err(InternalServerError::MessageError(
+                MessageError::ErrNotonchannel,
+            ))
         }
     }
 
@@ -214,10 +189,6 @@ impl KickMessage {
             }
         }
         false
-    }
-
-    fn log_kick_operation(logger: &mut Logger) {
-        logger.info_log("Logged INFO for kick input".to_string());
     }
 
     fn broadcast_message(data: &KickMessage, server: &Arc<Mutex<Server>>, client_nick: &str) {

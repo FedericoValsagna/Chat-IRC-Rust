@@ -1,6 +1,6 @@
 use crate::client::{Client, ClientMap};
 use crate::db::dbmanager::DatabaseManager;
-use crate::errors::error::Error;
+use crate::errors::MessageError;
 use crate::threads::signals::Signal;
 use crate::utils::constants::CRLF;
 use std::collections::hash_map::RandomState;
@@ -68,7 +68,7 @@ impl Server {
         is_root: bool,
         root_address: Option<String>,
         clients: &ClientMap,
-    ) -> Result<Server, Error> {
+    ) -> Result<Server, MessageError> {
         let hopcount = if is_root { 0 } else { 1 };
         let (sender, receiver) = mpsc::channel();
         let root_address = match root_address {
@@ -87,20 +87,14 @@ impl Server {
                 Ok(db_sender) => {
                     let (sender, receiver) = mpsc::channel();
                     if db_sender.send(Signal::GetAllClients(sender)).is_err() {
-                        return Err(Error {
-                            name: "Error while sending signal to the db".to_string(),
-                            message: "Error while sending signal to the db".to_string(),
-                        });
+                        return Err(MessageError::ErrSendRes);
                     }
                     if let Ok(result) = receiver.recv() {
                         registered_clients = Arc::new(Mutex::new(result));
                     }
                 }
                 Err(_) => {
-                    return Err(Error {
-                        name: "Error while matching db sender".to_string(),
-                        message: "Error while matching db sender".to_string(),
-                    })
+                    return Err(MessageError::ErrSendRes);
                 }
             }
 

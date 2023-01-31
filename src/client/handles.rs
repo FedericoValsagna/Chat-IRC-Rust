@@ -1,4 +1,4 @@
-use super::handler::{ClientHandler, ClientMessageStatus};
+use super::handler::ClientHandler;
 use crate::client;
 use crate::message::channels::invite::InviteMessage;
 use crate::message::channels::join::JoinMessage;
@@ -22,18 +22,8 @@ use crate::message::server::server_msg::ServerMsg;
 use crate::message::server::server_quit::ServerQuitMessage;
 use crate::utils::constants::{RPL_UMODE, RPL_YOUREOPER};
 
-pub fn handle_away(
-    handler: &mut ClientHandler,
-    data: AwayMessage,
-    clients_data: &ClientMessageStatus,
-) {
-    let is_away = AwayMessage::handle_awaymsg(
-        &data,
-        clients_data,
-        handler.client.nickname.clone(),
-        &handler.server,
-    );
-    handler.client.is_away = is_away;
+pub fn handle_away(handler: &mut ClientHandler, data: AwayMessage) {
+    AwayMessage::handle_awaymsg(&data, handler.client.nickname.clone(), &handler.server);
 }
 
 pub fn handle_kick(handler: &mut ClientHandler, data: KickMessage) {
@@ -126,11 +116,7 @@ pub fn handle_whois(handler: &mut ClientHandler, data: WhoIsQueryMessage) {
     }
 }
 
-pub fn handle_privmsg(
-    handler: &mut ClientHandler,
-    data: PrivateMessage,
-    clients_data: &ClientMessageStatus,
-) {
+pub fn handle_privmsg(handler: &mut ClientHandler, data: PrivateMessage) {
     let nick = if data.is_broadcast {
         data.broadcast_sender.clone()
     } else {
@@ -138,15 +124,14 @@ pub fn handle_privmsg(
     };
     if let Err(error) = PrivateMessage::send_privmsg(
         data,
-        clients_data,
         nick,
-        handler.client.socket.as_ref().unwrap().try_clone().unwrap(),
+        &handler.client.socket,
         handler.channels.clone(),
         &handler.server,
     ) {
-        handler.logger.error_log(&error.name, error.message)
+        handler.logger.error_log(&error.to_string())
     } else {
-        handler.logger.info_log("OK_PRIVMSG".to_string());
+        handler.logger.info_log("OK_PRIVMSG");
     }
 }
 
@@ -167,8 +152,8 @@ pub fn handle_server_quit(handler: &mut ClientHandler, data: ServerQuitMessage) 
     if let Err(err) =
         ServerQuitMessage::execute_squit(data, &server.sender, Some(is_oper), server.is_root)
     {
-        let res = ClientHandler::response_from(&err.name);
-        handler.logger.error_log(&err.name.to_string(), err.message);
+        let res = ClientHandler::response_from(&err.to_string());
+        handler.logger.error_log(&err.to_string());
         ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), res);
     }
 }
@@ -184,15 +169,15 @@ pub fn handle_mode_msg(handler: &mut ClientHandler, data: ModeMessage) {
             handler.client.is_invisible = is_invisible;
             handler.client.is_server_notice_receiver = is_server_notice;
             handler.client.is_operator = is_oper;
-            handler.logger.info_log(RPL_UMODE.to_string());
+            handler.logger.info_log(RPL_UMODE);
         }
         Ok(None) => {
-            handler.logger.info_log(RPL_UMODE.to_string());
+            handler.logger.info_log(RPL_UMODE);
         }
         Err(res) => {
-            let response = ClientHandler::response_from(&res.name.clone());
+            let response = ClientHandler::response_from(&res.to_string());
             ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), response);
-            handler.logger.error_log(&res.name, res.message);
+            handler.logger.error_log(&res.to_string());
         }
     }
 }
@@ -202,18 +187,18 @@ pub fn handle_server_msg(handler: &mut ClientHandler, data: ServerMsg) {
     if let Err(err) =
         ServerMsg::execute_server(&server, &data.name, &data.hop_count, &data.server_port)
     {
-        handler.logger.error_log(&err.name.to_string(), err.message);
+        handler.logger.error_log(&err.to_string());
     }
 }
 
 pub fn handle_client_info_msg(handler: &mut ClientHandler, data: ClientInfoMsg) {
     let server = handler.server.lock().unwrap();
     if let Err(err) = ClientInfoMsg::execute_client_information(&server.sender, data) {
-        handler.logger.error_log(&err.name.to_string(), err.message);
+        handler.logger.error_log(&err.to_string());
     } else {
         handler
             .logger
-            .info_log("Client information succesfully loaded".to_string());
+            .info_log("Client information succesfully loaded");
     }
 }
 
@@ -225,15 +210,15 @@ pub fn handle_topic_msg(handler: &mut ClientHandler, data: TopicMessage) {
         &handler.server,
     ) {
         Err(error) => {
-            let res_msg = ClientHandler::response_from(&error.name);
+            let res_msg = ClientHandler::response_from(&error.to_string());
             ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), res_msg);
-            handler.logger.error_log(&error.name, error.message);
+            handler.logger.error_log(&error.to_string());
         }
         Ok(res) => {
             let res_msg = ClientHandler::response_from(&res);
             ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), res_msg);
             let log = format!("TOPIC_RES: {:?}", res);
-            handler.logger.info_log(log);
+            handler.logger.info_log(&log);
         }
     }
 }
@@ -246,13 +231,11 @@ pub fn handle_names_msg(handler: &mut ClientHandler, data: NamesMessage) {
         &mut handler.client.socket.as_ref().unwrap().try_clone().unwrap(),
         &mut handler.logger,
     ) {
-        Ok(_) => handler
-            .logger
-            .info_log("Logged INFO for Names Message".to_string()),
+        Ok(_) => handler.logger.info_log("Logged INFO for Names Message"),
         Err(error) => {
-            let res_msg = ClientHandler::response_from(&error.name);
+            let res_msg = ClientHandler::response_from(&error.to_string());
             ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), res_msg);
-            handler.logger.error_log(&error.name, error.message);
+            handler.logger.error_log(&error.to_string());
         }
     };
 }
@@ -297,7 +280,9 @@ pub fn handle_oper_msg(handler: &mut ClientHandler, data: OperatorMessage) {
                 );
             }
         }
-        Err(res) => ClientHandler::send_response(handler.client.socket.as_ref().unwrap(), res),
+        Err(res) => {
+            ClientHandler::send_response(handler.client.socket.as_ref().unwrap(), res.to_string())
+        }
     }
 }
 
@@ -337,9 +322,7 @@ pub fn handle_usermsg(handler: &mut ClientHandler, data: UserMessage) {
             UserMessage::register_client_to_db(server.database.as_ref(), data_to_write);
             let msg = ClientHandler::response_from("RPL_USEROK");
             ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), msg);
-            handler
-                .logger
-                .info_log("Logged INFO for user input".to_string());
+            handler.logger.info_log("Logged INFO for user input");
         }
         Err(res) => {
             ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), res);
@@ -361,7 +344,10 @@ pub fn handle_nick_msg(handler: &mut ClientHandler, data: NickMessage) {
         }
         Err(res) => {
             // TODO: see if i need to check if its a broadcast or not
-            ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), res);
+            ClientHandler::send_response(
+                &mut handler.client.socket.as_ref().unwrap(),
+                res.to_string(),
+            );
         }
     }
 }
@@ -373,12 +359,13 @@ pub fn handle_pass_msg(handler: &mut ClientHandler, data: PasswordMessage) {
             handler.client.password = Some(res);
             let reply = ClientHandler::response_from("RPL_PASSOK");
             ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), reply);
-            handler
-                .logger
-                .info_log("Logged INFO for pasword input".to_string());
+            handler.logger.info_log("Logged INFO for pasword input");
         }
         Err(err) => {
-            ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), err.name);
+            ClientHandler::send_response(
+                &mut handler.client.socket.as_ref().unwrap(),
+                err.to_string(),
+            );
         }
     }
 }
@@ -390,9 +377,7 @@ pub fn handle_join_msg(handler: &mut ClientHandler, data: JoinMessage) {
         data,
         &handler.server,
     ) {
-        handler
-            .logger
-            .info_log("Logged INFO for join input".to_string());
+        handler.logger.info_log("Logged INFO for join input");
         ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), res);
     }
 }

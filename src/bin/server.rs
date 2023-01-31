@@ -1,11 +1,8 @@
 //! The server opens up a TCP port in the assigned port by argv
 //! It reads lines received through stdout and sends them through the socket
 use krusty_krab::channel::ChannelMap;
-use krusty_krab::client::{
-    handler::{ClientHandler, ClientMessageStatus},
-    ClientMap,
-};
-use krusty_krab::errors::error::Error;
+use krusty_krab::client::{handler::ClientHandler, ClientMap};
+use krusty_krab::errors::SystemError;
 use krusty_krab::server::Server;
 use std::collections::HashMap;
 use std::env::args;
@@ -18,17 +15,15 @@ static ROOT_SERVER_ARGS: usize = 4;
 static SERVER_ARGS: usize = 6;
 static ROOT_FLAG: &str = "ROOT";
 
-pub fn start() -> Result<(), Error> {
+pub fn start() -> Result<(), SystemError> {
     let argv = args().collect::<Vec<String>>();
     if argv.len() < ROOT_SERVER_ARGS || (argv[3] != ROOT_FLAG && argv.len() != SERVER_ARGS) {
         let message_first_line = String::from("Invalid amount of arguments!");
         let app_name = &argv[0];
         let message_second_line = format!("{:?} <host> <port>", app_name);
         let message = [message_first_line, message_second_line].join("\n");
-        return Err(Error {
-            name: String::from("InvalidArguments"),
-            message,
-        });
+        println!("{}", message);
+        return Err(krusty_krab::errors::SystemError::InvalidArguments);
     }
     let ip_address = &argv[1];
     let port = &argv[2];
@@ -39,12 +34,8 @@ pub fn start() -> Result<(), Error> {
         None
     };
     let address = format!("{}:{}", ip_address, port);
-    if let Err(e) = server_run(&address, port, is_root, root_address) {
-        let message = format!("Error running server: {:?}", e);
-        return Err(Error {
-            name: String::from("RunningServerError"),
-            message,
-        });
+    if let Err(_e) = server_run(&address, port, is_root, root_address) {
+        return Err(krusty_krab::errors::SystemError::ErrRunningserver);
     }
     Ok(())
 }
@@ -62,18 +53,11 @@ fn server_run(
     connect_to_root(&server);
     server.read_from_recv();
     let server = Arc::new(Mutex::new(server));
-    let client_status: ClientMessageStatus = Arc::new(Mutex::new(HashMap::new()));
     let mut client_handles: Vec<Option<JoinHandle<()>>> = vec![];
     for stream in listener.incoming() {
         println!("New connection received!: {:?}", stream);
         let connection: TcpStream = stream?;
-        connect_client(
-            &channels,
-            &client_status,
-            connection,
-            &server,
-            &mut client_handles,
-        );
+        connect_client(&channels, connection, &server, &mut client_handles);
     }
     join_client_handles(client_handles, port);
     Ok(())
@@ -81,7 +65,6 @@ fn server_run(
 
 fn connect_client(
     channels: &ChannelMap,
-    client_status: &ClientMessageStatus,
     connection: TcpStream,
     server_data: &Arc<Mutex<Server>>,
     client_handles: &mut Vec<Option<JoinHandle<()>>>,
@@ -90,10 +73,9 @@ fn connect_client(
     let server = Arc::clone(server_data);
     match ClientHandler::new(connection, channels, server) {
         Ok(handler) => {
-            let client_status = Arc::clone(client_status);
             let mut handler = handler;
             let handle = Some(thread::spawn(move || {
-                while let Ok(handle_res) = handler.handle(&client_status) {
+                while let Ok(handle_res) = handler.handle() {
                     if handle_res {
                         break;
                     }
@@ -101,9 +83,7 @@ fn connect_client(
             }));
             client_handles.push(handle);
         }
-        Err(error) => {
-            eprintln!("Could not create handler for client, with error: {error:?}");
-        }
+        Err(error) => eprintln!("Could not create handler for client, with error: {error:?}"),
     };
 }
 

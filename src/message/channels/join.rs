@@ -7,6 +7,7 @@ use crate::parser;
 use crate::parser::command::Command;
 use crate::server::Server;
 use crate::threads::signals::Signal;
+use crate::utils::constants::RPL_NOTOPIC;
 use crate::{channel::Channel, message::Message};
 use std::collections::hash_map::RandomState;
 use std::collections::HashMap;
@@ -196,7 +197,7 @@ impl JoinMessage {
                 Some(Channel::new(channel_key.clone(), client_nick)),
             );
             println!("New channel created");
-            Some(ClientHandler::response_from("RPL_NOTOPIC"))
+            Some(ClientHandler::response_from(RPL_NOTOPIC))
         } else {
             None
         }

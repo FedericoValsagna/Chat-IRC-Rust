@@ -1,6 +1,5 @@
 use crate::{
-    errors::error,
-    errors::error::Error,
+    errors::{InternalServerError, MessageError, ServerError},
     message::Message,
     parser::{self, command::Command},
     threads::signals::Signal,
@@ -55,22 +54,29 @@ impl ServerQuitMessage {
         server: &Arc<Mutex<Sender<Signal>>>,
         is_oper: Option<bool>,
         is_root: bool,
-    ) -> Result<(), Error> {
-        Self::validate_operator_or_root(is_oper, is_root)?;
+    ) -> Result<(), InternalServerError> {
+        Self::validate_operator_or_root(is_oper, is_root).unwrap();
         let sender = server.lock().unwrap();
-        Self::send_quit_signal(sender, &data.server_port, &data.comment)?;
+        Self::send_quit_signal(sender, &data.server_port, &data.comment).unwrap();
         Ok(())
     }
 
     /// Returns Ok if client is operator or if server is root
-    fn validate_operator_or_root(oper: Option<bool>, is_root: bool) -> Result<(), Error> {
+    fn validate_operator_or_root(
+        oper: Option<bool>,
+        is_root: bool,
+    ) -> Result<(), InternalServerError> {
         if let Some(is_oper) = oper {
             if is_oper || is_root {
                 return Ok(());
             }
-            Err(error::no_oper_host())
+            Err(InternalServerError::MessageError(
+                MessageError::ErrNooperhost,
+            ))
         } else {
-            Err(error::no_oper_host())
+            Err(InternalServerError::MessageError(
+                MessageError::ErrNooperhost,
+            ))
         }
     }
 
@@ -79,10 +85,12 @@ impl ServerQuitMessage {
         sender: MutexGuard<Sender<Signal>>,
         port: &str,
         comment: &str,
-    ) -> Result<(), Error> {
+    ) -> Result<(), InternalServerError> {
         let msg = format!("SQUIT {} {}", port, comment);
         if sender.send(Signal::ServerQuitSignal(msg)).is_err() {
-            return Err(error::server_msg_failed());
+            return Err(InternalServerError::ServerError(
+                ServerError::ErrServermsgfailed,
+            ));
         }
         Ok(())
     }

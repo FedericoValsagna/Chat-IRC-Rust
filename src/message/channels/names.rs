@@ -1,7 +1,6 @@
 use crate::channel::{Channel, ChannelMap};
 use crate::client::handler::ClientHandler;
-use crate::errors::error::Error;
-use crate::errors::error_res::ERR_NONICKNAMEGIVEN;
+use crate::errors::{InternalServerError, MessageError};
 use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
@@ -85,7 +84,7 @@ impl NamesMessage {
         nickname: Option<&String>,
         stream: &mut TcpStream,
         logger: &mut Logger,
-    ) -> Result<(), Error> {
+    ) -> Result<(), InternalServerError> {
         let channels = channels.lock().unwrap();
         let res: String;
         if let (Some(cls), Some(nickname)) = (&data.channels, nickname) {
@@ -93,19 +92,14 @@ impl NamesMessage {
         } else if let Some(nickname) = nickname {
             res = Self::get_required_names(&vec![], channels, nickname.to_string());
         } else {
-            return Err(Error {
-                name: ERR_NONICKNAMEGIVEN.to_string(),
-                message: "Connection doesn't know the nickname".to_string(),
-            });
+            return Err(InternalServerError::MessageError(
+                MessageError::ErrNonicknamegiven,
+            ));
         }
         let res = ClientHandler::response_from(&res);
         stream.write_all(res.as_bytes()).unwrap();
-        Self::log_info_operation(logger);
+        logger.info_log("Logged INFO for names input");
         Ok(())
-    }
-
-    fn log_info_operation(logger: &mut Logger) {
-        logger.info_log("Logged INFO for names input".to_string());
     }
 }
 

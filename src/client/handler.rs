@@ -1,14 +1,14 @@
 use super::handles::*;
 use crate::channel::ChannelMap;
 use crate::client::Client;
-use crate::errors::error;
+use crate::errors::SystemError;
 use crate::logger::Logger;
 use crate::message::ServerMessage;
 use crate::server::Server;
 use crate::utils::constants::CRLF;
-use crate::{db::dbmanager::DatabaseManager, errors::error::Error, parser};
-use std::io::BufReader;
+use crate::{db::dbmanager::DatabaseManager, parser};
 use std::io::Write;
+use std::io::{BufReader, Error};
 use std::sync::{Arc, Mutex};
 use std::{collections::HashMap, net::TcpStream};
 
@@ -41,29 +41,25 @@ impl ClientHandler {
         })
     }
 
-    pub fn handle(&mut self, clients_data: &ClientMessageStatus) -> Result<bool, Error> {
+    pub fn handle(&mut self) -> Result<bool, SystemError> {
         if let Some(socket) = &self.client.socket {
             if let Ok(socket) = socket.try_clone() {
                 let mut reader = BufReader::new(socket);
                 self.logger.start_logging();
-                self.handle_incomming_message(&mut reader, clients_data);
+                self.handle_incomming_message(&mut reader);
             } else {
-                return Err(error::lock_error());
+                return Err(SystemError::ErrClone);
             }
         }
         Ok(false)
     }
 
-    fn handle_incomming_message(
-        &mut self,
-        reader: &mut BufReader<TcpStream>,
-        clients_data: &ClientMessageStatus,
-    ) {
+    fn handle_incomming_message(&mut self, reader: &mut BufReader<TcpStream>) {
         loop {
             let message = parser::message_from(reader);
             match message {
                 Ok(data) => match data {
-                    ServerMessage::PrivMsg(data) => handle_privmsg(self, data, clients_data),
+                    ServerMessage::PrivMsg(data) => handle_privmsg(self, data),
                     ServerMessage::Notice(data) => handle_notice(self, data),
                     ServerMessage::Pass(data) => handle_pass_msg(self, data),
                     ServerMessage::Nick(data) => handle_nick_msg(self, data),
@@ -81,7 +77,7 @@ impl ClientHandler {
                     ServerMessage::Nicknames(_) => handle_nicknames(self),
                     ServerMessage::Mode(data) => handle_mode_msg(self, data),
                     ServerMessage::Kick(data) => handle_kick(self, data),
-                    ServerMessage::Away(data) => handle_away(self, data, clients_data),
+                    ServerMessage::Away(data) => handle_away(self, data),
                     ServerMessage::ServerQuit(data) => handle_server_quit(self, data),
                     ServerMessage::Server(data) => handle_server_msg(self, data),
                     ServerMessage::ClientInfo(data) => handle_client_info_msg(self, data),

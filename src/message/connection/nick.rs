@@ -1,6 +1,9 @@
 use crate::{
-    client::{handler::ClientHandler, ClientMap},
-    errors::error_res::{ERR_NICKCOLLISION, ERR_NONICKNAMEGIVEN, ERR_PASSNEEDEDFIRST},
+    client::ClientMap,
+    errors::{
+        error_res::{ERR_NICKCOLLISION, ERR_NONICKNAMEGIVEN, ERR_PASSNEEDEDFIRST},
+        InternalServerError, MessageError, SystemError,
+    },
     logger::Logger,
     message::Message,
     parser::{self, command::Command},
@@ -57,28 +60,32 @@ impl NickMessage {
         logger: &mut Logger,
         data: &NickMessage,
         password: Option<String>,
-    ) -> Result<Option<String>, String> {
+    ) -> Result<Option<String>, InternalServerError> {
         if !Self::valid_params(data) {
-            let error = ClientHandler::response_from(ERR_NONICKNAMEGIVEN);
-            Self::log_no_nickname_given(logger, &error);
-            return Err(error);
+            logger.error_log(ERR_NONICKNAMEGIVEN);
+            return Err(InternalServerError::MessageError(
+                MessageError::ErrNonicknamegiven,
+            ));
         }
         if password.is_none() && !data.is_broadcast {
-            let error = ClientHandler::response_from(ERR_PASSNEEDEDFIRST);
-            Self::log_pass_needed_first(logger, &error);
-            return Err(error);
+            logger.error_log(ERR_PASSNEEDEDFIRST);
+            return Err(InternalServerError::MessageError(
+                MessageError::ErrPassneededfirst,
+            ));
         }
         if let Ok(server) = server.lock() {
             if Self::valid_nick_input(&data.nickname, &server.registered_clients) {
-                Self::log_saved_nick(logger);
+                logger.info_log("Logged INFO for nick input");
                 Ok(Some(data.nickname.to_owned()))
             } else {
-                let error = ClientHandler::response_from(ERR_NICKCOLLISION);
-                Self::log_nick_collision(logger, &error);
-                Err(error)
+                logger.error_log(ERR_NICKCOLLISION);
+                Err(InternalServerError::MessageError(
+                    MessageError::ErrNickcollision,
+                ))
             }
         } else {
-            Err("Error locking server".to_string())
+            println!("Error locking server");
+            Err(InternalServerError::SystemError(SystemError::ErrLock))
         }
     }
 
@@ -96,31 +103,6 @@ impl NickMessage {
             return false;
         }
         true
-    }
-
-    fn log_nick_collision(logger: &mut Logger, error: &str) {
-        logger.error_log(
-            error,
-            format!("Logged {} in pasword input", ERR_NICKCOLLISION),
-        );
-    }
-
-    fn log_saved_nick(logger: &mut Logger) {
-        logger.info_log("Logged INFO for nick input".to_string());
-    }
-
-    fn log_pass_needed_first(logger: &mut Logger, error: &str) {
-        logger.error_log(
-            error,
-            format!("Logged {} in pasword input", ERR_PASSNEEDEDFIRST),
-        );
-    }
-
-    fn log_no_nickname_given(logger: &mut Logger, error: &str) {
-        logger.error_log(
-            error,
-            format!("Logged {} in pasword input", ERR_NONICKNAMEGIVEN),
-        );
     }
 }
 #[cfg(test)]

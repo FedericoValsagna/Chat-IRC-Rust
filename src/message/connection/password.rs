@@ -1,6 +1,5 @@
-use crate::client::handler::ClientHandler;
-use crate::errors::error::{already_registred, need_more_params, Error};
 use crate::errors::error_res::{ERR_ALREADYREGISTRED, ERR_NEEDMOREPARAMS};
+use crate::errors::{InternalServerError, MessageError};
 use crate::logger::Logger;
 use crate::{
     message::Message,
@@ -51,20 +50,21 @@ impl PasswordMessage {
         logger: &mut Logger,
         data: &PasswordMessage,
         is_registered: Option<bool>,
-    ) -> Result<String, Error> {
+    ) -> Result<String, InternalServerError> {
         if !Self::valid_params(data) {
-            let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
-            Self::log_need_more_params(logger, &error);
-            need_more_params();
+            logger.error_log(ERR_NEEDMOREPARAMS);
+            return Err(InternalServerError::MessageError(
+                MessageError::ErrNeedmoreparams,
+            ));
         }
 
         if !Self::valid_registration(is_registered) {
-            let error = ClientHandler::response_from(ERR_ALREADYREGISTRED);
-            Self::log_already_registred(logger, &error);
-            already_registred();
+            logger.error_log(ERR_ALREADYREGISTRED);
+            return Err(InternalServerError::MessageError(
+                MessageError::ErrAlreadyregistred,
+            ));
         }
 
-        // Self::broadcast_password(data, server);
         Ok(data.password.to_owned())
     }
 
@@ -74,20 +74,6 @@ impl PasswordMessage {
 
     fn valid_registration(is_registred: Option<bool>) -> bool {
         !matches!(is_registred, Some(true))
-    }
-
-    fn log_already_registred(logger: &mut Logger, error: &str) {
-        logger.error_log(
-            error,
-            format!("Logged {} in pasword input", ERR_ALREADYREGISTRED),
-        );
-    }
-
-    fn log_need_more_params(logger: &mut Logger, error: &str) {
-        logger.error_log(
-            error,
-            format!("Logged {} in pasword input", ERR_NEEDMOREPARAMS),
-        );
     }
 }
 

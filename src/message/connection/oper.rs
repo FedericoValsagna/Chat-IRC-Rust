@@ -3,6 +3,7 @@ use crate::client::Client;
 use crate::errors::error_res::{
     ERR_NEEDMOREPARAMS, ERR_NOOPERHOST, ERR_NOSUCHNICK, ERR_PASSWDMISMATCH, ERR_SENDINGSIGNALTOROOT,
 };
+use crate::errors::{InternalServerError, MessageError, SystemError};
 use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
@@ -60,18 +61,20 @@ impl OperatorMessage {
         clients: &mut HashMap<String, Client>,
         server: &MutexGuard<Server>,
         client_data: (Option<bool>, Option<String>, &Option<String>),
-    ) -> Result<Option<bool>, String> {
+    ) -> Result<Option<bool>, InternalServerError> {
         let (is_operator, password, sender_nick) = client_data;
         if !Self::valid_params(data) {
-            let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
-            Self::log_need_more_params(logger, &error);
-            return Err(error);
+            logger.error_log(ERR_NEEDMOREPARAMS);
+            return Err(InternalServerError::MessageError(
+                MessageError::ErrNeedmoreparams,
+            ));
         }
         if let Some(is_oper) = is_operator {
             if !is_oper && !data.is_broadcast {
-                let error = ClientHandler::response_from(ERR_NOOPERHOST);
-                Self::log_no_oper_host(logger, &error);
-                return Err(error);
+                logger.error_log(ERR_NOOPERHOST);
+                return Err(InternalServerError::MessageError(
+                    MessageError::ErrNooperhost,
+                ));
             }
         }
         let user = &data.user;
@@ -79,28 +82,32 @@ impl OperatorMessage {
 
         if let Some(pass) = &password {
             if pass != &own_pass {
-                let error = ClientHandler::response_from(ERR_PASSWDMISMATCH);
-                Self::log_pass_mismatch(logger, &error);
-                return Err(error);
+                logger.error_log(ERR_PASSWDMISMATCH);
+                return Err(InternalServerError::MessageError(
+                    MessageError::ErrPasswdmismatch,
+                ));
             }
             if !clients.contains_key(user) && (!data.is_broadcast || server.is_root) {
-                Self::broadcast_message(data, sender_nick, server)?;
+                Self::broadcast_message(data, sender_nick, server).unwrap();
             }
         } else if server.is_root {
-            Self::broadcast_message(data, &data.broadcast_sender, server)?;
+            Self::broadcast_message(data, &data.broadcast_sender, server).unwrap();
         }
 
         if Some(own_pass) != password && !data.is_broadcast {
-            let error = ClientHandler::response_from(ERR_PASSWDMISMATCH);
-            Self::log_pass_mismatch(logger, &error);
-            Err(error)
+            logger.error_log(ERR_PASSWDMISMATCH);
+            Err(InternalServerError::MessageError(
+                MessageError::ErrPasswdmismatch,
+            ))
         } else if let Some(client_info) = clients.get_mut(user) {
             client_info.is_operator = Some(true);
-            Self::log_saved_oper(logger);
+            logger.info_log("Logged INFO for operator input");
             Ok(Some(true))
         } else {
-            let error = ClientHandler::response_from(ERR_NOSUCHNICK);
-            Err(error)
+            logger.error_log(ERR_NOSUCHNICK);
+            Err(InternalServerError::MessageError(
+                MessageError::ErrNosuchnick,
+            ))
         }
     }
 
@@ -108,7 +115,7 @@ impl OperatorMessage {
         data: &OperatorMessage,
         nick: &Option<String>,
         server: &MutexGuard<Server>,
-    ) -> Result<Option<bool>, String> {
+    ) -> Result<Option<bool>, InternalServerError> {
         let sender = server.sender.lock().unwrap();
         if let Some(nick) = nick {
             let msg = format!(":{} {} {}", nick, data.command, data.params.join(" "));
@@ -116,8 +123,10 @@ impl OperatorMessage {
                 .send(Signal::ServerBroadcast((nick.to_owned(), msg)))
                 .is_err()
             {
-                let error = ClientHandler::response_from(ERR_SENDINGSIGNALTOROOT);
-                return Err(error);
+                let _error = ClientHandler::response_from(ERR_SENDINGSIGNALTOROOT);
+                return Err(InternalServerError::SystemError(
+                    SystemError::ErrSendingsignaltoroot,
+                ));
             }
         }
         Ok(Some(true))
@@ -125,28 +134,6 @@ impl OperatorMessage {
 
     fn valid_params(data: &OperatorMessage) -> bool {
         !OperatorMessage::validate_params_amount(data.params.to_owned())
-    }
-
-    fn log_saved_oper(logger: &mut Logger) {
-        logger.info_log("Logged INFO for operator input".to_string());
-    }
-
-    fn log_pass_mismatch(logger: &mut Logger, error: &str) {
-        logger.error_log(
-            error,
-            format!("Logged {} in pasword input", ERR_PASSWDMISMATCH),
-        );
-    }
-
-    fn log_no_oper_host(logger: &mut Logger, error: &str) {
-        logger.error_log(error, format!("Logged {} in pasword input", ERR_NOOPERHOST));
-    }
-
-    fn log_need_more_params(logger: &mut Logger, error: &str) {
-        logger.error_log(
-            error,
-            format!("Logged {} in pasword input", ERR_NEEDMOREPARAMS),
-        );
     }
 }
 #[cfg(test)]

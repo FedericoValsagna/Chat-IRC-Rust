@@ -70,7 +70,7 @@ impl InviteMessage {
         let clients_info_db = server.registered_clients.lock().unwrap();
         if InviteMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
-            Self::log_need_more_params(logger, &error);
+            logger.error_log(ERR_NEEDMOREPARAMS);
             stream.write_all(error.as_bytes()).unwrap();
             return;
         }
@@ -85,7 +85,7 @@ impl InviteMessage {
             if !clients.contains_key(client_inviter_nickname) && !data.is_broadcast {
                 if !clients_info_db.contains_key(client_inviter_nickname) {
                     let error = ClientHandler::response_from(ERR_NOSUCHNICK);
-                    Self::log_no_such_nick(logger, &error);
+                    logger.error_log(ERR_NOSUCHNICK);
                     stream.write_all(error.as_bytes()).unwrap();
                 }
                 if let Some(nick) = nick {
@@ -95,14 +95,14 @@ impl InviteMessage {
             }
         } else {
             let error = ClientHandler::response_from(ERR_NOSUCHNICK);
-            Self::log_no_such_nick(logger, &error);
+            logger.error_log(ERR_NOSUCHNICK);
             stream.write_all(error.as_bytes()).unwrap();
             return;
         }
         if !clients.contains_key(&data.nickname) {
             if !clients_info_db.contains_key(&data.nickname) && !data.is_broadcast {
                 let error = ClientHandler::response_from(ERR_NOSUCHNICK);
-                Self::log_no_such_nick(logger, &error);
+                logger.error_log(ERR_NOSUCHNICK);
                 stream.write_all(error.as_bytes()).unwrap();
             }
             if let Some(nick_broadcaster) = nick {
@@ -126,25 +126,25 @@ impl InviteMessage {
             if let Some(client_inviter_nickname) = nick {
                 if !channel.members.contains(client_inviter_nickname) {
                     let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
-                    Self::log_not_on_channel(logger, &error);
+                    logger.error_log(ERR_NOTONCHANNEL);
                     stream.write_all(error.as_bytes()).unwrap();
                     return;
                 }
 
                 if channel.is_invite_only && !channel.operators.contains(client_inviter_nickname) {
                     let error = ClientHandler::response_from(ERR_CHANOPRIVSNEEDED);
-                    Self::log_oper_priv_needed(logger, &error);
+                    logger.error_log(ERR_CHANOPRIVSNEEDED);
                     stream.write_all(error.as_bytes()).unwrap();
                     return;
                 }
                 if channel.members.contains(&data.nickname) {
                     let error = ClientHandler::response_from(ERR_USERONCHANNEL);
-                    Self::log_not_on_channel(logger, &error);
+                    logger.error_log(ERR_USERONCHANNEL);
                     stream.write_all(error.as_bytes()).unwrap();
                     return;
                 }
 
-                Self::log_add_existing_chan(logger);
+                logger.info_log("ADDING TO EXISTING CHANNELS");
 
                 channel
                     .pending_invited_members
@@ -153,12 +153,12 @@ impl InviteMessage {
                 if !data.is_broadcast {
                     stream.write_all(res.as_bytes()).unwrap();
                 }
-                Self::log_invite_sent(logger);
+                logger.info_log("Logged INFO for invite input");
                 Self::broadcast_message(&data, &server, client_inviter_nickname);
             } else {
                 println!("CHECKPOINT 4");
                 let error = ClientHandler::response_from(ERR_NOSUCHNICK);
-                Self::log_no_such_nick(logger, &error);
+                logger.error_log(ERR_NOSUCHNICK);
                 stream.write_all(error.as_bytes()).unwrap();
             }
         } else {
@@ -187,7 +187,7 @@ impl InviteMessage {
             if !data.is_broadcast {
                 stream.write_all(res.as_bytes()).unwrap();
             }
-            Self::log_inviting(logger);
+            logger.info_log(&format!("Logged {} for invite input", RPL_INVITING));
         }
     }
 
@@ -201,43 +201,6 @@ impl InviteMessage {
             new_channel.is_invite_only = true;
             channels.insert(data.channel.clone(), Some(new_channel));
         }
-    }
-
-    fn log_inviting(logger: &mut Logger) {
-        logger.info_log(format!("Logged {} for invite input", RPL_INVITING));
-    }
-
-    fn log_invite_sent(logger: &mut Logger) {
-        logger.info_log("Logged INFO for invite input".to_string());
-    }
-
-    fn log_add_existing_chan(logger: &mut Logger) {
-        logger.info_log("ADDING TO EXISTING CHANNELS".to_string());
-    }
-
-    fn log_oper_priv_needed(logger: &mut Logger, error: &str) {
-        logger.error_log(
-            error,
-            format!("Logged {} for invite input", ERR_CHANOPRIVSNEEDED),
-        );
-    }
-
-    fn log_not_on_channel(logger: &mut Logger, error: &str) {
-        logger.error_log(
-            error,
-            format!("Logged {} for invite input", ERR_NOTONCHANNEL),
-        );
-    }
-
-    fn log_no_such_nick(logger: &mut Logger, error: &str) {
-        logger.error_log(error, format!("Logged {} for invite input", ERR_NOSUCHNICK));
-    }
-
-    fn log_need_more_params(logger: &mut Logger, error: &str) {
-        logger.error_log(
-            error,
-            format!("Logged {} for invite input", ERR_NEEDMOREPARAMS),
-        );
     }
 
     fn broadcast_message(data: &InviteMessage, server: &MutexGuard<Server>, client_nick: &str) {

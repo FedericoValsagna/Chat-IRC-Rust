@@ -95,14 +95,10 @@ impl WhoQueryMessage {
                 WhoQueryMessage::get_users_from_query(&data.query, &server.registered_clients);
             let res = WhoQueryMessage::build_response(users);
             let res = ClientHandler::response_from(&res);
-            if let Err(e) = stream.write_all(res.as_bytes()) {
-                Self::log_error_in_stream(logger, e);
+            if let Err(_e) = stream.write_all(res.as_bytes()) {
+                logger.error_log("Logged ERROR for who input");
             }
         }
-    }
-
-    fn log_error_in_stream(logger: &mut Logger, e: std::io::Error) {
-        logger.error_log(&e.to_string(), "Logged ERROR for who input".to_string());
     }
 }
 
