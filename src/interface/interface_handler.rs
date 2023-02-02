@@ -7,7 +7,7 @@ use std::{
 
 use gtk::{
     glib::{self, Receiver},
-    Label,
+    Label, gdk::keys::constants::E,
 };
 
 use crate::{
@@ -17,7 +17,7 @@ use crate::{
     utils::utility_functions::line_ends_with_crlf,
 };
 
-use super::complementary_functions::update_viewport;
+use super::complementary_functions::{update_viewport, text_is_a_reply, text_is_an_error};
 
 /// This struct handles the connection to the server, and it also keeps useful information to the client side application.
 /// socket: Is the TCPStream that handles the connection to the server
@@ -137,14 +137,16 @@ impl InterfaceHandler {
 
     /// Creates a connection with the address provided by parameter. Returns a channel receiver in which the messages sent by the server
     /// are received.
-    pub fn client_run(&mut self, address: &String) -> Result<Receiver<String>, std::io::Error> {
+    pub fn client_run(&mut self, address: &String) -> Result<(Receiver<ServerMessage>, Receiver<String>, Receiver<String>), std::io::Error> {
         let socket = TcpStream::connect(address)?;
         // Reads constantly from buffer until connection to server is lost
         // TODO: move this to its own function
 
         let mut reader = BufReader::new(socket.try_clone()?);
 
-        let (sender, receiver) = glib::MainContext::channel(glib::PRIORITY_DEFAULT);
+        let (sender_message, receiver_message) = glib::MainContext::channel(glib::PRIORITY_DEFAULT);
+        let (sender_error, receiver_error) = glib::MainContext::channel(glib::PRIORITY_DEFAULT);
+        let (sender_reply, receiver_reply) = glib::MainContext::channel(glib::PRIORITY_DEFAULT);
         std::thread::spawn(move || loop {
             let mut buf = String::new();
             match reader.read_line(&mut buf) {
@@ -157,12 +159,30 @@ impl InterfaceHandler {
                     if m > 0 && line_ends_with_crlf(buf.as_bytes()) {
                         buf.pop();
                         buf.pop();
-                        if let Err(error) = sender.send(buf) {
-                            println!("{}", error);
+
+                        println!("Mensaje recivido: {:?}", buf);
+
+                        
+                        if text_is_an_error(&buf){
+                            if let Err(error) = sender_error.send(buf.clone()) {
+                                println!("{}", error);
+                            }
+                        }
+
+                        if text_is_a_reply(&buf) {
+                            if let Err(error) = sender_reply.send(buf.clone()){
+                                println!("{}", error);
+                            }
+                        }
+
+                        if let Ok(message) = parser::message_from_str(&buf.as_str()){
+                            if let Err(error) = sender_message.send(message) {
+                                println!("{}", error);
+                            }
                         }
                     } else {
                         // the server was closed, therefore the socket is broken
-                        if let Err(error) = sender.send("ERR_SERVERCLOSED".to_string()) {
+                        if let Err(error) = sender_error.send("ERR_SERVERCLOSED".to_string()) {
                             println!("{}", error);
                         }
                         break;
@@ -171,7 +191,7 @@ impl InterfaceHandler {
             };
         });
         self.socket = Some(socket);
-        Ok(receiver)
+        Ok((receiver_message, receiver_error, receiver_reply))
     }
 
     /// Function to be called in order to send a message.

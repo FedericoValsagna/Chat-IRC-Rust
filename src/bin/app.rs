@@ -167,7 +167,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             main_error_window.show();
         } else if let Ok(mut client_lock) = client.lock() {
                 match client_lock.client_run(&address){
-                    Ok(receiver) => {
+                    Ok((receiver_messages, receiver_error, receiver_reply)) => {
                         match client_lock.login(&username, &realname, &nickname, &password, &hostname, &address){
                             Ok(()) => {
                                 client_lock.set_nickname(&nickname);
@@ -186,30 +186,82 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                         }
 
                         let client_clone = client.clone();
-                        receiver.attach(None, move |text| {
-                            if text_is_an_error(&text){
-                                match text.as_str() {
-                                    "ERR_NICKCOLLISION" => {
-                                        if let Ok(mut client) = client_clone.lock() {
-                                            client.nickname_collision = true;
-                                            nickname_collision_window.show();
+                        receiver_messages.attach(None, glib::clone!(@weak chat_history_label => @default-return glib::Continue(true), move |message|{
+                            match message {
+                                    ServerMessage::PrivMsg(msg) => {
+                                        if let Ok(mut client_clone_lock) = client_clone.lock() {
+                                            if msg.channel_receivers.is_empty() {
+                                                let parameters = msg.params;
+                                                let sender = &parameters[0];
+                                                let message = msg.text;
+                                                client_clone_lock.update_chat(&sender.to_string(), &message, &sender.to_string());
+                                                if let Some(current_selected_chat) = client_clone_lock.get_current_selected_chat() {
+                                                    if &current_selected_chat == sender {
+                                                        let line_to_write = format!("{}: {}", sender, message);
+                                                        update_viewport(&chat_history_label, &line_to_write);
+                                                    }
+                                                }
+                                            } else if let Some(my_nickname) = client_clone_lock.get_nickname() {
+                                                    let parameters = msg.params;
+                                                    let channel = &parameters[0];
+                                                    let sender = &parameters[1];
+                                                    let message = &parameters[2..].join(" ");
+
+                                                    if &my_nickname == sender {
+                                                        return glib::Continue(true);
+                                                    }
+                                                    if let Some(current_selected_chat) = client_clone_lock.get_current_selected_chat() {
+                                                        if &current_selected_chat == channel {
+                                                            let line_to_write = format!("{}: {}", sender, message);
+                                                            update_viewport(&chat_history_label, &line_to_write);
+                                                        }
+                                                    }
+                                                    client_clone_lock.update_chat(&sender.to_string(), &message.to_string(), &channel.to_string());
+                                                }
                                         }
                                     }
-                                    "ERR_BADCHANNELKEY" => {
-                                        channel_key_window.show();
+                                    ServerMessage::Notice(msg) => {
+                                        {
+                                            if let Ok(mut client_clone_lock) = client_clone.lock() {
+                                                let parameters = msg.params;
+                                                let sender = &parameters[0];
+                                                let message = msg.text;
+                                                client_clone_lock.update_chat(&sender.to_string(), &message, &sender.to_string());
+                                                if let Some(current_selected_chat) = client_clone_lock.get_current_selected_chat() {
+                                                    if &current_selected_chat == sender {
+                                                        let line_to_write = format!("{}: {}", sender, message);
+                                                        update_viewport(&chat_history_label, &line_to_write);
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    ServerMessage::Quit(msg) => {
+                                        {
+                                            if let Ok(mut client_clone_lock) = client_clone.lock(){
+                                                let parameters = msg.params;
+                                                let sender = &parameters[0];
+                                                let message = &parameters[1..].join(" ");
+                                                client_clone_lock.update_chat(&sender.to_string(), message, &sender.to_string());
+                                                if let Some(current_selected_chat) = client_clone_lock.get_current_selected_chat() {
+                                                    if &current_selected_chat == sender {
+                                                        let line_to_write = format!("{}: {}", sender, message);
+                                                        update_viewport(&chat_history_label, &line_to_write);
+                                                    }
+                                                }
+                                            }
+                                        }
                                     }
                                     _ => {
-                                        if let Some(response) = error_message_from_error(&text){
-                                            error_explaination_label.set_label(&response);
-                                            main_error_window.show();
-                                        }
+                                        println!("Message received from server is not being parsed correctly");
                                     }
                                 }
-                                return glib::Continue(true);
-                            }
-
-                            if text_is_a_reply(&text){
-                                let reply = cmd_params_from(&text);
+                            glib::Continue(true)
+                        }));
+                        
+                        let client_clone = client.clone();
+                        receiver_reply.attach(None, move |text| {
+                            let reply = cmd_params_from(&text);
                                 match reply[0].as_str() {
                                     "RPL_PASSOK" => {
                                         if let Ok(mut client_clone_lock) = client_clone.lock() {
@@ -326,84 +378,28 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                     }
                                 }
                                 return glib::Continue(true);
-                            }
+                        });
 
-
-                            match parser::message_from_str(text.as_str()){
-                                Ok(message) => match message {
-                                    ServerMessage::PrivMsg(msg) => {
-                                        if let Ok(mut client_clone_lock) = client_clone.lock() {
-                                            if msg.channel_receivers.is_empty() {
-                                                let parameters = msg.params;
-                                                let sender = &parameters[0];
-                                                let message = msg.text;
-                                                client_clone_lock.update_chat(&sender.to_string(), &message, &sender.to_string());
-                                                if let Some(current_selected_chat) = client_clone_lock.get_current_selected_chat() {
-                                                    if &current_selected_chat == sender {
-                                                        let line_to_write = format!("{}: {}", sender, message);
-                                                        update_viewport(&chat_history_label, &line_to_write);
-                                                    }
-                                                }
-                                            } else if let Some(my_nickname) = client_clone_lock.get_nickname() {
-                                                    let parameters = msg.params;
-                                                    let channel = &parameters[0];
-                                                    let sender = &parameters[1];
-                                                    let message = &parameters[2..].join(" ");
-
-                                                    if &my_nickname == sender {
-                                                        return glib::Continue(true);
-                                                    }
-                                                    if let Some(current_selected_chat) = client_clone_lock.get_current_selected_chat() {
-                                                        if &current_selected_chat == channel {
-                                                            let line_to_write = format!("{}: {}", sender, message);
-                                                            update_viewport(&chat_history_label, &line_to_write);
-                                                        }
-                                                    }
-                                                    client_clone_lock.update_chat(&sender.to_string(), &message.to_string(), &channel.to_string());
-                                                }
-                                        }
+                        let client_clone = client.clone();
+                        receiver_error.attach(None, move |text| {
+                            match text.as_str() {
+                                "ERR_NICKCOLLISION" => {
+                                    if let Ok(mut client) = client_clone.lock() {
+                                        client.nickname_collision = true;
+                                        nickname_collision_window.show();
                                     }
-                                    ServerMessage::Notice(msg) => {
-                                        {
-                                            if let Ok(mut client_clone_lock) = client_clone.lock() {
-                                                let parameters = msg.params;
-                                                let sender = &parameters[0];
-                                                let message = msg.text;
-                                                client_clone_lock.update_chat(&sender.to_string(), &message, &sender.to_string());
-                                                if let Some(current_selected_chat) = client_clone_lock.get_current_selected_chat() {
-                                                    if &current_selected_chat == sender {
-                                                        let line_to_write = format!("{}: {}", sender, message);
-                                                        update_viewport(&chat_history_label, &line_to_write);
-                                                    }
-                                                }
-                                            }
-                                        }
+                                }
+                                "ERR_BADCHANNELKEY" => {
+                                    channel_key_window.show();
+                                }
+                                _ => {
+                                    if let Some(response) = error_message_from_error(&text){
+                                        error_explaination_label.set_label(&response);
+                                        main_error_window.show();
                                     }
-                                    ServerMessage::Quit(msg) => {
-                                        {
-                                            if let Ok(mut client_clone_lock) = client_clone.lock(){
-                                                let parameters = msg.params;
-                                                let sender = &parameters[0];
-                                                let message = &parameters[1..].join(" ");
-                                                client_clone_lock.update_chat(&sender.to_string(), message, &sender.to_string());
-                                                if let Some(current_selected_chat) = client_clone_lock.get_current_selected_chat() {
-                                                    if &current_selected_chat == sender {
-                                                        let line_to_write = format!("{}: {}", sender, message);
-                                                        update_viewport(&chat_history_label, &line_to_write);
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                    _ => {
-                                        println!("Message received from server is not being parsed correctly");
-                                    }
-                                },
-                                Err(error) => {
-                                    println!("Encountered this error:  {:?}", error);
                                 }
                             }
-                            glib::Continue(true)
+                            return glib::Continue(true);
                         });
                     }
                     Err(e) => {
@@ -414,7 +410,6 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                 }
             }
     }));
-
     //
     // main_chatroom events
     //
