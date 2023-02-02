@@ -2,7 +2,6 @@ use gtk::gio;
 use gtk::glib::{self};
 use gtk::prelude::*;
 use krusty_krab::message::ServerMessage;
-use krusty_krab::parser::{self, cmd_params_from};
 use krusty_krab::utils::utility_functions;
 use std::process::exit;
 use std::sync::Arc;
@@ -261,7 +260,8 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                         
                         let client_clone = client.clone();
                         receiver_reply.attach(None, move |text| {
-                            let reply = cmd_params_from(&text);
+                            let reply: Vec<&str> = text.split(' ').collect();
+                            let reply: Vec<String> = reply.iter().map(|reply| reply.to_string()).collect();
                                 match reply[0].as_str() {
                                     "RPL_PASSOK" => {
                                         if let Ok(mut client_clone_lock) = client_clone.lock() {
