@@ -538,17 +538,17 @@ mod parser_tests {
 
     #[test]
     fn create_dcc_message() {
-        let input = String::from("PRIVMSG Eugene DCC chat 127.0.0.1 300");
+        let input = String::from("PRIVMSG Eugene DCC CHAT chat 127.0.0.1 3000");
         let privmsg = new_message(input).unwrap();
         let recievers = vec!["Eugene".to_string()];
         let expected_message = ServerMessage::PrivMsg(PrivateMessage {
             command: command::Command::Privmsg,
             recievers,
             channel_receivers: vec![],
-            text: "^ADCC chat 127.0.0.1 300^A".to_string(),
+            text: "^ADCC CHAT chat 127.0.0.1 3000^A".to_string(),
             is_broadcast: false,
             broadcast_sender: None,
-            params: vec!["Eugene".to_string(), "DCC".to_string(), "chat".to_string(), "127.0.0.1".to_string(), "300".to_string()],
+            params: vec!["Eugene".to_string(), "DCC".to_string(), "CHAT".to_string(), "chat".to_string(), "127.0.0.1".to_string(), "3000".to_string()],
         });
 
         assert_eq!(privmsg, expected_message);
