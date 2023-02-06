@@ -2,20 +2,12 @@ use gtk::prelude::LabelExt;
 use gtk::Label;
 use std::collections::{HashMap, HashSet};
 
-/// Receives a string containing a reply from the server and returns a boolean which indicates if the reply is an Error or not.
-pub fn text_is_an_error(text: &String) -> bool {
+/// Receives a string containing a message from the server and returns a boolean which indicates if the message is of the type passed by the second parameter, such as ERROR ("ERR_") or REPLY ("RPL_").
+pub fn is_message_a(response_type: &str, text: &String) -> bool {
     if text.len() < 4 {
         return false;
     }
-    text[..4] == *"ERR_"
-}
-
-/// Receives a string containing a reply from the server and returns a boolean which indicates if the reply is a Reply or not.
-pub fn text_is_a_reply(text: &String) -> bool {
-    if text.len() < 4 {
-        return false;
-    }
-    text[..4] == *"RPL_"
+    text[..4] == *response_type
 }
 
 /// Receives the nickname chosen by the user and returns a boolean validating it
