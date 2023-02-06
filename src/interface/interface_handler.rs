@@ -21,6 +21,8 @@ use super::complementary_functions::{is_message_a, update_viewport};
 const ERROR_RESPONSE: &str = "ERR_";
 const REPLY_RESPONSE: &str = "RPL_";
 
+pub type ServerMessagesChannelsReceivers =
+    Result<(Receiver<ServerMessage>, Receiver<String>, Receiver<String>), std::io::Error>;
 /// This struct handles the connection to the server, and it also keeps useful information to the client side application.
 /// socket: Is the TCPStream that handles the connection to the server
 /// nickname: nickname of the client
@@ -139,10 +141,7 @@ impl InterfaceHandler {
 
     /// Creates a connection with the address provided by parameter. Returns a channel receiver in which the messages sent by the server
     /// are received.
-    pub fn client_run(
-        &mut self,
-        address: &String,
-    ) -> Result<(Receiver<ServerMessage>, Receiver<String>, Receiver<String>), std::io::Error> {
+    pub fn client_run(&mut self, address: &String) -> ServerMessagesChannelsReceivers {
         let socket = TcpStream::connect(address)?;
         // Reads constantly from buffer until connection to server is lost
         // TODO: move this to its own function
@@ -179,7 +178,7 @@ impl InterfaceHandler {
                             }
                         }
 
-                        if let Ok(message) = parser::message_from_str(&buf.as_str()) {
+                        if let Ok(message) = parser::message_from_str(buf.as_str()) {
                             if let Err(error) = sender_message.send(message) {
                                 println!("{}", error);
                             }

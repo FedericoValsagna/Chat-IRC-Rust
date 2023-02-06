@@ -376,7 +376,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                         update_viewport(&chat_history_label, &text);
                                     }
                                 }
-                                return glib::Continue(true);
+                                glib::Continue(true)
                         });
 
                         let client_clone = client.clone();
@@ -398,7 +398,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                     }
                                 }
                             }
-                            return glib::Continue(true);
+                            glib::Continue(true)
                         });
                     }
                     Err(e) => {
