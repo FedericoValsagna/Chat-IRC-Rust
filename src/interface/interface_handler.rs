@@ -7,7 +7,7 @@ use std::{
 
 use gtk::{
     glib::{self, Receiver},
-    Label, gdk::keys::constants::E,
+    Label,
 };
 
 use crate::{
@@ -17,7 +17,9 @@ use crate::{
     utils::utility_functions::line_ends_with_crlf,
 };
 
-use super::complementary_functions::{update_viewport, text_is_a_reply, text_is_an_error};
+use super::complementary_functions::{is_message_a, update_viewport};
+const ERROR_RESPONSE: &str = "ERR_";
+const REPLY_RESPONSE: &str = "RPL_";
 
 /// This struct handles the connection to the server, and it also keeps useful information to the client side application.
 /// socket: Is the TCPStream that handles the connection to the server
@@ -137,7 +139,10 @@ impl InterfaceHandler {
 
     /// Creates a connection with the address provided by parameter. Returns a channel receiver in which the messages sent by the server
     /// are received.
-    pub fn client_run(&mut self, address: &String) -> Result<(Receiver<ServerMessage>, Receiver<String>, Receiver<String>), std::io::Error> {
+    pub fn client_run(
+        &mut self,
+        address: &String,
+    ) -> Result<(Receiver<ServerMessage>, Receiver<String>, Receiver<String>), std::io::Error> {
         let socket = TcpStream::connect(address)?;
         // Reads constantly from buffer until connection to server is lost
         // TODO: move this to its own function
@@ -162,20 +167,19 @@ impl InterfaceHandler {
 
                         println!("Mensaje recivido: {:?}", buf);
 
-                        
-                        if text_is_an_error(&buf){
+                        if is_message_a(ERROR_RESPONSE, &buf) {
                             if let Err(error) = sender_error.send(buf.clone()) {
                                 println!("{}", error);
                             }
                         }
 
-                        if text_is_a_reply(&buf) {
-                            if let Err(error) = sender_reply.send(buf.clone()){
+                        if is_message_a(REPLY_RESPONSE, &buf) {
+                            if let Err(error) = sender_reply.send(buf.clone()) {
                                 println!("{}", error);
                             }
                         }
 
-                        if let Ok(message) = parser::message_from_str(&buf.as_str()){
+                        if let Ok(message) = parser::message_from_str(&buf.as_str()) {
                             if let Err(error) = sender_message.send(message) {
                                 println!("{}", error);
                             }

@@ -258,7 +258,6 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                 }
                             glib::Continue(true)
                         }));
-                        
                         let client_clone = client.clone();
                         receiver_reply.attach(None, move |text| {
                             let reply = cmd_params_from(&text);
