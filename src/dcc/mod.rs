@@ -1,3 +1,5 @@
+pub mod handler;
+
 const DCC_WRAPPER: &str = "^A";
 
 /// Returns true if message is DCC type
