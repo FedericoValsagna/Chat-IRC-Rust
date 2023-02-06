@@ -30,8 +30,8 @@ pub fn connect() {
     }
 }
 
-fn run_client(l: String, socket: &mut TcpStream) {
-    client_run(l, socket).unwrap();
+fn run_client(line: String, socket: &mut TcpStream) {
+    client_run(line, socket).unwrap();
 }
 
 fn client_run(line: String, socket: &mut TcpStream) -> std::io::Result<()> {
@@ -155,13 +155,11 @@ pub fn listen_from(socket: &mut TcpStream) {
 
 fn check_for_ctc_connection(buffer: String) {
     let server_message = parser::new_message(buffer);
-    println!("server_message {:?}", server_message);
     match server_message {
         Ok(message) => {
             match message {
                 ServerMessage::PrivMsg(data) => {
                     if !is_dcc_msg(&data.text) {
-                        println!("no es un mensaje dcc");
                         return;
                     }
                     let ip = &data.params[4];
@@ -169,8 +167,8 @@ fn check_for_ctc_connection(buffer: String) {
                     port.pop();
                     port.pop();
                     let address = format!("{}:{}", ip, port);
-                    if let Err(error) = TcpStream::connect(address) {
-                        println!("error connecting to client {:?}", error);
+                    if let Ok(mut stream) = TcpStream::connect(address) {
+                        listen_from(&mut stream);
                     }
                 }
                 _ => {
@@ -186,30 +184,30 @@ fn check_for_ctc_connection(buffer: String) {
 }
 
 fn open_ctc_connection(privmsg_params: &Vec<String>) {
+    // TODO: find safe way of indexing vector
     let ip = &privmsg_params[4];
     let port = &privmsg_params[5];
-    println!("PORT AT SENDER: {}", port);
     let address = format!("{}:{}", ip, port);
     let mut logger = Logger::new();
-    let mut handles: Vec<JoinHandle<()>> = vec![];
     match TcpListener::bind(address) {
         Ok(listener) => {
             std::thread::spawn(move || {
+                let mut incomming_socket: Option<TcpStream> = None;
                 for stream in listener.incoming() {
                     logger.info_log("New CTC connection received");
                     match stream {
                         Ok(socket) => {
-                            let handle = std::thread::spawn(|| {
-                                handler::handle(socket);
-                            });
-                            // handles.push(handle);
+                            incomming_socket = Some(socket);
+                            break;
                         }
                         Err(_) => {
                             logger.error_log("Couldn't establish CTC connection");
                         }
                     }
                 }
-
+                if let Some(peer_connection) = incomming_socket {
+                    handler::handle(peer_connection);
+                }
             });
         }
         Err(error) => {
