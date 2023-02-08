@@ -1,14 +1,12 @@
 //! Run client from terminal. Used for testing
 use krusty_krab::dcc::is_dcc_msg;
-use krusty_krab::logger::Logger;
 use krusty_krab::message::{Message, ServerMessage};
 use krusty_krab::parser;
 use krusty_krab::utils::utility_functions::line_ends_with_crlf;
 use std::env::args;
 use std::io::{self, BufRead, BufReader, Stdin};
-use std::net::{TcpStream, TcpListener};
-use std::thread::JoinHandle;
-use krusty_krab::dcc::handler;
+use std::net::TcpStream;
+use krusty_krab::dcc::connection::{check_for_ctc_connection, open_ctc_connection};
 
 static CLIENT_ARGS: usize = 3;
 
@@ -142,7 +140,7 @@ pub fn listen_from(socket: &mut TcpStream) {
                 if m > 0 && line_ends_with_crlf(buf.as_bytes()) {
                     buf.pop();
                     buf.pop();
-                    println!("recibi {:?}", buf);
+                    println!("Incomming message from server: {:?}", buf);
                     check_for_ctc_connection(buf);
                 } else {
                     // the server was closed, therefore the socket is broken
@@ -151,69 +149,6 @@ pub fn listen_from(socket: &mut TcpStream) {
             }
         };
     });
-}
-
-fn check_for_ctc_connection(buffer: String) {
-    let server_message = parser::new_message(buffer);
-    match server_message {
-        Ok(message) => {
-            match message {
-                ServerMessage::PrivMsg(data) => {
-                    if !is_dcc_msg(&data.text) {
-                        return;
-                    }
-                    let ip = &data.params[4];
-                    let mut port = data.params[5].to_owned();
-                    port.pop();
-                    port.pop();
-                    let address = format!("{}:{}", ip, port);
-                    if let Ok(mut stream) = TcpStream::connect(address) {
-                        listen_from(&mut stream);
-                    }
-                }
-                _ => {
-                    println!("No es un privmsg");
-                }
-            }
-        }
-        Err(_) => {
-            // add logger
-            println!("error at checking for connection");
-        }
-    }
-}
-
-fn open_ctc_connection(privmsg_params: &Vec<String>) {
-    // TODO: find safe way of indexing vector
-    let ip = &privmsg_params[4];
-    let port = &privmsg_params[5];
-    let address = format!("{}:{}", ip, port);
-    let mut logger = Logger::new();
-    match TcpListener::bind(address) {
-        Ok(listener) => {
-            std::thread::spawn(move || {
-                let mut incomming_socket: Option<TcpStream> = None;
-                for stream in listener.incoming() {
-                    logger.info_log("New CTC connection received");
-                    match stream {
-                        Ok(socket) => {
-                            incomming_socket = Some(socket);
-                            break;
-                        }
-                        Err(_) => {
-                            logger.error_log("Couldn't establish CTC connection");
-                        }
-                    }
-                }
-                if let Some(peer_connection) = incomming_socket {
-                    handler::handle(peer_connection);
-                }
-            });
-        }
-        Err(error) => {
-            println!("{:?}", error);
-        }
-    }
 }
 
 fn main() {

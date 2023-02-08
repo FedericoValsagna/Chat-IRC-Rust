@@ -1,4 +1,5 @@
 pub mod handler;
+pub mod connection;
 
 const DCC_WRAPPER: &str = "^A";
 
@@ -15,7 +16,6 @@ pub fn wrap_dcc_message(msg: &str) -> Option<String> {
     }
     Some(format!("{}{}{}", DCC_WRAPPER, msg, DCC_WRAPPER))
 }
-
 
 #[cfg(test)]
 mod nicknames_tests {
