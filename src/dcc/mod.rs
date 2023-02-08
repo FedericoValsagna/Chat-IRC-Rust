@@ -18,7 +18,7 @@ pub fn wrap_dcc_message(msg: &str) -> Option<String> {
 }
 
 #[cfg(test)]
-mod nicknames_tests {
+mod dcc_tests {
     use super::*;
 
     #[test]
