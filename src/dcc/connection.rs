@@ -5,9 +5,7 @@ use super::{handler, is_dcc_msg};
 
 pub fn open_ctc_connection(privmsg_params: &Vec<String>) {
     // TODO: find safe way of indexing vector
-    let ip = &privmsg_params[4];
-    let port = &privmsg_params[5];
-    let address = format!("{}:{}", ip, port);
+    let address = build_address(privmsg_params);
     let mut logger = Logger::new();
     match TcpListener::bind(address) {
         Ok(listener) => {
@@ -90,4 +88,30 @@ pub fn listen_from(socket: &mut TcpStream) {
             }
         };
     });
+}
+
+fn build_address(privmsg_params: &Vec<String>) -> String {
+    let ip = &privmsg_params[4];
+    let port = &privmsg_params[5];
+    format!("{}:{}", ip, port)
+}
+
+#[cfg(test)]
+mod dcc_connection_tests {
+    use super::*;
+
+    #[test]
+    fn test_build_address_from_message_params() {
+        let params = vec![
+            "Eugene".to_string(),
+            "DCC".to_string(),
+            "CHAT".to_string(),
+            "chat".to_string(),
+            "127.0.0.1".to_string(),
+            "3000".to_string()
+        ];
+        let expected_address = "127.0.0.1:3000".to_string();
+
+        assert_eq!(build_address(&params), expected_address);
+    }
 }
