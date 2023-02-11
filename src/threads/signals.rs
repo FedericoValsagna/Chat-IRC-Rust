@@ -15,4 +15,5 @@ pub enum Signal {
     ServerQuitSignal(String),
     ServerBroadcast((String, String)),
     ClientInfo(Client),
+    WritePassword(String, String),
 }
