@@ -173,6 +173,31 @@ impl DatabaseManager {
                             println!("Error when sending result from db query {:?}", err);
                         }
                     }
+                    Ok(Signal::WritePassword(nick, password)) => {
+                        let mut file = match File::open("users") {
+                            Ok(file) => file,
+                            Err(_) => {
+                                println!("Error");
+                                return;
+                            }
+                        };
+                
+                        let reader: BufReader<File> = BufReader::new(file.try_clone().unwrap());
+                
+                        for line in reader.lines().skip(1).flatten() {
+                            println!("LINES OF DB MANAGER: {:?}", line);
+                            println!("NICK in DB is: {:?}", nick);
+                            if line.contains(&nick) {
+                                let mut client_register: Vec<&str> = line.split(",").collect();
+                                println!("CLIENT REG VEC: {:?}", client_register);
+                                client_register[4] = &password;
+                                let row = client_register.join(",");
+                                println!("ROW TO WRITE: {:?}", row);
+                                file.write_all(row.as_bytes());
+                                return;
+                            }
+                        }
+                    }
                     Ok(Signal::Terminate) => {
                         break;
                     }
