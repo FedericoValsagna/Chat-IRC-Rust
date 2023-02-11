@@ -21,6 +21,8 @@ use std::{
     sync::{mpsc, mpsc::Sender, MutexGuard},
 };
 
+use super::password::PasswordMessage;
+
 /// This struct models an operator message in our server.  
 /// `command`: a command representing the action to be performed.  
 /// `username`: the username to be registred.  
@@ -126,7 +128,7 @@ impl UserMessage {
             hostname: Some(host_to_write),
             username: Some(user_to_write),
             realname: Some(realname_to_write),
-            password: Some(pass_to_write),
+            password: Some(pass_to_write.clone()),
             server: Some(server_to_write),
             is_registered: Some(is_registered_to_write == "true"),
             is_operator: Some(is_operator_to_write == "true"),
@@ -137,7 +139,9 @@ impl UserMessage {
             socket: client_socket,
         };
         let nickname = new_client.nickname.to_owned();
-        Self::broadcast_registration(msg_data, server, &nickname.unwrap());
+        Self::broadcast_registration(msg_data, server, &nickname.clone().unwrap());
+        let pass_msg_data: PasswordMessage = PasswordMessage { command: Command::Pass, password: pass_to_write.clone(), is_broadcast: true, broadcast_sender: Some(nick_to_write.clone()), params: [pass_to_write].to_vec() };
+        Self::broadcast_pass(&pass_msg_data, server, &nickname.unwrap());
         registered_clients.insert(nick_to_write, new_client);
         Some(data_to_write)
     }
@@ -166,12 +170,40 @@ impl UserMessage {
         }
     }
 
+    fn broadcast_pass(
+        msg_data: &PasswordMessage,
+        server: &MutexGuard<Server>,
+        client_nick: &str,
+    ) {
+        if msg_data.is_broadcast || server.is_root {
+            let msg = Self::build_pass_to_broadcast(msg_data, client_nick);
+            Self::send_signal(&server.sender, msg);
+        }
+    }
+
     fn send_signal(sender: &Arc<Mutex<Sender<Signal>>>, msg: (String, String)) {
         if let Ok(sender) = sender.lock() {
             if sender.send(Signal::ServerBroadcast(msg)).is_err() {
                 println!("Error while sending broadcast to server at user registration");
             }
         }
+    }
+
+    fn build_pass_to_broadcast(msg_data: &PasswordMessage, client_nick: &str) -> (String, String) {
+        let nick;
+        if let Some(sender_nick) = &msg_data.broadcast_sender {
+            nick = sender_nick.to_owned();
+        } else {
+            nick = client_nick.to_owned();
+        }
+        let msg = format!(
+            ":{} {} {}",
+            nick,
+            msg_data.command,
+            msg_data.params.join(" ")
+        );
+        println!("Mensaje a broadcastear: {}", msg);
+        (nick, msg)
     }
 
     fn build_message_to_broadcast(msg_data: &UserMessage, client_nick: &str) -> (String, String) {
