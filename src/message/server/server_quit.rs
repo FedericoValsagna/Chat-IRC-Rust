@@ -97,4 +97,20 @@ impl ServerQuitMessage {
 }
 
 #[cfg(test)]
-mod server_quit_tests {}
+mod server_quit_tests {
+    use crate::errors::{InternalServerError, MessageError};
+
+    use super::ServerQuitMessage;
+
+
+    #[test]
+    fn test_validate_operator_or_root() {
+        let oper = Some(false);
+        let is_root = false;
+        let is_valid = ServerQuitMessage::validate_operator_or_root(oper, is_root);
+    
+        assert_eq!(is_valid, Err(InternalServerError::MessageError(
+            MessageError::ErrNooperhost,
+        )))
+    }
+}
