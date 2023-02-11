@@ -74,13 +74,14 @@ impl PasswordMessage {
             if let Some(db) = &server.database {
                 if let Ok(sender) = db.sender.lock() {
                     println!("DATA TO WRITE AT ROOT: {:?}", data.password.clone());
-                    if let Err(err) = sender.send(Signal::WritePassword(nick.to_string(), data.password.clone())) {
+                    if let Err(err) = sender.send(Signal::WritePassword(
+                        nick.to_string(),
+                        data.password.clone(),
+                    )) {
                         eprintln!("Error sending data to dbmanager: {err:?}");
                     }
-
                 }
             }
-            
         }
 
         Ok(data.password.to_owned())

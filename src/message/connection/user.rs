@@ -140,7 +140,13 @@ impl UserMessage {
         };
         let nickname = new_client.nickname.to_owned();
         Self::broadcast_registration(msg_data, server, &nickname.clone().unwrap());
-        let pass_msg_data: PasswordMessage = PasswordMessage { command: Command::Pass, password: pass_to_write.clone(), is_broadcast: true, broadcast_sender: Some(nick_to_write.clone()), params: [pass_to_write].to_vec() };
+        let pass_msg_data: PasswordMessage = PasswordMessage {
+            command: Command::Pass,
+            password: pass_to_write.clone(),
+            is_broadcast: true,
+            broadcast_sender: Some(nick_to_write.clone()),
+            params: [pass_to_write].to_vec(),
+        };
         Self::broadcast_pass(&pass_msg_data, server, &nickname.unwrap());
         registered_clients.insert(nick_to_write, new_client);
         Some(data_to_write)
@@ -170,11 +176,7 @@ impl UserMessage {
         }
     }
 
-    fn broadcast_pass(
-        msg_data: &PasswordMessage,
-        server: &MutexGuard<Server>,
-        client_nick: &str,
-    ) {
+    fn broadcast_pass(msg_data: &PasswordMessage, server: &MutexGuard<Server>, client_nick: &str) {
         if msg_data.is_broadcast || server.is_root {
             let msg = Self::build_pass_to_broadcast(msg_data, client_nick);
             Self::send_signal(&server.sender, msg);

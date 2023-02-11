@@ -181,9 +181,9 @@ impl DatabaseManager {
                                 return;
                             }
                         };
-                
+
                         let reader: BufReader<File> = BufReader::new(file.try_clone().unwrap());
-                
+
                         for line in reader.lines().skip(1).flatten() {
                             println!("LINES OF DB MANAGER: {:?}", line);
                             println!("NICK in DB is: {:?}", nick);

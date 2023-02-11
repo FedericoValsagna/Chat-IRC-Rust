@@ -300,7 +300,7 @@ pub fn handle_usermsg(handler: &mut ClientHandler, data: UserMessage) {
         Ok(is_oper) => {
             handler.client.is_operator = is_oper;
             let pass = handler.client.password.clone();
-            client::build_client(&mut handler.client, &data,  pass);
+            client::build_client(&mut handler.client, &data, pass);
             let extra_data = UserMessage::save_extra_info_data(
                 handler.client.is_registered,
                 handler.client.is_operator,
@@ -356,8 +356,12 @@ pub fn handle_nick_msg(handler: &mut ClientHandler, data: NickMessage) {
 
 pub fn handle_pass_msg(handler: &mut ClientHandler, data: PasswordMessage) {
     let server = handler.server.lock().unwrap();
-    match PasswordMessage::execute_passmsg(&mut handler.logger, &data, handler.client.is_registered, &server)
-    {
+    match PasswordMessage::execute_passmsg(
+        &mut handler.logger,
+        &data,
+        handler.client.is_registered,
+        &server,
+    ) {
         Ok(res) => {
             handler.client.password = Some(res);
             let reply = ClientHandler::response_from("RPL_PASSOK");

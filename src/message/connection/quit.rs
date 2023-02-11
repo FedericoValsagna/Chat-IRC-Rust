@@ -129,19 +129,22 @@ impl QuitMessage {
     }
 }
 
-
 #[cfg(test)]
 mod quit_tests {
     use crate::parser::command::Command;
 
     use super::QuitMessage;
 
-
     #[test]
     fn test_build_msg_to_broadcast() {
-
         let nick = "mbappe";
-        let data: QuitMessage = QuitMessage { command: Command::Quit, quit: Some("I've lost the final cup".to_owned()), is_broadcast: true, broadcast_sender: Some("mbappe".to_owned()), params: ["I've lost the final cup".to_owned()].to_vec() };
+        let data: QuitMessage = QuitMessage {
+            command: Command::Quit,
+            quit: Some("I've lost the final cup".to_owned()),
+            is_broadcast: true,
+            broadcast_sender: Some("mbappe".to_owned()),
+            params: ["I've lost the final cup".to_owned()].to_vec(),
+        };
 
         let message = QuitMessage::build_msg_to_broadcast(&data, nick);
 
@@ -150,7 +153,6 @@ mod quit_tests {
 
     #[test]
     fn test_create_response() {
-
         let nick = "mbappe";
         let message = QuitMessage::create_response(nick, "I've lost the final cup");
 

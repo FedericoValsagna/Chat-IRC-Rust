@@ -120,15 +120,24 @@ mod notice_tests {
 
     use super::NoticeMessage;
 
-
     #[test]
     fn test_message_to_string() {
         let text = "We are champions of the world!";
         let nick = "lio messi";
-        let message = NoticeMessage { command: Command::Notice, recievers: ["argentina".to_owned()].to_vec(), text: text.to_owned(), params: [nick.to_owned(), text.to_owned()].to_vec(), is_broadcast: true, broadcast_sender: Some(nick.to_owned()) };
+        let message = NoticeMessage {
+            command: Command::Notice,
+            recievers: ["argentina".to_owned()].to_vec(),
+            text: text.to_owned(),
+            params: [nick.to_owned(), text.to_owned()].to_vec(),
+            is_broadcast: true,
+            broadcast_sender: Some(nick.to_owned()),
+        };
         let msg = NoticeMessage::message_to_string(&message, nick);
 
-        assert_eq!(msg, ":lio messi NOTICE lio messi We are champions of the world!")
+        assert_eq!(
+            msg,
+            ":lio messi NOTICE lio messi We are champions of the world!"
+        )
     }
 
     #[test]

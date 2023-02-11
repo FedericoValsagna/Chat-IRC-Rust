@@ -236,20 +236,29 @@ impl InviteMessage {
     }
 }
 
-
 #[cfg(test)]
 mod invite_tests {
 
-    use std::{sync::{Arc, Mutex}, collections::HashMap};
+    use std::{
+        collections::HashMap,
+        sync::{Arc, Mutex},
+    };
 
-    use crate::{parser::command::Command, channel::Channel, mocks::MockTcpStream, logger::Logger};
+    use crate::{channel::Channel, logger::Logger, mocks::MockTcpStream, parser::command::Command};
 
     use super::InviteMessage;
 
     #[test]
     fn test_build_message_to_broadcast() {
         let nick = "lio";
-        let data: InviteMessage = InviteMessage { command: Command::Invite, nickname: nick.to_owned(), channel: "world_cup_champions".to_owned(), params: [].to_vec(), is_broadcast: true, broadcast_sender: Some(nick.to_owned()) };
+        let data: InviteMessage = InviteMessage {
+            command: Command::Invite,
+            nickname: nick.to_owned(),
+            channel: "world_cup_champions".to_owned(),
+            params: [].to_vec(),
+            is_broadcast: true,
+            broadcast_sender: Some(nick.to_owned()),
+        };
         let message = InviteMessage::build_msg_to_broadcast(&data, nick);
 
         assert_eq!(message, ":lio INVITE ")
@@ -260,28 +269,52 @@ mod invite_tests {
         let nick = Some("lio".to_owned());
         let latin_american_champions = Channel::new(None, &"angel di maria".to_string());
         let channels = Arc::new(Mutex::new(HashMap::from(
-            [("#latin_american_champs".to_string(), Some(latin_american_champions)); 1],
+            [(
+                "#latin_american_champs".to_string(),
+                Some(latin_american_champions),
+            ); 1],
         )));
 
         let mut channels = channels.lock().unwrap();
-        
-        let data: InviteMessage = InviteMessage { command: Command::Invite, nickname: nick.clone().unwrap(), channel: "world_cup_champs".to_owned(), params: [].to_vec(), is_broadcast: true, broadcast_sender: Some("angelito di maria".to_owned()) };
-        
+
+        let data: InviteMessage = InviteMessage {
+            command: Command::Invite,
+            nickname: nick.clone().unwrap(),
+            channel: "world_cup_champs".to_owned(),
+            params: [].to_vec(),
+            is_broadcast: true,
+            broadcast_sender: Some("angelito di maria".to_owned()),
+        };
+
         InviteMessage::create_channel(&nick, &mut channels, &data);
-        
+
         let new_channel = channels.get("world_cup_champs").unwrap();
 
         assert!(new_channel.as_ref().unwrap().is_invite_only);
-        assert!(new_channel.as_ref().unwrap().members.contains(&"lio".to_string()));
+        assert!(new_channel
+            .as_ref()
+            .unwrap()
+            .members
+            .contains(&"lio".to_string()));
     }
 
     #[test]
     fn test_add_nick_to_invitees() {
-        let data: InviteMessage = InviteMessage { command: Command::Invite, nickname: "enzo".to_owned(), channel: "#world_cup_champions".to_owned(), params: [].to_vec(), is_broadcast: true, broadcast_sender: Some("enzo".to_owned()) };
+        let data: InviteMessage = InviteMessage {
+            command: Command::Invite,
+            nickname: "enzo".to_owned(),
+            channel: "#world_cup_champions".to_owned(),
+            params: [].to_vec(),
+            is_broadcast: true,
+            broadcast_sender: Some("enzo".to_owned()),
+        };
         let mut mock_stream = MockTcpStream::new();
         let latin_american_champions = Channel::new(None, &"angel di maria".to_string());
         let channels = Arc::new(Mutex::new(HashMap::from(
-            [("#world_cup_champions".to_string(), Some(latin_american_champions)); 1],
+            [(
+                "#world_cup_champions".to_string(),
+                Some(latin_american_champions),
+            ); 1],
         )));
         let mut channels = channels.lock().unwrap();
         let mut logger = Logger::new();
@@ -289,6 +322,10 @@ mod invite_tests {
 
         let new_channel = channels.get("#world_cup_champions").unwrap();
 
-        assert!(new_channel.as_ref().unwrap().pending_invited_members.contains("enzo"));
+        assert!(new_channel
+            .as_ref()
+            .unwrap()
+            .pending_invited_members
+            .contains("enzo"));
     }
 }
