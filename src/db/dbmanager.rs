@@ -193,8 +193,10 @@ impl DatabaseManager {
                                 client_register[4] = &password;
                                 let row = client_register.join(",");
                                 println!("ROW TO WRITE: {:?}", row);
-                                file.write_all(row.as_bytes());
-                                return;
+                                if let Err(_err) = file.write_all(row.as_bytes()) {
+                                    println!("Error while attempting to save password in db");
+                                    return;
+                                }
                             }
                         }
                     }

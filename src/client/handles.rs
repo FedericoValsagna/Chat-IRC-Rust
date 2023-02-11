@@ -289,6 +289,7 @@ pub fn handle_oper_msg(handler: &mut ClientHandler, data: OperatorMessage) {
 pub fn handle_usermsg(handler: &mut ClientHandler, data: UserMessage) {
     let server = handler.server.clone();
     let server = server.lock().unwrap();
+    println!("EN USER MSG CLIENT ES: {:?}", handler.client);
     match UserMessage::execute_usermsg(
         &mut handler.logger,
         &data,
@@ -298,7 +299,8 @@ pub fn handle_usermsg(handler: &mut ClientHandler, data: UserMessage) {
     ) {
         Ok(is_oper) => {
             handler.client.is_operator = is_oper;
-            client::build_client(&mut handler.client, &data);
+            let pass = handler.client.password.clone();
+            client::build_client(&mut handler.client, &data,  pass);
             let extra_data = UserMessage::save_extra_info_data(
                 handler.client.is_registered,
                 handler.client.is_operator,
@@ -353,7 +355,8 @@ pub fn handle_nick_msg(handler: &mut ClientHandler, data: NickMessage) {
 }
 
 pub fn handle_pass_msg(handler: &mut ClientHandler, data: PasswordMessage) {
-    match PasswordMessage::execute_passmsg(&mut handler.logger, &data, handler.client.is_registered)
+    let server = handler.server.lock().unwrap();
+    match PasswordMessage::execute_passmsg(&mut handler.logger, &data, handler.client.is_registered, &server)
     {
         Ok(res) => {
             handler.client.password = Some(res);

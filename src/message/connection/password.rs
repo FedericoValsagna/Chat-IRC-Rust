@@ -1,5 +1,5 @@
-use crate::errors::error_res::{ERR_ALREADYREGISTRED, ERR_NEEDMOREPARAMS, ERR_SENDINGSIGNALTOROOT};
-use crate::errors::{InternalServerError, MessageError, SystemError};
+use crate::errors::error_res::{ERR_ALREADYREGISTRED, ERR_NEEDMOREPARAMS};
+use crate::errors::{InternalServerError, MessageError};
 use crate::logger::Logger;
 use crate::server::Server;
 use crate::threads::signals::Signal;
