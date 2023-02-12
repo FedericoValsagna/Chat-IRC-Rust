@@ -388,4 +388,15 @@ impl InterfaceHandler {
             update_viewport(chat_history_label, &"No chat selected".to_string());
         }
     }
+
+    pub fn start_image_send_request(&self, image_path: String) {
+        //This function will be called when sender in the UI clicks on send image button and chooses file to send. The receiever is self.current_selected_chat
+    }
+
+    pub fn start_private_chat(&self) -> Receiver<String> {
+        // This function will be called when sender in the UI clicks on the start private chat button. The receiver is self.current_selected_chat
+        let (sender, receiver) = glib::MainContext::channel(glib::PRIORITY_DEFAULT);
+        return receiver;
+    }
+
 }

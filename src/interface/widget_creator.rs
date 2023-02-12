@@ -78,6 +78,7 @@ pub type MainchatroomWidgets = (
     Label,
     Entry,
     Button,
+    Button,
     gtk::Box,
     Label,
     Button,
@@ -86,6 +87,7 @@ pub type MainchatroomWidgets = (
     gtk::Box,
     gtk::Box,
     gtk::Box,
+    Button,
 );
 
 /// Returns all the widgets of the main_chatroom_window
@@ -94,6 +96,7 @@ pub fn main_chatroom_window_widgets(builder: &gtk::Builder) -> Option<Mainchatro
     let chat_history_label: Label = builder.object("chat_history_label")?;
     let chat_input: Entry = builder.object("chat_input")?;
     let chat_input_button: Button = builder.object("chat_input_button")?;
+    let chat_input_image_selector: Button = builder.object("chat_input_image_selector")?;
     let chatbox_sidepanels_box: gtk::Box = builder.object("chatbox_sidepanels_box")?;
     let chatlog_display_label: Label = builder.object("chatlog_display_label")?;
     let channels_box: gtk::Box = builder.object("channels_box")?;
@@ -102,11 +105,13 @@ pub fn main_chatroom_window_widgets(builder: &gtk::Builder) -> Option<Mainchatro
     let channel_join_button: Button = builder.object("channel_join_button")?;
     let channel_new_button: Button = builder.object("channel_new_button")?;
     let channel_buttons_box: gtk::Box = builder.object("channel_buttons_box")?;
+    let chat_input_start_private_chat: Button = builder.object("chat_input_start_private_chat")?;
     Some((
         _chatlog_viewport,
         chat_history_label,
         chat_input,
         chat_input_button,
+        chat_input_image_selector,
         chatbox_sidepanels_box,
         chatlog_display_label,
         list_users_button,
@@ -115,6 +120,7 @@ pub fn main_chatroom_window_widgets(builder: &gtk::Builder) -> Option<Mainchatro
         channels_box,
         nicks_box,
         channel_buttons_box,
+        chat_input_start_private_chat,
     ))
 }
 

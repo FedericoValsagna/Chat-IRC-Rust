@@ -62,6 +62,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         chat_history_label,
         chat_input,
         chat_input_button,
+        chat_input_image_selector,
         chatbox_sidepanels_box,
         chatlog_display_label,
         list_users_button,
@@ -70,6 +71,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         channels_box,
         nicks_box,
         channel_buttons_box,
+        chat_input_start_private_chat,
     ) = main_chatroom_window_widgets(&builder).expect("Corrupt XML File");
 
     let (
@@ -189,7 +191,11 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                             match message {
                                     ServerMessage::PrivMsg(msg) => {
                                         if let Ok(mut client_clone_lock) = client_clone.lock() {
-                                            if msg.channel_receivers.is_empty() {
+                                            if is_peer_to_peer_request(&msg) {
+                                                // Aca se debería mostrar la ventana que diga si se quiere descargar o no la imagen
+
+                                                // Lo siguiente no va acá, pero en caso de aceptarse se tiene que inicializar la conexión. En caso de rechazarse se tiene que mandar un DCC Close (No se si al cliente o el srv, asumo que el server)
+                                            } else if msg.channel_receivers.is_empty() {
                                                 let parameters = msg.params;
                                                 let sender = &parameters[0];
                                                 let message = msg.text;
@@ -486,6 +492,29 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             }
             chat_input.delete_text(0, 99999);
         }
+    }));
+
+    chat_input_image_selector.connect_clicked(glib::clone!(@weak client => move |_| {
+        // Will have to open a image selector screen
+
+        // Ok button of that screen should have this code on it
+        //Send to interface handler the request
+        if let Ok(client_lock) = client.lock() {
+            let path = "".to_string();
+            client_lock.start_image_send_request(path);
+        };
+    }));
+
+    chat_input_start_private_chat.connect_clicked(glib::clone!(@weak client => move |_| {
+        if let Ok(client_lock) = client.lock() {
+            let receiver = client_lock.start_private_chat();
+            // TODO: set up the receiver with the private chat interface
+            receiver.attach(None, move |message| {
+
+                glib::Continue(true)
+            });
+
+        };
     }));
 
     channels_tree.connect_cursor_changed(

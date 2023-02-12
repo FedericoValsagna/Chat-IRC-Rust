@@ -2,6 +2,8 @@ use gtk::prelude::LabelExt;
 use gtk::Label;
 use std::collections::{HashMap, HashSet};
 
+use crate::message::communication::priv_msg::PrivateMessage;
+
 /// Receives a string containing a message from the server and returns a boolean which indicates if the message is of the type passed by the second parameter, such as ERROR ("ERR_") or REPLY ("RPL_").
 pub fn is_message_a(response_type: &str, text: &String) -> bool {
     if text.len() < 4 {
@@ -198,4 +200,18 @@ pub fn valid_commands() -> HashMap<String, usize> {
     valid_commands.insert("SQUIT".to_string(), 2);
     valid_commands.insert("INVITE".to_string(), 2);
     valid_commands
+}
+
+pub fn is_peer_to_peer_request(msg: &PrivateMessage) -> bool {
+    if msg.params.len() < 2 {
+        return false;
+    }
+    let binding = msg.params[1..].join(" ");
+    let x = binding.as_bytes();
+    if x.is_empty() {
+        false
+    } else {
+        let n = x.len();
+        x[0] == 1 && x[n-1] == 1
+    }
 }
