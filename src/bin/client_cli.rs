@@ -1,12 +1,10 @@
 //! Run client from terminal. Used for testing
-use krusty_krab::dcc::is_dcc_msg;
 use krusty_krab::message::{Message, ServerMessage};
 use krusty_krab::parser;
 use krusty_krab::utils::utility_functions::line_ends_with_crlf;
 use std::env::args;
 use std::io::{self, BufRead, BufReader, Stdin};
 use std::net::TcpStream;
-use krusty_krab::dcc::connection::{check_for_ctc_connection, open_ctc_connection};
 
 static CLIENT_ARGS: usize = 3;
 
@@ -49,9 +47,6 @@ fn client_run(line: String, socket: &mut TcpStream) -> std::io::Result<()> {
                 write_to_socket(msg, socket);
             }
             ServerMessage::PrivMsg(msg) => {
-                if is_dcc_msg(&msg.text) {
-                    open_ctc_connection(&msg.params);
-                }
                 write_to_socket(msg, socket);
             }
             ServerMessage::User(msg) => {
@@ -141,7 +136,6 @@ pub fn listen_from(socket: &mut TcpStream) {
                     buf.pop();
                     buf.pop();
                     println!("Incomming message from server: {:?}", buf);
-                    check_for_ctc_connection(buf);
                 } else {
                     // the server was closed, therefore the socket is broken
                     continue;
