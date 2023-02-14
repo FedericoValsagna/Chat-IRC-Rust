@@ -1,9 +1,7 @@
 use super::DccTypes;
 use crate::{logger::Logger, parser::remove_crlf, utils::constants::CRLF};
-use std::{
-    io::{BufRead, BufReader, Read, Write},
-    sync::mpsc::{Receiver, Sender},
-};
+use gtk::glib::{Receiver, Sender};
+use std::io::{BufRead, BufReader, Read, Write};
 
 pub fn handle<T: Write + Read>(
     mut stream: T,

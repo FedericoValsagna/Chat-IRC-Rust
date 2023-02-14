@@ -1,3 +1,5 @@
+use gtk::glib::{Receiver, Sender};
+
 use super::{
     handler::{self, handle},
     DccTypes,
@@ -8,8 +10,7 @@ use crate::{
 };
 use std::{
     net::{TcpListener, TcpStream},
-    sync::mpsc::{Receiver, Sender},
-    thread::JoinHandle,
+    thread::{self, JoinHandle},
 };
 
 // TODO: pasar struct privmsg o mensaje para ver si es dcc close
@@ -21,8 +22,7 @@ pub fn open_ctc_connection(
     let mut logger = Logger::new();
     match TcpListener::bind(address) {
         Ok(listener) => {
-            let handle =
-                std::thread::spawn(move || listen_for_peer_connection(listener, &mut logger));
+            let handle = thread::spawn(move || listen_for_peer_connection(listener, &mut logger));
             accept_new_connection(handle, dcc_type, channel)?;
             Ok(())
         }
@@ -41,7 +41,7 @@ fn accept_new_connection(
         Ok(stream) => {
             if let Some(peer_connection) = stream {
                 // TODO: add graceful shutdown of thread
-                let handle = std::thread::spawn(move || {
+                let handle = thread::spawn(move || {
                     handler::handle(peer_connection, dcc_type, channel);
                 });
                 return Ok(());
@@ -83,7 +83,7 @@ pub fn connect_to_peer(
     match TcpStream::connect(address) {
         Ok(stream) => {
             // TODO: add graceful shutdown of thread
-            let handle = std::thread::spawn(move || handle(stream, dcc_type, channel));
+            let handle = thread::spawn(move || handle(stream, dcc_type, channel));
             Ok(())
         }
         Err(_) => Err(InternalServerError::DccError(
