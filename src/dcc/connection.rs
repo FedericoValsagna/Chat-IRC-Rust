@@ -1,117 +1,72 @@
-use std::{net::{TcpStream, TcpListener}, io::{BufReader, BufRead}};
-use crate::{parser, message::ServerMessage, logger::Logger, utils::utility_functions::line_ends_with_crlf};
+use crate::{logger::Logger, errors::{InternalServerError, DccError}};
+use std::{net::{TcpListener, TcpStream}, sync::mpsc::{Receiver, Sender}, thread::JoinHandle};
+use super::{handler::{self, handle}, DccTypes};
 
-use super::{handler, is_dcc_msg};
-
-pub fn open_ctc_connection(privmsg_params: &Vec<String>) {
-    // TODO: find safe way of indexing vector
-    let address = build_address(privmsg_params);
+// TODO: pasar struct privmsg o mensaje para ver si es dcc close
+pub fn open_ctc_connection(address: &str, dcc_type: DccTypes, channel: (Receiver<String>, Sender<String>)) -> Result<(), InternalServerError> {
     let mut logger = Logger::new();
     match TcpListener::bind(address) {
         Ok(listener) => {
-            std::thread::spawn(move || {
-                let mut incomming_socket: Option<TcpStream> = None;
-                for stream in listener.incoming() {
-                    logger.info_log("New CTC connection received");
-                    match stream {
-                        Ok(socket) => {
-                            incomming_socket = Some(socket);
-                            break;
-                        }
-                        Err(_) => {
-                            logger.error_log("Couldn't establish CTC connection");
-                        }
-                    }
-                }
-                if let Some(peer_connection) = incomming_socket {
-                    handler::handle(peer_connection);
-                }
+            let handle = std::thread::spawn(move || {
+                listen_for_peer_connection(listener, &mut logger)
             });
-        }
-        Err(error) => {
-            println!("{:?}", error);
-        }
-    }
-}
-
-pub fn check_for_ctc_connection(buffer: String) {
-    let server_message = parser::new_message(buffer);
-    match server_message {
-        Ok(message) => {
-            match message {
-                ServerMessage::PrivMsg(data) => {
-                    if !is_dcc_msg(&data.text) {
-                        return;
-                    }
-                    let ip = &data.params[4];
-                    let mut port = data.params[5].to_owned();
-                    port.pop();
-                    port.pop();
-                    let address = format!("{}:{}", ip, port);
-                    if let Ok(mut stream) = TcpStream::connect(address) {
-                        listen_from(&mut stream);
-                    }
-                }
-                _ => {
-                    println!("No es un privmsg");
-                }
-            }
+            accept_new_connection(handle, dcc_type, channel)?;
+            Ok(())
         }
         Err(_) => {
-            // add logger
-            println!("error at checking for connection");
+            Err(InternalServerError::DccError(DccError::ErrOpeningConnectionFailed))
         }
     }
 }
 
-// Reads constantly from buffer until connection to server is lost
-pub fn listen_from(socket: &mut TcpStream) {
-    let mut reader = BufReader::new(socket.try_clone().unwrap());
-    std::thread::spawn(move || loop {
-        let mut buf = String::new();
-        match reader.read_line(&mut buf) {
-            Err(e) => {
-                println!("Error while reading from socket!: {}", e);
+fn accept_new_connection(handle: JoinHandle<Option<TcpStream>>, dcc_type: DccTypes, channel: (Receiver<String>, Sender<String>)) -> Result<(), InternalServerError> {
+    match handle.join() {
+        Ok(stream) => {
+            if let Some(peer_connection) = stream {
+                // TODO: add graceful shutdown of thread
+                let handle = std::thread::spawn(move || {
+                    handler::handle(peer_connection, dcc_type, channel);
+                });
+                return Ok(());
+            }
+            Err(InternalServerError::DccError(DccError::ErrDccConnectionFailed))
+        }
+        Err(_) => {
+            Err(InternalServerError::DccError(DccError::ErrDccConnectionFailed))
+        }
+    }
+}
+
+fn listen_for_peer_connection(listener: TcpListener, logger: &mut Logger) -> Option<TcpStream> {
+    let mut incomming_socket: Option<TcpStream> = None;
+    for stream in listener.incoming() {
+        // if is_dcc_close {break;}
+        logger.info_log("New CTC connection received");
+        match stream {
+            Ok(socket) => {
+                incomming_socket = Some(socket);
                 break;
             }
-            Ok(m) => {
-                // if m > 0 i have something to read from the socket
-                if m > 0 && line_ends_with_crlf(buf.as_bytes()) {
-                    buf.pop();
-                    buf.pop();
-                    println!("recibi {:?}", buf);
-                    check_for_ctc_connection(buf);
-                } else {
-                    // the server was closed, therefore the socket is broken
-                    continue;
-                }
+            Err(_) => {
+                logger.error_log("Couldn't establish CTC connection");
             }
-        };
-    });
+        }
+    }
+    incomming_socket
 }
 
-fn build_address(privmsg_params: &Vec<String>) -> String {
-    let ip = &privmsg_params[4];
-    let port = &privmsg_params[5];
-    format!("{}:{}", ip, port)
-}
-
-#[cfg(test)]
-mod dcc_connection_tests {
-    use super::*;
-
-    #[test]
-    fn test_build_address_from_message_params() {
-        let params = vec![
-            "Eugene".to_string(),
-            "DCC".to_string(),
-            "CHAT".to_string(),
-            "chat".to_string(),
-            "127.0.0.1".to_string(),
-            "3000".to_string()
-        ];
-        let expected_address = "127.0.0.1:3000".to_string();
-
-        assert_eq!(build_address(&params), expected_address);
+/// Connects current client to peer address
+pub fn connect_to_peer(address: &str, dcc_type: DccTypes, channel: (Receiver<String>, Sender<String>)) -> Result<(), InternalServerError> {
+    match TcpStream::connect(address) {
+        Ok(stream) => {
+            // TODO: add graceful shutdown of thread
+            let handle = std::thread::spawn(move || {
+                handle(stream, dcc_type, channel)
+            });
+            Ok(())
+        }
+        Err(_) => {
+            Err(InternalServerError::DccError(DccError::ErrDccConnectionFailed))
+        }
     }
 }
