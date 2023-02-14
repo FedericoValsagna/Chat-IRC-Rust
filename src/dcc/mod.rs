@@ -1,11 +1,34 @@
-pub mod handler;
 pub mod connection;
+pub mod handler;
 
-const DCC_WRAPPER: &str = "^A";
+const DCC_WRAPPER: &str = "1";
+const BYTE_ONE: u8 = 49; // 49 is the ascii representation of 1. Still need to know how to use the
+                         // byte 1
+
+#[derive(Debug, PartialEq)]
+pub enum DccTypes {
+    CHAT,
+    SEND,
+    CLOSE,
+    RESUME,
+}
+
+/// Returns the type of dcc message
+pub fn get_type(text: &str) -> Option<DccTypes> {
+    match text {
+        "DCC CHAT" => Some(DccTypes::CHAT),
+        "DCC SEND" => Some(DccTypes::SEND),
+        "DCC CLOSE" => Some(DccTypes::CLOSE),
+        "DCC RESUME" => Some(DccTypes::RESUME),
+        _ => None,
+    }
+}
 
 /// Returns true if message is DCC type
 pub fn is_dcc_msg(msg: &str) -> bool {
-    &msg[..2] == DCC_WRAPPER
+    let last_byte = msg.as_bytes()[msg.len() - 1];
+    let first_byte = msg.as_bytes()[0];
+    first_byte == BYTE_ONE && last_byte == BYTE_ONE
 }
 
 /// This function will return Some(String) if the
@@ -38,9 +61,12 @@ mod dcc_tests {
     #[test]
     fn test_wrap_dcc_message() {
         let msg_to_wrap = "DCC chat 127.0.0.1 300";
-        let expected_msg = "^ADCC chat 127.0.0.1 300^A";
+        let expected_msg = "1DCC chat 127.0.0.1 3001";
 
-        assert_eq!(wrap_dcc_message(msg_to_wrap).as_ref().unwrap(), expected_msg);
+        assert_eq!(
+            wrap_dcc_message(msg_to_wrap).as_ref().unwrap(),
+            expected_msg
+        );
     }
 
     #[test]
@@ -48,6 +74,16 @@ mod dcc_tests {
         let msg = wrap_dcc_message("DCC chat 127.0.0.1 300");
 
         assert!(msg.is_some());
-        assert!(is_dcc_msg(msg.as_ref().unwrap()));
+        if let Some(message) = msg {
+            assert!(is_dcc_msg(&message));
+        }
+    }
+
+    #[test]
+    fn test_dcc_types() {
+        let dcc_type = "DCC CHAT";
+        let expected_type = Some(DccTypes::CHAT);
+
+        assert_eq!(get_type(dcc_type), expected_type);
     }
 }
