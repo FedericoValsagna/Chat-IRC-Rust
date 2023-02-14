@@ -2,6 +2,7 @@ pub mod command;
 
 use self::command::Command;
 use crate::{
+    dcc::wrap_dcc_message,
     message::{
         channels::{
             invite::InviteMessage, join::JoinMessage, kick::KickMessage, list::ListMessage,
@@ -22,7 +23,7 @@ use crate::{
         },
         ServerMessage,
     },
-    utils::{constants::CRLF, utility_functions::line_ends_with_crlf}, dcc::wrap_dcc_message,
+    utils::{constants::CRLF, utility_functions::line_ends_with_crlf},
 };
 
 use std::{
@@ -43,6 +44,13 @@ pub fn message_to_write(command: &Command, data: &[String]) -> String {
 pub fn cmd_params_from(params: &str) -> Vec<String> {
     let params: Vec<&str> = params.split(' ').collect();
     params.iter().map(|param| param.to_string()).collect()
+}
+
+pub fn remove_crlf(buffer: &str) -> &str {
+    let mut chars = buffer.chars();
+    chars.next_back();
+    chars.next_back();
+    chars.as_str()
 }
 
 fn get_cmd_and_params(buf: String) -> (Option<String>, String, String) {
@@ -196,7 +204,7 @@ pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
             let text = &params[1..].join(" ");
             let wrapped_text = wrap_dcc_message(text);
             let text = if wrapped_text.is_some() {
-                wrapped_text.as_ref().unwrap() 
+                wrapped_text.as_ref().unwrap()
             } else {
                 text
             };
@@ -530,7 +538,11 @@ mod parser_tests {
             text: "Hello World!".to_string(),
             is_broadcast: false,
             broadcast_sender: None,
-            params: vec!["Eugene".to_string(), "Hello".to_string(), "World!".to_string()],
+            params: vec![
+                "Eugene".to_string(),
+                "Hello".to_string(),
+                "World!".to_string(),
+            ],
         });
 
         assert_eq!(privmsg, expected_message);
@@ -548,7 +560,14 @@ mod parser_tests {
             text: "^ADCC CHAT chat 127.0.0.1 3000^A".to_string(),
             is_broadcast: false,
             broadcast_sender: None,
-            params: vec!["Eugene".to_string(), "DCC".to_string(), "CHAT".to_string(), "chat".to_string(), "127.0.0.1".to_string(), "3000".to_string()],
+            params: vec![
+                "Eugene".to_string(),
+                "DCC".to_string(),
+                "CHAT".to_string(),
+                "chat".to_string(),
+                "127.0.0.1".to_string(),
+                "3000".to_string(),
+            ],
         });
 
         assert_eq!(privmsg, expected_message);
