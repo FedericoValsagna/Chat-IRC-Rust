@@ -1,8 +1,15 @@
-use std::{io::{BufRead, BufReader, Read, Write}, sync::mpsc::{Receiver, Sender}};
-use crate::{logger::Logger, parser::remove_crlf, utils::constants::CRLF};
 use super::DccTypes;
+use crate::{logger::Logger, parser::remove_crlf, utils::constants::CRLF};
+use std::{
+    io::{BufRead, BufReader, Read, Write},
+    sync::mpsc::{Receiver, Sender},
+};
 
-pub fn handle<T: Write + Read>(mut stream: T, dcc_type: DccTypes, channel: (Receiver<String>, Sender<String>)) {
+pub fn handle<T: Write + Read>(
+    mut stream: T,
+    dcc_type: DccTypes,
+    channel: (Receiver<String>, Sender<String>),
+) {
     // Used for testing
     let mut msg = String::from("HOLA PEER");
     msg.push_str(CRLF);

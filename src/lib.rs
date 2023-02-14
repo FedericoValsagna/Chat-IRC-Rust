@@ -1,6 +1,7 @@
 pub mod channel;
 pub mod client;
 pub mod db;
+pub mod dcc;
 pub mod errors;
 pub mod interface;
 pub mod logger;
@@ -10,4 +11,3 @@ pub mod parser;
 pub mod server;
 pub mod threads;
 pub mod utils;
-pub mod dcc;
