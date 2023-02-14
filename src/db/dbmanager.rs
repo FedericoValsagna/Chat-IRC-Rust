@@ -1,7 +1,7 @@
 use crate::client::Client;
 use crate::threads::signals::Signal;
 use std::collections::HashMap;
-use std::fs::File;
+use std::fs::{File, OpenOptions};
 use std::io::{BufRead, BufReader, ErrorKind, Write};
 use std::sync::Mutex;
 use std::sync::{mpsc, Arc};
@@ -174,30 +174,45 @@ impl DatabaseManager {
                         }
                     }
                     Ok(Signal::WritePassword(nick, password)) => {
-                        let mut file = match File::open("users") {
-                            Ok(file) => file,
-                            Err(_) => {
-                                println!("Error");
-                                return;
-                            }
-                        };
-
-                        let reader: BufReader<File> = BufReader::new(file.try_clone().unwrap());
-
-                        for line in reader.lines().skip(1).flatten() {
-                            println!("LINES OF DB MANAGER: {:?}", line);
-                            println!("NICK in DB is: {:?}", nick);
-                            if line.contains(&nick) {
-                                let mut client_register: Vec<&str> = line.split(",").collect();
-                                println!("CLIENT REG VEC: {:?}", client_register);
-                                client_register[4] = &password;
-                                let row = client_register.join(",");
-                                println!("ROW TO WRITE: {:?}", row);
-                                if let Err(_err) = file.write_all(row.as_bytes()) {
-                                    println!("Error while attempting to save password in db");
-                                    return;
+                        let mut modified_rows: Vec<String> = Vec::new();
+                        match File::options().create(true).write(true).append(true).read(true).open("users") {
+                            Ok(file) => {
+                                let reader: BufReader<File> = BufReader::new(file.try_clone().unwrap());
+                                for line in reader.lines() {
+                                    // println!("LINES OF DB MANAGER: {:?}", &line.unwrap());
+                                    println!("NICK in DB is: {:?}", nick);
+                                    let current_line = line.unwrap();
+                                    if current_line.contains(&nick) {
+                                        let mut client_register: Vec<&str> = current_line.split(",").collect();
+                                        println!("CLIENT REG VEC: {:?}", client_register);
+                                        client_register[4] = &password;
+                                        let updated_row = client_register.join(",") + "\n";
+                                        println!("ROW TO WRITE: {:?}", updated_row);
+                                        modified_rows.push(updated_row.to_string());
+                                        // if let Err(err) = file.write_all(updated_row.as_bytes()) {
+                                        //     println!("Error while attempting to save password in db");
+                                        //     println!("ERROR IS: {}", err);
+                                        //     return;
+                                        // }
+                                    } else {
+                                        modified_rows.push(current_line.to_string());
+                                    }
                                 }
-                            }
+                            },
+                            Err(e) => {}
+                        }
+                        // Open the file for writing, truncating the contents
+                        let mut file = OpenOptions::new().write(true).truncate(true).open("users").expect("Could not open file for writing");
+                        
+                        // Join the modified rows into a single string with newline characters between each line
+                        let new_file_content = modified_rows.join("\n");
+
+                        println!("NEW FILE CONT: {}", new_file_content);
+
+                        if let Err(err) = file.write_all(new_file_content.as_bytes()) {
+                            println!("Error while attempting to save new file contents in db");
+                            println!("ERROR IS: {}", err);
+                            return;
                         }
                     }
                     Ok(Signal::Terminate) => {
