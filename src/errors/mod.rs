@@ -51,9 +51,16 @@ pub enum SystemError {
 }
 
 #[derive(Debug)]
+pub enum DccError {
+    ErrDccConnectionFailed,
+    ErrOpeningConnectionFailed,
+}
+
+#[derive(Debug)]
 pub enum InternalServerError {
     MessageError(MessageError),
     ServerError(ServerError),
     SystemError(SystemError),
     FileError(FileError),
+    DccError(DccError),
 }
