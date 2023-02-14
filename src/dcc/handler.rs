@@ -1,9 +1,8 @@
-use std::io::{Write, Read, BufReader, BufRead};
+use std::{io::{BufRead, BufReader, Read, Write}, sync::mpsc::{Receiver, Sender}};
+use crate::{logger::Logger, parser::remove_crlf, utils::constants::CRLF};
+use super::DccTypes;
 
-use crate::{logger::Logger, utils::constants::CRLF};
-
-pub fn handle<T: Write + Read>(mut stream: T) {
-
+pub fn handle<T: Write + Read>(mut stream: T, dcc_type: DccTypes, channel: (Receiver<String>, Sender<String>)) {
     // Used for testing
     let mut msg = String::from("HOLA PEER");
     msg.push_str(CRLF);
@@ -14,11 +13,7 @@ pub fn handle<T: Write + Read>(mut stream: T) {
     loop {
         let mut buffer = String::new();
         match reader.read_line(&mut buffer) {
-            Ok(bytes_read) => {
-                if bytes_read > 0 {
-                    read_message(buffer);
-                }
-            }
+            Ok(bytes_read) => if bytes_read > 0 && should_close_connection(&buffer) {},
             Err(_) => {
                 logger.error_log("end of stream");
                 break;
@@ -27,6 +22,6 @@ pub fn handle<T: Write + Read>(mut stream: T) {
     }
 }
 
-fn read_message(buffer: String) {
-    println!("leí {}", buffer);
+fn should_close_connection(buffer: &str) -> bool {
+    remove_crlf(buffer) == "DCC CLOSE"
 }
