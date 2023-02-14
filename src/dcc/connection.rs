@@ -1,5 +1,3 @@
-use gtk::glib::{Receiver, Sender};
-
 use super::{
     handler::{self, handle},
     DccTypes,
@@ -8,12 +6,13 @@ use crate::{
     errors::{DccError, InternalServerError},
     logger::Logger,
 };
+use gtk::glib::{Receiver, Sender};
 use std::{
     net::{TcpListener, TcpStream},
     thread::{self, JoinHandle},
 };
 
-// TODO: pasar struct privmsg o mensaje para ver si es dcc close
+/// Listens for a connection on the address passed
 pub fn open_ctc_connection(
     address: &str,
     dcc_type: DccTypes,
@@ -28,6 +27,24 @@ pub fn open_ctc_connection(
         }
         Err(_) => Err(InternalServerError::DccError(
             DccError::ErrOpeningConnectionFailed,
+        )),
+    }
+}
+
+/// Connects current client to peer address
+pub fn connect_to_peer(
+    address: &str,
+    dcc_type: DccTypes,
+    channel: (Receiver<String>, Sender<String>),
+) -> Result<(), InternalServerError> {
+    match TcpStream::connect(address) {
+        Ok(stream) => {
+            // TODO: add graceful shutdown of thread
+            let handle = thread::spawn(move || handle(stream, dcc_type, channel));
+            Ok(())
+        }
+        Err(_) => Err(InternalServerError::DccError(
+            DccError::ErrDccConnectionFailed,
         )),
     }
 }
@@ -72,22 +89,4 @@ fn listen_for_peer_connection(listener: TcpListener, logger: &mut Logger) -> Opt
         }
     }
     incomming_socket
-}
-
-/// Connects current client to peer address
-pub fn connect_to_peer(
-    address: &str,
-    dcc_type: DccTypes,
-    channel: (Receiver<String>, Sender<String>),
-) -> Result<(), InternalServerError> {
-    match TcpStream::connect(address) {
-        Ok(stream) => {
-            // TODO: add graceful shutdown of thread
-            let handle = thread::spawn(move || handle(stream, dcc_type, channel));
-            Ok(())
-        }
-        Err(_) => Err(InternalServerError::DccError(
-            DccError::ErrDccConnectionFailed,
-        )),
-    }
 }
