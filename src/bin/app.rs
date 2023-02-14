@@ -3,6 +3,7 @@ use gtk::glib::{self};
 use gtk::prelude::*;
 use krusty_krab::message::ServerMessage;
 use krusty_krab::utils::utility_functions;
+use krusty_krab::interface::events::*;
 use std::process::exit;
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -144,8 +145,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     //
     register_button.connect_clicked(
         glib::clone!(@weak login_register_window, @weak main_register_window=> move |_|{
-            login_register_window.close();
-            main_register_window.show();
+            register_button_event(&login_register_window, &main_register_window);
         }),
     );
 
@@ -420,78 +420,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     //
 
     chat_input_button.connect_clicked(glib::clone!(@weak client, @weak main_chatroom_window, @weak chat_history_label, @weak chat_input, @weak chatlog_display_label  => move |_|{
-        let user_input = &chat_input.text().to_string();
-        if !user_input.is_empty() {
-            if let Ok(mut client_clone) = client.lock() {
-                if let Some(first_character) = user_input.chars().next() {
-                    if first_character == '/' {
-                        // Text is a command
-                        let mut user_input = user_input[1..].to_string();
-                        let user_input_split = user_input.split(' ').collect::<Vec<&str>>();
-                        let user_input_split = clear_empty_parameters(&user_input_split);
-                        if user_input_split.is_empty() {
-                            update_viewport(&chat_history_label, &"Invalid command".to_string());
-                            return;
-                        }
-                        let command = &user_input_split[0];
-                        let valid_commands = valid_commands();
-                        let words_amount_without_command = user_input_split.len() - 1;
-                        if !valid_commands.keys().any(|x| x == command) {
-                            update_viewport(&chat_history_label, &"Invalid command".to_string());
-                            return;
-                        }
-                        if let Some(parameters_needed_for_command) = valid_commands.get(command.as_str()){
-                            if parameters_needed_for_command > &words_amount_without_command {
-                                update_viewport(&chat_history_label, &"Invalid parameter amount".to_string());
-                                return;
-                            }
-                        }
-                        if user_input_split.len() == 1 {
-                            match command.as_str() {
-                                "LIST" => {
-                                    user_input = "LIST  ".to_string();
-                                }
-                                "QUIT" => {
-                                    main_chatroom_window.close();
-                                    return
-                                }
-                                "AWAY" => {
-                                    user_input = format!("{command} ");
-                                }
-                                _ => {
-                                    update_viewport(&chat_history_label, &"Invalid command".to_string());
-                                    return;
-                                }
-                            }
-                        }
-                        client_clone.msg(&user_input, &chat_history_label);
-                        // Some commands require aditiona logic post sending
-                        let index = utility_functions::get_space_index(&user_input);
-                        let command = utility_functions::command_from_line(&user_input, index);
-                        let command = command.as_str();
-                        match command {
-                            "PART" => {
-                                client_clone.set_names_display_modes(&NamesDisplayMode::JoinedChannels);
-                                client_clone.msg("NAMES ", &chat_history_label);
-                                client_clone.msg("WHO ", &chat_history_label);
-                                client_clone.set_current_selected_chat(None);
-                                chatlog_display_label.set_text("");
-                                chat_history_label.set_text("");
-                            }
-                            "QUIT" => {
-                                main_chatroom_window.close();
-                                return
-                            }
-                            _  => {}
-                        }
-                    } else {
-                        // Text is a privmsg
-                        client_clone.send_privmsg(user_input, &chat_history_label);
-                    }
-                }
-            }
-            chat_input.delete_text(0, 99999);
-        }
+        chat_input_button_event(&client, &chat_input, &chat_history_label, &chatlog_display_label, &main_chatroom_window);
     }));
 
     chat_input_image_selector.connect_clicked(glib::clone!(@weak client => move |_| {
@@ -511,7 +440,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             // TODO: set up the receiver with the private chat interface
             receiver.attach(None, move |message| {
 
-                glib::Continue(true)
+                glib::Continue(true)    
             });
 
         };
@@ -519,98 +448,31 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
 
     channels_tree.connect_cursor_changed(
         glib::clone!(@weak client, @weak chatlog_display_label, @weak chat_history_label, @weak channel_join_button => move |tree_view| {
-            let selection = tree_view.selection();
-            if let Some((model, iter)) = selection.selected() {
-                if let (Ok(selected_channel), Ok(mut client_lock), Some(button_label)) = (model.value(&iter, 1).get::<String>(), client.lock(), channel_join_button.label()) {
-                    match button_label.as_str() {
-                        "Join?" => {
-                            client_lock.set_current_selected_chat(Some(&selected_channel));
-                            client_lock.set_names_display_modes(&NamesDisplayMode::NicksOfChannels);
-                            let line_to_send = format!("NAMES {}", &selected_channel);
-                            client_lock.msg(&line_to_send, &chat_history_label);
-
-                            let chat_to_show = client_lock.show_chat_from(&selected_channel);
-                            set_chat_on_label(&chat_history_label, &chat_to_show);
-                        }
-                        "<-" => {
-                            channel_join_button.set_label("Join?");
-                            let message = format!("JOIN {}", selected_channel);
-                            client_lock.set_current_selected_chat(Some(&selected_channel));
-                            client_lock.msg(&message, &chat_history_label);
-                        }
-                        _ => {}
-                    }
-                    chatlog_display_label.set_text(selected_channel.as_str());
-                }
-
-
-
-            }
+            channels_tree_event(&client, &tree_view, &chat_history_label, &channel_join_button, &chatlog_display_label);
         }),
     );
 
     nicks_tree.connect_cursor_changed(
         glib::clone!(@weak client, @weak chatlog_display_label, @weak chat_history_label  => move |tree_view| {
-            let selection = tree_view.selection();
-            if let Some((model, iter)) = selection.selected() {
-                if let (Ok(selected_nickname), Ok(mut client_lock)) = (model.value(&iter, 1).get::<String>(), client.lock()){
-                    client_lock.set_current_selected_chat(Some(&selected_nickname));
-                    let chat_to_show = client_lock.show_chat_from(&selected_nickname);
-                    set_chat_on_label(&chat_history_label, &chat_to_show);
-                    chatlog_display_label.set_text(selected_nickname.as_str());
-                }
-            }
+            nicks_tree_event(&client, &tree_view, &chat_history_label, &chatlog_display_label);
         }),
     );
 
     channel_join_button.connect_clicked(glib::clone!(@weak client, @weak chat_history_label => move |button| {
-        if let Some(button_label) = button.label() {
-            let button_label = button_label.as_str();
-            if let Ok(mut client_lock) = client.lock() {
-                match button_label {
-                    "Join?" => {
-                        client_lock.set_names_display_modes(&NamesDisplayMode::AvailableChannels);
-                        client_lock.msg("NAMES ", &chat_history_label);
-                        button.set_label("<-");
-                    }
-                    "<-" => {
-                        client_lock.set_names_display_modes(&NamesDisplayMode::JoinedChannels);
-                        client_lock.msg("NAMES ", &chat_history_label);
-                        button.set_label("Join?");
-                    }
-                    _ => {}
-                }
-            }
-        }
+        channel_join_button_event(&client, &button, &chat_history_label);
     }));
 
     channel_new_button.connect_clicked(glib::clone!(@weak channel_creation_window => move |_| {
-        channel_creation_window.show();
+        channel_new_button_event(&channel_creation_window);
     }));
 
     list_users_button.connect_clicked(
         glib::clone!(@weak nicks_tree, @weak client, @weak chat_history_label => move |_| {
-            {
-                if let Ok(mut client_lock) = client.lock() {
-                    client_lock.msg("WHO ", &chat_history_label);
-                };
-            }
-        }),
-    );
+            list_users_button_event(&client, &chat_history_label);
+    }));
 
     main_chatroom_window.connect_delete_event(glib::clone!(@weak chat_input, @weak client, @weak chat_history_label => @default-return gtk::Inhibit(false), move |window,_| {
-        if let Ok(mut client) = client.lock() {
-            if !client.nickname_collision {
-                let msg = chat_input.text();
-                let mut msg = msg.as_str();
-                if msg.is_empty() || &msg.to_string()[..3] != "QUIT" {
-                    msg = "QUIT "
-                }
-                client.msg(msg, &chat_history_label);
-                window.connect_destroy(|_| exit(0));
-            }
-        }
-    gtk::Inhibit(false)
+        main_chatroom_window_delete_event(&client, &chat_history_label, &chat_input, &window)
     }));
 
     //
@@ -619,12 +481,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
 
     close_error_button.connect_clicked(
         glib::clone!(@weak main_error_window, @weak error_explaination_label => move |_|{
-            if error_explaination_label.text() == "Server closed" {
-                main_error_window.close();
-                main_chatroom_window.connect_destroy(|_| exit(0));
-                main_error_window.connect_destroy(|_| exit(0));
-            }
-            main_error_window.hide();
+            close_error_button_event(&error_explaination_label, &main_error_window, &main_chatroom_window);
         }),
     );
 
@@ -633,111 +490,23 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     //
 
     channel_creation_accept_button.connect_clicked(glib::clone!(@weak client, @weak channel_creation_window, @weak chat_history_label, @weak channel_creation_name_input, @weak channel_creation_key_input, @weak channel_creation_topic_input, @weak channel_creation_user_limit_input, @weak channel_creation_topic_checkbox, @weak channel_creation_invite_checkbox, @weak channel_creation_private_checkbox, @weak channel_creation_secret_checkbox, @weak channel_creation_moderated_checkbox => move |_| {
-        let name = channel_creation_name_input.text();
-        let name = name.as_str();
-        let key = channel_creation_key_input.text();
-        let key = key.as_str();
-        let topic = channel_creation_topic_input.text();
-        let topic = topic.as_str();
-        let user_limit = channel_creation_user_limit_input.text();
-        let mut user_limit = user_limit.as_str();
-
-        let is_topic_settable_only_by_operators = channel_creation_topic_checkbox.is_active();
-        let is_invite_only = channel_creation_invite_checkbox.is_active();
-        let is_private = channel_creation_private_checkbox.is_active();
-        let is_secret = channel_creation_secret_checkbox.is_active();
-        let is_moderated = channel_creation_moderated_checkbox.is_active();
-
-        if name.is_empty() {
-            return;
-        }
-        let name = name.replace('#', "");
-        let name = name.as_str();
-        let name = "#".to_string() + name;
-        let name = name.as_str();
-        if user_limit.is_empty() {
-            user_limit = "10";
-        }
-
-        let mut commands = "+".to_string();
-
-        if is_topic_settable_only_by_operators {
-            commands += "t";
-        }
-        if is_invite_only {
-            commands += "i";
-        }
-        if is_private {
-            commands += "p";
-        }
-        if is_secret {
-            commands += "s";
-        }
-        if is_moderated {
-            commands += "m";
-        }
-
-
-        let client_lock_result = client.lock();
-        if let Ok(mut client_lock) = client_lock_result {
-
-            // Send JOIN message to create channel
-            let mut message = format!("JOIN {name}");
-            if !key.is_empty() {
-                message += format!(",{key}").as_str();
-            }
-            client_lock.msg(&message, &chat_history_label);
-
-            // Change topic if it was specified
-            if !topic.is_empty() {
-                thread::sleep(std::time::Duration::from_millis(10));
-                let message = format!("TOPIC {name} {topic}");
-                //client_lock.pending_messages_queue.push_back(message);
-                client_lock.msg(&message, &chat_history_label);
-            }
-
-            // Send MODE message to set user limit
-            thread::sleep(std::time::Duration::from_millis(10));
-            let message = format!("MODE {name} +l {user_limit}");
-            //client_lock.pending_messages_queue.push_back(message);
-            client_lock.msg(&message, &chat_history_label);
-
-            // Send MODE message with other subcommands
-            if commands.len() > 1 {
-                thread::sleep(std::time::Duration::from_millis(10));
-                let message = format!("MODE {name} {commands}");
-                // client_lock.pending_messages_queue.push_back(message);
-                client_lock.msg(&message, &chat_history_label);
-            }
-        }
-
-
-        channel_creation_name_input.set_text("");
-        channel_creation_key_input.set_text("");
-        channel_creation_topic_input.set_text("");
-        channel_creation_user_limit_input.set_text("");
-        channel_creation_topic_checkbox.set_active(false);
-        channel_creation_invite_checkbox.set_active(false);
-        channel_creation_private_checkbox.set_active(false);
-        channel_creation_secret_checkbox.set_active(false);
-        channel_creation_moderated_checkbox.set_active(false);
-        channel_creation_window.hide();
-
-
+        let widgets: ChannelCreationAcceptButtonWidgets = (channel_creation_name_input, channel_creation_key_input, channel_creation_topic_input, channel_creation_user_limit_input, channel_creation_topic_checkbox, channel_creation_invite_checkbox, channel_creation_private_checkbox, channel_creation_secret_checkbox, channel_creation_moderated_checkbox, channel_creation_window);
+        channel_creation_accept_button_event(&client, &chat_history_label, &widgets);
     }));
 
     channel_creation_cancel_button.connect_clicked(
         glib::clone!(@weak channel_creation_window, @weak channel_creation_name_input, @weak channel_creation_key_input, @weak channel_creation_topic_input, @weak channel_creation_user_limit_input, @weak channel_creation_topic_checkbox, @weak channel_creation_invite_checkbox, @weak channel_creation_private_checkbox, @weak channel_creation_secret_checkbox, @weak channel_creation_moderated_checkbox => move |_| {
-            channel_creation_name_input.set_text("");
-            channel_creation_key_input.set_text("");
-            channel_creation_topic_input.set_text("");
-            channel_creation_user_limit_input.set_text("");
-            channel_creation_topic_checkbox.set_active(false);
-            channel_creation_invite_checkbox.set_active(false);
-            channel_creation_private_checkbox.set_active(false);
-            channel_creation_secret_checkbox.set_active(false);
-            channel_creation_moderated_checkbox.set_active(false);
-            channel_creation_window.hide();
+            let widgets = (channel_creation_name_input, 
+                channel_creation_key_input, 
+                channel_creation_topic_input, 
+                channel_creation_user_limit_input, 
+                channel_creation_topic_checkbox,
+                channel_creation_invite_checkbox,
+                channel_creation_private_checkbox,
+                channel_creation_secret_checkbox,
+                channel_creation_moderated_checkbox,
+                channel_creation_window);
+            channel_creation_cancel_button_event(&widgets);
         }),
     );
 
@@ -746,15 +515,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     //
     nickname_collision_button.connect_clicked(
         glib::clone!(@weak client, @weak main_error_window, @weak register_nickname_input, @weak submit_register_button => move |_|{
-            let nickname = nickname_collision_input.text().to_string();
-            if nickname.is_empty() || !is_a_valid_nickname(&nickname){
-                main_error_window.show();
-            }
-            else {
-                register_nickname_input.set_text(nickname.as_str());
-                submit_register_button.emit_clicked();
-                nickname_collision_window.hide();
-            }
+            nickname_collision_button_event(&nickname_collision_input, &main_error_window, &register_nickname_input, &submit_register_button, &nickname_collision_window);
         }),
     );
 
@@ -763,14 +524,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     //
 
     channel_key_accept_button.connect_clicked(glib::clone!(@weak client, @weak channel_creation_name_input, @weak channel_key_window, @weak chat_history_label => move |_| {
-        if let Ok(mut client) = client.lock() {
-            if let Some(channel_name) = client.get_current_selected_chat() {
-                let key = channel_key_input.text();
-                let message = format!("JOIN {channel_name},{key}");
-                client.msg(message.as_str(), &chat_history_label);
-                channel_key_window.hide();
-            }
-        };
+        channel_key_accept_button_event(&client, &channel_key_input, &chat_history_label, &channel_key_window);
     }));
 
     channel_key_cancel_button.connect_clicked(glib::clone!(@weak channel_key_window => move |_| {
