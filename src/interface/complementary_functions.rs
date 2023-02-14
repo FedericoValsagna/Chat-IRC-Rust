@@ -212,6 +212,6 @@ pub fn is_peer_to_peer_request(msg: &PrivateMessage) -> bool {
         false
     } else {
         let n = x.len();
-        x[0] == 1 && x[n-1] == 1
+        x[0] == 1 && x[n - 1] == 1
     }
 }

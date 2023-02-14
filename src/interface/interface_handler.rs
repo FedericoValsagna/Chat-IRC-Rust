@@ -398,5 +398,4 @@ impl InterfaceHandler {
         let (sender, receiver) = glib::MainContext::channel(glib::PRIORITY_DEFAULT);
         return receiver;
     }
-
 }

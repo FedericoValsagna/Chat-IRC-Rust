@@ -1,9 +1,9 @@
 use gtk::gio;
 use gtk::glib::{self};
 use gtk::prelude::*;
+use krusty_krab::interface::events::*;
 use krusty_krab::message::ServerMessage;
 use krusty_krab::utils::utility_functions;
-use krusty_krab::interface::events::*;
 use std::process::exit;
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -136,8 +136,6 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     ];
     windows_application_setup(application, windows, &login_register_window);
 
-    /* value */
-
     //
     //
     // Button events
@@ -153,267 +151,27 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     // main_register_window events
     //
 
-    submit_register_button.connect_clicked(glib::clone!(@weak client ,@weak main_chatroom_window, @weak main_error_window, @weak register_nickname_input, @weak error_explaination_label, @weak register_hostname_input, @weak chat_history_label, @weak channels_tree, @weak nicks_tree, @weak channel_join_button, @weak nickname_collision_window, @weak channel_key_window => move |_| {
-        let nickname = register_nickname_input.text().to_string();
-        let username = register_username_input.text().to_string();
-        let realname = register_realname_input.text().to_string();
-        let server = register_server_input.text().to_string();
-        let password = register_password_input.text().to_string();
-        let hostname = register_hostname_input.text().to_string();
-        let address = server.to_string() + ":" + &register_port_input.text();
+    submit_register_button.connect_clicked(glib::clone!(@weak client, @weak register_username_input, @weak register_realname_input, @weak register_server_input, @weak register_port_input, @weak main_register_window, @weak register_password_input ,@weak main_chatroom_window, @weak main_error_window, @weak register_nickname_input, @weak error_explaination_label, @weak register_hostname_input, @weak chat_history_label, @weak channels_tree, @weak nicks_tree, @weak channel_join_button, @weak nickname_collision_window, @weak channel_key_window => move |_| {
+        let widgets = (
+            register_nickname_input,
+            register_username_input,
+            register_realname_input,
+            register_server_input,
+            register_password_input,
+            register_hostname_input,
+            register_port_input,
+            error_explaination_label,
+            main_error_window,
+            main_chatroom_window,
+            main_register_window,
+            chat_history_label,
+            nicks_tree,
+            channels_tree,
+            nickname_collision_window,
+            channel_key_window,
+        );
 
-        // !is_valid_ip_v4(&server) Tiene que ser un servername, antes se chequeaba si era una ip válida, ahora mismo tiene que ser un puerto pero va a tener que ser probablemente ip:puerto
-        if nickname.is_empty() || username.is_empty() || server.is_empty()|| password.is_empty() || !is_a_valid_nickname(&nickname) ||  !is_valid_ip_v4(&hostname) {
-            error_explaination_label.set_label("Check out there aren't any empty fields, the IP is valid and Nick has less than 9 characters");
-            main_error_window.show();
-        } else if let Ok(mut client_lock) = client.lock() {
-                match client_lock.client_run(&address){
-                    Ok((receiver_messages, receiver_error, receiver_reply)) => {
-                        match client_lock.login(&username, &realname, &nickname, &password, &hostname, &address){
-                            Ok(()) => {
-                                client_lock.set_nickname(&nickname);
-                                client_lock.set_names_display_modes(&NamesDisplayMode::JoinedChannels);
-                                let msg = "NAMES ";
-                                client_lock.pending_messages_queue.push_back(msg.to_string());
-                                let msg = "WHO ";
-                                client_lock.pending_messages_queue.push_back(msg.to_string());
-                                //client_lock.msg("WHO ", &chat_history_label);
-                                main_chatroom_window.show_all();
-                                main_register_window.hide();
-                            }
-                            Err(e) => {
-                                println!("{:?}", e);
-                            }
-                        }
-
-                        let client_clone = client.clone();
-                        receiver_messages.attach(None, glib::clone!(@weak chat_history_label => @default-return glib::Continue(true), move |message|{
-                            match message {
-                                    ServerMessage::PrivMsg(msg) => {
-                                        if let Ok(mut client_clone_lock) = client_clone.lock() {
-                                            if is_peer_to_peer_request(&msg) {
-                                                // Aca se debería mostrar la ventana que diga si se quiere descargar o no la imagen
-
-                                                // Lo siguiente no va acá, pero en caso de aceptarse se tiene que inicializar la conexión. En caso de rechazarse se tiene que mandar un DCC Close (No se si al cliente o el srv, asumo que el server)
-                                            } else if msg.channel_receivers.is_empty() {
-                                                let parameters = msg.params;
-                                                let sender = &parameters[0];
-                                                let message = msg.text;
-                                                client_clone_lock.update_chat(&sender.to_string(), &message, &sender.to_string());
-                                                if let Some(current_selected_chat) = client_clone_lock.get_current_selected_chat() {
-                                                    if &current_selected_chat == sender {
-                                                        let line_to_write = format!("{}: {}", sender, message);
-                                                        update_viewport(&chat_history_label, &line_to_write);
-                                                    }
-                                                }
-                                            } else if let Some(my_nickname) = client_clone_lock.get_nickname() {
-                                                    let parameters = msg.params;
-                                                    let channel = &parameters[0];
-                                                    let sender = &parameters[1];
-                                                    let message = &parameters[2..].join(" ");
-
-                                                    if &my_nickname == sender {
-                                                        return glib::Continue(true);
-                                                    }
-                                                    if let Some(current_selected_chat) = client_clone_lock.get_current_selected_chat() {
-                                                        if &current_selected_chat == channel {
-                                                            let line_to_write = format!("{}: {}", sender, message);
-                                                            update_viewport(&chat_history_label, &line_to_write);
-                                                        }
-                                                    }
-                                                    client_clone_lock.update_chat(&sender.to_string(), &message.to_string(), &channel.to_string());
-                                                }
-                                        }
-                                    }
-                                    ServerMessage::Notice(msg) => {
-                                        {
-                                            if let Ok(mut client_clone_lock) = client_clone.lock() {
-                                                let parameters = msg.params;
-                                                let sender = &parameters[0];
-                                                let message = msg.text;
-                                                client_clone_lock.update_chat(&sender.to_string(), &message, &sender.to_string());
-                                                if let Some(current_selected_chat) = client_clone_lock.get_current_selected_chat() {
-                                                    if &current_selected_chat == sender {
-                                                        let line_to_write = format!("{}: {}", sender, message);
-                                                        update_viewport(&chat_history_label, &line_to_write);
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                    ServerMessage::Quit(msg) => {
-                                        {
-                                            if let Ok(mut client_clone_lock) = client_clone.lock(){
-                                                let parameters = msg.params;
-                                                let sender = &parameters[0];
-                                                let message = &parameters[1..].join(" ");
-                                                client_clone_lock.update_chat(&sender.to_string(), message, &sender.to_string());
-                                                if let Some(current_selected_chat) = client_clone_lock.get_current_selected_chat() {
-                                                    if &current_selected_chat == sender {
-                                                        let line_to_write = format!("{}: {}", sender, message);
-                                                        update_viewport(&chat_history_label, &line_to_write);
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                    _ => {
-                                        println!("Message received from server is not being parsed correctly");
-                                    }
-                                }
-                            glib::Continue(true)
-                        }));
-                        let client_clone = client.clone();
-                        receiver_reply.attach(None, move |text| {
-                            let reply: Vec<&str> = text.split(' ').collect();
-                            let reply: Vec<String> = reply.iter().map(|reply| reply.to_string()).collect();
-                                match reply[0].as_str() {
-                                    "RPL_PASSOK" => {
-                                        if let Ok(mut client_clone_lock) = client_clone.lock() {
-                                            if let Some(msg) = client_clone_lock.pending_messages_queue.pop_front() {
-                                                client_clone_lock.msg(&msg, &chat_history_label);
-                                            }
-                                        }
-                                    }
-                                    "RPL_NICKOK" => {
-                                        if let Ok(mut client_clone_lock) = client_clone.lock() {
-                                            if let Some(msg) = client_clone_lock.pending_messages_queue.pop_front() {
-                                                client_clone_lock.msg(&msg, &chat_history_label);
-                                            }
-                                        }
-                                    }
-                                    "RPL_USEROK" => {
-                                        if let Ok(mut client_clone_lock) = client_clone.lock() {
-                                            if let Some(msg) = client_clone_lock.pending_messages_queue.pop_front() {
-                                                client_clone_lock.msg(&msg, &chat_history_label);
-                                            }
-                                            if let Some(msg) = client_clone_lock.pending_messages_queue.pop_front() {
-                                                client_clone_lock.msg(&msg, &chat_history_label);
-                                            }
-                                        }
-                                    }
-                                    "RPL_TOPIC" => {
-                                        let chan_topic = reply[1..].join(" ");
-                                        let line_to_write = format!("Channel topic is: {chan_topic}");
-                                        update_viewport(&chat_history_label, &line_to_write);
-                                        if let Ok(mut client_clone_lock) = client_clone.lock() {
-                                            client_clone_lock.set_names_display_modes(&NamesDisplayMode::JoinedChannels);
-                                            client_clone_lock.msg("NAMES ", &chat_history_label);
-                                        }
-                                    }
-                                    "RPL_NOTOPIC" => {
-                                        if let Ok(mut client_clone_lock) = client_clone.lock() {
-                                            if let Some(msg) = client_clone_lock.pending_messages_queue.pop_front() {
-                                                client_clone_lock.msg(&msg, &chat_history_label);
-                                                while !client_clone_lock.pending_messages_queue.is_empty() {
-                                                    if let Some(msg) = client_clone_lock.pending_messages_queue.pop_front(){
-                                                        client_clone_lock.msg(&msg, &chat_history_label);
-                                                    }
-                                                }
-                                            }
-                                        } else {
-                                            let line_to_write = "No channel topic set".to_string();
-                                            update_viewport(&chat_history_label, &line_to_write);
-                                        }
-                                        if let Ok(mut client_clone_lock) = client_clone.lock() {
-                                            client_clone_lock.set_names_display_modes(&NamesDisplayMode::JoinedChannels);
-                                            client_clone_lock.msg("NAMES ", &chat_history_label);
-                                        }
-                                    }
-                                    "RPL_INVITING" => {
-                                        update_viewport(&chat_history_label, &String::from("Inviting friend to the channel"));
-                                    }
-                                    "RPL_NAMREPLY" => {
-                                        {
-                                            if let Ok(client_clone_lock) = client_clone.lock() {
-                                                if let (Some(names_display_mode), Some(nickname)) = (client_clone_lock.get_names_display_modes(), client_clone_lock.get_nickname()){
-                                                    match &names_display_mode {
-                                                        NamesDisplayMode::NicksOfChannels => {
-                                                            if reply.len() > 2{
-                                                                let users_list = get_users_from_names_message(&reply[2..reply.len() - 1], &nickname);
-                                                                let nicks_model = create_and_fill_model(&users_list);
-                                                                nicks_tree.set_model(Some(&nicks_model));
-                                                            }
-                                                        }
-                                                        NamesDisplayMode::JoinedChannels => {
-                                                            if reply.len() > 2 {
-                                                                if let Some(nickname) = &client_clone_lock.get_nickname() {
-                                                                    let channels_list = client_is_member_channels(reply[1..].join(" ") , nickname);
-                                                                    let channels_model = create_and_fill_model(&channels_list);
-                                                                    channels_tree.set_model(Some(&channels_model));
-                                                                }
-                                                            }
-                                                        }
-                                                        NamesDisplayMode::AvailableChannels => {
-                                                            if reply.len() > 2 {
-                                                                if let Some(nickname) = &client_clone_lock.get_nickname() {
-                                                                    let channels_list = joinable_channels(reply[1..].join(" ") , nickname);
-                                                                    let channels_model = create_and_fill_model(&channels_list);
-                                                                    channels_tree.set_model(Some(&channels_model));
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                    "RPL_WHOREPLY" => {
-                                        if let Ok(client)  = client_clone.lock(){
-                                            if let Some(nickname) = client.get_nickname(){
-                                                let users_list = get_users_from_nicknames_message(&reply[1..reply.len()-1], &nickname);
-                                                let nicks_model = create_and_fill_model(&users_list);
-                                                nicks_tree.set_model(Some(&nicks_model));
-                                            }
-                                        }
-                                    }
-                                    "RPL_UMODE" => {
-                                        update_viewport(&chat_history_label, &"Mode updated".to_string());
-                                    }
-                                    "RPL_LIST" => {
-                                        let line_to_write = parse_list_reply(reply[1..].join(" "));
-                                        update_viewport(&chat_history_label, &line_to_write);
-                                    }
-                                    "RPL_WHOISUSER" => {
-                                        let line_to_write = reply[1..].join(" ");
-                                        update_viewport(&chat_history_label, &line_to_write);
-                                    }
-                                    _ => {
-                                        update_viewport(&chat_history_label, &text);
-                                    }
-                                }
-                                glib::Continue(true)
-                        });
-
-                        let client_clone = client.clone();
-                        receiver_error.attach(None, move |text| {
-                            match text.as_str() {
-                                "ERR_NICKCOLLISION" => {
-                                    if let Ok(mut client) = client_clone.lock() {
-                                        client.nickname_collision = true;
-                                        nickname_collision_window.show();
-                                    }
-                                }
-                                "ERR_BADCHANNELKEY" => {
-                                    channel_key_window.show();
-                                }
-                                _ => {
-                                    if let Some(response) = error_message_from_error(&text){
-                                        error_explaination_label.set_label(&response);
-                                        main_error_window.show();
-                                    }
-                                }
-                            }
-                            glib::Continue(true)
-                        });
-                    }
-                    Err(e) => {
-                        println!("Error: {:?}", e);
-                        error_explaination_label.set_label("Couldn't connect to server. Either is closed or the IP written is wrong");
-                        main_error_window.show();
-                    }
-                }
-            }
+        submit_register_button_event(&client, &widgets);
     }));
     //
     // main_chatroom events
@@ -440,7 +198,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             // TODO: set up the receiver with the private chat interface
             receiver.attach(None, move |message| {
 
-                glib::Continue(true)    
+                glib::Continue(true)
             });
 
         };
@@ -458,9 +216,11 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         }),
     );
 
-    channel_join_button.connect_clicked(glib::clone!(@weak client, @weak chat_history_label => move |button| {
-        channel_join_button_event(&client, &button, &chat_history_label);
-    }));
+    channel_join_button.connect_clicked(
+        glib::clone!(@weak client, @weak chat_history_label => move |button| {
+            channel_join_button_event(&client, &button, &chat_history_label);
+        }),
+    );
 
     channel_new_button.connect_clicked(glib::clone!(@weak channel_creation_window => move |_| {
         channel_new_button_event(&channel_creation_window);
@@ -468,8 +228,9 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
 
     list_users_button.connect_clicked(
         glib::clone!(@weak nicks_tree, @weak client, @weak chat_history_label => move |_| {
-            list_users_button_event(&client, &chat_history_label);
-    }));
+                list_users_button_event(&client, &chat_history_label);
+        }),
+    );
 
     main_chatroom_window.connect_delete_event(glib::clone!(@weak chat_input, @weak client, @weak chat_history_label => @default-return gtk::Inhibit(false), move |window,_| {
         main_chatroom_window_delete_event(&client, &chat_history_label, &chat_input, &window)
@@ -496,10 +257,10 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
 
     channel_creation_cancel_button.connect_clicked(
         glib::clone!(@weak channel_creation_window, @weak channel_creation_name_input, @weak channel_creation_key_input, @weak channel_creation_topic_input, @weak channel_creation_user_limit_input, @weak channel_creation_topic_checkbox, @weak channel_creation_invite_checkbox, @weak channel_creation_private_checkbox, @weak channel_creation_secret_checkbox, @weak channel_creation_moderated_checkbox => move |_| {
-            let widgets = (channel_creation_name_input, 
-                channel_creation_key_input, 
-                channel_creation_topic_input, 
-                channel_creation_user_limit_input, 
+            let widgets = (channel_creation_name_input,
+                channel_creation_key_input,
+                channel_creation_topic_input,
+                channel_creation_user_limit_input,
                 channel_creation_topic_checkbox,
                 channel_creation_invite_checkbox,
                 channel_creation_private_checkbox,
