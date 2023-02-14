@@ -147,7 +147,9 @@ impl UserMessage {
             broadcast_sender: Some(nick_to_write.clone()),
             params: [pass_to_write].to_vec(),
         };
-        Self::broadcast_pass(&pass_msg_data, server, &nickname.unwrap());
+        if msg_data.servername == server.address {
+            Self::broadcast_pass(&pass_msg_data, server, &nickname.unwrap());
+        }
         registered_clients.insert(nick_to_write, new_client);
         Some(data_to_write)
     }
