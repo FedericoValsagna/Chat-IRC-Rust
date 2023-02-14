@@ -55,7 +55,7 @@ impl PasswordMessage {
         is_registered: Option<bool>,
         server: &MutexGuard<Server>,
     ) -> Result<String, InternalServerError> {
-        if !Self::valid_params(data) {
+        if !Self::valid_params(data) && !data.is_broadcast {
             logger.error_log(ERR_NEEDMOREPARAMS);
             return Err(InternalServerError::MessageError(
                 MessageError::ErrNeedmoreparams,
