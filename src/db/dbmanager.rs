@@ -183,45 +183,17 @@ impl DatabaseManager {
                             .open("users")
                         {
                             Ok(file) => {
-                                let reader: BufReader<File> =
-                                    BufReader::new(file.try_clone().unwrap());
-                                for line in reader.lines() {
-                                    let current_line = line.unwrap();
-                                    if current_line.contains(&nick) {
-                                        let mut client_register: Vec<&str> =
-                                            current_line.split(",").collect();
-                                        client_register[4] = &password;
-                                        let updated_row = client_register.join(",") + "\n";
-                                        modified_rows.push(updated_row.to_string());
-                                    } else {
-                                        modified_rows.push(current_line.to_string());
-                                    }
-                                }
+                                update_file_rows(file, nick, password, &mut modified_rows);
                             }
                             Err(error) => {
                                 println!(
                                     "File did not exist before password broadcast!: {}",
                                     error
                                 );
+
                             }
                         }
-                        // Open the file for writing, truncating the contents
-                        let mut file = OpenOptions::new()
-                            .write(true)
-                            .truncate(true)
-                            .open("users")
-                            .expect("Could not open file for writing");
-
-                        // Join the modified rows into a single string with newline characters between each line
-                        let new_file_content = modified_rows.join("\n");
-
-                        if let Err(err) = file.write_all(new_file_content.as_bytes()) {
-                            println!(
-                                "Error while attempting to save new file contents in db: {}",
-                                err
-                            );
-                            return;
-                        }
+                        write_updated_rows(modified_rows);
                     }
                     Ok(Signal::Terminate) => {
                         break;
@@ -349,5 +321,41 @@ impl DatabaseManager {
             line = String::new();
         }
         res
+    }
+}
+
+fn write_updated_rows(modified_rows: Vec<String>) {
+    // Open the file for writing, truncating the contents
+    let mut file = OpenOptions::new()
+        .write(true)
+        .truncate(true)
+        .open("users")
+        .expect("Could not open file for writing");
+
+    // Join the modified rows into a single string with newline characters between each line
+    let new_file_content = modified_rows.join("\n");
+
+    if let Err(err) = file.write_all(new_file_content.as_bytes()) {
+        println!(
+            "Error while attempting to save new file contents in db: {}",
+            err
+        );
+    }
+}
+
+fn update_file_rows(file: File, nick: String, password: String, modified_rows: &mut Vec<String>) {
+    let reader: BufReader<File> =
+        BufReader::new(file.try_clone().unwrap());
+    for line in reader.lines() {
+        let current_line = line.unwrap();
+        if current_line.contains(&nick) {
+            let mut client_register: Vec<&str> =
+                current_line.split(",").collect();
+            client_register[4] = &password;
+            let updated_row = client_register.join(",") + "\n";
+            modified_rows.push(updated_row.to_string());
+        } else {
+            modified_rows.push(current_line.to_string());
+        }
     }
 }

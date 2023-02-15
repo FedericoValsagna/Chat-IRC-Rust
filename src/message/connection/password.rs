@@ -70,18 +70,7 @@ impl PasswordMessage {
         }
 
         if server.is_root && data.is_broadcast {
-            let nick = data.broadcast_sender.as_ref().unwrap();
-            if let Some(db) = &server.database {
-                if let Ok(sender) = db.sender.lock() {
-                    println!("DATA TO WRITE AT ROOT: {:?}", data.password.clone());
-                    if let Err(err) = sender.send(Signal::WritePassword(
-                        nick.to_string(),
-                        data.password.clone(),
-                    )) {
-                        eprintln!("Error sending data to dbmanager: {err:?}");
-                    }
-                }
-            }
+            write_password_in_db(data, server);
         }
 
         Ok(data.password.to_owned())
@@ -93,6 +82,21 @@ impl PasswordMessage {
 
     fn valid_registration(is_registred: Option<bool>) -> bool {
         !matches!(is_registred, Some(true))
+    }
+}
+
+fn write_password_in_db(data: &PasswordMessage, server: &MutexGuard<Server>) {
+    let nick = data.broadcast_sender.as_ref().unwrap();
+    if let Some(db) = &server.database {
+        if let Ok(sender) = db.sender.lock() {
+            println!("DATA TO WRITE AT ROOT: {:?}", data.password.clone());
+            if let Err(err) = sender.send(Signal::WritePassword(
+                nick.to_string(),
+                data.password.clone(),
+            )) {
+                eprintln!("Error sending data to dbmanager: {err:?}");
+            }
+        }
     }
 }
 
