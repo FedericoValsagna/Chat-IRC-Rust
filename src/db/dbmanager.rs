@@ -179,27 +179,20 @@ impl DatabaseManager {
                             Ok(file) => {
                                 let reader: BufReader<File> = BufReader::new(file.try_clone().unwrap());
                                 for line in reader.lines() {
-                                    // println!("LINES OF DB MANAGER: {:?}", &line.unwrap());
-                                    println!("NICK in DB is: {:?}", nick);
                                     let current_line = line.unwrap();
                                     if current_line.contains(&nick) {
                                         let mut client_register: Vec<&str> = current_line.split(",").collect();
-                                        println!("CLIENT REG VEC: {:?}", client_register);
                                         client_register[4] = &password;
                                         let updated_row = client_register.join(",") + "\n";
-                                        println!("ROW TO WRITE: {:?}", updated_row);
                                         modified_rows.push(updated_row.to_string());
-                                        // if let Err(err) = file.write_all(updated_row.as_bytes()) {
-                                        //     println!("Error while attempting to save password in db");
-                                        //     println!("ERROR IS: {}", err);
-                                        //     return;
-                                        // }
                                     } else {
                                         modified_rows.push(current_line.to_string());
                                     }
                                 }
                             },
-                            Err(e) => {}
+                            Err(error) => {
+                                println!("File did not exist before password broadcast!: {}", error);
+                            }
                         }
                         // Open the file for writing, truncating the contents
                         let mut file = OpenOptions::new().write(true).truncate(true).open("users").expect("Could not open file for writing");
@@ -207,11 +200,8 @@ impl DatabaseManager {
                         // Join the modified rows into a single string with newline characters between each line
                         let new_file_content = modified_rows.join("\n");
 
-                        println!("NEW FILE CONT: {}", new_file_content);
-
                         if let Err(err) = file.write_all(new_file_content.as_bytes()) {
-                            println!("Error while attempting to save new file contents in db");
-                            println!("ERROR IS: {}", err);
+                            println!("Error while attempting to save new file contents in db: {}", err);
                             return;
                         }
                     }

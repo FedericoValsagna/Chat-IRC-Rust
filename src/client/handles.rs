@@ -289,7 +289,6 @@ pub fn handle_oper_msg(handler: &mut ClientHandler, data: OperatorMessage) {
 pub fn handle_usermsg(handler: &mut ClientHandler, data: UserMessage) {
     let server = handler.server.clone();
     let server = server.lock().unwrap();
-    println!("EN USER MSG CLIENT ES: {:?}", handler.client);
     match UserMessage::execute_usermsg(
         &mut handler.logger,
         &data,
