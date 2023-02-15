@@ -298,8 +298,7 @@ pub fn handle_usermsg(handler: &mut ClientHandler, data: UserMessage) {
     ) {
         Ok(is_oper) => {
             handler.client.is_operator = is_oper;
-            let pass = handler.client.password.clone();
-            client::build_client(&mut handler.client, &data, pass);
+            client::build_client(&mut handler.client, &data);
             let extra_data = UserMessage::save_extra_info_data(
                 handler.client.is_registered,
                 handler.client.is_operator,

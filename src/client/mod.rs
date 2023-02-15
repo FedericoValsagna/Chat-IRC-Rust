@@ -85,12 +85,10 @@ pub fn client_data_as_str(client: &Client) -> String {
     res
 }
 
-pub fn build_client(client: &mut Client, data: &UserMessage, password: Option<String>) {
-    // Aca falta la pass (ver si esto es necesario despues de hacer la signal)
+pub fn build_client(client: &mut Client, data: &UserMessage) {
     client.username = Some(data.username.to_owned());
     client.hostname = Some(data.hostname.to_owned());
     client.realname = Some(data.realname.to_owned());
     client.server = Some(data.servername.to_owned());
-    client.password = password;
     client.is_registered = Some(true);
 }
