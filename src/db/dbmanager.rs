@@ -175,13 +175,21 @@ impl DatabaseManager {
                     }
                     Ok(Signal::WritePassword(nick, password)) => {
                         let mut modified_rows: Vec<String> = Vec::new();
-                        match File::options().create(true).write(true).append(true).read(true).open("users") {
+                        match File::options()
+                            .create(true)
+                            .write(true)
+                            .append(true)
+                            .read(true)
+                            .open("users")
+                        {
                             Ok(file) => {
-                                let reader: BufReader<File> = BufReader::new(file.try_clone().unwrap());
+                                let reader: BufReader<File> =
+                                    BufReader::new(file.try_clone().unwrap());
                                 for line in reader.lines() {
                                     let current_line = line.unwrap();
                                     if current_line.contains(&nick) {
-                                        let mut client_register: Vec<&str> = current_line.split(",").collect();
+                                        let mut client_register: Vec<&str> =
+                                            current_line.split(",").collect();
                                         client_register[4] = &password;
                                         let updated_row = client_register.join(",") + "\n";
                                         modified_rows.push(updated_row.to_string());
@@ -189,19 +197,29 @@ impl DatabaseManager {
                                         modified_rows.push(current_line.to_string());
                                     }
                                 }
-                            },
+                            }
                             Err(error) => {
-                                println!("File did not exist before password broadcast!: {}", error);
+                                println!(
+                                    "File did not exist before password broadcast!: {}",
+                                    error
+                                );
                             }
                         }
                         // Open the file for writing, truncating the contents
-                        let mut file = OpenOptions::new().write(true).truncate(true).open("users").expect("Could not open file for writing");
-                        
+                        let mut file = OpenOptions::new()
+                            .write(true)
+                            .truncate(true)
+                            .open("users")
+                            .expect("Could not open file for writing");
+
                         // Join the modified rows into a single string with newline characters between each line
                         let new_file_content = modified_rows.join("\n");
 
                         if let Err(err) = file.write_all(new_file_content.as_bytes()) {
-                            println!("Error while attempting to save new file contents in db: {}", err);
+                            println!(
+                                "Error while attempting to save new file contents in db: {}",
+                                err
+                            );
                             return;
                         }
                     }

@@ -102,15 +102,17 @@ mod server_quit_tests {
 
     use super::ServerQuitMessage;
 
-
     #[test]
     fn test_validate_operator_or_root() {
         let oper = Some(false);
         let is_root = false;
         let is_valid = ServerQuitMessage::validate_operator_or_root(oper, is_root);
-    
-        assert_eq!(is_valid, Err(InternalServerError::MessageError(
-            MessageError::ErrNooperhost,
-        )))
+
+        assert_eq!(
+            is_valid,
+            Err(InternalServerError::MessageError(
+                MessageError::ErrNooperhost,
+            ))
+        )
     }
 }
