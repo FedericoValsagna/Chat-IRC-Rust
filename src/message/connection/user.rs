@@ -83,6 +83,7 @@ impl UserMessage {
         msg_data: &UserMessage,
         server: &MutexGuard<Server>,
         socket: &TcpStream,
+        logger: &mut Logger
     ) -> Option<String> {
         let (nickname, hostname, username, realname, password) = client_info;
         let extra_data_splitted = extra_data.split(',').collect::<Vec<&str>>();
@@ -148,7 +149,7 @@ impl UserMessage {
             params: [pass_to_write].to_vec(),
         };
         if msg_data.servername == server.address {
-            Self::broadcast_pass(&pass_msg_data, server, &nickname.unwrap());
+            Self::broadcast_pass(&pass_msg_data, server, &nickname.unwrap(), logger);
         }
         registered_clients.insert(nick_to_write, new_client);
         Some(data_to_write)
@@ -178,9 +179,9 @@ impl UserMessage {
         }
     }
 
-    fn broadcast_pass(msg_data: &PasswordMessage, server: &MutexGuard<Server>, client_nick: &str) {
+    fn broadcast_pass(msg_data: &PasswordMessage, server: &MutexGuard<Server>, client_nick: &str, logger: &mut Logger) {
         if msg_data.is_broadcast || server.is_root {
-            let msg = Self::build_pass_to_broadcast(msg_data, client_nick);
+            let msg = Self::build_pass_to_broadcast(msg_data, client_nick, logger);
             Self::send_signal(&server.sender, msg);
         }
     }
@@ -193,7 +194,7 @@ impl UserMessage {
         }
     }
 
-    fn build_pass_to_broadcast(msg_data: &PasswordMessage, client_nick: &str) -> (String, String) {
+    fn build_pass_to_broadcast(msg_data: &PasswordMessage, client_nick: &str, logger: &mut Logger,) -> (String, String) {
         let nick;
         if let Some(sender_nick) = &msg_data.broadcast_sender {
             nick = sender_nick.to_owned();
@@ -206,7 +207,7 @@ impl UserMessage {
             msg_data.command,
             msg_data.params.join(" ")
         );
-        println!("Mensaje a broadcastear: {}", msg);
+        logger.info_log(&format!("Mensaje a broadcastear: {}", msg));
         (nick, msg)
     }
 

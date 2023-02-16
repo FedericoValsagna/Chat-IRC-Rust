@@ -318,6 +318,7 @@ pub fn handle_usermsg(handler: &mut ClientHandler, data: UserMessage) {
                 &data,
                 &server,
                 handler.client.socket.as_ref().unwrap(),
+                &mut handler.logger
             );
             UserMessage::register_client_to_db(server.database.as_ref(), data_to_write);
             let msg = ClientHandler::response_from("RPL_USEROK");
