@@ -46,11 +46,11 @@ pub fn cmd_params_from(params: &str) -> Vec<String> {
     params.iter().map(|param| param.to_string()).collect()
 }
 
-pub fn remove_crlf(buffer: &str) -> &str {
+pub fn remove_crlf(buffer: &str) {
     let mut chars = buffer.chars();
     chars.next_back();
     chars.next_back();
-    chars.as_str()
+    chars.as_str();
 }
 
 fn get_cmd_and_params(buf: String) -> (Option<String>, String, String) {
