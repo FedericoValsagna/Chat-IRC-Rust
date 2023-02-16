@@ -93,6 +93,7 @@ fn write_password_in_db(data: &PasswordMessage, server: &MutexGuard<Server>) {
             if let Err(err) = sender.send(Signal::WritePassword(
                 nick.to_string(),
                 data.password.clone(),
+                server.connected_servers.clone()
             )) {
                 eprintln!("Error sending data to dbmanager: {err:?}");
             }
