@@ -171,7 +171,18 @@ impl Server {
                     Signal::ClientInfo(client) => {
                         let mut registered_clients = registered_clients.lock().unwrap();
                         let nickname = client.nickname.to_owned();
-                        registered_clients.insert(nickname.unwrap(), client);
+                        let c = registered_clients.get_mut(nickname.as_ref().unwrap());
+                        if let Some(cli) = c {
+                            if let Some(pass) = &cli.password {
+                                if pass == "" {
+                                    cli.password = client.clone().password;
+                                    println!("CLIENT FROM CLIINFO: {:?}", client);
+                                }
+                            }
+                        } else {
+                            println!("CLIENT FROM CLIINFO: {:?}", client);
+                            registered_clients.insert(nickname.unwrap(), client);
+                        }
                         println!("Base de datos: {:?}", registered_clients);
                     }
                     _ => println!("Only server signals are accepted!"),

@@ -353,7 +353,8 @@ pub fn handle_nick_msg(handler: &mut ClientHandler, data: NickMessage) {
 }
 
 pub fn handle_pass_msg(handler: &mut ClientHandler, data: PasswordMessage) {
-    match PasswordMessage::execute_passmsg(&mut handler.logger, &data, handler.client.is_registered)
+    let server = handler.server.lock().unwrap();
+    match PasswordMessage::execute_passmsg(&mut handler.logger, &data, handler.client.is_registered, &server)
     {
         Ok(res) => {
             handler.client.password = Some(res);

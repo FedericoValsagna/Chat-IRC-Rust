@@ -1,11 +1,14 @@
 use crate::errors::error_res::{ERR_ALREADYREGISTRED, ERR_NEEDMOREPARAMS};
 use crate::errors::{InternalServerError, MessageError};
 use crate::logger::Logger;
+use crate::server::Server;
+use crate::threads::signals::Signal;
 use crate::{
     message::Message,
     parser::{self, command::Command},
 };
 use std::io::Write;
+use std::sync::MutexGuard;
 
 /// This struct models a password message in our server.  
 /// `command`: a command representing the action to be performed.  
@@ -50,6 +53,7 @@ impl PasswordMessage {
         logger: &mut Logger,
         data: &PasswordMessage,
         is_registered: Option<bool>,
+        server: &MutexGuard<Server>,
     ) -> Result<String, InternalServerError> {
         if !Self::valid_params(data) {
             logger.error_log(ERR_NEEDMOREPARAMS);
@@ -63,6 +67,22 @@ impl PasswordMessage {
             return Err(InternalServerError::MessageError(
                 MessageError::ErrAlreadyregistred,
             ));
+        }
+
+        if server.is_root && data.is_broadcast {
+            let nick = data.broadcast_sender.as_ref().unwrap();
+            if let Some(db) = &server.database {
+                if let Ok(sender) = db.sender.lock() {
+                    println!("DATA TO WRITE AT ROOT: {:?}", data.password.clone());
+                    if let Err(err) = sender.send(Signal::WritePassword(
+                        nick.to_string(),
+                        data.password.clone(),
+                        server.connected_servers.clone()
+                    )) {
+                        eprintln!("Error sending data to dbmanager: {err:?}");
+                    }
+                }
+            }
         }
 
         Ok(data.password.to_owned())

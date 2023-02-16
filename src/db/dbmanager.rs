@@ -1,13 +1,14 @@
 use crate::client::Client;
 use crate::threads::signals::Signal;
 use std::collections::HashMap;
-use std::fs::File;
+use std::fs::{File, OpenOptions};
 use std::io::{BufRead, BufReader, ErrorKind, Write};
+use std::net::TcpStream;
 use std::sync::Mutex;
 use std::sync::{mpsc, Arc};
 use std::thread;
 
-use crate::utils::constants::HEADERS;
+use crate::utils::constants::{HEADERS, CRLF};
 
 /// Entity in charge of managing requests to the database
 /// `write_thread`: thread dedicated to writing to the database
@@ -173,6 +174,69 @@ impl DatabaseManager {
                             println!("Error when sending result from db query {:?}", err);
                         }
                     }
+                    Ok(Signal::WritePassword(nick, password, connected_servers)) => {
+                        let mut modified_rows: Vec<String> = Vec::new();
+                        let mut client_register: Vec<String> = Vec::new();
+                        match File::options().create(true).write(true).append(true).read(true).open("users") {
+                            Ok(file) => {
+                                let reader: BufReader<File> = BufReader::new(file.try_clone().unwrap());
+                                for line in reader.lines() {
+                                    let current_line = line.unwrap();
+                                    if current_line.contains(&nick) {
+                                        client_register = current_line.split(",").map(|element| element.to_string()).collect::<Vec<String>>();
+                                        client_register[4] = password.clone().to_string();
+                                        let updated_row = client_register.join(",") + "\n";
+                                        modified_rows.push(updated_row.to_string());
+                                    } else {
+                                        modified_rows.push(current_line.to_string());
+                                    }
+                                }
+                            },
+                            Err(e) => {
+                                println!("Entre al ERR del archivo: {}", e);
+                            }
+                        }
+                        // Open the file for writing, truncating the contents
+                        let mut file = OpenOptions::new().write(true).truncate(true).open("users").expect("Could not open file for writing");
+
+                        // Join the modified rows into a single string with newline characters between each line
+                        let new_file_content = modified_rows.join("\n");
+
+                        if let Err(_err) = file.write_all(new_file_content.as_bytes()) {
+                            println!("Error while attempting to save new file content in db");
+                            return;
+                        }
+
+                        let mut client_db_info_msg = format!(
+                            "CLIINFODB {} {} {} {} {} {} {} {}",
+                            client_register[0],
+                            client_register[1],
+                            client_register[2],
+                            client_register[3],
+                            client_register[4],
+                            client_register[5],
+                            client_register[6],
+                            client_register[7]
+                        );
+
+                        println!("CLIINFODB: {}", client_db_info_msg);
+
+                        let servers = match connected_servers.lock() {
+                            Ok(servers) => servers,
+                            Err(error) => return println!("Lock has failed with error: {}", error),
+                        };
+
+                        println!("Sali del lock");
+
+                        if let Some(servers) = servers.as_ref() {
+                            println!("Entre al FOR de la db");
+                            for (_, server) in servers {
+                                println!("PRE DB WRITE TO");
+                                Self::write_to(&server.address, &mut client_db_info_msg);
+                                println!("POST DB WRITE TO");
+                            }
+                        }
+                    }
                     Ok(Signal::Terminate) => {
                         break;
                     }
@@ -224,6 +288,19 @@ impl DatabaseManager {
         }
 
         false
+    }
+
+    /// Writes a message to a given address. Used for broadcasting messages and
+    /// a way for child servers to comunicate to root server.
+    /// TODO: See if we can re use previous implementation
+    pub fn write_to(address: &str, data: &mut String) {
+        let socket = TcpStream::connect(address);
+        if let Ok(mut stream) = socket {
+            data.push_str(CRLF);
+            if let Err(error) = stream.write_all(data.as_bytes()) {
+                eprintln!("Error sending message to root: {error:?}");
+            }
+        }
     }
 
     pub fn amount_of_registries() -> i32 {

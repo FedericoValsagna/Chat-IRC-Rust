@@ -57,6 +57,7 @@ impl WhoQueryMessage {
         clients: &Arc<Mutex<HashMap<String, Client>>>,
     ) -> Vec<Option<String>> {
         let clients = clients.lock().unwrap();
+        println!("CLIENTS FROM WHO ARE: {:?}", clients);
         clients
             .iter()
             .map(|(nick, _)| {
