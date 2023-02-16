@@ -13,6 +13,15 @@ pub enum DccTypes {
     RESUME,
 }
 
+impl DccTypes {
+    fn is_dcc_close(&self) -> bool {
+        if let DccTypes::CLOSE = self {
+            return true;
+        }
+        return false;
+    }
+}
+
 /// Returns the type of dcc message
 pub fn get_type(text: &str) -> Option<DccTypes> {
     match text {
@@ -74,9 +83,7 @@ mod dcc_tests {
         let msg = wrap_dcc_message("DCC chat 127.0.0.1 300");
 
         assert!(msg.is_some());
-        if let Some(message) = msg {
-            assert!(is_dcc_msg(&message));
-        }
+        assert!(is_dcc_msg(&msg.unwrap()));
     }
 
     #[test]
@@ -85,5 +92,30 @@ mod dcc_tests {
         let expected_type = Some(DccTypes::CHAT);
 
         assert_eq!(get_type(dcc_type), expected_type);
+    }
+
+    #[test]
+    fn test_not_a_dcc_type() {
+        let dcc_type = "Bye World!";
+
+        assert!(get_type(dcc_type).is_none());
+    }
+
+    #[test]
+    fn test_is_dcc_close() {
+        let text = "DCC CLOSE";
+        let dcc_type = get_type(text);
+
+        assert!(dcc_type.is_some());
+        assert!(dcc_type.unwrap().is_dcc_close());
+    }
+
+    #[test]
+    fn test_not_dcc_close() {
+        let text = "DCC SEND";
+        let dcc_type = get_type(text);
+
+        assert!(dcc_type.is_some());
+        assert!(!dcc_type.unwrap().is_dcc_close());
     }
 }
