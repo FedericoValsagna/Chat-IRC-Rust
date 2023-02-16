@@ -113,3 +113,39 @@ impl NoticeMessage {
         }
     }
 }
+
+#[cfg(test)]
+mod notice_tests {
+    use crate::parser::command::Command;
+
+    use super::NoticeMessage;
+
+    #[test]
+    fn test_message_to_string() {
+        let text = "We are champions of the world!";
+        let nick = "lio messi";
+        let message = NoticeMessage {
+            command: Command::Notice,
+            recievers: ["argentina".to_owned()].to_vec(),
+            text: text.to_owned(),
+            params: [nick.to_owned(), text.to_owned()].to_vec(),
+            is_broadcast: true,
+            broadcast_sender: Some(nick.to_owned()),
+        };
+        let msg = NoticeMessage::message_to_string(&message, nick);
+
+        assert_eq!(
+            msg,
+            ":lio messi NOTICE lio messi We are champions of the world!"
+        )
+    }
+
+    #[test]
+    fn test_broadcast_to_servers() {
+        let text = "We are champions of the world!";
+        let nick = "lio messi";
+        let msg = NoticeMessage::create_response(nick, text);
+
+        assert_eq!(msg, "NOTICE lio messi We are champions of the world!\r\n")
+    }
+}

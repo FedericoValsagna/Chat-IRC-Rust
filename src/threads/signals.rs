@@ -15,5 +15,5 @@ pub enum Signal {
     ServerQuitSignal(String),
     ServerBroadcast((String, String)),
     ClientInfo(Client),
-    WritePassword(String, String, Arc<Mutex<Option<HashMap<String, Server, RandomState>>>>),
+    WritePassword(String, String),
 }

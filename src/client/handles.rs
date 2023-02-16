@@ -318,6 +318,7 @@ pub fn handle_usermsg(handler: &mut ClientHandler, data: UserMessage) {
                 &data,
                 &server,
                 handler.client.socket.as_ref().unwrap(),
+                &mut handler.logger
             );
             UserMessage::register_client_to_db(server.database.as_ref(), data_to_write);
             let msg = ClientHandler::response_from("RPL_USEROK");
@@ -354,8 +355,12 @@ pub fn handle_nick_msg(handler: &mut ClientHandler, data: NickMessage) {
 
 pub fn handle_pass_msg(handler: &mut ClientHandler, data: PasswordMessage) {
     let server = handler.server.lock().unwrap();
-    match PasswordMessage::execute_passmsg(&mut handler.logger, &data, handler.client.is_registered, &server)
-    {
+    match PasswordMessage::execute_passmsg(
+        &mut handler.logger,
+        &data,
+        handler.client.is_registered,
+        &server,
+    ) {
         Ok(res) => {
             handler.client.password = Some(res);
             let reply = ClientHandler::response_from("RPL_PASSOK");
