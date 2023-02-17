@@ -15,5 +15,4 @@ name = "client_cli"
 name = "server"
 
 [[bin]]
-name = "login"
-path = "src/interface/login_interface.rs"
+name = "app"

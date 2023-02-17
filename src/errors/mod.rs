@@ -1,13 +1,13 @@
 pub mod error;
 pub mod error_res;
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq)]
 pub enum FileError {
     OpeningError,
     WritingFile,
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq)]
 pub enum MessageError {
     ErrNeedmoreparams,
     ErrAlreadyregistred,
@@ -31,7 +31,7 @@ pub enum MessageError {
     ErrNotexttosend,
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq)]
 pub enum ServerError {
     ErrServermsgfailed,
     ErrServeralreadyconnected,
@@ -40,7 +40,7 @@ pub enum ServerError {
     ErrNotonrootserver,
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq)]
 pub enum SystemError {
     ErrLock,
     ErrSendingsignaltoroot,
@@ -50,13 +50,13 @@ pub enum SystemError {
     ErrClone,
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq)]
 pub enum DccError {
     ErrDccConnectionFailed,
     ErrOpeningConnectionFailed,
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq)]
 pub enum InternalServerError {
     MessageError(MessageError),
     ServerError(ServerError),
