@@ -173,6 +173,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
 
         submit_register_button_event(&client, &widgets);
     }));
+
     //
     // main_chatroom events
     //
@@ -193,13 +194,16 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     }));
 
     chat_input_start_private_chat.connect_clicked(glib::clone!(@weak client => move |_| {
-        if let Ok(client_lock) = client.lock() {
-            let receiver = client_lock.start_private_chat();
-            // TODO: set up the receiver with the private chat interface
-            receiver.attach(None, move |message| {
-
-                glib::Continue(true)
-            });
+        if let Ok(mut client_lock) = client.lock() {
+            // TODO: Ask for port to open
+            let receiver = client_lock.start_private_chat("9000".to_string());
+            if let Some(receiver) = receiver {
+                receiver.attach(None, move |message| {
+                    // TODO: PUT MSG ON UI
+                    // update_chat(msg, private_chat_hl)
+                    glib::Continue(true)
+                });
+            }
 
         };
     }));

@@ -517,7 +517,19 @@ pub fn submit_register_button_event(
                                     if let Ok(mut client_clone_lock) = client_clone.lock() {
                                         if is_peer_to_peer_request(&msg) {
                                             // Aca se debería mostrar la ventana que diga si se quiere descargar o no la imagen
-
+                                            if is_dcc_chat(&msg) {
+                                                //TODO: Open the "Accept chat connection?"
+                                            }
+                                            if is_dcc_send(&msg) {
+                                                //TODO: Open the "Accept image?"
+                                            }
+                                            if is_dcc_close(&msg) {
+                                                let sender_nick = msg.params[0].clone();
+                                                //TODO: Also close the IMAGE CHANNEL
+                                                if let Some(sender) = client_clone_lock.private_chat_channels.get(&sender_nick) {
+                                                    sender.send("DCC CLOSE".to_string());
+                                                }
+                                            }
                                             // Lo siguiente no va acá, pero en caso de aceptarse se tiene que inicializar la conexión. En caso de rechazarse se tiene que mandar un DCC Close (No se si al cliente o el srv, asumo que el server)
                                         } else if msg.channel_receivers.is_empty() {
                                             let parameters = msg.params;

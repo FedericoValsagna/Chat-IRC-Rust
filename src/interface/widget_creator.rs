@@ -105,7 +105,7 @@ pub fn main_chatroom_window_widgets(builder: &gtk::Builder) -> Option<Mainchatro
     let channel_join_button: Button = builder.object("channel_join_button")?;
     let channel_new_button: Button = builder.object("channel_new_button")?;
     let channel_buttons_box: gtk::Box = builder.object("channel_buttons_box")?;
-    let chat_input_start_private_chat: Button = builder.object("chat_input_start_private_chat")?;
+    let chat_input_private_chat: Button = builder.object("chat_input_private_chat")?;
     Some((
         _chatlog_viewport,
         chat_history_label,
@@ -120,7 +120,7 @@ pub fn main_chatroom_window_widgets(builder: &gtk::Builder) -> Option<Mainchatro
         channels_box,
         nicks_box,
         channel_buttons_box,
-        chat_input_start_private_chat,
+        chat_input_private_chat,
     ))
 }
 

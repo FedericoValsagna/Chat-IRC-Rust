@@ -6,7 +6,7 @@ use std::{
 };
 
 use gtk::{
-    glib::{self, Receiver},
+    glib::{self, Sender, Receiver},
     Label,
 };
 
@@ -38,6 +38,8 @@ pub struct InterfaceHandler {
     chats: HashMap<String, Vec<ChatMessage>>,
     pub pending_messages_queue: VecDeque<String>,
     pub nickname_collision: bool,
+    hostname: Option<String>,
+    pub private_chat_channels: HashMap<String,Sender<String>>
 }
 
 /// This struct helps to save messages, keeping both the message itself and its sender
@@ -66,6 +68,8 @@ impl InterfaceHandler {
             chats: HashMap::<String, Vec<ChatMessage>>::new(),
             pending_messages_queue: VecDeque::<String>::new(),
             nickname_collision: false,
+            hostname: None,
+            private_chat_channels: HashMap::<String, Sender<String>>::new()
         }
     }
 
@@ -362,6 +366,7 @@ impl InterfaceHandler {
         //
         // Send User message
         //
+        self.hostname = Some(hostname.to_string());
         let message_parameters = format!("{} {} {} {}", username, hostname, server, realname);
         let message = format!("USER {}", &message_parameters);
         thread::sleep(std::time::Duration::from_millis(10));
@@ -393,9 +398,28 @@ impl InterfaceHandler {
         //This function will be called when sender in the UI clicks on send image button and chooses file to send. The receiever is self.current_selected_chat
     }
 
-    pub fn start_private_chat(&self) -> Receiver<String> {
-        // This function will be called when sender in the UI clicks on the start private chat button. The receiver is self.current_selected_chat
-        let (sender, receiver) = glib::MainContext::channel(glib::PRIORITY_DEFAULT);
-        return receiver;
+    pub fn start_private_chat(&mut self, port:String) -> Option<Receiver<String>> {
+        if let (Some(nick), Some(ip)) = (&self.current_selected_chat.clone(), &self.hostname.clone()) {
+            // This function will be called when sender in the UI clicks on the start private chat button. The receiver is self.current_selected_chat
+            let (sender_UI, receiver_DCC) = glib::MainContext::channel::<String>(glib::PRIORITY_DEFAULT);
+            let (sender_DCC, receiver_UI) = glib::MainContext::channel(glib::PRIORITY_DEFAULT);
+
+
+            let message = build_dcc_chat_msg(nick.to_string(), ip.to_string(), port);
+            let x = self.send_message(&message);
+            self.private_chat_channels.insert(nick.to_string(), sender_UI);
+            //dcc_check_connection(sender_DCC, receiver_DCC);
+            return Some(receiver_UI);
+        }
+        None
     }
+}
+
+
+pub fn build_dcc_chat_msg(nick: String, ip: String, port: String)-> String {
+    let mut msg = format!("PRIVMSG {}", nick);
+    msg +=  &b'1'.to_string();
+    msg += &format!("DCC CHAT chat {} {}", ip, port);
+    msg +=  &b'1'.to_string();
+    msg
 }

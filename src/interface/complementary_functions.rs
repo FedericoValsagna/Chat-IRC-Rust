@@ -215,3 +215,14 @@ pub fn is_peer_to_peer_request(msg: &PrivateMessage) -> bool {
         x[0] == 1 && x[n - 1] == 1
     }
 }
+
+pub fn is_dcc_chat(msg: &PrivateMessage) -> bool {
+    true
+}
+
+pub fn is_dcc_send(msg: &PrivateMessage) -> bool {
+    true
+}
+pub fn is_dcc_close(msg: &PrivateMessage) -> bool {
+    true
+}
