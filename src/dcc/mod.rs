@@ -5,7 +5,7 @@ const DCC_WRAPPER: &str = "1";
 const BYTE_ONE: u8 = 49; // 49 is the ascii representation of 1. Still need to know how to use the
                          // byte 1
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Eq)]
 pub enum DccTypes {
     CHAT,
     SEND,
@@ -18,7 +18,7 @@ impl DccTypes {
         if let DccTypes::CLOSE = self {
             return true;
         }
-        return false;
+        false
     }
 }
 

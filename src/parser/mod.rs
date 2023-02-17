@@ -46,11 +46,11 @@ pub fn cmd_params_from(params: &str) -> Vec<String> {
     params.iter().map(|param| param.to_string()).collect()
 }
 
-pub fn remove_crlf(buffer: &str) {
+pub fn remove_crlf(buffer: &str) -> &str {
     let mut chars = buffer.chars();
     chars.next_back();
     chars.next_back();
-    chars.as_str();
+    chars.as_str()
 }
 
 fn get_cmd_and_params(buf: String) -> (Option<String>, String, String) {
@@ -557,7 +557,7 @@ mod parser_tests {
             command: command::Command::Privmsg,
             recievers,
             channel_receivers: vec![],
-            text: "^ADCC CHAT chat 127.0.0.1 3000^A".to_string(),
+            text: "1DCC CHAT chat 127.0.0.1 30001".to_string(),
             is_broadcast: false,
             broadcast_sender: None,
             params: vec![

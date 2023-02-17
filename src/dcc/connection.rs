@@ -13,7 +13,7 @@ use std::{
 };
 
 /// Listens for a connection on the address passed
-pub fn open_ctc_connection(
+pub fn await_peer_connection(
     address: &str,
     dcc_type: DccTypes,
     channel: (Receiver<String>, Sender<String>),
@@ -40,7 +40,7 @@ pub fn connect_to_peer(
     match TcpStream::connect(address) {
         Ok(stream) => {
             // TODO: add graceful shutdown of thread
-            let handle = thread::spawn(move || handle(stream, dcc_type, channel));
+            let _handle = thread::spawn(move || handle(stream, dcc_type, channel));
             Ok(())
         }
         Err(_) => Err(InternalServerError::DccError(
@@ -58,7 +58,7 @@ fn accept_new_connection(
         Ok(stream) => {
             if let Some(peer_connection) = stream {
                 // TODO: add graceful shutdown of thread
-                let handle = thread::spawn(move || {
+                let _handle = thread::spawn(move || {
                     handler::handle(peer_connection, dcc_type, channel);
                 });
                 return Ok(());
