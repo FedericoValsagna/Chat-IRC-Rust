@@ -30,6 +30,7 @@ impl Drop for ThreadManager {
     }
 }
 
+/// Handles a connection between two clients
 pub fn handle(stream: TcpStream, dcc_type: DccTypes, channel: (Receiver<String>, Sender<String>)) {
     let mut thread_manager = ThreadManager::new();
     let stream = Arc::new(Mutex::new(stream));

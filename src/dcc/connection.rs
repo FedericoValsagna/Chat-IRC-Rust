@@ -12,7 +12,7 @@ use std::{
     thread::{self, JoinHandle},
 };
 
-/// Listens for a connection on the address passed
+/// Listens for a peer connection
 pub fn await_peer_connection(
     address: &str,
     dcc_type: DccTypes,
