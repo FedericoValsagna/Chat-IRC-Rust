@@ -175,57 +175,10 @@ impl DatabaseManager {
                         }
                     }
                     Ok(Signal::WritePassword(nick, password, connected_servers)) => {
-                        let mut modified_rows: Vec<String> = Vec::new();
-                        let mut client_register: Vec<&str> = vec![];
-                        match File::options()
-                            .create(true)
-                            .write(true)
-                            .append(true)
-                            .read(true)
-                            .open("users")
-                        {
-                            Ok(file) => {
-                                client_register = update_file_rows(file, nick, password, &mut modified_rows);
-                            }
-                            Err(error) => {
-                                println!(
-                                    "File did not exist before password broadcast!: {}",
-                                    error
-                                );
-
-                            }
-                        }
-                        write_updated_rows(modified_rows);
-
-
-                        let mut client_db_info_msg = format!(
-                            "CLIINFODB {} {} {} {} {} {} {} {}",
-                            client_register[0],
-                            client_register[1],
-                            client_register[2],
-                            client_register[3],
-                            client_register[4],
-                            client_register[5],
-                            client_register[6],
-                            client_register[7]
-                        );
-
-                        println!("CLIINFODB: {}", client_db_info_msg);
-
-                        let servers = match connected_servers.lock() {
-                            Ok(servers) => servers,
-                            Err(error) => return println!("Lock has failed with error: {}", error),
-                        };
-
-                        println!("Sali del lock");
-
-                        if let Some(servers) = servers.as_ref() {
-                            println!("Entre al FOR de la db");
-                            for (_, server) in servers {
-                                println!("PRE DB WRITE TO");
-                                Self::write_to(&server.address, &mut client_db_info_msg);
-                                println!("POST DB WRITE TO");
-                            }
+                        let modified_rows: Vec<String> = Vec::new();
+                        let client_register: Vec<String> = Vec::new();
+                        if let Some(value) = Self::process_password_update(nick, client_register, password, modified_rows, connected_servers) {
+                            return value;
                         }
                     }
                     Ok(Signal::Terminate) => {
@@ -368,9 +321,38 @@ impl DatabaseManager {
         }
         res
     }
+
+    fn process_password_update(nick: String, mut client_register: Vec<String>, password: String, mut modified_rows: Vec<String>, connected_servers: Arc<Mutex<Option<HashMap<String, crate::server::Server>>>>) -> Option<()> {
+        match File::options().create(true).write(true).append(true).read(true).open("users") {
+            Ok(file) => {
+                let reader: BufReader<File> = BufReader::new(file.try_clone().unwrap());
+                for line in reader.lines() {
+                    let current_line = line.unwrap();
+                    if current_line.contains(&nick) {
+                        client_register = current_line.split(",").map(|element| element.to_string()).collect::<Vec<String>>();
+                        client_register[4] = password.clone().to_string();
+                        let updated_row = client_register.join(",") + "\n";
+                        modified_rows.push(updated_row.to_string());
+                    } else {
+                        modified_rows.push(current_line.to_string());
+                    }
+                }
+            },
+            Err(e) => {
+                println!("Entre al ERR del archivo: {}", e);
+            }
+        }
+        let mut file = OpenOptions::new().write(true).truncate(true).open("users").expect("Could not open file for writing");
+        let new_file_content = modified_rows.join("\n");
+        if let Err(_err) = file.write_all(new_file_content.as_bytes()) {
+            println!("Error while attempting to save new file content in db");
+            return Some(());
+        }
+        None
+    }
 }
 
-fn write_updated_rows(modified_rows: Vec<String>)  {
+fn write_updated_rows(modified_rows: &mut Vec<String>)  {
     // Open the file for writing, truncating the contents
     let mut file = OpenOptions::new()
         .write(true)
@@ -387,22 +369,4 @@ fn write_updated_rows(modified_rows: Vec<String>)  {
             err
         );
     }
-}
-
-fn update_file_rows(file: File, nick: String, password: String, modified_rows: &mut Vec<String>) -> Vec<&str> {
-    let reader: BufReader<File> =
-        BufReader::new(file.try_clone().unwrap());
-    let mut client_register: Vec<&str> = vec![]; 
-    for line in reader.lines() {
-        let current_line = line.unwrap();
-        if current_line.contains(&nick) {
-            client_register = current_line.split(",").collect();
-            client_register[4] = &password;
-            let updated_row = client_register.join(",") + "\n";
-            modified_rows.push(updated_row.to_string());
-        } else {
-            modified_rows.push(current_line.to_string());
-        }
-    }
-    client_register
 }
