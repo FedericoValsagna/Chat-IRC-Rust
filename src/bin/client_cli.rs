@@ -26,8 +26,8 @@ pub fn connect() {
     }
 }
 
-fn run_client(l: String, socket: &mut TcpStream) {
-    client_run(l, socket).unwrap();
+fn run_client(line: String, socket: &mut TcpStream) {
+    client_run(line, socket).unwrap();
 }
 
 fn client_run(line: String, socket: &mut TcpStream) -> std::io::Result<()> {
@@ -135,7 +135,7 @@ pub fn listen_from(socket: &mut TcpStream) {
                 if m > 0 && line_ends_with_crlf(buf.as_bytes()) {
                     buf.pop();
                     buf.pop();
-                    println!("recibi {:?}", buf);
+                    println!("Incomming message from server: {:?}", buf);
                 } else {
                     // the server was closed, therefore the socket is broken
                     continue;

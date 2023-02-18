@@ -2,6 +2,7 @@ pub mod command;
 
 use self::command::Command;
 use crate::{
+    dcc::wrap_dcc_message,
     message::{
         channels::{
             invite::InviteMessage, join::JoinMessage, kick::KickMessage, list::ListMessage,
@@ -43,6 +44,13 @@ pub fn message_to_write(command: &Command, data: &[String]) -> String {
 pub fn cmd_params_from(params: &str) -> Vec<String> {
     let params: Vec<&str> = params.split(' ').collect();
     params.iter().map(|param| param.to_string()).collect()
+}
+
+pub fn remove_crlf(buffer: &str) -> &str {
+    let mut chars = buffer.chars();
+    chars.next_back();
+    chars.next_back();
+    chars.as_str()
 }
 
 fn get_cmd_and_params(buf: String) -> (Option<String>, String, String) {
@@ -194,6 +202,12 @@ pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
                 }
             });
             let text = &params[1..].join(" ");
+            let wrapped_text = wrap_dcc_message(text);
+            let text = if wrapped_text.is_some() {
+                wrapped_text.as_ref().unwrap()
+            } else {
+                text
+            };
             Ok(ServerMessage::PrivMsg(PrivateMessage {
                 command: parsed_command,
                 recievers: nicknames,
@@ -468,6 +482,7 @@ pub fn message_from_str(message: &str) -> Result<ServerMessage, Error> {
 
 #[cfg(test)]
 mod parser_tests {
+    use crate::message::communication::priv_msg::PrivateMessage;
     use crate::message::{connection::password::PasswordMessage, ServerMessage};
     use crate::parser::{command, message_to_write, CRLF};
 
@@ -509,5 +524,52 @@ mod parser_tests {
             broadcast_sender: None,
         });
         assert_eq!(server_message, expected_message);
+    }
+
+    #[test]
+    fn create_private_message() {
+        let input = String::from("PRIVMSG Eugene Hello World!");
+        let privmsg = new_message(input).unwrap();
+        let recievers = vec!["Eugene".to_string()];
+        let expected_message = ServerMessage::PrivMsg(PrivateMessage {
+            command: command::Command::Privmsg,
+            recievers,
+            channel_receivers: vec![],
+            text: "Hello World!".to_string(),
+            is_broadcast: false,
+            broadcast_sender: None,
+            params: vec![
+                "Eugene".to_string(),
+                "Hello".to_string(),
+                "World!".to_string(),
+            ],
+        });
+
+        assert_eq!(privmsg, expected_message);
+    }
+
+    #[test]
+    fn create_dcc_message() {
+        let input = String::from("PRIVMSG Eugene DCC CHAT chat 127.0.0.1 3000");
+        let privmsg = new_message(input).unwrap();
+        let recievers = vec!["Eugene".to_string()];
+        let expected_message = ServerMessage::PrivMsg(PrivateMessage {
+            command: command::Command::Privmsg,
+            recievers,
+            channel_receivers: vec![],
+            text: "1DCC CHAT chat 127.0.0.1 30001".to_string(),
+            is_broadcast: false,
+            broadcast_sender: None,
+            params: vec![
+                "Eugene".to_string(),
+                "DCC".to_string(),
+                "CHAT".to_string(),
+                "chat".to_string(),
+                "127.0.0.1".to_string(),
+                "3000".to_string(),
+            ],
+        });
+
+        assert_eq!(privmsg, expected_message);
     }
 }

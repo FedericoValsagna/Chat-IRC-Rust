@@ -1,0 +1,107 @@
+use super::{get_type, DccTypes};
+use crate::{parser::remove_crlf, utils::constants::CRLF};
+use gtk::glib::{Receiver, Sender};
+use std::{
+    io::{BufRead, BufReader, Read, Write},
+    net::TcpStream,
+    sync::{Arc, Mutex},
+    thread::JoinHandle,
+};
+
+struct ThreadManager {
+    pub threads: Vec<Option<JoinHandle<()>>>,
+}
+
+impl ThreadManager {
+    fn new() -> ThreadManager {
+        ThreadManager { threads: vec![] }
+    }
+}
+
+impl Drop for ThreadManager {
+    fn drop(&mut self) {
+        self.threads.iter_mut().for_each(|handle| {
+            if let Some(handle) = handle.take() {
+                if let Err(err) = handle.join() {
+                    println!("Error while attempting to close thread {:?}", err);
+                }
+            }
+        })
+    }
+}
+
+/// Handles a connection between two clients
+pub fn handle(stream: TcpStream, dcc_type: DccTypes, channel: (Receiver<String>, Sender<String>)) {
+    let mut thread_manager = ThreadManager::new();
+    let stream = Arc::new(Mutex::new(stream));
+    match dcc_type {
+        DccTypes::CHAT => {
+            let handle = std::thread::spawn(move || dcc_chat(channel, stream));
+            thread_manager.threads.push(Some(handle));
+        }
+        DccTypes::SEND => {
+            let handle = std::thread::spawn(move || dcc_send(channel, stream));
+            thread_manager.threads.push(Some(handle));
+        }
+        DccTypes::CLOSE => {}
+        DccTypes::RESUME => {}
+    }
+}
+
+fn dcc_chat(channel: (Receiver<String>, Sender<String>), stream: Arc<Mutex<TcpStream>>) {
+    if let Ok(stream) = stream.lock() {
+        listen_to_peer(&stream, channel.1);
+        listen_to_ui(&stream, channel.0);
+    }
+}
+
+fn dcc_send<T: Write + Read>(
+    _channel: (Receiver<String>, Sender<String>),
+    mut _stream: Arc<Mutex<T>>,
+) {
+}
+
+fn listen_to_peer(stream: &TcpStream, ui_sender: Sender<String>) {
+    if let Ok(cloned_stream) = stream.try_clone() {
+        std::thread::spawn(move || {
+            read_from_peer(&cloned_stream, ui_sender);
+        });
+    }
+}
+
+fn listen_to_ui(peer: &TcpStream, ui_receiver: Receiver<String>) {
+    if let Ok(stream) = peer.try_clone() {
+        std::thread::spawn(move || {
+            read_from_ui(stream, ui_receiver);
+        });
+    }
+}
+
+fn read_from_peer(peer: &TcpStream, ui_sender: Sender<String>) {
+    let mut reader = BufReader::new(peer);
+    let mut buf = String::new();
+    while let Ok(bytes) = reader.read_line(&mut buf) {
+        if bytes < 1 {
+            break;
+        }
+        remove_crlf(&buf);
+        if let Some(dcc_type) = get_type(&buf) {
+            if dcc_type.is_dcc_close() {
+                break;
+            }
+        }
+        if ui_sender.send(buf.to_owned()).is_err() {
+            break;
+        }
+    }
+}
+
+fn read_from_ui(mut peer: TcpStream, ui_receiver: Receiver<String>) {
+    ui_receiver.attach(None, move |mut peer_message| {
+        peer_message.push_str(CRLF);
+        if peer.write_all(peer_message.as_bytes()).is_err() {
+            return gtk::glib::Continue(false);
+        }
+        gtk::glib::Continue(true)
+    });
+}

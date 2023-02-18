@@ -108,6 +108,7 @@ impl InterfaceHandler {
         }
         reply
     }
+
     /// Sets the client associated nickname
     pub fn set_nickname(&mut self, nickname: &String) {
         self.nickname = Some(nickname.to_string());
@@ -117,6 +118,7 @@ impl InterfaceHandler {
     pub fn get_nickname(&self) -> Option<String> {
         self.nickname.as_ref().map(|nick| nick.to_string())
     }
+
     /// Sets the chat to be shown in the display
     pub fn set_current_selected_chat(&mut self, nickname: Option<&String>) {
         if let Some(nickname) = nickname {
