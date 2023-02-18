@@ -4,12 +4,13 @@ use super::{
 };
 use crate::{
     errors::{DccError, InternalServerError},
-    logger::Logger,
+    logger::Logger, utils::constants::CRLF,
 };
-use gtk::glib::{Receiver, Sender};
 use std::{
+    io::Write,
     net::{TcpListener, TcpStream},
     thread::{self, JoinHandle},
+    sync::mpsc::{Sender, Receiver}
 };
 
 /// Listens for a peer connection
@@ -58,6 +59,7 @@ fn accept_new_connection(
         Ok(stream) => {
             if let Some(peer_connection) = stream {
                 // TODO: add graceful shutdown of thread
+                notify_connection_accepted(&channel.1)?;
                 let _handle = thread::spawn(move || {
                     handler::handle(peer_connection, dcc_type, channel);
                 });
@@ -68,15 +70,25 @@ fn accept_new_connection(
             ))
         }
         Err(_) => Err(InternalServerError::DccError(
-            DccError::ErrDccConnectionFailed,
+            DccError::ErrDccConnectionFailed
         )),
     }
+}
+
+fn notify_connection_accepted(ui_sender: &Sender<String>) -> Result<(), InternalServerError> {
+    // TODO: ver si hay otra cosa mas del protocolo que podamos mandar
+    let notification = String::from("DCC CHAT");
+    if ui_sender.send(notification).is_ok() {
+        return Ok(());
+    }
+    println!("Error when trying to send connection accepted notification");
+    return Err(InternalServerError::DccError(DccError::ErrDccConnectionFailed));
 }
 
 fn listen_for_peer_connection(listener: TcpListener, logger: &mut Logger) -> Option<TcpStream> {
     let mut incomming_socket: Option<TcpStream> = None;
     for stream in listener.incoming() {
-        // if is_dcc_close {break;}
+        // TODO: agregar manera de saber si no se acepto la conexion
         logger.info_log("New CTC connection received");
         match stream {
             Ok(socket) => {

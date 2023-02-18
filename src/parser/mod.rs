@@ -202,7 +202,6 @@ pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
                 }
             });
             let text = &params[1..].join(" ");
-            println!("En el parser el text es: {:?}", text);
             Ok(ServerMessage::PrivMsg(PrivateMessage {
                 command: parsed_command,
                 recievers: nicknames,
