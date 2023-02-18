@@ -441,10 +441,12 @@ impl InterfaceHandler {
             let (sender_ui, receiver_dcc) = glib::MainContext::channel::<String>(glib::PRIORITY_DEFAULT);
             let (sender_dcc, receiver_ui) = glib::MainContext::channel::<String>(glib::PRIORITY_DEFAULT);
 
+            println!("Entra en accept chat. P2P Nick: {} Addr: {}", nickname, address);
 
             self.private_chat_channels.insert(nickname.to_string(), sender_ui);
             let dcc_type = get_type("DCC CHAT").unwrap();
             if let Ok(()) = connect_to_peer(address, dcc_type, (receiver_dcc,sender_dcc)) {
+                println!("Sale del connect to peer");
                 return Some(receiver_ui);
             }
             return None;

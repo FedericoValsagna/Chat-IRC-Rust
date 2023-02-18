@@ -518,27 +518,26 @@ pub fn submit_register_button_event(
                         match message {
                                 ServerMessage::PrivMsg(msg) => {
                                     if let Ok(mut client_clone_lock) = client_clone.lock() {
-                                        println!("Recive 1");
                                         if is_dcc_msg(&msg.text) {
+                                            println!("Lo toma como DCC al mensaje");
                                             println!("msg.text is: {:?}", msg.text);
                                             let message = unwrap_dcc_message(&msg.text);
-                                            println!("Recive 2");
                                             let dcc_type = &message.split(' ').collect::<Vec<&str>>()[..2].join(" ");
                                             println!("DCCTYPE IS: {:?}", dcc_type);
                                             if let Some(dcc_type) = get_type(&dcc_type) {
-                                                println!("Recive 3");
                                                 match dcc_type {
                                                     DccTypes::CHAT => {
-                                                        println!("Recive 4");
+                                                        println!("Lo toma como DCC Chat");
                                                         //TODO: Open the "Accept chat connection?"
+                                                        let message = message.split(' ').collect::<Vec<&str>>();
+                                                        client_clone_lock.address_to_dcc = Some(format!("{}:{}",message[3], message[4]));
+                                                        client_clone_lock.nickname_to_dcc = Some(msg.params[0].clone());
                                                         dcc_main_connection_window.show();
                                                     }
                                                     DccTypes::SEND => {
-                                                        println!("Recive 5");
                                                         //TODO: Open the "Accept image?"
                                                     }
-                                                    DccTypes::CLOSE => {    
-                                                        println!("Recive 6");
+                                                    DccTypes::CLOSE => {
                                                         let sender_nick = msg.params[0].clone();
                                                         //TODO: Also close the IMAGE CHANNEL
                                                         if let Some(sender) = client_clone_lock.private_chat_channels.get(&sender_nick) {

@@ -209,6 +209,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             if let Some(receiver) = receiver {
                 println!("Pasa por 4");
                 receiver.attach(None, move |message| {
+                    println!("Llega el siguiente mensaje via DCC: {:?}", message);
                     update_viewport(&dcc_chat_history, &message);
                     glib::Continue(true)
                 });
@@ -218,28 +219,33 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         };
     }));
 
-    dcc_button_accept.connect_clicked(glib::clone!(@weak client, @weak dcc_chat_history => move |_| {
+    dcc_button_accept.connect_clicked(glib::clone!(@weak client, @weak dcc_chat_history, @weak dcc_main_connection_window => move |_| {
         if let Ok(mut client) = client.lock() {
             if let Some(receiver) = client.accept_private_chat() {
                 dcc_chat_main_window.show();
+                dcc_main_connection_window.hide();
                 receiver.attach(None, move |message|{
+                    println!("Llega el siguiente mensaje via DCC: {:?}", message);
                     update_viewport(&dcc_chat_history, &message);
                     glib::Continue(true) 
-                     
+                    
                 });
             };
         };
     }));
 
-    dcc_button_cancel.connect_clicked(glib::clone!(@weak client => move |_| {
-
+    dcc_button_cancel.connect_clicked(glib::clone!(@weak client, @weak dcc_main_connection_window => move |_| {
+        dcc_main_connection_window.hide();
+        //Falta mandar un DCC Close via server
     }));
 
     button_send_dcc.connect_clicked(glib::clone!(@weak client => move |_| {
         let nickname = name_of_peer.text().to_string();
         if let Ok(client) = client.lock() {
             if let Some(sender) = client.private_chat_channels.get(&nickname){
-                sender.send(dcc_chat_input.text().to_string()).unwrap();
+                let message = dcc_chat_input.text().to_string();
+                update_viewport(&dcc_chat_history, &message);
+                sender.send(message).unwrap();
             };
             dcc_chat_input.delete_text(0, 99999);
         };
