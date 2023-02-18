@@ -1,10 +1,9 @@
 use super::{get_type, DccTypes};
 use crate::{parser::remove_crlf, utils::constants::CRLF};
-use gtk::glib::{Receiver, Sender};
 use std::{
     io::{BufRead, BufReader, Read, Write},
     net::TcpStream,
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, mpsc::{Receiver, Sender}},
     thread::JoinHandle,
 };
 
@@ -97,11 +96,10 @@ fn read_from_peer(peer: &TcpStream, ui_sender: Sender<String>) {
 }
 
 fn read_from_ui(mut peer: TcpStream, ui_receiver: Receiver<String>) {
-    ui_receiver.attach(None, move |mut peer_message| {
+    while let Ok(mut peer_message) = ui_receiver.recv() {
         peer_message.push_str(CRLF);
         if peer.write_all(peer_message.as_bytes()).is_err() {
-            return gtk::glib::Continue(false);
+            println!("Error while attempting to write to ui_receiver");
         }
-        gtk::glib::Continue(true)
-    });
+    }
 }
