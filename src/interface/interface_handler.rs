@@ -251,6 +251,7 @@ impl InterfaceHandler {
                             Ok(None)
                         }
                         ServerMessage::PrivMsg(msg) => {
+                            println!("Antes de escribir en el socket msg.text: {:?}", msg.text);
                             if let Some(nick) = self.nickname.as_ref() {
                                 let line_to_write =
                                     format!("{}: {}", nick, msg.params[1..].join(" "));

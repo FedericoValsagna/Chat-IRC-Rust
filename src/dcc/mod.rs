@@ -35,6 +35,7 @@ pub fn get_type(text: &str) -> Option<DccTypes> {
 
 /// Returns true if message is DCC type
 pub fn is_dcc_msg(msg: &str) -> bool {
+    println!("is_dcc_msg msg is: {:?}", msg);
     let last_byte = msg.as_bytes()[msg.len() - 1];
     let first_byte = msg.as_bytes()[0];
     first_byte == BYTE_ONE && last_byte == BYTE_ONE

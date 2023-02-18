@@ -5,7 +5,7 @@ use std::thread;
 use gtk::prelude::*;
 use gtk::{glib, ApplicationWindow, Button, CheckButton, Entry, Label, TreeView};
 
-use crate::dcc::{get_type, is_dcc_msg, DccTypes};
+use crate::dcc::{get_type, is_dcc_msg, DccTypes, unwrap_dcc_message};
 use crate::message::ServerMessage;
 use crate::utils::utility_functions::*;
 
@@ -518,15 +518,12 @@ pub fn submit_register_button_event(
                         match message {
                                 ServerMessage::PrivMsg(msg) => {
                                     if let Ok(mut client_clone_lock) = client_clone.lock() {
-                                        let message = msg.params[1..].join(" ");
                                         println!("Recive 1");
-                                        if is_dcc_msg(&message) {
+                                        if is_dcc_msg(&msg.text) {
+                                            println!("msg.text is: {:?}", msg.text);
+                                            let message = unwrap_dcc_message(&msg.text);
                                             println!("Recive 2");
-                                            let mut dcc_type = msg.text.chars();
-                                            dcc_type.next();
-                                            dcc_type.next();
-                                            let dcc_type = dcc_type.as_str();
-                                            let dcc_type = &dcc_type.split(' ').collect::<Vec<&str>>()[..2].join(" ");
+                                            let dcc_type = &message.split(' ').collect::<Vec<&str>>()[..2].join(" ");
                                             println!("DCCTYPE IS: {:?}", dcc_type);
                                             if let Some(dcc_type) = get_type(&dcc_type) {
                                                 println!("Recive 3");
