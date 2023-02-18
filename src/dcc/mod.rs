@@ -49,6 +49,13 @@ pub fn wrap_dcc_message(msg: &str) -> Option<String> {
     Some(format!("{}{}{}", DCC_WRAPPER, msg, DCC_WRAPPER))
 }
 
+pub fn unwrap_dcc_message(msg: &str) -> &str {
+    let mut chars = msg.chars();
+    chars.next();
+    chars.next_back();
+    chars.as_str()
+}
+
 #[cfg(test)]
 mod dcc_tests {
     use super::*;
@@ -74,6 +81,17 @@ mod dcc_tests {
 
         assert_eq!(
             wrap_dcc_message(msg_to_wrap).as_ref().unwrap(),
+            expected_msg
+        );
+    }
+
+    #[test]
+    fn test_unwrap_dcc_message() {
+        let msg_to_unwrap = "1DCC chat 127.0.0.1 30001";
+        let expected_msg = "DCC chat 127.0.0.1 3000";
+
+        assert_eq!(
+            unwrap_dcc_message(msg_to_unwrap),
             expected_msg
         );
     }
