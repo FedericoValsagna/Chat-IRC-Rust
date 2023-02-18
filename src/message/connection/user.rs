@@ -148,9 +148,7 @@ impl UserMessage {
             broadcast_sender: Some(nick_to_write.clone()),
             params: [pass_to_write].to_vec(),
         };
-        if msg_data.servername == server.address {
-            Self::broadcast_pass(&pass_msg_data, server, &nickname.unwrap(), logger);
-        }
+        Self::broadcast_pass(msg_data.is_broadcast, &pass_msg_data, server, &nickname.unwrap(), logger);
         registered_clients.insert(nick_to_write, new_client);
         Some(data_to_write)
     }
@@ -179,8 +177,8 @@ impl UserMessage {
         }
     }
 
-    fn broadcast_pass(msg_data: &PasswordMessage, server: &MutexGuard<Server>, client_nick: &str, logger: &mut Logger) {
-        if msg_data.is_broadcast || server.is_root {
+    fn broadcast_pass(is_broadcast: bool, msg_data: &PasswordMessage, server: &MutexGuard<Server>, client_nick: &str, logger: &mut Logger) {
+        if !is_broadcast {
             let msg = Self::build_pass_to_broadcast(msg_data, client_nick, logger);
             Self::send_signal(&server.sender, msg);
         }

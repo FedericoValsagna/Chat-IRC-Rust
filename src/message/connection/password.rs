@@ -68,9 +68,17 @@ impl PasswordMessage {
                 MessageError::ErrAlreadyregistred,
             ));
         }
-
         if server.is_root && data.is_broadcast {
             write_password_in_db(data, server);
+        }
+
+        if data.is_broadcast {
+            println!("Entre al broadcaste de PASS");
+            println!("BROADCAST SENDER ES: {:?}", data.broadcast_sender);
+            let mut clients = server.registered_clients.lock().unwrap();
+            let client = clients.get_mut(data.broadcast_sender.as_ref().unwrap()).unwrap();
+            client.password = Some(data.password.to_owned());
+            println!("CLIENT POST UPDATE IS: {:?}", client)
         }
 
         Ok(data.password.to_owned())
