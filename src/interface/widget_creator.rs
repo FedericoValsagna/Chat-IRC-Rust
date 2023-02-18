@@ -12,6 +12,8 @@ pub fn create_windows(
     ApplicationWindow,
     ApplicationWindow,
     ApplicationWindow,
+    ApplicationWindow,
+    ApplicationWindow,
 )> {
     let login_register_window: ApplicationWindow = builder.object("login_register_window")?;
     let main_register_window: ApplicationWindow = builder.object("main_register_window")?;
@@ -21,7 +23,8 @@ pub fn create_windows(
         builder.object("nickname_collision_window")?;
     let channel_creation_window: ApplicationWindow = builder.object("channel_creation_window")?;
     let channel_key_window: ApplicationWindow = builder.object("channel_key_window")?;
-
+    let dcc_main_connection = builder.object("DCC_main_connection")?;
+    let dcc_chat_main_window = builder.object("DCC_chat_main")?;
     Some((
         login_register_window,
         main_register_window,
@@ -30,6 +33,8 @@ pub fn create_windows(
         nickname_collision_window,
         channel_creation_window,
         channel_key_window,
+        dcc_main_connection,
+        dcc_chat_main_window
     ))
 }
 
@@ -197,6 +202,23 @@ pub fn channel_creation_window_widgets(
         channel_creation_cancel_button,
     ))
 }
+
+pub fn dcc_main_connection_widgets(builder: &gtk::Builder) -> Option<(Button, Button)> {
+    let dcc_button_accept: Button = builder.object("dcc_button_accept")?;
+    let dcc_button_cancel: Button = builder.object("dcc_button_cancel")?;
+    Some((dcc_button_accept, dcc_button_cancel))
+}
+
+pub fn dcc_chat_main_widgets(builder: &gtk::Builder) -> Option<(Label, Label, Entry, Button, Button)> {
+    let name_of_peer = builder.object("name_of_peer")?;
+    let dcc_chat_history = builder.object("dcc_chat_history")?;
+    let dcc_chat_input = builder.object("dcc_chat_input")?;
+    let button_send_dcc = builder.object("button_send_dcc")?;
+    let button_send_file = builder.object("button_send_file")?;
+
+    Some((name_of_peer, dcc_chat_history, dcc_chat_input, button_send_dcc, button_send_file))
+}
+
 
 /// Sets the application for all the windows of the application
 pub fn windows_application_setup(

@@ -13,6 +13,7 @@ use super::display_modes::NamesDisplayMode;
 use super::errors::error_message_from_error;
 use super::interface_handler::InterfaceHandler;
 use super::widget_creator::create_and_fill_model;
+use super::dcc::*;
 
 pub fn register_button_event(
     login_register_window: &ApplicationWindow,
@@ -441,6 +442,7 @@ pub type SubmitRegisterButtonWidgets = (
     TreeView,
     ApplicationWindow,
     ApplicationWindow,
+    ApplicationWindow,
 );
 
 pub fn submit_register_button_event(
@@ -464,6 +466,7 @@ pub fn submit_register_button_event(
         channels_tree,
         nickname_collision_window,
         channel_key_window,
+        dcc_main_connection_window
     ) = widgets;
 
     let nickname = register_nickname_input.text().to_string();
@@ -511,26 +514,33 @@ pub fn submit_register_button_event(
                 }
 
                 let client_clone = client.clone();
-                receiver_messages.attach(None, glib::clone!(@weak chat_history_label => @default-return glib::Continue(true), move |message|{
+                receiver_messages.attach(None, glib::clone!(@weak chat_history_label, @weak dcc_main_connection_window => @default-return glib::Continue(true), move |message|{
                         match message {
                                 ServerMessage::PrivMsg(msg) => {
                                     if let Ok(mut client_clone_lock) = client_clone.lock() {
-                                        if is_peer_to_peer_request(&msg) {
-                                            // Aca se debería mostrar la ventana que diga si se quiere descargar o no la imagen
-                                            if is_dcc_chat(&msg) {
-                                                //TODO: Open the "Accept chat connection?"
-                                            }
-                                            if is_dcc_send(&msg) {
-                                                //TODO: Open the "Accept image?"
-                                            }
-                                            if is_dcc_close(&msg) {
-                                                let sender_nick = msg.params[0].clone();
-                                                //TODO: Also close the IMAGE CHANNEL
-                                                if let Some(sender) = client_clone_lock.private_chat_channels.get(&sender_nick) {
-                                                    sender.send("DCC CLOSE".to_string());
+                                        let message = msg.params.join(" ");
+                                        if is_dcc_msg(&message) {
+                                            if let Some(dcc_type) = get_type(message) {
+                                                match dcc_type {
+                                                    DccTypes::CHAT => {
+                                                        //TODO: Open the "Accept chat connection?"
+                                                        dcc_main_connection_window.show();
+                                                    }
+                                                    DccTypes::SEND => {
+                                                        //TODO: Open the "Accept image?"
+                                                    }
+                                                    DccTypes::CLOSE => {
+                                                        let sender_nick = msg.params[0].clone();
+                                                        //TODO: Also close the IMAGE CHANNEL
+                                                        if let Some(sender) = client_clone_lock.private_chat_channels.get(&sender_nick) {
+                                                            sender.send("DCC CLOSE".to_string());
+                                                        }
+                                                    }
+                                                    DccTypes::RESUME => {
+
+                                                    }
                                                 }
                                             }
-                                            // Lo siguiente no va acá, pero en caso de aceptarse se tiene que inicializar la conexión. En caso de rechazarse se tiene que mandar un DCC Close (No se si al cliente o el srv, asumo que el server)
                                         } else if msg.channel_receivers.is_empty() {
                                             let parameters = msg.params;
                                             let sender = &parameters[0];

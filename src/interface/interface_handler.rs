@@ -15,6 +15,7 @@ use crate::{
     message::{Message, ServerMessage},
     parser,
     utils::utility_functions::line_ends_with_crlf,
+    dcc,
 };
 
 use super::complementary_functions::{is_message_a, update_viewport};
@@ -39,7 +40,8 @@ pub struct InterfaceHandler {
     pub pending_messages_queue: VecDeque<String>,
     pub nickname_collision: bool,
     hostname: Option<String>,
-    pub private_chat_channels: HashMap<String,Sender<String>>
+    pub private_chat_channels: HashMap<String,Sender<String>>,
+    pub address_to_dcc: Option<String>
 }
 
 /// This struct helps to save messages, keeping both the message itself and its sender
@@ -69,7 +71,8 @@ impl InterfaceHandler {
             pending_messages_queue: VecDeque::<String>::new(),
             nickname_collision: false,
             hostname: None,
-            private_chat_channels: HashMap::<String, Sender<String>>::new()
+            private_chat_channels: HashMap::<String, Sender<String>>::new(),
+            address_to_dcc: None,
         }
     }
 
@@ -408,8 +411,24 @@ impl InterfaceHandler {
             let message = build_dcc_chat_msg(nick.to_string(), ip.to_string(), port);
             let x = self.send_message(&message);
             self.private_chat_channels.insert(nick.to_string(), sender_UI);
-            //dcc_check_connection(sender_DCC, receiver_DCC);
+            let address = ip.clone() + &port;
+            let dcc_type = get_type("DCC CHAT");
+            await_peer_connection(address, dcc_type,(sender_DCC, receiver_DCC));
             return Some(receiver_UI);
+        }
+        None
+    }
+
+    pub fn accept_private_chat(&mut self, nickname: String) -> Option<Receiver<String>> {
+        if let Some(address) = &self.address_to_dcc.clone() {
+            let (sender_UI, receiver_DCC) = glib::MainContext::channel::<String>(glib::PRIORITY_DEFAULT);
+            let (sender_DCC, receiver_UI) = glib::MainContext::channel::<String>(glib::PRIORITY_DEFAULT);
+
+
+            self.private_chat_channels.insert(nickname.to_string(), sender_UI);
+            let dcc_type = get_type("DCC CHAT");
+            connect_to_peer(address, dcc_type, (sender_DCC, receiver_DCC));
+            return Some(receiver_UI);   
         }
         None
     }
