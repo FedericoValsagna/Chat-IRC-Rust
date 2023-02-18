@@ -202,12 +202,6 @@ pub fn new_message(buf: String) -> Result<ServerMessage, Error> {
                 }
             });
             let text = &params[1..].join(" ");
-            let wrapped_text = wrap_dcc_message(text);
-            let text = if wrapped_text.is_some() {
-                wrapped_text.as_ref().unwrap()
-            } else {
-                text
-            };
             Ok(ServerMessage::PrivMsg(PrivateMessage {
                 command: parsed_command,
                 recievers: nicknames,
