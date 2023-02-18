@@ -5,6 +5,7 @@ use std::thread;
 use gtk::prelude::*;
 use gtk::{glib, ApplicationWindow, Button, CheckButton, Entry, Label, TreeView};
 
+use crate::dcc::{get_type, is_dcc_msg, DccTypes};
 use crate::message::ServerMessage;
 use crate::utils::utility_functions::*;
 
@@ -13,7 +14,6 @@ use super::display_modes::NamesDisplayMode;
 use super::errors::error_message_from_error;
 use super::interface_handler::InterfaceHandler;
 use super::widget_creator::create_and_fill_model;
-use super::dcc::*;
 
 pub fn register_button_event(
     login_register_window: &ApplicationWindow,
@@ -518,30 +518,43 @@ pub fn submit_register_button_event(
                         match message {
                                 ServerMessage::PrivMsg(msg) => {
                                     if let Ok(mut client_clone_lock) = client_clone.lock() {
-                                        let message = msg.params.join(" ");
+                                        let message = msg.params[1..].join(" ");
+                                        println!("Recive 1");
                                         if is_dcc_msg(&message) {
-                                            if let Some(dcc_type) = get_type(message) {
+                                            println!("Recive 2");
+                                            let mut dcc_type = msg.text.chars();
+                                            dcc_type.next();
+                                            dcc_type.next();
+                                            let dcc_type = dcc_type.as_str();
+                                            let dcc_type = &dcc_type.split(' ').collect::<Vec<&str>>()[..2].join(" ");
+                                            println!("DCCTYPE IS: {:?}", dcc_type);
+                                            if let Some(dcc_type) = get_type(&dcc_type) {
+                                                println!("Recive 3");
                                                 match dcc_type {
                                                     DccTypes::CHAT => {
+                                                        println!("Recive 4");
                                                         //TODO: Open the "Accept chat connection?"
                                                         dcc_main_connection_window.show();
                                                     }
                                                     DccTypes::SEND => {
+                                                        println!("Recive 5");
                                                         //TODO: Open the "Accept image?"
                                                     }
-                                                    DccTypes::CLOSE => {
+                                                    DccTypes::CLOSE => {    
+                                                        println!("Recive 6");
                                                         let sender_nick = msg.params[0].clone();
                                                         //TODO: Also close the IMAGE CHANNEL
                                                         if let Some(sender) = client_clone_lock.private_chat_channels.get(&sender_nick) {
-                                                            sender.send("DCC CLOSE".to_string());
+                                                            sender.send("DCC CLOSE".to_string()).unwrap();
                                                         }
                                                     }
                                                     DccTypes::RESUME => {
-
+                                                        println!("Recive 7");
                                                     }
                                                 }
                                             }
                                         } else if msg.channel_receivers.is_empty() {
+                                            println!("Recive 8");
                                             let parameters = msg.params;
                                             let sender = &parameters[0];
                                             let message = msg.text;
@@ -553,6 +566,7 @@ pub fn submit_register_button_event(
                                                 }
                                             }
                                         } else if let Some(my_nickname) = client_clone_lock.get_nickname() {
+                                                println!("Recive 9");
                                                 let parameters = msg.params;
                                                 let channel = &parameters[0];
                                                 let sender = &parameters[1];

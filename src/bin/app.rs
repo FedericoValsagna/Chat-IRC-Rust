@@ -1,16 +1,12 @@
 use gtk::gio;
-use gtk::glib::{self};
+use gtk::glib;
 use gtk::prelude::*;
 use krusty_krab::interface::events::*;
-use krusty_krab::message::ServerMessage;
-use krusty_krab::utils::utility_functions;
-use std::process::exit;
 use std::sync::Arc;
 use std::sync::Mutex;
-use std::thread;
 
 use krusty_krab::interface::{
-    complementary_functions::*, display_modes::NamesDisplayMode, errors::*, interface_handler::*,
+    complementary_functions::*, interface_handler::*,
     widget_creator::*,
 };
 
@@ -204,29 +200,52 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     }));
 
     chat_input_start_private_chat.connect_clicked(glib::clone!(@weak client, @weak dcc_chat_history => move |_| {
+        println!("Pasa por 1");
         if let Ok(mut client_lock) = client.lock() {
+            println!("Pasa por 2");
             // TODO: Ask for port to open
             let receiver = client_lock.start_private_chat("9000".to_string());
+            println!("Pasa por 3");
             if let Some(receiver) = receiver {
+                println!("Pasa por 4");
                 receiver.attach(None, move |message| {
                     update_viewport(&dcc_chat_history, &message);
                     glib::Continue(true)
                 });
+                println!("Pasa por 5");
             }
 
         };
     }));
 
-    dcc_button_accept.connect_clicked(glib::clone!(@weak client => move |_| {
+    dcc_button_accept.connect_clicked(glib::clone!(@weak client, @weak dcc_chat_history => move |_| {
         if let Ok(mut client) = client.lock() {
-            client.accept_private_chat();
-            dcc_chat_main_window.show();
+            if let Some(receiver) = client.accept_private_chat() {
+                dcc_chat_main_window.show();
+                receiver.attach(None, move |message|{
+                    update_viewport(&dcc_chat_history, &message);
+                    glib::Continue(true) 
+                     
+                });
+            };
         };
     }));
 
     dcc_button_cancel.connect_clicked(glib::clone!(@weak client => move |_| {
 
     }));
+
+    button_send_dcc.connect_clicked(glib::clone!(@weak client => move |_| {
+        let nickname = name_of_peer.text().to_string();
+        if let Ok(client) = client.lock() {
+            if let Some(sender) = client.private_chat_channels.get(&nickname){
+                sender.send(dcc_chat_input.text().to_string()).unwrap();
+            };
+            dcc_chat_input.delete_text(0, 99999);
+        };
+    }));
+
+
 
     channels_tree.connect_cursor_changed(
         glib::clone!(@weak client, @weak chatlog_display_label, @weak chat_history_label, @weak channel_join_button => move |tree_view| {
