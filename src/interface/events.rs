@@ -5,7 +5,7 @@ use std::thread;
 use gtk::prelude::*;
 use gtk::{glib, ApplicationWindow, Button, CheckButton, Entry, Label, TreeView};
 
-use crate::dcc::{get_type, is_dcc_msg, DccTypes, unwrap_dcc_message};
+use crate::dcc::{get_type, is_dcc_msg, unwrap_dcc_message, DccTypes};
 use crate::message::ServerMessage;
 use crate::utils::utility_functions::*;
 
@@ -466,7 +466,7 @@ pub fn submit_register_button_event(
         channels_tree,
         nickname_collision_window,
         channel_key_window,
-        dcc_main_connection_window
+        dcc_main_connection_window,
     ) = widgets;
 
     let nickname = register_nickname_input.text().to_string();

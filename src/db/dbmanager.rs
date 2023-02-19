@@ -190,7 +190,6 @@ impl DatabaseManager {
                                     "File did not exist before password broadcast!: {}",
                                     error
                                 );
-
                             }
                         }
                         write_updated_rows(modified_rows);
@@ -344,13 +343,11 @@ fn write_updated_rows(modified_rows: Vec<String>) {
 }
 
 fn update_file_rows(file: File, nick: String, password: String, modified_rows: &mut Vec<String>) {
-    let reader: BufReader<File> =
-        BufReader::new(file.try_clone().unwrap());
+    let reader: BufReader<File> = BufReader::new(file.try_clone().unwrap());
     for line in reader.lines() {
         let current_line = line.unwrap();
         if current_line.contains(&nick) {
-            let mut client_register: Vec<&str> =
-                current_line.split(",").collect();
+            let mut client_register: Vec<&str> = current_line.split(",").collect();
             client_register[4] = &password;
             let updated_row = client_register.join(",") + "\n";
             modified_rows.push(updated_row.to_string());

@@ -3,7 +3,10 @@ use crate::{parser::remove_crlf, utils::constants::CRLF};
 use std::{
     io::{BufRead, BufReader, Read, Write},
     net::TcpStream,
-    sync::{Arc, Mutex, mpsc::{Receiver, Sender}},
+    sync::{
+        mpsc::{Receiver, Sender},
+        Arc, Mutex,
+    },
     thread::JoinHandle,
 };
 

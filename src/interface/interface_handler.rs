@@ -2,20 +2,22 @@ use std::{
     collections::{HashMap, VecDeque},
     io::{BufRead, BufReader},
     net::TcpStream,
-    str, thread,
+    str,
+    sync::{mpsc, Arc, Mutex},
+    thread,
 };
 
 use gtk::{
-    glib::{self, Sender, Receiver},
+    glib::{self, Receiver, Sender},
     Label,
 };
 
 use crate::{
+    dcc::{connection::*, get_type, wrap_dcc_message},
     interface::display_modes::NamesDisplayMode,
     message::{Message, ServerMessage},
     parser,
     utils::utility_functions::line_ends_with_crlf,
-    dcc::{connection::*, get_type, wrap_dcc_message},
 };
 
 use super::complementary_functions::{is_message_a, update_viewport};
@@ -40,9 +42,10 @@ pub struct InterfaceHandler {
     pub pending_messages_queue: VecDeque<String>,
     pub nickname_collision: bool,
     hostname: Option<String>,
-    pub private_chat_channels: HashMap<String,Sender<String>>,
+    pub private_chat_channels: HashMap<String, mpsc::Sender<String>>,
     pub address_to_dcc: Option<String>,
-    pub nickname_to_dcc: Option<String>
+    pub nickname_to_dcc: Option<String>,
+    sender_to_ui: Option<Arc<Mutex<Sender<String>>>>,
 }
 
 /// This struct helps to save messages, keeping both the message itself and its sender
@@ -72,9 +75,10 @@ impl InterfaceHandler {
             pending_messages_queue: VecDeque::<String>::new(),
             nickname_collision: false,
             hostname: None,
-            private_chat_channels: HashMap::<String, Sender<String>>::new(),
+            private_chat_channels: HashMap::<String, mpsc::Sender<String>>::new(),
             address_to_dcc: None,
             nickname_to_dcc: None,
+            sender_to_ui: None,
         }
     }
 
@@ -407,45 +411,72 @@ impl InterfaceHandler {
         //This function will be called when sender in the UI clicks on send image button and chooses file to send. The receiever is self.current_selected_chat
     }
 
-    pub fn start_private_chat(&mut self, port:String) -> Option<Receiver<String>> {
-        if let (Some(nick), Some(ip)) = (&self.current_selected_chat.clone(), &self.hostname.clone()) {
-            println!("Start priv chat 1");
-            // This function will be called when sender in the UI clicks on the start private chat button. The receiver is self.current_selected_chat
-            let (sender_ui, receiver_dcc) = glib::MainContext::channel::<String>(glib::PRIORITY_DEFAULT);
-            let (sender_dcc, receiver_ui) = glib::MainContext::channel(glib::PRIORITY_DEFAULT);
-            println!("Start priv chat 2");
+    pub fn start_private_chat(&mut self, port: String) -> Option<Receiver<String>> {
+        if let (Some(nick), Some(ip)) =
+            (&self.current_selected_chat.clone(), &self.hostname.clone())
+        {
+            let (sender_ih, receiver_dcc) = mpsc::channel();
+            let (sender_dcc, receiver_ih) = mpsc::channel();
+            let (sender_ui, receiver_ui) =
+                glib::MainContext::channel::<String>(glib::PRIORITY_DEFAULT);
 
+            // self.sender_to_ui = Some(Arc::new(Mutex::new(sender_ui)));
+            let sender_to_ui = Arc::new(Mutex::new(sender_ui));
+            thread::spawn(move || {
+                while let Ok(peer_message) = receiver_ih.recv() {
+                    if let Ok(sender_to_ui) = sender_to_ui.lock() {
+                        _ = sender_to_ui.send(peer_message);
+                    }
+                }
+            });
             let message = build_dcc_chat_msg(nick.to_string(), ip.to_string(), port.clone());
-            println!("Start priv chat 3");
             self.send_message(&message).unwrap();
-            println!("Start priv chat 4");
-            self.private_chat_channels.insert(nick.to_string(), sender_ui);
-            println!("Start priv chat 5");
+            self.private_chat_channels
+                .insert(nick.to_string(), sender_ih);
             let address = format!("{}:{}", ip, port);
-            println!("Start priv chat 6");
             let dcc_type = get_type("DCC CHAT").unwrap();
-            println!("Start priv chat 7");
-            if let Ok(()) = await_peer_connection(&address, dcc_type,(receiver_dcc, sender_dcc)) {
-                println!("Start priv chat 8");
+            if let Ok(()) = await_peer_connection(&address, dcc_type, (receiver_dcc, sender_dcc)) {
                 return Some(receiver_ui);
             }
-            println!("Start priv chat 9");
             return None;
         }
-        println!("Start priv chat 10");
         None
     }
 
+    pub fn send_dcc_msg(&mut self, msg: String) {
+        let sender = self
+            .private_chat_channels
+            .get(&self.get_current_selected_chat().unwrap())
+            .unwrap();
+        sender.send(msg).unwrap();
+    }
+
     pub fn accept_private_chat(&mut self) -> Option<Receiver<String>> {
-        if let (Some(address),Some(nickname))= (&self.address_to_dcc.clone(), &self.nickname_to_dcc.clone() ){
-            let (sender_ui, receiver_dcc) = glib::MainContext::channel::<String>(glib::PRIORITY_DEFAULT);
-            let (sender_dcc, receiver_ui) = glib::MainContext::channel::<String>(glib::PRIORITY_DEFAULT);
+        if let (Some(address), Some(nickname)) =
+            (&self.address_to_dcc.clone(), &self.nickname_to_dcc.clone())
+        {
+            let (sender_ih, receiver_dcc) = mpsc::channel();
+            let (sender_dcc, receiver_ih) = mpsc::channel();
+            let (sender_ui, receiver_ui) =
+                glib::MainContext::channel::<String>(glib::PRIORITY_DEFAULT);
 
-            println!("Entra en accept chat. P2P Nick: {} Addr: {}", nickname, address);
+            println!(
+                "Entra en accept chat. P2P Nick: {} Addr: {}",
+                nickname, address
+            );
 
-            self.private_chat_channels.insert(nickname.to_string(), sender_ui);
+            let sender_to_ui = Arc::new(Mutex::new(sender_ui));
+            thread::spawn(move || {
+                while let Ok(peer_message) = receiver_ih.recv() {
+                    if let Ok(sender_to_ui) = sender_to_ui.lock() {
+                        _ = sender_to_ui.send(peer_message);
+                    }
+                }
+            });
+            self.private_chat_channels
+                .insert(nickname.to_string(), sender_ih);
             let dcc_type = get_type("DCC CHAT").unwrap();
-            if let Ok(()) = connect_to_peer(address, dcc_type, (receiver_dcc,sender_dcc)) {
+            if let Ok(()) = connect_to_peer(address, dcc_type, (receiver_dcc, sender_dcc)) {
                 println!("Sale del connect to peer");
                 return Some(receiver_ui);
             }
@@ -455,8 +486,7 @@ impl InterfaceHandler {
     }
 }
 
-
-pub fn build_dcc_chat_msg(nick: String, ip: String, port: String)-> String {
+pub fn build_dcc_chat_msg(nick: String, ip: String, port: String) -> String {
     // let mut msg = format!("PRIVMSG {}", nick);
     // msg +=  &b'1'.to_string();
     // msg += &format!("DCC CHAT chat {} {}", ip, port);

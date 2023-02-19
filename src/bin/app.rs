@@ -4,11 +4,9 @@ use gtk::prelude::*;
 use krusty_krab::interface::events::*;
 use std::sync::Arc;
 use std::sync::Mutex;
+use std::thread;
 
-use krusty_krab::interface::{
-    complementary_functions::*, interface_handler::*,
-    widget_creator::*,
-};
+use krusty_krab::interface::{complementary_functions::*, interface_handler::*, widget_creator::*};
 
 fn main() {
     let client = Arc::new(Mutex::new(InterfaceHandler::new()));
@@ -33,8 +31,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         channel_creation_window,
         channel_key_window,
         dcc_main_connection_window,
-        dcc_chat_main_window
-
+        dcc_chat_main_window,
     ) = create_windows(&builder).expect("Corrupt XML File");
 
     //login_register_window widgets
@@ -94,9 +91,10 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     let (channel_key_input, channel_key_accept_button, channel_key_cancel_button) =
         channel_key_window_widgets(&builder).expect("Corrupt XML File");
 
-
-    let (dcc_button_accept, dcc_button_cancel) = dcc_main_connection_widgets(&builder).expect("Corrupt XML File");
-    let (name_of_peer, dcc_chat_history, dcc_chat_input, button_send_dcc, button_send_file) = dcc_chat_main_widgets(&builder).expect("Corrupt XML File");
+    let (dcc_button_accept, dcc_button_cancel) =
+        dcc_main_connection_widgets(&builder).expect("Corrupt XML File");
+    let (name_of_peer, dcc_chat_history, dcc_chat_input, button_send_dcc, button_send_file) =
+        dcc_chat_main_widgets(&builder).expect("Corrupt XML File");
     //
     //
     // Listview setups
@@ -137,7 +135,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         &channel_creation_window,
         &channel_key_window,
         &dcc_main_connection_window,
-        &dcc_chat_main_window
+        &dcc_chat_main_window,
     ];
     windows_application_setup(application, windows, &login_register_window);
 
@@ -199,59 +197,59 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         };
     }));
 
-    chat_input_start_private_chat.connect_clicked(glib::clone!(@weak client, @weak dcc_chat_history => move |_| {
-        println!("Pasa por 1");
-        if let Ok(mut client_lock) = client.lock() {
-            println!("Pasa por 2");
-            // TODO: Ask for port to open
-            let receiver = client_lock.start_private_chat("9000".to_string());
-            println!("Pasa por 3");
-            if let Some(receiver) = receiver {
-                println!("Pasa por 4");
-                receiver.attach(None, move |message| {
-                    println!("Llega el siguiente mensaje via DCC: {:?}", message);
-                    update_viewport(&dcc_chat_history, &message);
-                    glib::Continue(true)
-                });
-                println!("Pasa por 5");
-            }
+    chat_input_start_private_chat.connect_clicked(
+        glib::clone!(@weak client, @weak dcc_chat_history, @weak dcc_chat_main_window => move |_| {
+            println!("Pasa por 1");
+            if let Ok(mut client_lock) = client.lock() {
+                println!("Pasa por 2");
+                // TODO: Ask for port to open
+                let receiver = client_lock.start_private_chat("9000".to_string());
+                println!("Pasa por 3");
+                if let Some(receiver) = receiver {
+                    println!("Pasa por 4");
+                    receiver.attach(None, move |message| {
+                        dcc_chat_main_window.show();
+                        println!("Llega el siguiente mensaje via DCC: {:?}", message);
+                        update_viewport(&dcc_chat_history, &message);
+                        glib::Continue(true)
+                    });
+                    println!("Pasa por 5");
+                }
 
-        };
-    }));
+            };
+        }),
+    );
 
     dcc_button_accept.connect_clicked(glib::clone!(@weak client, @weak dcc_chat_history, @weak dcc_main_connection_window => move |_| {
         if let Ok(mut client) = client.lock() {
             if let Some(receiver) = client.accept_private_chat() {
                 dcc_chat_main_window.show();
                 dcc_main_connection_window.hide();
-                receiver.attach(None, move |message|{
+                receiver.attach(None, move |message| {
                     println!("Llega el siguiente mensaje via DCC: {:?}", message);
                     update_viewport(&dcc_chat_history, &message);
-                    glib::Continue(true) 
-                    
+                    glib::Continue(true)
                 });
             };
         };
     }));
 
-    dcc_button_cancel.connect_clicked(glib::clone!(@weak client, @weak dcc_main_connection_window => move |_| {
-        dcc_main_connection_window.hide();
-        //Falta mandar un DCC Close via server
-    }));
+    dcc_button_cancel.connect_clicked(
+        glib::clone!(@weak client, @weak dcc_main_connection_window => move |_| {
+            dcc_main_connection_window.hide();
+            //Falta mandar un DCC Close via server
+        }),
+    );
 
     button_send_dcc.connect_clicked(glib::clone!(@weak client => move |_| {
         let nickname = name_of_peer.text().to_string();
-        if let Ok(client) = client.lock() {
-            if let Some(sender) = client.private_chat_channels.get(&nickname){
-                let message = dcc_chat_input.text().to_string();
-                update_viewport(&dcc_chat_history, &message);
-                sender.send(message).unwrap();
-            };
+        if let Ok(mut client) = client.lock() {
+            let message = dcc_chat_input.text().to_string();
+            update_viewport(&dcc_chat_history, &message);
+            client.send_dcc_msg(message);
             dcc_chat_input.delete_text(0, 99999);
         };
     }));
-
-
 
     channels_tree.connect_cursor_changed(
         glib::clone!(@weak client, @weak chatlog_display_label, @weak chat_history_label, @weak channel_join_button => move |tree_view| {
@@ -340,4 +338,13 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     channel_key_cancel_button.connect_clicked(glib::clone!(@weak channel_key_window => move |_| {
         channel_key_window.hide();
     }));
+}
+
+// #
+// struct UpdateLabel<'a> {
+//     text: &'a str,
+// }
+
+enum Message {
+    UpdateLabel(String),
 }

@@ -4,13 +4,14 @@ use super::{
 };
 use crate::{
     errors::{DccError, InternalServerError},
-    logger::Logger, utils::constants::CRLF,
+    logger::Logger,
+    utils::constants::CRLF,
 };
 use std::{
     io::Write,
     net::{TcpListener, TcpStream},
+    sync::mpsc::{Receiver, Sender},
     thread::{self, JoinHandle},
-    sync::mpsc::{Sender, Receiver}
 };
 
 /// Listens for a peer connection
@@ -70,7 +71,7 @@ fn accept_new_connection(
             ))
         }
         Err(_) => Err(InternalServerError::DccError(
-            DccError::ErrDccConnectionFailed
+            DccError::ErrDccConnectionFailed,
         )),
     }
 }
@@ -82,7 +83,9 @@ fn notify_connection_accepted(ui_sender: &Sender<String>) -> Result<(), Internal
         return Ok(());
     }
     println!("Error when trying to send connection accepted notification");
-    return Err(InternalServerError::DccError(DccError::ErrDccConnectionFailed));
+    return Err(InternalServerError::DccError(
+        DccError::ErrDccConnectionFailed,
+    ));
 }
 
 fn listen_for_peer_connection(listener: TcpListener, logger: &mut Logger) -> Option<TcpStream> {
