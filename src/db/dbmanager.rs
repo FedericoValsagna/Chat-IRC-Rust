@@ -235,19 +235,6 @@ impl DatabaseManager {
         false
     }
 
-    /// Writes a message to a given address. Used for broadcasting messages and
-    /// a way for child servers to comunicate to root server.
-    /// TODO: See if we can re use previous implementation
-    pub fn write_to(address: &str, data: &mut String) {
-        let socket = TcpStream::connect(address);
-        if let Ok(mut stream) = socket {
-            data.push_str(CRLF);
-            if let Err(error) = stream.write_all(data.as_bytes()) {
-                eprintln!("Error sending message to root: {error:?}");
-            }
-        }
-    }
-
     pub fn amount_of_registries() -> i32 {
         let file = match File::open("users") {
             Ok(file) => file,
