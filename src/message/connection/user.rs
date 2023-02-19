@@ -141,14 +141,10 @@ impl UserMessage {
         };
         let nickname = new_client.nickname.to_owned();
         Self::broadcast_registration(msg_data, server, &nickname.clone().unwrap());
-        let pass_msg_data: PasswordMessage = PasswordMessage {
-            command: Command::Pass,
-            password: pass_to_write.clone(),
-            is_broadcast: true,
-            broadcast_sender: Some(nick_to_write.clone()),
-            params: [pass_to_write].to_vec(),
-        };
-        Self::broadcast_pass(msg_data.is_broadcast, &pass_msg_data, server, &nickname.unwrap(), logger);
+
+        let msg_to_broadcast = Self::build_pass_data_to_broadcast(&nick_to_write, &pass_to_write);
+        Self::broadcast_pass(msg_data.is_broadcast, msg_to_broadcast, &server.sender);
+
         registered_clients.insert(nick_to_write, new_client);
         Some(data_to_write)
     }
@@ -177,10 +173,14 @@ impl UserMessage {
         }
     }
 
-    fn broadcast_pass(is_broadcast: bool, msg_data: &PasswordMessage, server: &MutexGuard<Server>, client_nick: &str, logger: &mut Logger) {
-        if !is_broadcast {
-            let msg = Self::build_pass_to_broadcast(msg_data, client_nick, logger);
-            Self::send_signal(&server.sender, msg);
+    fn build_pass_data_to_broadcast(nickname: &str, password: &str) -> (String, String) {
+        let message = format!(":{} PASS {}", nickname, password);
+        (nickname.to_owned(), message)
+    }
+
+    fn broadcast_pass(is_user_msg_a_broadcast: bool, msg_data: (String, String), sender: &Arc<Mutex<Sender<Signal>>>) {
+        if !is_user_msg_a_broadcast {
+            Self::send_signal(sender, msg_data);
         }
     }
 
@@ -190,23 +190,6 @@ impl UserMessage {
                 println!("Error while sending broadcast to server at user registration");
             }
         }
-    }
-
-    fn build_pass_to_broadcast(msg_data: &PasswordMessage, client_nick: &str, logger: &mut Logger,) -> (String, String) {
-        let nick;
-        if let Some(sender_nick) = &msg_data.broadcast_sender {
-            nick = sender_nick.to_owned();
-        } else {
-            nick = client_nick.to_owned();
-        }
-        let msg = format!(
-            ":{} {} {}",
-            nick,
-            msg_data.command,
-            msg_data.params.join(" ")
-        );
-        logger.info_log(&format!("Mensaje a broadcastear: {}", msg));
-        (nick, msg)
     }
 
     fn build_message_to_broadcast(msg_data: &UserMessage, client_nick: &str) -> (String, String) {

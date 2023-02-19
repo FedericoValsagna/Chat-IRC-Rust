@@ -7,6 +7,7 @@ use std::collections::hash_map::RandomState;
 use std::io::Write;
 use std::net::TcpStream;
 use std::sync::{mpsc, MutexGuard};
+use std::time::Duration;
 use std::{
     collections::HashMap,
     sync::{Arc, Mutex},
@@ -251,11 +252,11 @@ impl Server {
         clients: MutexGuard<HashMap<String, Client>>,
     ) {
         let (sender, mut msg) = data;
-        let sender_port = Self::get_sender_port(sender, &msg, clients);
+        let sender_server_address = Self::get_sender_server_address(sender, clients);
         if let Some(servers_map) = servers.as_mut() {
             servers_map.iter_mut().for_each(|(_, server)| {
-                if let Some(sender_port) = &sender_port {
-                    if sender_port != &server.address {
+                if let Some(sender_address) = &sender_server_address {
+                    if sender_address != &server.address {
                         Self::write_to(&server.address, &mut msg);
                     }
                 }
@@ -263,34 +264,23 @@ impl Server {
         }
     }
 
-    fn get_sender_port(
+    fn get_sender_server_address(
         sender: String,
-        msg: &str,
         clients: MutexGuard<HashMap<String, Client>>,
     ) -> Option<String> {
-        let client_sender = clients.get(&sender);
-        if Self::is_password_msg(msg) {
-            // Port will be sent if password
-            return Some(sender);
-        }
-        if let Some(sender) = client_sender {
-            return Some(sender.server.as_ref().unwrap().to_owned());
+        if let Some(sender) = clients.get(&sender) {
+            let ret = Some(sender.server.as_ref().unwrap().to_owned());
+            return ret;
         }
         None
-    }
-
-    fn is_password_msg(msg: &str) -> bool {
-        let params: Vec<&str> = msg.split(' ').collect();
-        let command = params[1];
-        command == "PASS"
     }
 
     /// Writes a message to a given address. Used for broadcasting messages and
     /// a way for child servers to comunicate to root server.
     pub fn write_to(address: &str, data: &mut String) {
-        let socket = TcpStream::connect(address);
-        if let Ok(mut stream) = socket {
+        if let Ok(mut stream) = TcpStream::connect(address) {
             data.push_str(CRLF);
+            thread::sleep(Duration::from_millis(100));
             if let Err(error) = stream.write_all(data.as_bytes()) {
                 eprintln!("Error sending message to root: {error:?}");
             }
