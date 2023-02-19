@@ -1,5 +1,5 @@
 use crate::client::Client;
-use std::{collections::{HashMap}, sync::{mpsc::Sender}};
+use std::{collections::HashMap, sync::mpsc::Sender};
 
 /// Different signals to send to threads. DataToWrite signal
 /// is for sending data to the dbmanager to persist in our file

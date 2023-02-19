@@ -175,7 +175,11 @@ impl UserMessage {
         (nickname.to_owned(), message)
     }
 
-    fn broadcast_pass(is_user_msg_a_broadcast: bool, msg_data: (String, String), sender: &Arc<Mutex<Sender<Signal>>>) {
+    fn broadcast_pass(
+        is_user_msg_a_broadcast: bool,
+        msg_data: (String, String),
+        sender: &Arc<Mutex<Sender<Signal>>>,
+    ) {
         if !is_user_msg_a_broadcast {
             Self::send_signal(sender, msg_data);
         }

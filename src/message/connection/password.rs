@@ -92,7 +92,7 @@ fn write_password_in_db(data: &PasswordMessage, server: &MutexGuard<Server>) {
         if let Ok(sender) = db.sender.lock() {
             if let Err(err) = sender.send(Signal::WritePassword(
                 nick.to_string(),
-                data.password.clone()
+                data.password.clone(),
             )) {
                 eprintln!("Error sending password to write to dbmanager: {err:?}");
             } else {
@@ -123,7 +123,10 @@ fn broadcast_pass(sender_nick: &str, data: &PasswordMessage, server: &MutexGuard
     if let Ok(server_sender) = server.sender.lock() {
         let pass_msg = format!(":{} PASS {}", sender_nick, &data.password);
         let data_to_broadcast = (sender_nick.to_owned(), pass_msg);
-        if server_sender.send(Signal::ServerBroadcast(data_to_broadcast)).is_err() {
+        if server_sender
+            .send(Signal::ServerBroadcast(data_to_broadcast))
+            .is_err()
+        {
             println!("Error sending pass broadcast signal from root");
         }
     }

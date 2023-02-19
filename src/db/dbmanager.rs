@@ -8,7 +8,7 @@ use std::sync::Mutex;
 use std::sync::{mpsc, Arc};
 use std::thread;
 
-use crate::utils::constants::{HEADERS, CRLF};
+use crate::utils::constants::{CRLF, HEADERS};
 
 /// Entity in charge of managing requests to the database
 /// `write_thread`: thread dedicated to writing to the database
@@ -176,7 +176,9 @@ impl DatabaseManager {
                     }
                     Ok(Signal::WritePassword(nick, password)) => {
                         let modified_rows: Vec<String> = Vec::new();
-                        if let Some(value) = Self::process_password_update(nick, password, modified_rows) {
+                        if let Some(value) =
+                            Self::process_password_update(nick, password, modified_rows)
+                        {
                             return value;
                         }
                     }
@@ -321,14 +323,27 @@ impl DatabaseManager {
         res
     }
 
-    fn process_password_update(nick: String, password: String, mut modified_rows: Vec<String>) -> Option<()> {
-        match File::options().create(true).write(true).append(true).read(true).open("users") {
+    fn process_password_update(
+        nick: String,
+        password: String,
+        mut modified_rows: Vec<String>,
+    ) -> Option<()> {
+        match File::options()
+            .create(true)
+            .write(true)
+            .append(true)
+            .read(true)
+            .open("users")
+        {
             Ok(file) => {
                 let reader: BufReader<File> = BufReader::new(file.try_clone().unwrap());
                 for line in reader.lines() {
                     let current_line = line.unwrap();
                     if current_line.contains(&nick) {
-                        let mut client_register = current_line.split(",").map(|element| element.to_string()).collect::<Vec<String>>();
+                        let mut client_register = current_line
+                            .split(",")
+                            .map(|element| element.to_string())
+                            .collect::<Vec<String>>();
                         client_register[4] = password.clone().to_string();
                         let updated_row = client_register.join(",") + "\n";
                         modified_rows.push(updated_row.to_string());
@@ -336,12 +351,16 @@ impl DatabaseManager {
                         modified_rows.push(current_line.to_string());
                     }
                 }
-            },
+            }
             Err(e) => {
                 println!("Entre al ERR del archivo: {}", e);
             }
         }
-        let mut file = OpenOptions::new().write(true).truncate(true).open("users").expect("Could not open file for writing");
+        let mut file = OpenOptions::new()
+            .write(true)
+            .truncate(true)
+            .open("users")
+            .expect("Could not open file for writing");
         let new_file_content = modified_rows.join("\n");
         if let Err(_err) = file.write_all(new_file_content.as_bytes()) {
             println!("Error while attempting to save new file content in db");
