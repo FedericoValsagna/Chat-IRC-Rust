@@ -21,8 +21,6 @@ use std::{
     sync::{mpsc, mpsc::Sender, MutexGuard},
 };
 
-use super::password::PasswordMessage;
-
 /// This struct models an operator message in our server.  
 /// `command`: a command representing the action to be performed.  
 /// `username`: the username to be registred.  
@@ -83,7 +81,6 @@ impl UserMessage {
         msg_data: &UserMessage,
         server: &MutexGuard<Server>,
         socket: &TcpStream,
-        logger: &mut Logger
     ) -> Option<String> {
         let (nickname, hostname, username, realname, password) = client_info;
         let extra_data_splitted = extra_data.split(',').collect::<Vec<&str>>();
@@ -140,7 +137,7 @@ impl UserMessage {
             socket: client_socket,
         };
         let nickname = new_client.nickname.to_owned();
-        Self::broadcast_registration(msg_data, server, &nickname.clone().unwrap());
+        Self::broadcast_registration(msg_data, server, &nickname.unwrap());
 
         let msg_to_broadcast = Self::build_pass_data_to_broadcast(&nick_to_write, &pass_to_write);
         Self::broadcast_pass(msg_data.is_broadcast, msg_to_broadcast, &server.sender);

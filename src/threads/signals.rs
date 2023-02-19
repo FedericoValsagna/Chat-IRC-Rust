@@ -1,5 +1,5 @@
-use crate::{client::Client, server::Server};
-use std::{collections::{HashMap, hash_map::RandomState}, sync::{mpsc::Sender, Arc, Mutex}};
+use crate::client::Client;
+use std::{collections::{HashMap}, sync::{mpsc::Sender}};
 
 /// Different signals to send to threads. DataToWrite signal
 /// is for sending data to the dbmanager to persist in our file
@@ -15,5 +15,5 @@ pub enum Signal {
     ServerQuitSignal(String),
     ServerBroadcast((String, String)),
     ClientInfo(Client),
-    WritePassword(String, String, Arc<Mutex<Option<HashMap<String, Server, RandomState>>>>),
+    WritePassword(String, String),
 }
