@@ -350,7 +350,7 @@ fn update_file_rows(file: File, nick: String, password: String, modified_rows: &
         let current_line = line.unwrap();
         if current_line.contains(&nick) {
             let mut client_register: Vec<&str> =
-                current_line.split(",").collect();
+                current_line.split(',').collect();
             client_register[4] = &password;
             let updated_row = client_register.join(",") + "\n";
             modified_rows.push(updated_row.to_string());
