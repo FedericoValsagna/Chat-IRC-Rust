@@ -50,9 +50,13 @@ pub fn handle(stream: TcpStream, dcc_type: DccTypes, channel: (Receiver<String>,
 
 fn dcc_close(stream: Arc<Mutex<TcpStream>>) {
     if let Ok(stream) = stream.lock() {
-        if let Err(error) = stream.shutdown(std::net::Shutdown::Both) {
-            println!("Error when trying to shutdown peer to peer stream: {:?}", error);
-        }
+        shutdown_stream(&stream);
+    }
+}
+
+fn shutdown_stream(stream: &TcpStream) {
+    if let Err(error) = stream.shutdown(std::net::Shutdown::Both) {
+        println!("Error when trying to shutdown peer to peer stream: {:?}", error);
     }
 }
 
@@ -93,12 +97,8 @@ fn read_from_peer(peer: &TcpStream, ui_sender: Sender<String>) {
             break;
         }
         remove_crlf(&buf);
-        if let Some(dcc_type) = get_type(&buf) {
-            if dcc_type.is_dcc_close() {
-                break;
-            }
-        }
-        if ui_sender.send(buf.to_owned()).is_err() {
+        if ui_sender.send(buf.to_owned()).is_err() || received_dcc_close(&buf) {
+            shutdown_stream(peer);
             break;
         }
     }
@@ -110,5 +110,16 @@ fn read_from_ui(mut peer: TcpStream, ui_receiver: Receiver<String>) {
         if peer.write_all(peer_message.as_bytes()).is_err() {
             println!("Error while attempting to write to ui_receiver");
         }
+        remove_crlf(&peer_message);
+        if received_dcc_close(&peer_message) {
+            break;
+        }
     }
+}
+
+fn received_dcc_close(msg: &str) -> bool {
+    if let Some(dcc_type) = get_type(msg) {
+        return dcc_type.is_dcc_close();
+    }
+    false
 }
