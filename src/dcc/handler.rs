@@ -93,11 +93,12 @@ fn read_from_peer(peer: &TcpStream, ui_sender: Sender<String>) {
         if bytes < 1 {
             break;
         }
-        remove_crlf(&buf);
+        buf = remove_crlf(&buf).to_string();
         if ui_sender.send(buf.to_owned()).is_err() || received_dcc_close(&buf) {
             shutdown_stream(peer);
             break;
         }
+        buf.clear();
     }
 }
 
@@ -105,7 +106,8 @@ fn read_from_ui(mut peer: TcpStream, ui_receiver: Receiver<String>) {
     while let Ok(mut peer_message) = ui_receiver.recv() {
         peer_message.push_str(CRLF);
         if peer.write_all(peer_message.as_bytes()).is_err() {
-            println!("Error while attempting to write to ui_receiver");
+            println!("Writing to peer failed, connection must have been closed.");
+            break;
         }
         remove_crlf(&peer_message);
         if received_dcc_close(&peer_message) {
