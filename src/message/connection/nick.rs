@@ -7,11 +7,11 @@ use crate::{
     logger::Logger,
     message::Message,
     parser::{self, command::Command},
-    server::Server,
+    server::Server, threads::signals::Signal, db::dbmanager::DatabaseManager,
 };
 use std::{
     io::Write,
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, MutexGuard, mpsc::{Sender, self}},
 };
 
 /// This struct models a nick message in our server.  
@@ -60,6 +60,7 @@ impl NickMessage {
         logger: &mut Logger,
         data: &NickMessage,
         password: Option<String>,
+        db: &DatabaseManager
     ) -> Result<Option<String>, InternalServerError> {
         if !Self::valid_params(data) {
             logger.error_log(ERR_NONICKNAMEGIVEN);
@@ -74,19 +75,36 @@ impl NickMessage {
             ));
         }
         if let Ok(server) = server.lock() {
-            if Self::valid_nick_input(&data.nickname, &server.registered_clients) {
-                logger.info_log("Logged INFO for nick input");
-                Ok(Some(data.nickname.to_owned()))
+            if let Ok(sender) = db.sender.lock() {
+                println!("Entre al lock");
+                if Self::valid_nick_input(&data.nickname.clone(), &server.registered_clients) && Self::is_registered_user(data.nickname.clone(), password.unwrap(), &sender) {
+                    logger.info_log("Logged INFO for nick input");
+                    Ok(Some(data.nickname.to_owned()))
+                } else {
+                    logger.error_log(ERR_NICKCOLLISION);
+                    Err(InternalServerError::MessageError(
+                        MessageError::ErrNickcollision,
+                    ))
+                }
             } else {
-                logger.error_log(ERR_NICKCOLLISION);
-                Err(InternalServerError::MessageError(
-                    MessageError::ErrNickcollision,
-                ))
+                println!("Error locking db");
+                Err(InternalServerError::SystemError(SystemError::ErrLock))
             }
         } else {
             println!("Error locking server");
             Err(InternalServerError::SystemError(SystemError::ErrLock))
         }
+    }
+
+    fn is_registered_user(nick: String, pass: String, db_sender: &MutexGuard<Sender<Signal>>) -> bool {
+        let (sender, receiver) = mpsc::channel();
+        if let Err(err) = db_sender.send(Signal::IsRegisteredUser(nick, pass, sender)) {
+            println!("Error sending signal: {}", err)
+        }
+        if let Ok(is_registered) = receiver.recv() {
+            return is_registered;
+        }
+        false
     }
 
     fn valid_params(data: &NickMessage) -> bool {

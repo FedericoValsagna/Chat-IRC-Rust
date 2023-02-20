@@ -336,6 +336,7 @@ pub fn handle_nick_msg(handler: &mut ClientHandler, data: NickMessage) {
         &mut handler.logger,
         &data,
         handler.client.password.clone(),
+        &handler.db
     ) {
         Ok(nick) => {
             handler.client.nickname = nick;
