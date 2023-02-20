@@ -22,6 +22,7 @@ impl ThreadManager {
 
 impl Drop for ThreadManager {
     fn drop(&mut self) {
+        println!("Joining dcc threads...");
         self.threads.iter_mut().for_each(|handle| {
             if let Some(handle) = handle.take() {
                 if let Err(err) = handle.join() {
@@ -38,22 +39,31 @@ pub fn handle(stream: TcpStream, dcc_type: DccTypes, channel: (Receiver<String>,
     let stream = Arc::new(Mutex::new(stream));
     match dcc_type {
         DccTypes::CHAT => {
-            let handle = std::thread::spawn(move || dcc_chat(channel, stream));
+            let handle = std::thread::spawn(move || dcc_chat(channel, stream, &thread_manager));
             thread_manager.threads.push(Some(handle));
         }
         DccTypes::SEND => {
             let handle = std::thread::spawn(move || dcc_send(channel, stream));
             thread_manager.threads.push(Some(handle));
         }
-        DccTypes::CLOSE => {}
+        DccTypes::CLOSE => dcc_close(thread_manager, stream),
         DccTypes::RESUME => {}
     }
 }
 
-fn dcc_chat(channel: (Receiver<String>, Sender<String>), stream: Arc<Mutex<TcpStream>>) {
+fn dcc_close(thread_manager: ThreadManager, stream: Arc<Mutex<TcpStream>>) {
     if let Ok(stream) = stream.lock() {
-        listen_to_peer(&stream, channel.1);
-        listen_to_ui(&stream, channel.0);
+        if let Errr(error) = stream.shutdown(std::net::Shutdown::Both) {
+            println!("Error when trying to shutdown peer to peer stream: {:?}", error);
+        }
+    }
+    drop(thread_manager)
+}
+
+fn dcc_chat(channel: (Receiver<String>, Sender<String>), stream: Arc<Mutex<TcpStream>>, thread_manager: &ThreadManager) {
+    if let Ok(stream) = stream.lock() {
+        listen_to_peer(&stream, channel.1, thread_manager);
+        listen_to_ui(&stream, channel.0, thread_manager);
     }
 }
 
@@ -63,19 +73,21 @@ fn dcc_send<T: Write + Read>(
 ) {
 }
 
-fn listen_to_peer(stream: &TcpStream, ui_sender: Sender<String>) {
+fn listen_to_peer(stream: &TcpStream, ui_sender: Sender<String>, thread_manager: &ThreadManager) {
     if let Ok(cloned_stream) = stream.try_clone() {
-        std::thread::spawn(move || {
+        let handle = std::thread::spawn(move || {
             read_from_peer(&cloned_stream, ui_sender);
         });
+        thread_manager.threads.push(Some(handle));
     }
 }
 
-fn listen_to_ui(peer: &TcpStream, ui_receiver: Receiver<String>) {
+fn listen_to_ui(peer: &TcpStream, ui_receiver: Receiver<String>, thread_manager: &ThreadManager) {
     if let Ok(stream) = peer.try_clone() {
-        std::thread::spawn(move || {
+        let handle = std::thread::spawn(move || {
             read_from_ui(stream, ui_receiver);
         });
+        thread_manager.threads.push(Some(handle));
     }
 }
 
