@@ -225,17 +225,7 @@ impl UserMessage {
         );
         data_to_write
     }
-
-    /// This function returns a boolean indicating if the user is registred.  
-    pub fn is_registered_user(nick: String, db_sender: &MutexGuard<Sender<Signal>>) -> bool {
-        let (sender, receiver) = mpsc::channel();
-        if let Err(_err) = db_sender.send(Signal::IsRegisteredUser(nick, sender)) {}
-        if let Ok(is_registered) = receiver.recv() {
-            return is_registered;
-        }
-        false
-    }
-
+    
     /// This function returns a number indicating the amount of users registred in the db.
     pub fn amount_of_registered_users(db_sender: &MutexGuard<Sender<Signal>>) -> i32 {
         let (sender, receiver) = mpsc::channel();
