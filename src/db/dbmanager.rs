@@ -3,12 +3,11 @@ use crate::threads::signals::Signal;
 use std::collections::HashMap;
 use std::fs::{File, OpenOptions};
 use std::io::{BufRead, BufReader, ErrorKind, Write};
-use std::net::TcpStream;
 use std::sync::Mutex;
 use std::sync::{mpsc, Arc};
 use std::thread;
 
-use crate::utils::constants::{CRLF, HEADERS};
+use crate::utils::constants::HEADERS;
 
 /// Entity in charge of managing requests to the database
 /// `write_thread`: thread dedicated to writing to the database
@@ -324,7 +323,7 @@ impl DatabaseManager {
         {
             Ok(file) => {
                 let reader: BufReader<File> = BufReader::new(file.try_clone().unwrap());
-                update_password(reader, nick, password, &mut modified_rows);
+                update_password(reader, &nick, &password, &mut modified_rows);
             }
             Err(e) => {
                 println!("Entre al ERR del archivo: {}", e);
@@ -344,15 +343,20 @@ impl DatabaseManager {
     }
 }
 
-fn update_password(reader: BufReader<File>, nick: String, password: String, modified_rows: &mut Vec<String>) {
+fn update_password(
+    reader: BufReader<File>,
+    nick: &str,
+    password: &str,
+    modified_rows: &mut Vec<String>,
+) {
     for line in reader.lines() {
         let current_line = line.unwrap();
         if current_line.contains(&nick) {
             let mut client_register = current_line
-                .split(",")
+                .split(',')
                 .map(|element| element.to_string())
                 .collect::<Vec<String>>();
-            client_register[4] = password.clone().to_string();
+            client_register[4] = password.to_string();
             let updated_row = client_register.join(",") + "\n";
             modified_rows.push(updated_row.to_string());
         } else {
