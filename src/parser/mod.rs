@@ -2,7 +2,6 @@ pub mod command;
 
 use self::command::Command;
 use crate::{
-    dcc::wrap_dcc_message,
     message::{
         channels::{
             invite::InviteMessage, join::JoinMessage, kick::KickMessage, list::ListMessage,

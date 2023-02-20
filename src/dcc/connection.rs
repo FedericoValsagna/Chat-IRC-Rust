@@ -5,10 +5,8 @@ use super::{
 use crate::{
     errors::{DccError, InternalServerError},
     logger::Logger,
-    utils::constants::CRLF,
 };
 use std::{
-    io::Write,
     net::{TcpListener, TcpStream},
     sync::mpsc::{Receiver, Sender},
     thread::{self, JoinHandle},
@@ -83,9 +81,7 @@ fn notify_connection_accepted(ui_sender: &Sender<String>) -> Result<(), Internal
         return Ok(());
     }
     println!("Error when trying to send connection accepted notification");
-    return Err(InternalServerError::DccError(
-        DccError::ErrDccConnectionFailed,
-    ));
+    Err(InternalServerError::DccError(DccError::ErrDccConnectionFailed))
 }
 
 fn listen_for_peer_connection(listener: TcpListener, logger: &mut Logger) -> Option<TcpStream> {

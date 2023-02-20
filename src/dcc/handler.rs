@@ -22,7 +22,6 @@ impl ThreadManager {
 
 impl Drop for ThreadManager {
     fn drop(&mut self) {
-        println!("Joining dcc threads...");
         self.threads.iter_mut().for_each(|handle| {
             if let Some(handle) = handle.take() {
                 if let Err(err) = handle.join() {
@@ -35,7 +34,7 @@ impl Drop for ThreadManager {
 
 /// Handles a connection between two clients
 pub fn handle(stream: TcpStream, dcc_type: DccTypes, channel: (Receiver<String>, Sender<String>)) {
-    let mut thread_manager = Arc::new(Mutex::new(ThreadManager::new()));
+    let _thread_manager = Arc::new(Mutex::new(ThreadManager::new()));
     let stream = Arc::new(Mutex::new(stream));
     match dcc_type {
         DccTypes::CHAT => {
