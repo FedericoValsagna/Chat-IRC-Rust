@@ -324,20 +324,7 @@ impl DatabaseManager {
         {
             Ok(file) => {
                 let reader: BufReader<File> = BufReader::new(file.try_clone().unwrap());
-                for line in reader.lines() {
-                    let current_line = line.unwrap();
-                    if current_line.contains(&nick) {
-                        let mut client_register = current_line
-                            .split(",")
-                            .map(|element| element.to_string())
-                            .collect::<Vec<String>>();
-                        client_register[4] = password.clone().to_string();
-                        let updated_row = client_register.join(",") + "\n";
-                        modified_rows.push(updated_row.to_string());
-                    } else {
-                        modified_rows.push(current_line.to_string());
-                    }
-                }
+                update_password(reader, nick, password, &mut modified_rows);
             }
             Err(e) => {
                 println!("Entre al ERR del archivo: {}", e);
@@ -354,5 +341,22 @@ impl DatabaseManager {
             return Some(());
         }
         None
+    }
+}
+
+fn update_password(reader: BufReader<File>, nick: String, password: String, modified_rows: &mut Vec<String>) {
+    for line in reader.lines() {
+        let current_line = line.unwrap();
+        if current_line.contains(&nick) {
+            let mut client_register = current_line
+                .split(",")
+                .map(|element| element.to_string())
+                .collect::<Vec<String>>();
+            client_register[4] = password.clone().to_string();
+            let updated_row = client_register.join(",") + "\n";
+            modified_rows.push(updated_row.to_string());
+        } else {
+            modified_rows.push(current_line.to_string());
+        }
     }
 }
