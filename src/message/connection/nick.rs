@@ -1,13 +1,13 @@
 use crate::{
-    client::ClientMap,
     errors::{
-        error_res::{ERR_NICKCOLLISION, ERR_NONICKNAMEGIVEN, ERR_PASSNEEDEDFIRST},
+        error_res::{ERR_NICK_IN_USE, ERR_NONICKNAMEGIVEN, ERR_PASSNEEDEDFIRST},
         InternalServerError, MessageError, SystemError,
     },
     logger::Logger,
     message::Message,
     parser::{self, command::Command},
     server::Server,
+    utils::constants::{RPL_LOGIN_OK, RPL_NICKOK},
 };
 use std::{
     io::Write,
@@ -60,7 +60,7 @@ impl NickMessage {
         logger: &mut Logger,
         data: &NickMessage,
         password: Option<String>,
-    ) -> Result<Option<String>, InternalServerError> {
+    ) -> Result<(Option<String>, String), InternalServerError> {
         if !Self::valid_params(data) {
             logger.error_log(ERR_NONICKNAMEGIVEN);
             return Err(InternalServerError::MessageError(
@@ -73,15 +73,19 @@ impl NickMessage {
                 MessageError::ErrPassneededfirst,
             ));
         }
-        if let Ok(server) = server.lock() {
-            if Self::valid_nick_input(&data.nickname, &server.registered_clients) {
-                logger.info_log("Logged INFO for nick input");
-                Ok(Some(data.nickname.to_owned()))
-            } else {
-                logger.error_log(ERR_NICKCOLLISION);
+        if let Ok(server) = server.try_lock() {
+            if Self::pass_matches_db(&server, &data.nickname, &password) {
+                logger.info_log("User successfully logged in");
+                return Ok((Some(data.nickname.to_owned()), RPL_LOGIN_OK.to_owned()));
+            }
+            if Self::pass_not_matches_db(&server, &data.nickname, &password) {
+                logger.info_log("Nickname already in use");
+                logger.error_log(ERR_NICK_IN_USE);
                 Err(InternalServerError::MessageError(
-                    MessageError::ErrNickcollision,
+                    MessageError::ErrNickAlreadyInUse,
                 ))
+            } else {
+                Ok((Some(data.nickname.to_owned()), RPL_NICKOK.to_owned()))
             }
         } else {
             println!("Error locking server");
@@ -93,16 +97,32 @@ impl NickMessage {
         !NickMessage::validate_params_amount(data.params.to_owned())
     }
 
-    fn valid_nick_input(nick: &String, clients: &ClientMap) -> bool {
-        if let Ok(mut clients) = clients.lock() {
-            if clients.contains_key(nick) {
-                clients.remove(nick);
-                return false;
+    fn pass_matches_db(server: &Server, nick: &str, password: &Option<String>) -> bool {
+        let registered_clients = server.registered_clients.lock().unwrap();
+        let client = registered_clients.get(nick);
+
+        if let Some(c) = client {
+            if let Some(input_pass) = password {
+                if let Some(saved_pass) = c.password.clone() {
+                    return saved_pass == *input_pass;
+                }
             }
-        } else {
-            return false;
         }
-        true
+        false
+    }
+
+    fn pass_not_matches_db(server: &Server, nick: &str, password: &Option<String>) -> bool {
+        let registered_clients = server.registered_clients.lock().unwrap();
+        let client = registered_clients.get(nick);
+
+        if let Some(c) = client {
+            if let Some(input_pass) = password {
+                if let Some(saved_pass) = c.password.clone() {
+                    return saved_pass != *input_pass;
+                }
+            }
+        }
+        false
     }
 }
 #[cfg(test)]

@@ -7,7 +7,6 @@ pub enum Signal {
     DataToWrite(String),
     GetAllClients(Sender<HashMap<String, Client>>),
     DataToLog(String),
-    IsRegisteredUser(String, Sender<bool>),
     AmountOfRecords(Sender<i32>),
     GetClientData((Vec<String>, Sender<Vec<Client>>)),
     Terminate,
