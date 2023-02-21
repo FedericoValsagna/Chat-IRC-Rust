@@ -73,13 +73,12 @@ impl NickMessage {
                 MessageError::ErrPassneededfirst,
             ));
         }
-
         if let Ok(server) = server.try_lock() {
-            if Self::is_nick_and_pass_valid(&server, &data.nickname, &password) {
+            if Self::pass_matches_db(&server, &data.nickname, &password) {
                 logger.info_log("User successfully logged in");
                 return Ok((Some(data.nickname.to_owned()), RPL_LOGIN_OK.to_owned()));
             }
-            if Self::is_nick_but_pass_invalid(&server, &data.nickname, &password) {
+            if Self::pass_not_matches_db(&server, &data.nickname, &password) {
                 logger.info_log("Nickname already in use");
                 logger.error_log(ERR_NICK_IN_USE);
                 Err(InternalServerError::MessageError(
@@ -98,44 +97,33 @@ impl NickMessage {
         !NickMessage::validate_params_amount(data.params.to_owned())
     }
 
-    fn is_nick_and_pass_valid(server: &Server, nick: &str, password: &Option<String>) -> bool {
+    fn pass_matches_db(server: &Server, nick: &str, password: &Option<String>) -> bool {
         let registered_clients = server.registered_clients.lock().unwrap();
         let client = registered_clients.get(nick);
 
-        password_matches_db(client, password)
+        if let Some(c) = client {
+            if let Some(input_pass) = password {
+                if let Some(saved_pass) = c.password.clone() {
+                    return saved_pass == *input_pass;
+                }
+            }
+        }
+        false
     }
 
-    fn is_nick_but_pass_invalid(server: &Server, nick: &str, password: &Option<String>) -> bool {
+    fn pass_not_matches_db(server: &Server, nick: &str, password: &Option<String>) -> bool {
         let registered_clients = server.registered_clients.lock().unwrap();
         let client = registered_clients.get(nick);
 
-        password_does_not_match_db(client, password)
-    }
-}
-
-fn password_matches_db(client: Option<&crate::client::Client>, password: &Option<String>) -> bool {
-    if let Some(c) = client {
-        if let Some(input_pass) = password {
-            if let Some(saved_pass) = c.password.clone() {
-                return saved_pass == *input_pass;
+        if let Some(c) = client {
+            if let Some(input_pass) = password {
+                if let Some(saved_pass) = c.password.clone() {
+                    return saved_pass != *input_pass;
+                }
             }
         }
+        false
     }
-    false
-}
-
-fn password_does_not_match_db(
-    client: Option<&crate::client::Client>,
-    password: &Option<String>,
-) -> bool {
-    if let Some(c) = client {
-        if let Some(input_pass) = password {
-            if let Some(saved_pass) = c.password.clone() {
-                return saved_pass != *input_pass;
-            }
-        }
-    }
-    false
 }
 #[cfg(test)]
 mod nick_tests {
