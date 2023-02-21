@@ -74,8 +74,8 @@ impl NickMessage {
                 MessageError::ErrPassneededfirst,
             ));
         }
-        if let Ok(server) = server.lock() {
-            if let Ok(sender) = db.sender.lock() {
+        if let Ok(server) = server.try_lock() {
+            if let Ok(sender) = db.sender.try_lock() {
                 println!("Entre al lock");
                 if Self::valid_nick_input(&data.nickname.clone(), &server.registered_clients) && Self::is_registered_user(data.nickname.clone(), password.unwrap(), &sender) {
                     logger.info_log("Logged INFO for nick input");
