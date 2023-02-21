@@ -33,6 +33,13 @@ pub fn get_type(text: &str) -> Option<DccTypes> {
     }
 }
 
+pub fn received_dcc_close(msg: &str) -> bool {
+    if let Some(dcc_type) = get_type(msg) {
+        return dcc_type.is_dcc_close();
+    }
+    false
+}
+
 /// Returns true if message is DCC type
 pub fn is_dcc_msg(msg: &str) -> bool {
     let last_byte = msg.as_bytes()[msg.len() - 1];

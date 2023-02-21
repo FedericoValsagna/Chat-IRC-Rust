@@ -1,4 +1,4 @@
-use super::{get_type, DccTypes};
+use super::{DccTypes, received_dcc_close};
 use crate::{parser::remove_crlf, utils::constants::CRLF};
 use std::{
     io::{BufRead, BufReader, Read, Write},
@@ -114,11 +114,4 @@ fn read_from_ui(mut peer: TcpStream, ui_receiver: Receiver<String>) {
             break;
         }
     }
-}
-
-fn received_dcc_close(msg: &str) -> bool {
-    if let Some(dcc_type) = get_type(msg) {
-        return dcc_type.is_dcc_close();
-    }
-    false
 }
