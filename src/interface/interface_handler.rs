@@ -411,7 +411,7 @@ impl InterfaceHandler {
         //This function will be called when sender in the UI clicks on send image button and chooses file to send. The receiever is self.current_selected_chat
     }
 
-    pub fn start_private_chat(&mut self, port: String) -> Option<Receiver<String>> {
+    pub fn start_private_chat(&mut self, port: String) -> Option<(Receiver<String>, String)> {
         if let (Some(nick), Some(ip)) =
             (&self.current_selected_chat.clone(), &self.hostname.clone())
         {
@@ -436,7 +436,7 @@ impl InterfaceHandler {
             let address = format!("{}:{}", ip, port);
             let dcc_type = get_type("DCC CHAT").unwrap();
             if let Ok(()) = await_peer_connection(&address, dcc_type, (receiver_dcc, sender_dcc)) {
-                return Some(receiver_ui);
+                return Some((receiver_ui, nick.to_string()));
             }
             return None;
         }
@@ -493,6 +493,14 @@ pub fn build_dcc_chat_msg(nick: String, ip: String, port: String) -> String {
     // msg +=  &b'1'.to_string();
     // msg
     let dcc_msg = format!("DCC CHAT chat {} {}", ip, port);
+    let dcc_msg = wrap_dcc_message(&dcc_msg).unwrap();
+    let msg = format!("PRIVMSG {} {}", nick, dcc_msg);
+    println!("DCCMSG: {:?}", msg);
+    msg
+}
+
+pub fn build_dcc_close_msg(nick: String) -> String{
+    let dcc_msg = format!("DCC CLOSE");
     let dcc_msg = wrap_dcc_message(&dcc_msg).unwrap();
     let msg = format!("PRIVMSG {} {}", nick, dcc_msg);
     println!("DCCMSG: {:?}", msg);
