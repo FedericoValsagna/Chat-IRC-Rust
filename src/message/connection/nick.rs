@@ -60,8 +60,7 @@ impl NickMessage {
         logger: &mut Logger,
         data: &NickMessage,
         password: Option<String>,
-        db: &DatabaseManager
-    ) -> Result<Option<String>, InternalServerError> {
+    ) -> Result<(Option<String>, String), InternalServerError> {
         if !Self::valid_params(data) {
             logger.error_log(ERR_NONICKNAMEGIVEN);
             return Err(InternalServerError::MessageError(
@@ -74,37 +73,30 @@ impl NickMessage {
                 MessageError::ErrPassneededfirst,
             ));
         }
+
+        let p = password.unwrap().clone();
+
         if let Ok(server) = server.try_lock() {
-            if let Ok(sender) = db.sender.try_lock() {
-                println!("Entre al lock");
-                if Self::valid_nick_input(&data.nickname.clone(), &server.registered_clients) && Self::is_registered_user(data.nickname.clone(), password.unwrap(), &sender) {
-                    logger.info_log("Logged INFO for nick input");
-                    Ok(Some(data.nickname.to_owned()))
-                } else {
+                if Self::is_nick_and_pass_valid(&server, &data.nickname, &p) {
+                    logger.info_log("User successfully logged in");
+                    return Ok((Some(data.nickname.to_owned()), "RPL_LOGIN_OK".to_owned()));
+                } 
+                if Self::is_nick_but_pass_invalid(&server, &data.nickname, &p) {
+                    logger.info_log("Nickname already in use");
                     logger.error_log(ERR_NICKCOLLISION);
+                    // NicK ALREADY IN USE
                     Err(InternalServerError::MessageError(
                         MessageError::ErrNickcollision,
                     ))
                 }
-            } else {
-                println!("Error locking db");
-                Err(InternalServerError::SystemError(SystemError::ErrLock))
-            }
+                else {
+                    return Ok((Some(data.nickname.to_owned()), "RPL_NICKOK".to_owned()));
+                }
+            
         } else {
             println!("Error locking server");
             Err(InternalServerError::SystemError(SystemError::ErrLock))
         }
-    }
-
-    fn is_registered_user(nick: String, pass: String, db_sender: &MutexGuard<Sender<Signal>>) -> bool {
-        let (sender, receiver) = mpsc::channel();
-        if let Err(err) = db_sender.send(Signal::IsRegisteredUser(nick, pass, sender)) {
-            println!("Error sending signal: {}", err)
-        }
-        if let Ok(is_registered) = receiver.recv() {
-            return is_registered;
-        }
-        false
     }
 
     fn valid_params(data: &NickMessage) -> bool {
@@ -121,6 +113,26 @@ impl NickMessage {
             return false;
         }
         true
+    }
+
+    fn is_nick_and_pass_valid(server: &Server, nick: &str, pass: &str) -> bool {
+        let registered_clients = server.registered_clients.lock().unwrap();
+        let client = registered_clients.get(nick);
+        if client.is_none() {
+            false
+        } else {
+            client.unwrap().password.as_ref().unwrap().to_owned() == pass
+        }
+    }
+
+    fn is_nick_but_pass_invalid(server: &Server, nick: &str, pass: &str) -> bool {
+        let registered_clients = server.registered_clients.lock().unwrap();
+        let client = registered_clients.get(nick);
+        if client.is_none() {
+            false
+        } else {
+            client.unwrap().password.as_ref().unwrap().to_owned() != pass
+        }
     }
 }
 #[cfg(test)]

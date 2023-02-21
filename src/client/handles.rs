@@ -336,11 +336,10 @@ pub fn handle_nick_msg(handler: &mut ClientHandler, data: NickMessage) {
         &mut handler.logger,
         &data,
         handler.client.password.clone(),
-        &handler.db
     ) {
-        Ok(nick) => {
+        Ok((nick, reply)) => {
             handler.client.nickname = nick;
-            let reply = ClientHandler::response_from("RPL_NICKOK");
+            let reply = ClientHandler::response_from(&reply);
             ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), reply);
         }
         Err(res) => {
