@@ -68,9 +68,10 @@ impl PasswordMessage {
                 MessageError::ErrAlreadyregistred,
             ));
         }
-
         if server.is_root && data.is_broadcast {
             write_password_in_db(data, server);
+        } else if data.is_broadcast {
+            update_client_password(server, data);
         }
 
         Ok(data.password.to_owned())
@@ -89,13 +90,44 @@ fn write_password_in_db(data: &PasswordMessage, server: &MutexGuard<Server>) {
     let nick = data.broadcast_sender.as_ref().unwrap();
     if let Some(db) = &server.database {
         if let Ok(sender) = db.sender.lock() {
-            println!("DATA TO WRITE AT ROOT: {:?}", data.password.clone());
             if let Err(err) = sender.send(Signal::WritePassword(
                 nick.to_string(),
                 data.password.clone(),
             )) {
-                eprintln!("Error sending data to dbmanager: {err:?}");
+                eprintln!("Error sending password to write to dbmanager: {err:?}");
+            } else {
+                broadcast_pass(nick, data, server);
             }
+        }
+    }
+}
+
+fn update_client_password(server: &MutexGuard<Server>, data: &PasswordMessage) {
+    if let Ok(mut clients) = server.registered_clients.lock() {
+        if let Some(broadcast_sender) = &data.broadcast_sender {
+            if let Some(client) = clients.get_mut(broadcast_sender) {
+                if let Some(client_password) = &client.password {
+                    if client_password.is_empty() {
+                        client.password = Some(data.password.to_owned());
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn broadcast_pass(sender_nick: &str, data: &PasswordMessage, server: &MutexGuard<Server>) {
+    if !(data.is_broadcast || server.is_root) {
+        return;
+    }
+    if let Ok(server_sender) = server.sender.lock() {
+        let pass_msg = format!(":{} PASS {}", sender_nick, &data.password);
+        let data_to_broadcast = (sender_nick.to_owned(), pass_msg);
+        if server_sender
+            .send(Signal::ServerBroadcast(data_to_broadcast))
+            .is_err()
+        {
+            println!("Error sending pass broadcast signal from root");
         }
     }
 }
