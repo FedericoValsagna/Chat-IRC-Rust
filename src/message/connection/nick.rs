@@ -1,5 +1,4 @@
 use crate::{
-    client::ClientMap,
     errors::{
         error_res::{ERR_NICKCOLLISION, ERR_NONICKNAMEGIVEN, ERR_PASSNEEDEDFIRST},
         InternalServerError, MessageError, SystemError,
@@ -7,11 +6,11 @@ use crate::{
     logger::Logger,
     message::Message,
     parser::{self, command::Command},
-    server::Server, threads::signals::Signal, db::dbmanager::DatabaseManager,
+    server::Server
 };
 use std::{
     io::Write,
-    sync::{Arc, Mutex, MutexGuard, mpsc::{Sender, self}},
+    sync::{Arc, Mutex},
 };
 
 /// This struct models a nick message in our server.  
@@ -74,7 +73,7 @@ impl NickMessage {
             ));
         }
 
-        let p = password.unwrap().clone();
+        let p = password.unwrap();
 
         if let Ok(server) = server.try_lock() {
                 if Self::is_nick_and_pass_valid(&server, &data.nickname, &p) {
@@ -90,7 +89,7 @@ impl NickMessage {
                     ))
                 }
                 else {
-                    return Ok((Some(data.nickname.to_owned()), "RPL_NICKOK".to_owned()));
+                    Ok((Some(data.nickname.to_owned()), "RPL_NICKOK".to_owned()))
                 }
             
         } else {
@@ -106,20 +105,22 @@ impl NickMessage {
     fn is_nick_and_pass_valid(server: &Server, nick: &str, pass: &str) -> bool {
         let registered_clients = server.registered_clients.lock().unwrap();
         let client = registered_clients.get(nick);
-        if client.is_none() {
-            false
+
+        if let Some(c) = client {
+            return *c.password.as_ref().unwrap() == pass;
         } else {
-            client.unwrap().password.as_ref().unwrap().to_owned() == pass
+            false
         }
     }
 
     fn is_nick_but_pass_invalid(server: &Server, nick: &str, pass: &str) -> bool {
         let registered_clients = server.registered_clients.lock().unwrap();
         let client = registered_clients.get(nick);
-        if client.is_none() {
-            false
+
+        if let Some(c) = client {
+            return *c.password.as_ref().unwrap() != pass;
         } else {
-            client.unwrap().password.as_ref().unwrap().to_owned() != pass
+            false
         }
     }
 }
