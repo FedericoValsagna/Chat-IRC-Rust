@@ -6,7 +6,7 @@ use crate::{
     logger::Logger,
     message::Message,
     parser::{self, command::Command},
-    server::Server
+    server::Server,
 };
 use std::{
     io::Write,
@@ -76,22 +76,20 @@ impl NickMessage {
         let p = password.unwrap();
 
         if let Ok(server) = server.try_lock() {
-                if Self::is_nick_and_pass_valid(&server, &data.nickname, &p) {
-                    logger.info_log("User successfully logged in");
-                    return Ok((Some(data.nickname.to_owned()), "RPL_LOGIN_OK".to_owned()));
-                } 
-                if Self::is_nick_but_pass_invalid(&server, &data.nickname, &p) {
-                    logger.info_log("Nickname already in use");
-                    logger.error_log(ERR_NICKCOLLISION);
-                    // NicK ALREADY IN USE
-                    Err(InternalServerError::MessageError(
-                        MessageError::ErrNickcollision,
-                    ))
-                }
-                else {
-                    Ok((Some(data.nickname.to_owned()), "RPL_NICKOK".to_owned()))
-                }
-            
+            if Self::is_nick_and_pass_valid(&server, &data.nickname, &p) {
+                logger.info_log("User successfully logged in");
+                return Ok((Some(data.nickname.to_owned()), "RPL_LOGIN_OK".to_owned()));
+            }
+            if Self::is_nick_but_pass_invalid(&server, &data.nickname, &p) {
+                logger.info_log("Nickname already in use");
+                logger.error_log(ERR_NICKCOLLISION);
+                // NicK ALREADY IN USE
+                Err(InternalServerError::MessageError(
+                    MessageError::ErrNickcollision,
+                ))
+            } else {
+                Ok((Some(data.nickname.to_owned()), "RPL_NICKOK".to_owned()))
+            }
         } else {
             println!("Error locking server");
             Err(InternalServerError::SystemError(SystemError::ErrLock))

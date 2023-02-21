@@ -225,7 +225,7 @@ impl UserMessage {
         );
         data_to_write
     }
-    
+
     /// This function returns a number indicating the amount of users registred in the db.
     pub fn amount_of_registered_users(db_sender: &MutexGuard<Sender<Signal>>) -> i32 {
         let (sender, receiver) = mpsc::channel();
