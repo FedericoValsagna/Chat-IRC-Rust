@@ -155,12 +155,6 @@ impl DatabaseManager {
                             }
                         }
                     }
-                    Ok(Signal::IsRegisteredUser(nick, pass, sender)) => {
-                        let is_regstered = Self::client_is_registered(nick, pass);
-                        if let Err(err) = sender.send(is_regstered) {
-                            println!("Error when sending result from db {:?}", err);
-                        }
-                    }
                     Ok(Signal::AmountOfRecords(sender)) => {
                         let amount_of_records = Self::amount_of_registries();
                         if let Err(err) = sender.send(amount_of_records) {
@@ -212,26 +206,6 @@ impl DatabaseManager {
                 println!("Error while stopping db manager: {:?}", error);
             }
         }
-    }
-
-    pub fn client_is_registered(nick: String, pass: String) -> bool {
-        let file = match File::open("users") {
-            Ok(file) => file,
-            Err(_) => {
-                return false;
-            }
-        };
-
-        let reader: BufReader<File> = BufReader::new(file);
-
-        for line in reader.lines() {
-            let current_line = line.unwrap();
-            if current_line.contains(&nick) && current_line.contains(&pass) {
-                return true;
-            }
-        }
-
-        false
     }
 
     pub fn amount_of_registries() -> i32 {
