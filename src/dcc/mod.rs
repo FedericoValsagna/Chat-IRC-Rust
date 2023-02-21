@@ -106,10 +106,7 @@ mod dcc_tests {
         let msg_to_unwrap = "\u{1}DCC chat 127.0.0.1 3000\u{1}";
         let expected_msg = "DCC chat 127.0.0.1 3000";
 
-        assert_eq!(
-            unwrap_dcc_message(msg_to_unwrap),
-            expected_msg
-        );
+        assert_eq!(unwrap_dcc_message(msg_to_unwrap), expected_msg);
     }
 
     #[test]

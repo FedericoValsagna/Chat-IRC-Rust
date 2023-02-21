@@ -1,15 +1,13 @@
-use super::{
-    handler::handle,
-    DccTypes, received_dcc_close,
-};
+use super::{handler::handle, received_dcc_close, DccTypes};
 use crate::{
     errors::{DccError, InternalServerError},
     logger::Logger,
 };
 use std::{
+    io,
     net::{TcpListener, TcpStream},
+    sync::mpsc::{Receiver, Sender},
     thread,
-    sync::mpsc::{Sender, Receiver}, io
 };
 
 /// Listens for a peer connection
@@ -68,7 +66,7 @@ fn accept_new_connection(
             Ok(())
         }
         None => Err(InternalServerError::DccError(
-            DccError::ErrDccConnectionFailed
+            DccError::ErrDccConnectionFailed,
         )),
     }
 }
@@ -80,12 +78,20 @@ fn notify_connection_accepted(ui_sender: &Sender<String>) -> Result<(), Internal
         return Ok(());
     }
     println!("Error when trying to send connection accepted notification");
-    Err(InternalServerError::DccError(DccError::ErrDccConnectionFailed))
+    Err(InternalServerError::DccError(
+        DccError::ErrDccConnectionFailed,
+    ))
 }
 
-fn listen_for_peer_connection(listener: TcpListener, logger: &mut Logger, receiver: &Receiver<String>) -> Option<TcpStream> {
+fn listen_for_peer_connection(
+    listener: TcpListener,
+    logger: &mut Logger,
+    receiver: &Receiver<String>,
+) -> Option<TcpStream> {
     let mut incomming_socket: Option<TcpStream> = None;
-    listener.set_nonblocking(true).expect("Couldn't set nonblocking for TcpListener to wait for DCC connection");
+    listener
+        .set_nonblocking(true)
+        .expect("Couldn't set nonblocking for TcpListener to wait for DCC connection");
     for stream in listener.incoming() {
         match stream {
             Ok(socket) => {

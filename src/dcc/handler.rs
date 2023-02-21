@@ -1,9 +1,12 @@
-use super::{DccTypes, received_dcc_close};
+use super::{received_dcc_close, DccTypes};
 use crate::{parser::remove_crlf, utils::constants::CRLF};
 use std::{
     io::{BufRead, BufReader, Read, Write},
     net::TcpStream,
-    sync::{Arc, Mutex, mpsc::{Receiver, Sender}},
+    sync::{
+        mpsc::{Receiver, Sender},
+        Arc, Mutex,
+    },
 };
 
 /// Handles a connection between two clients
@@ -29,7 +32,10 @@ fn dcc_close(stream: Arc<Mutex<TcpStream>>) {
 
 fn shutdown_stream(stream: &TcpStream) {
     if let Err(error) = stream.shutdown(std::net::Shutdown::Both) {
-        println!("Error when trying to shutdown peer to peer stream: {:?}", error);
+        println!(
+            "Error when trying to shutdown peer to peer stream: {:?}",
+            error
+        );
     }
 }
 
