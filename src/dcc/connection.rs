@@ -1,6 +1,6 @@
 use super::{
     handler::{self, handle},
-    DccTypes,
+    DccTypes, received_dcc_close,
 };
 use crate::{
     errors::{DccError, InternalServerError},
@@ -9,7 +9,7 @@ use crate::{
 use std::{
     net::{TcpListener, TcpStream},
     thread,
-    sync::mpsc::{Sender, Receiver}
+    sync::mpsc::{Sender, Receiver}, io
 };
 
 /// Listens for a peer connection
@@ -22,9 +22,9 @@ pub fn await_peer_connection(
     match TcpListener::bind(address) {
         Ok(listener) => {
             let _handle = thread::spawn(move || {
-                let peer_connection = listen_for_peer_connection(listener, &mut logger);
+                let peer_connection = listen_for_peer_connection(listener, &mut logger, &channel.0);
                 if accept_new_connection(peer_connection, dcc_type, channel).is_err() {
-                    println!("Failed to accept new connection");
+                    println!("Failed to accept incoming dcc connection");
                 };
             });
             Ok(())
@@ -83,18 +83,28 @@ fn notify_connection_accepted(ui_sender: &Sender<String>) -> Result<(), Internal
     Err(InternalServerError::DccError(DccError::ErrDccConnectionFailed))
 }
 
-fn listen_for_peer_connection(listener: TcpListener, logger: &mut Logger) -> Option<TcpStream> {
+fn listen_for_peer_connection(listener: TcpListener, logger: &mut Logger, receiver: &Receiver<String>) -> Option<TcpStream> {
     let mut incomming_socket: Option<TcpStream> = None;
+    listener.set_nonblocking(true).expect("Couldn't set nonblocking for TcpListener to wait for DCC connection");
     for stream in listener.incoming() {
-        // TODO: agregar manera de saber si no se acepto la conexion
-        logger.info_log("New CTC connection received");
         match stream {
             Ok(socket) => {
+                logger.info_log("New CTC connection received");
                 incomming_socket = Some(socket);
                 break;
             }
+            Err(ref e) if e.kind() == io::ErrorKind::WouldBlock => {
+                if let Ok(message_from_ui) = receiver.recv() {
+                    if received_dcc_close(&message_from_ui) {
+                        logger.info_log("DCC connection was not accepted by receiver");
+                        break;
+                    }
+                }
+                continue;
+            }
             Err(_) => {
                 logger.error_log("Couldn't establish CTC connection");
+                break;
             }
         }
     }
