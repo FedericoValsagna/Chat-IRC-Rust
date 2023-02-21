@@ -1,5 +1,5 @@
 use super::{
-    handler::{self, handle},
+    handler::handle,
     DccTypes, received_dcc_close,
 };
 use crate::{
@@ -21,7 +21,7 @@ pub fn await_peer_connection(
     let mut logger = Logger::new();
     match TcpListener::bind(address) {
         Ok(listener) => {
-            let _handle = thread::spawn(move || {
+            thread::spawn(move || {
                 let peer_connection = listen_for_peer_connection(listener, &mut logger, &channel.0);
                 if accept_new_connection(peer_connection, dcc_type, channel).is_err() {
                     println!("Failed to accept incoming dcc connection");
@@ -44,7 +44,7 @@ pub fn connect_to_peer(
     match TcpStream::connect(address) {
         Ok(stream) => {
             // TODO: add graceful shutdown of thread
-            let _handle = thread::spawn(move || handle(stream, dcc_type, channel));
+            thread::spawn(move || handle(stream, dcc_type, channel));
             Ok(())
         }
         Err(_) => Err(InternalServerError::DccError(
@@ -62,8 +62,8 @@ fn accept_new_connection(
         Some(stream) => {
             // TODO: add graceful shutdown of thread
             notify_connection_accepted(&channel.1)?;
-            let _handle = thread::spawn(move || {
-                handler::handle(stream, dcc_type, channel);
+            thread::spawn(move || {
+                handle(stream, dcc_type, channel);
             });
             Ok(())
         }

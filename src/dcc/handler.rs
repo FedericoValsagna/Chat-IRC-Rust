@@ -4,34 +4,10 @@ use std::{
     io::{BufRead, BufReader, Read, Write},
     net::TcpStream,
     sync::{Arc, Mutex, mpsc::{Receiver, Sender}},
-    thread::JoinHandle,
 };
-
-struct ThreadManager {
-    pub threads: Vec<Option<JoinHandle<()>>>,
-}
-
-impl ThreadManager {
-    fn new() -> ThreadManager {
-        ThreadManager { threads: vec![] }
-    }
-}
-
-impl Drop for ThreadManager {
-    fn drop(&mut self) {
-        self.threads.iter_mut().for_each(|handle| {
-            if let Some(handle) = handle.take() {
-                if let Err(err) = handle.join() {
-                    println!("Error while attempting to close thread {:?}", err);
-                }
-            }
-        })
-    }
-}
 
 /// Handles a connection between two clients
 pub fn handle(stream: TcpStream, dcc_type: DccTypes, channel: (Receiver<String>, Sender<String>)) {
-    let _thread_manager = Arc::new(Mutex::new(ThreadManager::new()));
     let stream = Arc::new(Mutex::new(stream));
     match dcc_type {
         DccTypes::CHAT => {
