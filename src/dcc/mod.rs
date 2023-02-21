@@ -1,9 +1,8 @@
 pub mod connection;
 pub mod handler;
 
-const DCC_WRAPPER: &str = "1";
-const BYTE_ONE: u8 = 49; // 49 is the ascii representation of 1. Still need to know how to use the
-                         // byte 1
+const DCC_WRAPPER: [u8; 1] = [1u8];
+const BYTE_ONE: u8 = 1u8;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum DccTypes {
@@ -42,8 +41,8 @@ pub fn received_dcc_close(msg: &str) -> bool {
 
 /// Returns true if message is DCC type
 pub fn is_dcc_msg(msg: &str) -> bool {
-    let last_byte = msg.as_bytes()[msg.len() - 1];
     let first_byte = msg.as_bytes()[0];
+    let last_byte = msg.as_bytes()[msg.len() - 1];
     first_byte == BYTE_ONE && last_byte == BYTE_ONE
 }
 
@@ -53,7 +52,17 @@ pub fn wrap_dcc_message(msg: &str) -> Option<String> {
     if !msg.contains("DCC") {
         return None;
     }
-    Some(format!("{}{}{}", DCC_WRAPPER, msg, DCC_WRAPPER))
+
+    let mut message = Vec::new();
+    message.extend_from_slice(&DCC_WRAPPER);
+    message.extend_from_slice(msg.as_bytes());
+    message.extend_from_slice(&DCC_WRAPPER);
+
+    if let Ok(wrapped_msg) = std::str::from_utf8(&message) {
+        return Some(wrapped_msg.to_string());
+    }
+
+    None
 }
 
 pub fn unwrap_dcc_message(msg: &str) -> &str {
@@ -83,8 +92,8 @@ mod dcc_tests {
 
     #[test]
     fn test_wrap_dcc_message() {
-        let msg_to_wrap = "DCC chat 127.0.0.1 300";
-        let expected_msg = "1DCC chat 127.0.0.1 3001";
+        let msg_to_wrap = "DCC chat 127.0.0.1 3000";
+        let expected_msg = "\u{1}DCC chat 127.0.0.1 3000\u{1}";
 
         assert_eq!(
             wrap_dcc_message(msg_to_wrap).as_ref().unwrap(),
@@ -94,7 +103,7 @@ mod dcc_tests {
 
     #[test]
     fn test_unwrap_dcc_message() {
-        let msg_to_unwrap = "1DCC chat 127.0.0.1 30001";
+        let msg_to_unwrap = "\u{1}DCC chat 127.0.0.1 3000\u{1}";
         let expected_msg = "DCC chat 127.0.0.1 3000";
 
         assert_eq!(
