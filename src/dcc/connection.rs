@@ -94,7 +94,7 @@ fn listen_for_peer_connection(listener: TcpListener, logger: &mut Logger, receiv
                 break;
             }
             Err(ref e) if e.kind() == io::ErrorKind::WouldBlock => {
-                if let Ok(message_from_ui) = receiver.recv() {
+                if let Ok(message_from_ui) = receiver.try_recv() {
                     if received_dcc_close(&message_from_ui) {
                         logger.info_log("DCC connection was not accepted by receiver");
                         break;
