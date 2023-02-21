@@ -103,18 +103,6 @@ impl NickMessage {
         !NickMessage::validate_params_amount(data.params.to_owned())
     }
 
-    fn valid_nick_input(nick: &String, clients: &ClientMap) -> bool {
-        if let Ok(mut clients) = clients.lock() {
-            if clients.contains_key(nick) {
-                clients.remove(nick);
-                return false;
-            }
-        } else {
-            return false;
-        }
-        true
-    }
-
     fn is_nick_and_pass_valid(server: &Server, nick: &str, pass: &str) -> bool {
         let registered_clients = server.registered_clients.lock().unwrap();
         let client = registered_clients.get(nick);
