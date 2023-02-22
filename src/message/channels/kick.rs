@@ -74,13 +74,14 @@ impl KickMessage {
         let mut handler_channels = channels.lock().unwrap();
         let mut nickname = RPL_NO_NICK;
         if nick.is_some() {
-            nickname = &nick.as_ref().unwrap();
+            nickname = nick.as_ref().unwrap();
         }
         if let Err(error) = Self::handle_params(&data, logger, nickname) {
             stream.write_all(error.to_string().as_bytes()).unwrap();
             return false;
         };
-        if let Err(error) = Self::handle_no_such_channel(&data, logger, &handler_channels, nickname) {
+        if let Err(error) = Self::handle_no_such_channel(&data, logger, &handler_channels, nickname)
+        {
             stream.write_all(error.to_string().as_bytes()).unwrap();
             return false;
         };
@@ -95,14 +96,18 @@ impl KickMessage {
         {
             stream.write_all(error.to_string().as_bytes()).unwrap();
         } else {
-            logger.info_log("KICK", nickname,"KICK_OK");
+            logger.info_log("KICK", nickname, "KICK_OK");
         }
         true
     }
 
-    fn handle_params(data: &KickMessage, logger: &mut Logger, nick: &str) -> Result<(), InternalServerError> {
+    fn handle_params(
+        data: &KickMessage,
+        logger: &mut Logger,
+        nick: &str,
+    ) -> Result<(), InternalServerError> {
         if KickMessage::validate_params_amount(data.params.to_owned()) {
-            logger.error_log("KICK", &nick, ERR_NEEDMOREPARAMS);
+            logger.error_log("KICK", nick, ERR_NEEDMOREPARAMS);
             return Err(InternalServerError::MessageError(
                 MessageError::ErrNeedmoreparams,
             ));
@@ -114,10 +119,10 @@ impl KickMessage {
         data: &KickMessage,
         logger: &mut Logger,
         handler_channels: &MutexGuard<HashMap<String, Option<Channel>, RandomState>>,
-        nick: &str
+        nick: &str,
     ) -> Result<(), InternalServerError> {
         if !handler_channels.contains_key(&data.channel) {
-            logger.error_log("KICK", &nick, ERR_NOSUCHCHANNEL);
+            logger.error_log("KICK", nick, ERR_NOSUCHCHANNEL);
             return Err(InternalServerError::MessageError(
                 MessageError::ErrNotonchannel,
             ));
@@ -136,7 +141,7 @@ impl KickMessage {
             if let Some(channel) = chl {
                 let oper_users = &channel.operators;
                 if !oper_users.contains(nick) {
-                    logger.error_log("KICK", &nick, ERR_CHANOPRIVSNEEDED);
+                    logger.error_log("KICK", nick, ERR_CHANOPRIVSNEEDED);
                     return Err(InternalServerError::MessageError(
                         MessageError::ErrChanoprivsneeded,
                     ));
@@ -162,7 +167,7 @@ impl KickMessage {
                 if nick.is_none() {
                     logger.error_log("KICK", RPL_NO_NICK, ERR_NOTONCHANNEL);
                 } else {
-                    logger.error_log("KICK", &nick.as_ref().unwrap(), ERR_NOTONCHANNEL);
+                    logger.error_log("KICK", nick.as_ref().unwrap(), ERR_NOTONCHANNEL);
                 }
                 return Err(InternalServerError::MessageError(
                     MessageError::ErrNotonchannel,
@@ -181,7 +186,7 @@ impl KickMessage {
             if nick.is_none() {
                 logger.error_log("KICK", RPL_NO_NICK, ERR_NOTONCHANNEL);
             } else {
-                logger.error_log("KICK", &nick.as_ref().unwrap(), ERR_NOTONCHANNEL);
+                logger.error_log("KICK", nick.as_ref().unwrap(), ERR_NOTONCHANNEL);
             }
             Err(InternalServerError::MessageError(
                 MessageError::ErrNotonchannel,

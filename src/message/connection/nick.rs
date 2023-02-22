@@ -62,13 +62,13 @@ impl NickMessage {
         password: Option<String>,
     ) -> Result<(Option<String>, String), InternalServerError> {
         if !Self::valid_params(data) {
-            logger.error_log("NICK", &data.nickname,ERR_NONICKNAMEGIVEN);
+            logger.error_log("NICK", &data.nickname, ERR_NONICKNAMEGIVEN);
             return Err(InternalServerError::MessageError(
                 MessageError::ErrNonicknamegiven,
             ));
         }
         if password.is_none() && !data.is_broadcast {
-            logger.error_log("NICK", &data.nickname,ERR_PASSNEEDEDFIRST);
+            logger.error_log("NICK", &data.nickname, ERR_PASSNEEDEDFIRST);
             return Err(InternalServerError::MessageError(
                 MessageError::ErrPassneededfirst,
             ));

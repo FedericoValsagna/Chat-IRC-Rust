@@ -73,7 +73,7 @@ impl InviteMessage {
             if nickname.is_none() {
                 logger.error_log("INVITE", RPL_NO_NICK, ERR_NEEDMOREPARAMS);
             } else {
-                logger.error_log("INVITE", &nickname.as_ref().unwrap(), ERR_NEEDMOREPARAMS);
+                logger.error_log("INVITE", nickname.as_ref().unwrap(), ERR_NEEDMOREPARAMS);
             }
             stream.write_all(error.as_bytes()).unwrap();
             return;
@@ -92,7 +92,7 @@ impl InviteMessage {
                     if nickname.is_none() {
                         logger.error_log("INVITE", RPL_NO_NICK, ERR_NOSUCHNICK);
                     } else {
-                        logger.error_log("INVITE", &nickname.as_ref().unwrap(), ERR_NOSUCHNICK);
+                        logger.error_log("INVITE", nickname.as_ref().unwrap(), ERR_NOSUCHNICK);
                     }
                     stream.write_all(error.as_bytes()).unwrap();
                 }
@@ -106,7 +106,7 @@ impl InviteMessage {
             if nickname.is_none() {
                 logger.error_log("INVITE", RPL_NO_NICK, ERR_NOSUCHNICK);
             } else {
-                logger.error_log("INVITE", &nickname.as_ref().unwrap(), ERR_NOSUCHNICK);
+                logger.error_log("INVITE", nickname.as_ref().unwrap(), ERR_NOSUCHNICK);
             }
             stream.write_all(error.as_bytes()).unwrap();
             return;
@@ -117,7 +117,7 @@ impl InviteMessage {
                 if nickname.is_none() {
                     logger.error_log("INVITE", RPL_NO_NICK, ERR_NOSUCHNICK);
                 } else {
-                    logger.error_log("INVITE", &nickname.as_ref().unwrap(), ERR_NOSUCHNICK);
+                    logger.error_log("INVITE", nickname.as_ref().unwrap(), ERR_NOSUCHNICK);
                 }
                 stream.write_all(error.as_bytes()).unwrap();
             }
@@ -145,7 +145,7 @@ impl InviteMessage {
                     if nickname.is_none() {
                         logger.error_log("INVITE", RPL_NO_NICK, ERR_NOTONCHANNEL);
                     } else {
-                        logger.error_log("INVITE", &nickname.as_ref().unwrap(), ERR_NOTONCHANNEL);
+                        logger.error_log("INVITE", nickname.as_ref().unwrap(), ERR_NOTONCHANNEL);
                     }
                     stream.write_all(error.as_bytes()).unwrap();
                     return;
@@ -156,7 +156,11 @@ impl InviteMessage {
                     if nickname.is_none() {
                         logger.error_log("INVITE", RPL_NO_NICK, ERR_CHANOPRIVSNEEDED);
                     } else {
-                        logger.error_log("INVITE", &nickname.as_ref().unwrap(), ERR_CHANOPRIVSNEEDED);
+                        logger.error_log(
+                            "INVITE",
+                            nickname.as_ref().unwrap(),
+                            ERR_CHANOPRIVSNEEDED,
+                        );
                     }
                     stream.write_all(error.as_bytes()).unwrap();
                     return;
@@ -166,7 +170,7 @@ impl InviteMessage {
                     if nickname.is_none() {
                         logger.error_log("INVITE", RPL_NO_NICK, ERR_USERONCHANNEL);
                     } else {
-                        logger.error_log("INVITE", &nickname.as_ref().unwrap(), ERR_USERONCHANNEL);
+                        logger.error_log("INVITE", nickname.as_ref().unwrap(), ERR_USERONCHANNEL);
                     }
                     stream.write_all(error.as_bytes()).unwrap();
                     return;
@@ -174,7 +178,11 @@ impl InviteMessage {
                 if nickname.is_none() {
                     logger.info_log("INVITE", RPL_NO_NICK, "ADDING TO EXISTING CHANNELS");
                 } else {
-                    logger.info_log("INVITE", &nickname.as_ref().unwrap(), "ADDING TO EXISTING CHANNELS");
+                    logger.info_log(
+                        "INVITE",
+                        nickname.as_ref().unwrap(),
+                        "ADDING TO EXISTING CHANNELS",
+                    );
                 }
 
                 channel
@@ -184,7 +192,7 @@ impl InviteMessage {
                 if !data.is_broadcast {
                     stream.write_all(res.as_bytes()).unwrap();
                 }
-                logger.info_log("INVITE", &nickname.as_ref().unwrap(),"INVITE_OK");
+                logger.info_log("INVITE", nickname.as_ref().unwrap(), "INVITE_OK");
                 Self::broadcast_message(&data, &server, client_inviter_nickname);
             } else {
                 println!("CHECKPOINT 4");
@@ -192,7 +200,7 @@ impl InviteMessage {
                 if nickname.is_none() {
                     logger.error_log("INVITE", RPL_NO_NICK, ERR_NOSUCHNICK);
                 } else {
-                    logger.error_log("INVITE", &nickname.as_ref().unwrap(), ERR_NOSUCHNICK);
+                    logger.error_log("INVITE", nickname.as_ref().unwrap(), ERR_NOSUCHNICK);
                 }
                 stream.write_all(error.as_bytes()).unwrap();
             }
@@ -213,7 +221,7 @@ impl InviteMessage {
         data: &InviteMessage,
         stream: &mut R,
         logger: &mut Logger,
-        nickname: &Option<String>
+        nickname: &Option<String>,
     ) {
         if let Some(Some(channel)) = channels_lock.get_mut(&data.channel) {
             channel
@@ -223,7 +231,7 @@ impl InviteMessage {
             if !data.is_broadcast {
                 stream.write_all(res.as_bytes()).unwrap();
             }
-            logger.info_log("INVITE", &nickname.as_ref().unwrap(), RPL_INVITING);
+            logger.info_log("INVITE", nickname.as_ref().unwrap(), RPL_INVITING);
         }
     }
 
@@ -354,7 +362,13 @@ mod invite_tests {
         )));
         let mut channels = channels.lock().unwrap();
         let mut logger = Logger::new();
-        InviteMessage::add_nick_to_invitees(&mut channels, &data, &mut mock_stream, &mut logger, &Some("lionel scaloni".to_string()));
+        InviteMessage::add_nick_to_invitees(
+            &mut channels,
+            &data,
+            &mut mock_stream,
+            &mut logger,
+            &Some("lionel scaloni".to_string()),
+        );
 
         let new_channel = channels.get("#world_cup_champions").unwrap();
 

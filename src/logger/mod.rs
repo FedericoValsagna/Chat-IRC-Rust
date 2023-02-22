@@ -108,9 +108,12 @@ impl Logger {
             error_msg.pop(); // remove CR
             error_msg.pop(); // remove LF
         }
-        let log = format!("MSG: {} - NICK: {} - REPLY: {}", kind_of_msg, nick, error_msg);
+        let log = format!(
+            "MSG: {} - NICK: {} - REPLY: {}",
+            kind_of_msg, nick, error_msg
+        );
         if let Ok(sender) = self.sender.lock() {
-            match sender.send(Signal::DataToLog(log.clone())) {
+            match sender.send(Signal::DataToLog(log)) {
                 Ok(_) => println!("{}", error_msg),
                 Err(_) => println!("Error when registring log to db"),
             }
@@ -129,7 +132,10 @@ impl Logger {
     }
 
     pub fn info_log(&mut self, kind_of_msg: &str, nick: &str, message: &str) {
-        let log = format!("MSG: {} - NICK: {} - REPLY: OK {}\n", kind_of_msg, nick, message);
+        let log = format!(
+            "MSG: {} - NICK: {} - REPLY: OK {}\n",
+            kind_of_msg, nick, message
+        );
         if let Ok(sender) = self.sender.lock() {
             match sender.send(Signal::DataToLog(log.clone())) {
                 Ok(_) => println!("{}", log),

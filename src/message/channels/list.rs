@@ -3,7 +3,6 @@ use crate::client::handler::ClientHandler;
 use crate::errors::error_res::ERR_NEEDMOREPARAMS;
 use crate::logger::Logger;
 use crate::message::Message;
-use crate::message::connection::nick;
 use crate::parser;
 use crate::parser::command::Command;
 use crate::utils::constants::{RPL_LIST, RPL_LISTEND, RPL_NO_NICK};
@@ -57,10 +56,11 @@ impl ListMessage {
         channels: ChannelMap,
         nickname: Option<String>,
     ) {
-        let mut nick = RPL_NO_NICK;
-        if nickname.is_some() {
-            nick = &nickname.as_ref().unwrap()
-        }
+        let nick = if let Some(nickname) = nickname.as_ref() {
+            nickname
+        } else {
+            RPL_NO_NICK
+        };
         if ListMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
             logger.error_log("LIST", nick, ERR_NEEDMOREPARAMS);
@@ -69,15 +69,15 @@ impl ListMessage {
         }
 
         let channels = channels.lock().unwrap();
-        if let (Some(cls), Some(client_nickname)) = (&data.channels, nickname) {
+        if let (Some(cls), Some(client_nickname)) = (&data.channels, &nickname) {
             if cls.len() == 1 && cls.contains(&"".to_string()) {
                 let mut message = format!("{} ", RPL_LIST);
                 for (channel_name, channel) in channels.iter() {
                     if let Some(channel) = channel {
-                        if channel.is_secret && !channel.members.contains(&client_nickname) {
+                        if channel.is_secret && !channel.members.contains(client_nickname) {
                             continue;
                         }
-                        if channel.is_private && !channel.members.contains(&client_nickname) {
+                        if channel.is_private && !channel.members.contains(client_nickname) {
                             message += format!("{}-PRV|", channel_name).as_str();
                         } else {
                             message += format!("{}:{}|", channel_name, channel.topic).as_str();
@@ -89,7 +89,7 @@ impl ListMessage {
 
                 let res = ClientHandler::response_from(message.as_str());
                 stream.write_all(res.as_bytes()).unwrap();
-                logger.info_log("LIST", nick ,"LIST_OK");
+                logger.info_log("LIST", nick, "LIST_OK");
                 return;
             }
             let res_msg = Self::list_channels(channels, cls);

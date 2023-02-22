@@ -71,7 +71,7 @@ impl PartMessage {
             if nick.is_none() {
                 logger.error_log("PART", RPL_NO_NICK, ERR_NEEDMOREPARAMS);
             } else {
-                logger.error_log("PART", &nick.as_ref().unwrap(), ERR_NEEDMOREPARAMS);
+                logger.error_log("PART", nick.as_ref().unwrap(), ERR_NEEDMOREPARAMS);
             }
             stream.write_all(error.as_bytes()).unwrap();
             return;
@@ -81,7 +81,7 @@ impl PartMessage {
                 if let Some(nick) = nick {
                     if channel.members.contains(nick) {
                         Self::remove_member_from_channel(channel, nick.to_string());
-                        logger.info_log("LIST", &nick, "LIST_OK");
+                        logger.info_log("LIST", nick, "LIST_OK");
                         if channel.members.is_empty() {
                             handler_channels.remove(name);
                         }
@@ -89,15 +89,15 @@ impl PartMessage {
                         return;
                     }
                     let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
-                    logger.error_log("PART", &nick,ERR_NOTONCHANNEL);
+                    logger.error_log("PART", nick, ERR_NOTONCHANNEL);
                     stream.write_all(error.as_bytes()).unwrap();
                 }
             } else {
                 let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
                 if nick.is_none() {
-                    logger.error_log("PART", RPL_NO_NICK,ERR_NOTONCHANNEL);
+                    logger.error_log("PART", RPL_NO_NICK, ERR_NOTONCHANNEL);
                 } else {
-                    logger.error_log("PART", &nick.as_ref().unwrap(),ERR_NOTONCHANNEL);
+                    logger.error_log("PART", nick.as_ref().unwrap(), ERR_NOTONCHANNEL);
                 }
                 stream.write_all(error.as_bytes()).unwrap();
             }

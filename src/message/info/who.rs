@@ -96,7 +96,11 @@ impl WhoQueryMessage {
             let res = WhoQueryMessage::build_response(users);
             let res = ClientHandler::response_from(&res);
             if let Err(error) = stream.write_all(res.as_bytes()) {
-                logger.error_log("WHO", &data.broadcast_sender.unwrap(), &(error.to_string() + "\n"));
+                logger.error_log(
+                    "WHO",
+                    &data.broadcast_sender.unwrap(),
+                    &(error.to_string() + "\n"),
+                );
             }
         }
     }

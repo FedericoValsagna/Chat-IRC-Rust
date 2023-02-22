@@ -243,11 +243,11 @@ impl UserMessage {
         is_registered: Option<bool>,
         db: Option<&DatabaseManager>,
         registered_clients: &Arc<Mutex<HashMap<String, Client>>>,
-        nick: &str
+        nick: &str,
     ) -> Result<Option<bool>, String> {
         let mut is_operator = Some(false);
         if !Self::valid_params(data) {
-            logger.error_log("USER", nick,ERR_NEEDMOREPARAMS);
+            logger.error_log("USER", nick, ERR_NEEDMOREPARAMS);
             return Err(MessageError::ErrNeedmoreparams.to_string());
         }
 
@@ -262,7 +262,7 @@ impl UserMessage {
             if let Ok(sender) = db.sender.lock() {
                 if Self::amount_of_registered_users(&sender) == 1 {
                     is_operator = Some(true);
-                    logger.info_log("USER", nick,"New user set as operator");
+                    logger.info_log("USER", nick, "New user set as operator");
                 } else {
                     Self::log_no_oper_priv_given(logger, nick);
                 }
@@ -273,7 +273,7 @@ impl UserMessage {
 
         if registered_clients.is_empty() {
             is_operator = Some(true);
-            logger.info_log("USER", nick,"New user set as operator");
+            logger.info_log("USER", nick, "New user set as operator");
         } else {
             Self::log_no_oper_priv_given(logger, nick);
         }

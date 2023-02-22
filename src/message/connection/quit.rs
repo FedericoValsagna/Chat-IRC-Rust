@@ -94,10 +94,8 @@ impl QuitMessage {
         }
         if nick.is_none() {
             logger.info_log("QUIT", RPL_NO_NICK, "QUIT_OK");
-
         } else {
-            logger.info_log("QUIT", &nick.as_ref().unwrap(), "QUIT_OK");
-
+            logger.info_log("QUIT", nick.as_ref().unwrap(), "QUIT_OK");
         }
         true
     }

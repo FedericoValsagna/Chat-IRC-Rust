@@ -64,7 +64,7 @@ impl PasswordMessage {
         }
 
         if !Self::valid_registration(is_registered) {
-            logger.error_log("PASS", RPL_NO_NICK,ERR_ALREADYREGISTRED);
+            logger.error_log("PASS", RPL_NO_NICK, ERR_ALREADYREGISTRED);
             return Err(InternalServerError::MessageError(
                 MessageError::ErrAlreadyregistred,
             ));

@@ -364,9 +364,9 @@ impl ModeMessage {
         error: &str,
         receiver: &mut R,
         logger: &mut Logger,
-        nick: &str
+        nick: &str,
     ) -> Result<(), InternalServerError> {
-        logger.error_log("MODE", &nick,&(error.to_string() + "\n"));
+        logger.error_log("MODE", nick, &(error.to_string() + "\n"));
 
         let mut text = ClientHandler::response_from(error);
         text.push_str(CRLF);
