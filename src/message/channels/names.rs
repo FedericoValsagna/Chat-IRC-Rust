@@ -5,7 +5,7 @@ use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
-use crate::utils::constants::RPL_NAMREPLY;
+use crate::utils::constants::{RPL_NAMREPLY, RPL_NO_NICK};
 use std::collections::hash_map::RandomState;
 use std::collections::HashMap;
 use std::io::Write;
@@ -98,7 +98,11 @@ impl NamesMessage {
         }
         let res = ClientHandler::response_from(&res);
         stream.write_all(res.as_bytes()).unwrap();
-        logger.info_log("Logged INFO for names input");
+        if nickname.is_none() {
+            logger.info_log("NAMES", RPL_NO_NICK, "NAMES_OK");
+        } else {
+            logger.info_log("NAMES", nickname.unwrap(), "NAMES_OK");
+        }
         Ok(())
     }
 }

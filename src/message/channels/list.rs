@@ -3,9 +3,10 @@ use crate::client::handler::ClientHandler;
 use crate::errors::error_res::ERR_NEEDMOREPARAMS;
 use crate::logger::Logger;
 use crate::message::Message;
+use crate::message::connection::nick;
 use crate::parser;
 use crate::parser::command::Command;
-use crate::utils::constants::{RPL_LIST, RPL_LISTEND};
+use crate::utils::constants::{RPL_LIST, RPL_LISTEND, RPL_NO_NICK};
 use std::collections::HashMap;
 use std::io::Write;
 use std::net::TcpStream;
@@ -56,9 +57,13 @@ impl ListMessage {
         channels: ChannelMap,
         nickname: Option<String>,
     ) {
+        let mut nick = RPL_NO_NICK;
+        if nickname.is_some() {
+            nick = &nickname.as_ref().unwrap()
+        }
         if ListMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
-            logger.error_log(ERR_NEEDMOREPARAMS);
+            logger.error_log("LIST", nick, ERR_NEEDMOREPARAMS);
             stream.write_all(error.as_bytes()).unwrap();
             return;
         }
@@ -84,13 +89,13 @@ impl ListMessage {
 
                 let res = ClientHandler::response_from(message.as_str());
                 stream.write_all(res.as_bytes()).unwrap();
-                logger.info_log("Logged INFO for list input");
+                logger.info_log("LIST", nick ,"LIST_OK");
                 return;
             }
             let res_msg = Self::list_channels(channels, cls);
             let res = ClientHandler::response_from(&res_msg);
             stream.write_all(res.as_bytes()).unwrap();
-            logger.info_log("Logged INFO for list input");
+            logger.info_log("LIST", nick, "LIST_OK");
         }
     }
 
