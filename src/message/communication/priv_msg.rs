@@ -56,7 +56,7 @@ impl Message for PrivateMessage {
 impl PrivateMessage {
     /// Handles the private message and calls send_message method
     pub fn send_privmsg(
-        data: PrivateMessage,
+        data: &PrivateMessage,
         nickname: Option<String>,
         stream: &Option<TcpStream>,
         channels: ChannelMap,
