@@ -18,3 +18,4 @@ pub const RPL_WHOREPLY: &str = "RPL_WHOREPLY";
 pub const RPL_ENDOFWHO: &str = "RPL_ENDOFWHO";
 pub const RPL_NICKOK: &str = "RPL_NICKOK";
 pub const RPL_LOGIN_OK: &str = "RPL_LOGIN_OK";
+pub const RPL_NO_NICK: &str = "NO_NICK_AVAILABLE";
