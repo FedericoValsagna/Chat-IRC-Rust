@@ -14,17 +14,19 @@ pub fn create_windows(
     ApplicationWindow,
     ApplicationWindow,
     ApplicationWindow,
+    ApplicationWindow,
 )> {
-    let login_register_window: ApplicationWindow = builder.object("login_register_window")?;
-    let main_register_window: ApplicationWindow = builder.object("main_register_window")?;
-    let main_error_window: ApplicationWindow = builder.object("main_error_window")?;
-    let main_chatroom_window: ApplicationWindow = builder.object("main_chatroom_window")?;
-    let nickname_collision_window: ApplicationWindow =
+    let login_register_window = builder.object("login_register_window")?;
+    let main_register_window = builder.object("main_register_window")?;
+    let main_error_window = builder.object("main_error_window")?;
+    let main_chatroom_window = builder.object("main_chatroom_window")?;
+    let nickname_collision_window =
         builder.object("nickname_collision_window")?;
-    let channel_creation_window: ApplicationWindow = builder.object("channel_creation_window")?;
-    let channel_key_window: ApplicationWindow = builder.object("channel_key_window")?;
+    let channel_creation_window = builder.object("channel_creation_window")?;
+    let channel_key_window= builder.object("channel_key_window")?;
     let dcc_main_connection = builder.object("DCC_main_connection")?;
     let dcc_chat_main_window = builder.object("DCC_chat_main")?;
+    let dcc_port_enter_window = builder.object("dcc_port_enter_window")?;
     Some((
         login_register_window,
         main_register_window,
@@ -35,6 +37,7 @@ pub fn create_windows(
         channel_key_window,
         dcc_main_connection,
         dcc_chat_main_window,
+        dcc_port_enter_window,
     ))
 }
 
@@ -226,6 +229,14 @@ pub fn dcc_chat_main_widgets(
         button_send_file,
     ))
 }
+
+pub fn dcc_port_enter_window_widgets(builder: &gtk::Builder) -> Option<(Entry, Button)> {
+    let dcc_port_entry = builder.object("dcc_port_entry")?;
+    let dcc_port_button = builder.object("dcc_port_button")?;
+    Some((dcc_port_entry, dcc_port_button))
+}
+
+
 
 /// Sets the application for all the windows of the application
 pub fn windows_application_setup(
