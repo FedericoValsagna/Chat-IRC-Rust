@@ -1,29 +1,27 @@
 use gtk::{prelude::*, CellRendererText, CheckButton, ListStore, TreeView, TreeViewColumn};
 use gtk::{ApplicationWindow, Button, Entry, Label, Viewport};
 
+pub type AppsWindows = (
+    ApplicationWindow,
+    ApplicationWindow,
+    ApplicationWindow,
+    ApplicationWindow,
+    ApplicationWindow,
+    ApplicationWindow,
+    ApplicationWindow,
+    ApplicationWindow,
+    ApplicationWindow,
+    ApplicationWindow,
+);
 /// Returns all the ApplicationWindows of the application
-pub fn create_windows(
-    builder: &gtk::Builder,
-) -> Option<(
-    ApplicationWindow,
-    ApplicationWindow,
-    ApplicationWindow,
-    ApplicationWindow,
-    ApplicationWindow,
-    ApplicationWindow,
-    ApplicationWindow,
-    ApplicationWindow,
-    ApplicationWindow,
-    ApplicationWindow,
-)> {
+pub fn create_windows(builder: &gtk::Builder) -> Option<AppsWindows> {
     let login_register_window = builder.object("login_register_window")?;
     let main_register_window = builder.object("main_register_window")?;
     let main_error_window = builder.object("main_error_window")?;
     let main_chatroom_window = builder.object("main_chatroom_window")?;
-    let nickname_collision_window =
-        builder.object("nickname_collision_window")?;
+    let nickname_collision_window = builder.object("nickname_collision_window")?;
     let channel_creation_window = builder.object("channel_creation_window")?;
-    let channel_key_window= builder.object("channel_key_window")?;
+    let channel_key_window = builder.object("channel_key_window")?;
     let dcc_main_connection = builder.object("DCC_main_connection")?;
     let dcc_chat_main_window = builder.object("DCC_chat_main")?;
     let dcc_port_enter_window = builder.object("dcc_port_enter_window")?;
@@ -235,8 +233,6 @@ pub fn dcc_port_enter_window_widgets(builder: &gtk::Builder) -> Option<(Entry, B
     let dcc_port_button = builder.object("dcc_port_button")?;
     Some((dcc_port_entry, dcc_port_button))
 }
-
-
 
 /// Sets the application for all the windows of the application
 pub fn windows_application_setup(

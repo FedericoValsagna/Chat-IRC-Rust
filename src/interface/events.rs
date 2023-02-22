@@ -40,14 +40,14 @@ pub fn chat_input_button_event(
                     let user_input_split = user_input.split(' ').collect::<Vec<&str>>();
                     let user_input_split = clear_empty_parameters(&user_input_split);
                     if user_input_split.is_empty() {
-                        update_viewport(&chat_history_label, &"Invalid command".to_string());
+                        update_viewport(chat_history_label, &"Invalid command".to_string());
                         return;
                     }
                     let command = &user_input_split[0];
                     let valid_commands = valid_commands();
                     let words_amount_without_command = user_input_split.len() - 1;
                     if !valid_commands.keys().any(|x| x == command) {
-                        update_viewport(&chat_history_label, &"Invalid command".to_string());
+                        update_viewport(chat_history_label, &"Invalid command".to_string());
                         return;
                     }
                     if let Some(parameters_needed_for_command) =
@@ -55,7 +55,7 @@ pub fn chat_input_button_event(
                     {
                         if parameters_needed_for_command > &words_amount_without_command {
                             update_viewport(
-                                &chat_history_label,
+                                chat_history_label,
                                 &"Invalid parameter amount".to_string(),
                             );
                             return;
@@ -74,15 +74,12 @@ pub fn chat_input_button_event(
                                 user_input = format!("{command} ");
                             }
                             _ => {
-                                update_viewport(
-                                    &chat_history_label,
-                                    &"Invalid command".to_string(),
-                                );
+                                update_viewport(chat_history_label, &"Invalid command".to_string());
                                 return;
                             }
                         }
                     }
-                    client_clone.msg(&user_input, &chat_history_label);
+                    client_clone.msg(&user_input, chat_history_label);
                     // Some commands require aditiona logic post sending
                     let index = get_space_index(&user_input);
                     let command = command_from_line(&user_input, index);
@@ -90,8 +87,8 @@ pub fn chat_input_button_event(
                     match command {
                         "PART" => {
                             client_clone.set_names_display_modes(&NamesDisplayMode::JoinedChannels);
-                            client_clone.msg("NAMES ", &chat_history_label);
-                            client_clone.msg("WHO ", &chat_history_label);
+                            client_clone.msg("NAMES ", chat_history_label);
+                            client_clone.msg("WHO ", chat_history_label);
                             client_clone.set_current_selected_chat(None);
                             chatlog_display_label.set_text("");
                             chat_history_label.set_text("");
@@ -104,7 +101,7 @@ pub fn chat_input_button_event(
                     }
                 } else {
                     // Text is a privmsg
-                    client_clone.send_privmsg(user_input, &chat_history_label);
+                    client_clone.send_privmsg(user_input, chat_history_label);
                 }
             }
         }
@@ -131,16 +128,16 @@ pub fn channels_tree_event(
                     client_lock.set_current_selected_chat(Some(&selected_channel));
                     client_lock.set_names_display_modes(&NamesDisplayMode::NicksOfChannels);
                     let line_to_send = format!("NAMES {}", &selected_channel);
-                    client_lock.msg(&line_to_send, &chat_history_label);
+                    client_lock.msg(&line_to_send, chat_history_label);
 
                     let chat_to_show = client_lock.show_chat_from(&selected_channel);
-                    set_chat_on_label(&chat_history_label, &chat_to_show);
+                    set_chat_on_label(chat_history_label, &chat_to_show);
                 }
                 "<-" => {
                     channel_join_button.set_label("Join?");
                     let message = format!("JOIN {}", selected_channel);
                     client_lock.set_current_selected_chat(Some(&selected_channel));
-                    client_lock.msg(&message, &chat_history_label);
+                    client_lock.msg(&message, chat_history_label);
                 }
                 _ => {}
             }
@@ -162,7 +159,7 @@ pub fn nicks_tree_event(
         {
             client_lock.set_current_selected_chat(Some(&selected_nickname));
             let chat_to_show = client_lock.show_chat_from(&selected_nickname);
-            set_chat_on_label(&chat_history_label, &chat_to_show);
+            set_chat_on_label(chat_history_label, &chat_to_show);
             chatlog_display_label.set_text(selected_nickname.as_str());
         }
     }
@@ -179,12 +176,12 @@ pub fn channel_join_button_event(
             match button_label {
                 "Join?" => {
                     client_lock.set_names_display_modes(&NamesDisplayMode::AvailableChannels);
-                    client_lock.msg("NAMES ", &chat_history_label);
+                    client_lock.msg("NAMES ", chat_history_label);
                     button.set_label("<-");
                 }
                 "<-" => {
                     client_lock.set_names_display_modes(&NamesDisplayMode::JoinedChannels);
-                    client_lock.msg("NAMES ", &chat_history_label);
+                    client_lock.msg("NAMES ", chat_history_label);
                     button.set_label("Join?");
                 }
                 _ => {}
@@ -199,7 +196,7 @@ pub fn channel_new_button_event(channel_creation_window: &ApplicationWindow) {
 
 pub fn list_users_button_event(client: &Arc<Mutex<InterfaceHandler>>, chat_history_label: &Label) {
     if let Ok(mut client_lock) = client.lock() {
-        client_lock.msg("WHO ", &chat_history_label);
+        client_lock.msg("WHO ", chat_history_label);
     };
 }
 
@@ -216,7 +213,7 @@ pub fn main_chatroom_window_delete_event(
             if msg.is_empty() || &msg.to_string()[..3] != "QUIT" {
                 msg = "QUIT "
             }
-            client.msg(msg, &chat_history_label);
+            client.msg(msg, chat_history_label);
             window.connect_destroy(|_| exit(0));
         }
     }
@@ -317,28 +314,28 @@ pub fn channel_creation_accept_button_event(
         if !key.is_empty() {
             message += format!(",{key}").as_str();
         }
-        client_lock.msg(&message, &chat_history_label);
+        client_lock.msg(&message, chat_history_label);
 
         // Change topic if it was specified
         if !topic.is_empty() {
             thread::sleep(std::time::Duration::from_millis(10));
             let message = format!("TOPIC {name} {topic}");
             //client_lock.pending_messages_queue.push_back(message);
-            client_lock.msg(&message, &chat_history_label);
+            client_lock.msg(&message, chat_history_label);
         }
 
         // Send MODE message to set user limit
         thread::sleep(std::time::Duration::from_millis(10));
         let message = format!("MODE {name} +l {user_limit}");
         //client_lock.pending_messages_queue.push_back(message);
-        client_lock.msg(&message, &chat_history_label);
+        client_lock.msg(&message, chat_history_label);
 
         // Send MODE message with other subcommands
         if commands.len() > 1 {
             thread::sleep(std::time::Duration::from_millis(10));
             let message = format!("MODE {name} {commands}");
             // client_lock.pending_messages_queue.push_back(message);
-            client_lock.msg(&message, &chat_history_label);
+            client_lock.msg(&message, chat_history_label);
         }
     }
 
@@ -419,7 +416,7 @@ pub fn channel_key_accept_button_event(
         if let Some(channel_name) = client.get_current_selected_chat() {
             let key = channel_key_input.text();
             let message = format!("JOIN {channel_name},{key}");
-            client.msg(message.as_str(), &chat_history_label);
+            client.msg(message.as_str(), chat_history_label);
             channel_key_window.hide();
         }
     };
@@ -524,7 +521,7 @@ pub fn submit_register_button_event(
                                             let message = unwrap_dcc_message(&msg.text);
                                             let dcc_type = &message.split(' ').collect::<Vec<&str>>()[..2].join(" ");
                                             println!("DCCTYPE IS: {:?}", dcc_type);
-                                            if let Some(dcc_type) = get_type(&dcc_type) {
+                                            if let Some(dcc_type) = get_type(dcc_type) {
                                                 match dcc_type {
                                                     DccTypes::CHAT => {
                                                         println!("Lo toma como DCC Chat");

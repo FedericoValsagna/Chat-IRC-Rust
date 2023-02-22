@@ -45,7 +45,7 @@ pub struct InterfaceHandler {
     pub private_chat_channels: HashMap<String, mpsc::Sender<String>>,
     pub address_to_dcc: Option<String>,
     pub nickname_to_dcc: Option<String>,
-    sender_to_ui: Option<Arc<Mutex<Sender<String>>>>,
+    _sender_to_ui: Option<Arc<Mutex<Sender<String>>>>,
 }
 
 /// This struct helps to save messages, keeping both the message itself and its sender
@@ -78,7 +78,7 @@ impl InterfaceHandler {
             private_chat_channels: HashMap::<String, mpsc::Sender<String>>::new(),
             address_to_dcc: None,
             nickname_to_dcc: None,
-            sender_to_ui: None,
+            _sender_to_ui: None,
         }
     }
 
@@ -407,7 +407,7 @@ impl InterfaceHandler {
         }
     }
 
-    pub fn start_image_send_request(&self, image_path: String) {
+    pub fn start_image_send_request(&self, _image_path: String) {
         //This function will be called when sender in the UI clicks on send image button and chooses file to send. The receiever is self.current_selected_chat
     }
 
@@ -499,8 +499,8 @@ pub fn build_dcc_chat_msg(nick: String, ip: String, port: String) -> String {
     msg
 }
 
-pub fn build_dcc_close_msg(nick: String) -> String{
-    let dcc_msg = format!("DCC CLOSE");
+pub fn build_dcc_close_msg(nick: String) -> String {
+    let dcc_msg = "DCC CLOSE".to_string();
     let dcc_msg = wrap_dcc_message(&dcc_msg).unwrap();
     let msg = format!("PRIVMSG {} {}", nick, dcc_msg);
     println!("DCCMSG: {:?}", msg);

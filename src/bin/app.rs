@@ -93,10 +93,11 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
 
     let (dcc_button_accept, dcc_button_cancel) =
         dcc_main_connection_widgets(&builder).expect("Corrupt XML File");
-    let (name_of_peer, dcc_chat_history, dcc_chat_input, button_send_dcc, button_send_file) =
+    let (name_of_peer, dcc_chat_history, dcc_chat_input, button_send_dcc, _button_send_file) =
         dcc_chat_main_widgets(&builder).expect("Corrupt XML File");
-    
-    let (dcc_port_entry, dcc_port_button) = dcc_port_enter_window_widgets(&builder).expect("Corrupt XML File");
+
+    let (dcc_port_entry, dcc_port_button) =
+        dcc_port_enter_window_widgets(&builder).expect("Corrupt XML File");
     //
     //
     // Listview setups
@@ -191,19 +192,19 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
 
     channels_tree.connect_cursor_changed(
         glib::clone!(@weak client, @weak chatlog_display_label, @weak chat_history_label, @weak channel_join_button => move |tree_view| {
-            channels_tree_event(&client, &tree_view, &chat_history_label, &channel_join_button, &chatlog_display_label);
+            channels_tree_event(&client, tree_view, &chat_history_label, &channel_join_button, &chatlog_display_label);
         }),
     );
 
     nicks_tree.connect_cursor_changed(
         glib::clone!(@weak client, @weak chatlog_display_label, @weak chat_history_label  => move |tree_view| {
-            nicks_tree_event(&client, &tree_view, &chat_history_label, &chatlog_display_label);
+            nicks_tree_event(&client, tree_view, &chat_history_label, &chatlog_display_label);
         }),
     );
 
     channel_join_button.connect_clicked(
         glib::clone!(@weak client, @weak chat_history_label => move |button| {
-            channel_join_button_event(&client, &button, &chat_history_label);
+            channel_join_button_event(&client, button, &chat_history_label);
         }),
     );
 
@@ -218,7 +219,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     );
 
     main_chatroom_window.connect_delete_event(glib::clone!(@weak chat_input, @weak client, @weak chat_history_label => @default-return gtk::Inhibit(false), move |window,_| {
-        main_chatroom_window_delete_event(&client, &chat_history_label, &chat_input, &window)
+        main_chatroom_window_delete_event(&client, &chat_history_label, &chat_input, window)
     }));
 
     //
@@ -303,7 +304,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             if let (Some(receiver), Some(nickname)) = (client.accept_private_chat(), client.nickname_to_dcc.clone()) {
                 dcc_chat_main_window.show();
                 dcc_main_connection_window.hide();
-                name_of_peer.set_text(&nickname.to_string());
+                name_of_peer.set_text(&nickname);
                 receiver.attach(None, move |message| {
                     if message == "DCC CLOSE" {
                         dcc_chat_main_window.close();
@@ -332,29 +333,31 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         }),
     );
 
-    button_send_dcc.connect_clicked(glib::clone!(@weak client, @weak name_of_peer, @weak dcc_chat_history => move |_| {
-        let nickname = name_of_peer.text().to_string();
-        if let Ok(mut client) = client.lock() {
-            if let Some(own_nick) = client.get_nickname() {
-                // Get the message written
-                let message = dcc_chat_input.text().to_string();
+    button_send_dcc.connect_clicked(
+        glib::clone!(@weak client, @weak name_of_peer, @weak dcc_chat_history => move |_| {
+            let _nickname = name_of_peer.text().to_string();
+            if let Ok(mut client) = client.lock() {
+                if let Some(own_nick) = client.get_nickname() {
+                    // Get the message written
+                    let message = dcc_chat_input.text().to_string();
 
-                // Format the line to write in the UI
-                let line_to_write = format!("{}: {}", own_nick, message);
-                update_viewport(&dcc_chat_history, &line_to_write);
+                    // Format the line to write in the UI
+                    let line_to_write = format!("{}: {}", own_nick, message);
+                    update_viewport(&dcc_chat_history, &line_to_write);
 
-                // Send the DCC message
-                client.send_dcc_msg(message);
-                dcc_chat_input.delete_text(0, 99999);
-            }
-        };
-    }));
+                    // Send the DCC message
+                    client.send_dcc_msg(message);
+                    dcc_chat_input.delete_text(0, 99999);
+                }
+            };
+        }),
+    );
 
-    dcc_chat_main_window.connect_delete_event(glib::clone!(@weak chat_input, @weak client, @weak chat_history_label => @default-return gtk::Inhibit(false), move |window,_| {
+    dcc_chat_main_window.connect_delete_event(glib::clone!(@weak chat_input, @weak client, @weak chat_history_label => @default-return gtk::Inhibit(false), move |_,_| {
         if let Ok(mut client) = client.lock() {
             client.send_dcc_msg("DCC CLOSE".to_string());
         };
-        return gtk::Inhibit(false);
+        gtk::Inhibit(false)
     }));
 
     dcc_port_button.connect_clicked(glib::clone!(@weak client, @weak dcc_chat_history, @weak dcc_chat_main_window, @weak name_of_peer, @weak dcc_port_entry, @weak dcc_port_enter_window =>  move |_| {
@@ -381,6 +384,4 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
 
         };
     }));
-
-
 }
