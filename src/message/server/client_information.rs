@@ -43,7 +43,7 @@ impl ClientInfoMsg {
         sender: &Arc<Mutex<Sender<Signal>>>,
         data: ClientInfoMsg,
     ) -> Result<(), InternalServerError> {
-        if !Self::validate_params_amount(data.params.clone()) {
+        if Self::validate_params_amount(data.params.clone()) {
             return Err(InternalServerError::MessageError(
                 MessageError::ErrNeedmoreparams,
             ));

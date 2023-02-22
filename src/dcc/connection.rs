@@ -1,15 +1,13 @@
-use super::{
-    handler::{self, handle},
-    DccTypes, received_dcc_close,
-};
+use super::{handler::handle, received_dcc_close, DccTypes};
 use crate::{
     errors::{DccError, InternalServerError},
     logger::Logger,
 };
 use std::{
+    io,
     net::{TcpListener, TcpStream},
+    sync::mpsc::{Receiver, Sender},
     thread,
-    sync::mpsc::{Sender, Receiver}, io
 };
 
 /// Listens for a peer connection
@@ -21,7 +19,7 @@ pub fn await_peer_connection(
     let mut logger = Logger::new();
     match TcpListener::bind(address) {
         Ok(listener) => {
-            let _handle = thread::spawn(move || {
+            thread::spawn(move || {
                 let peer_connection = listen_for_peer_connection(listener, &mut logger, &channel.0);
                 if accept_new_connection(peer_connection, dcc_type, channel).is_err() {
                     println!("Failed to accept incoming dcc connection");
@@ -44,7 +42,7 @@ pub fn connect_to_peer(
     match TcpStream::connect(address) {
         Ok(stream) => {
             // TODO: add graceful shutdown of thread
-            let _handle = thread::spawn(move || handle(stream, dcc_type, channel));
+            thread::spawn(move || handle(stream, dcc_type, channel));
             Ok(())
         }
         Err(_) => Err(InternalServerError::DccError(
@@ -62,13 +60,13 @@ fn accept_new_connection(
         Some(stream) => {
             // TODO: add graceful shutdown of thread
             notify_connection_accepted(&channel.1)?;
-            let _handle = thread::spawn(move || {
-                handler::handle(stream, dcc_type, channel);
+            thread::spawn(move || {
+                handle(stream, dcc_type, channel);
             });
             Ok(())
         }
         None => Err(InternalServerError::DccError(
-            DccError::ErrDccConnectionFailed
+            DccError::ErrDccConnectionFailed,
         )),
     }
 }
@@ -80,12 +78,20 @@ fn notify_connection_accepted(ui_sender: &Sender<String>) -> Result<(), Internal
         return Ok(());
     }
     println!("Error when trying to send connection accepted notification");
-    Err(InternalServerError::DccError(DccError::ErrDccConnectionFailed))
+    Err(InternalServerError::DccError(
+        DccError::ErrDccConnectionFailed,
+    ))
 }
 
-fn listen_for_peer_connection(listener: TcpListener, logger: &mut Logger, receiver: &Receiver<String>) -> Option<TcpStream> {
+fn listen_for_peer_connection(
+    listener: TcpListener,
+    logger: &mut Logger,
+    receiver: &Receiver<String>,
+) -> Option<TcpStream> {
     let mut incomming_socket: Option<TcpStream> = None;
-    listener.set_nonblocking(true).expect("Couldn't set nonblocking for TcpListener to wait for DCC connection");
+    listener
+        .set_nonblocking(true)
+        .expect("Couldn't set nonblocking for TcpListener to wait for DCC connection");
     for stream in listener.incoming() {
         match stream {
             Ok(socket) => {
@@ -94,7 +100,7 @@ fn listen_for_peer_connection(listener: TcpListener, logger: &mut Logger, receiv
                 break;
             }
             Err(ref e) if e.kind() == io::ErrorKind::WouldBlock => {
-                if let Ok(message_from_ui) = receiver.recv() {
+                if let Ok(message_from_ui) = receiver.try_recv() {
                     if received_dcc_close(&message_from_ui) {
                         logger.info_log("DCC connection was not accepted by receiver");
                         break;
