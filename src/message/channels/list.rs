@@ -56,14 +56,14 @@ impl ListMessage {
         channels: ChannelMap,
         nickname: Option<String>,
     ) {
-        let nick = if let Some(nickname) = nickname.as_ref() {
+        let nick_to_log = if let Some(nickname) = nickname.as_ref() {
             nickname
         } else {
             RPL_NO_NICK
         };
         if ListMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
-            logger.error_log("LIST", nick, ERR_NEEDMOREPARAMS);
+            logger.error_log("LIST", nick_to_log, ERR_NEEDMOREPARAMS);
             stream.write_all(error.as_bytes()).unwrap();
             return;
         }
@@ -89,13 +89,13 @@ impl ListMessage {
 
                 let res = ClientHandler::response_from(message.as_str());
                 stream.write_all(res.as_bytes()).unwrap();
-                logger.info_log("LIST", nick, "LIST_OK");
+                logger.info_log("LIST", nick_to_log, "LIST_OK");
                 return;
             }
             let res_msg = Self::list_channels(channels, cls);
             let res = ClientHandler::response_from(&res_msg);
             stream.write_all(res.as_bytes()).unwrap();
-            logger.info_log("LIST", nick, "LIST_OK");
+            logger.info_log("LIST", nick_to_log, "LIST_OK");
         }
     }
 

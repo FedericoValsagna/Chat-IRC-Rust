@@ -98,12 +98,12 @@ impl NamesMessage {
         }
         let res = ClientHandler::response_from(&res);
         stream.write_all(res.as_bytes()).unwrap();
-        let nick = if let Some(nick) = nickname {
+        let nick_to_log = if let Some(nick) = nickname {
             nick
         } else {
             RPL_NO_NICK
         };
-        logger.info_log("NAMES", nick, "NAMES_OK");
+        logger.info_log("NAMES", nick_to_log, "NAMES_OK");
         Ok(())
     }
 }

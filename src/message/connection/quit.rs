@@ -77,6 +77,11 @@ impl QuitMessage {
         } else {
             &nickname
         };
+        let nick_to_log = if let Some(nickname) = nick {
+            nickname
+        } else {
+            RPL_NO_NICK
+        };
         let server = server.lock().unwrap();
         let mut clients = server.registered_clients.lock().unwrap();
         if let Some(quit_msg) = &data.quit {
@@ -92,11 +97,7 @@ impl QuitMessage {
             Self::broadcast_message(data, &server, nick);
             clients.remove(nick);
         }
-        if nick.is_none() {
-            logger.info_log("QUIT", RPL_NO_NICK, "QUIT_OK");
-        } else {
-            logger.info_log("QUIT", nick.as_ref().unwrap(), "QUIT_OK");
-        }
+        logger.info_log("QUIT", nick_to_log, "QUIT_OK");
         true
     }
 
