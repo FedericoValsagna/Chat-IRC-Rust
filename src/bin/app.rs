@@ -4,7 +4,6 @@ use gtk::prelude::*;
 use krusty_krab::interface::events::*;
 use std::sync::Arc;
 use std::sync::Mutex;
-use std::thread;
 
 use krusty_krab::interface::{complementary_functions::*, interface_handler::*, widget_creator::*};
 
@@ -32,6 +31,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         channel_key_window,
         dcc_main_connection_window,
         dcc_chat_main_window,
+        dcc_port_enter_window,
     ) = create_windows(&builder).expect("Corrupt XML File");
 
     //login_register_window widgets
@@ -95,6 +95,8 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         dcc_main_connection_widgets(&builder).expect("Corrupt XML File");
     let (name_of_peer, dcc_chat_history, dcc_chat_input, button_send_dcc, button_send_file) =
         dcc_chat_main_widgets(&builder).expect("Corrupt XML File");
+    
+    let (dcc_port_entry, dcc_port_button) = dcc_port_enter_window_widgets(&builder).expect("Corrupt XML File");
     //
     //
     // Listview setups
@@ -136,12 +138,13 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         &channel_key_window,
         &dcc_main_connection_window,
         &dcc_chat_main_window,
+        &dcc_port_enter_window,
     ];
     windows_application_setup(application, windows, &login_register_window);
 
     //
     //
-    // Button events
+    // Events
     //
     //
     register_button.connect_clicked(
@@ -184,95 +187,6 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
 
     chat_input_button.connect_clicked(glib::clone!(@weak client, @weak main_chatroom_window, @weak chat_history_label, @weak chat_input, @weak chatlog_display_label  => move |_|{
         chat_input_button_event(&client, &chat_input, &chat_history_label, &chatlog_display_label, &main_chatroom_window);
-    }));
-
-    chat_input_image_selector.connect_clicked(glib::clone!(@weak client => move |_| {
-        // Will have to open a image selector screen
-
-        // Ok button of that screen should have this code on it
-        //Send to interface handler the request
-        if let Ok(client_lock) = client.lock() {
-            let path = "".to_string();
-            client_lock.start_image_send_request(path);
-        };
-    }));
-
-    chat_input_start_private_chat.connect_clicked(
-        glib::clone!(@weak client, @weak dcc_chat_history, @weak dcc_chat_main_window, @weak name_of_peer => move |_| {
-            if let Ok(mut client_lock) = client.lock() {
-                // TODO: Ask for port to open
-                let receiver = client_lock.start_private_chat("9000".to_string());
-                if let Some((receiver, nickname)) = receiver {
-                    receiver.attach(None, move |message| {
-                        if message == "DCC CLOSE" {
-                            dcc_chat_main_window.close();
-                            return glib::Continue(true);
-                        }
-                        name_of_peer.set_text(&nickname);
-                        dcc_chat_main_window.show();
-                        println!("Llega el siguiente mensaje via DCC: {:?}", message);
-                        update_viewport(&dcc_chat_history, &message);
-                        glib::Continue(true)
-                    });
-                }
-
-            };
-        }),
-    );
-
-    dcc_button_accept.connect_clicked(glib::clone!(@weak client, @weak dcc_chat_history, @weak dcc_main_connection_window, @weak dcc_chat_main_window => move |_| {
-        if let Ok(mut client) = client.lock() {
-            if let Some(receiver) = client.accept_private_chat() {
-                dcc_chat_main_window.show();
-                dcc_main_connection_window.hide();
-                receiver.attach(None, move |message| {
-                    if message == "DCC CLOSE" {
-                        dcc_chat_main_window.close();
-                        return glib::Continue(true);
-                    }
-                    println!("Llega el siguiente mensaje via DCC: {:?}", message);
-                    update_viewport(&dcc_chat_history, &message);
-                    glib::Continue(true)
-                });
-            };
-        };
-    }));
-
-    dcc_button_cancel.connect_clicked(
-        glib::clone!(@weak client, @weak dcc_main_connection_window, @weak dcc_chat_history => move |_| {
-            dcc_main_connection_window.hide();
-            //Falta mandar un DCC Close via server
-            if let Ok(mut client) = client.lock() {
-                if let Some(nick) = client.get_current_selected_chat() {
-                    let msg = build_dcc_close_msg(nick);
-                    client.msg(&msg, &dcc_chat_history);
-                    client.send_dcc_msg(msg);
-                }
-            };
-        }),
-    );
-
-    button_send_dcc.connect_clicked(glib::clone!(@weak client => move |_| {
-        let nickname = name_of_peer.text().to_string();
-        if let Ok(mut client) = client.lock() {
-            // Get the message written
-            let message = dcc_chat_input.text().to_string();
-
-            // Format the line to write in the UI
-            let line_to_write = format!("{}:{}", nickname, message);
-            update_viewport(&dcc_chat_history, &line_to_write);
-
-            // Send the DCC message
-            client.send_dcc_msg(message);
-            dcc_chat_input.delete_text(0, 99999);
-        };
-    }));
-
-    dcc_chat_main_window.connect_delete_event(glib::clone!(@weak chat_input, @weak client, @weak chat_history_label => @default-return gtk::Inhibit(false), move |window,_| {
-        if let Ok(mut client) = client.lock() {
-            client.send_dcc_msg("DCC CLOSE".to_string());
-        };
-        return gtk::Inhibit(false);
     }));
 
     channels_tree.connect_cursor_changed(
@@ -362,4 +276,111 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     channel_key_cancel_button.connect_clicked(glib::clone!(@weak channel_key_window => move |_| {
         channel_key_window.hide();
     }));
+
+    //
+    // DCC
+    //
+
+    chat_input_image_selector.connect_clicked(glib::clone!(@weak client => move |_| {
+        // Will have to open a image selector screenuse std::thread;
+
+        // Ok button of that screen should have this code on it
+        //Send to interface handler the request
+        if let Ok(client_lock) = client.lock() {
+            let path = "".to_string();
+            client_lock.start_image_send_request(path);
+        };
+    }));
+
+    chat_input_start_private_chat.connect_clicked(
+        glib::clone!(@weak dcc_port_enter_window => move |_| {
+            dcc_port_enter_window.show();
+        }),
+    );
+
+    dcc_button_accept.connect_clicked(glib::clone!(@weak client, @weak dcc_chat_history, @weak dcc_main_connection_window, @weak dcc_chat_main_window, @weak name_of_peer => move |_| {
+        if let Ok(mut client) = client.lock() {
+            if let (Some(receiver), Some(nickname)) = (client.accept_private_chat(), client.nickname_to_dcc.clone()) {
+                dcc_chat_main_window.show();
+                dcc_main_connection_window.hide();
+                name_of_peer.set_text(&nickname.to_string());
+                receiver.attach(None, move |message| {
+                    if message == "DCC CLOSE" {
+                        dcc_chat_main_window.close();
+                        return glib::Continue(true);
+                    }
+                    println!("Llega el siguiente mensaje via DCC: {:?}", message);
+                    let line_to_write = format!("{}: {}", name_of_peer.text(), message);
+                    update_viewport(&dcc_chat_history, &line_to_write);
+                    glib::Continue(true)
+                });
+            };
+        };
+    }));
+
+    dcc_button_cancel.connect_clicked(
+        glib::clone!(@weak client, @weak dcc_main_connection_window, @weak dcc_chat_history => move |_| {
+            dcc_main_connection_window.hide();
+            //Falta mandar un DCC Close via server
+            if let Ok(mut client) = client.lock() {
+                if let Some(nick) = client.get_current_selected_chat() {
+                    let msg = build_dcc_close_msg(nick);
+                    client.msg(&msg, &dcc_chat_history);
+                    client.send_dcc_msg(msg);
+                }
+            };
+        }),
+    );
+
+    button_send_dcc.connect_clicked(glib::clone!(@weak client, @weak name_of_peer, @weak dcc_chat_history => move |_| {
+        let nickname = name_of_peer.text().to_string();
+        if let Ok(mut client) = client.lock() {
+            if let Some(own_nick) = client.get_nickname() {
+                // Get the message written
+                let message = dcc_chat_input.text().to_string();
+
+                // Format the line to write in the UI
+                let line_to_write = format!("{}: {}", own_nick, message);
+                update_viewport(&dcc_chat_history, &line_to_write);
+
+                // Send the DCC message
+                client.send_dcc_msg(message);
+                dcc_chat_input.delete_text(0, 99999);
+            }
+        };
+    }));
+
+    dcc_chat_main_window.connect_delete_event(glib::clone!(@weak chat_input, @weak client, @weak chat_history_label => @default-return gtk::Inhibit(false), move |window,_| {
+        if let Ok(mut client) = client.lock() {
+            client.send_dcc_msg("DCC CLOSE".to_string());
+        };
+        return gtk::Inhibit(false);
+    }));
+
+    dcc_port_button.connect_clicked(glib::clone!(@weak client, @weak dcc_chat_history, @weak dcc_chat_main_window, @weak name_of_peer, @weak dcc_port_entry, @weak dcc_port_enter_window =>  move |_| {
+        if let Ok(mut client_lock) = client.lock() {
+            dcc_port_enter_window.hide();
+            let receiver = client_lock.start_private_chat(dcc_port_entry.text().to_string());
+            if let Some((receiver, nickname)) = receiver {
+                receiver.attach(None, move |message| {
+                    if message == "DCC CLOSE" {
+                        dcc_chat_main_window.close();
+                        return glib::Continue(true);
+                    }
+                    if message == "DCC CHAT" {
+                        name_of_peer.set_text(&nickname);
+                        dcc_chat_main_window.show();
+                        return glib::Continue(true);
+                    }
+                    println!("Llega el siguiente mensaje via DCC: {:?}", message);
+                    let line_to_write = format!("{}: {}", name_of_peer.text(), message);
+                    update_viewport(&dcc_chat_history, &line_to_write);
+                    glib::Continue(true)
+                });
+            }
+
+        };
+    }));
+
+
 }
