@@ -79,12 +79,12 @@ impl NickMessage {
                 return Ok((Some(data.nickname.to_owned()), RPL_LOGIN_OK.to_owned()));
             }
             if Self::pass_not_matches_db(&server, &data.nickname, &password) {
-                logger.info_log("NICK", &data.nickname, "Nickname already in use");
                 logger.error_log("NICK", &data.nickname, ERR_NICK_IN_USE);
                 Err(InternalServerError::MessageError(
                     MessageError::ErrNickAlreadyInUse,
                 ))
             } else {
+                logger.info_log("NICK", &data.nickname, "Continuation of registration process");
                 Ok((Some(data.nickname.to_owned()), RPL_NICKOK.to_owned()))
             }
         } else {
