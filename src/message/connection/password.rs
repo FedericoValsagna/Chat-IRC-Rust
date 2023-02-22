@@ -57,7 +57,7 @@ impl PasswordMessage {
         server: &MutexGuard<Server>,
     ) -> Result<String, InternalServerError> {
         if !Self::valid_params(data) && !data.is_broadcast {
-            logger.error_log("PASS", "No nick available yet", ERR_NEEDMOREPARAMS);
+            logger.error_log("PASS", RPL_NO_NICK, ERR_NEEDMOREPARAMS);
             return Err(InternalServerError::MessageError(
                 MessageError::ErrNeedmoreparams,
             ));

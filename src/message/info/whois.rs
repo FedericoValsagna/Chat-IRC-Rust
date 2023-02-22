@@ -83,15 +83,12 @@ impl WhoIsQueryMessage {
         logger: &mut Logger,
         stream: &mut TcpStream,
         registered_clients: Arc<Mutex<HashMap<String, Client>>>,
+        nick: &str,
     ) {
         if WhoIsQueryMessage::validate_params_amount(data.params) {
             let res = ClientHandler::response_from(ERR_NONICKNAMEGIVEN);
             if let Err(_e) = stream.write_all(res.as_bytes()) {
-                logger.error_log(
-                    "WHOIS",
-                    &data.broadcast_sender.unwrap(),
-                    ERR_NONICKNAMEGIVEN,
-                );
+                logger.error_log("WHOIS", nick, ERR_NONICKNAMEGIVEN);
                 return;
             }
         }
@@ -101,16 +98,12 @@ impl WhoIsQueryMessage {
                 let client_data = WhoIsQueryMessage::build_client_response_from(res);
                 let res = ClientHandler::response_from(&client_data);
                 if let Err(error) = stream.write_all(res.as_bytes()) {
-                    logger.error_log(
-                        "WHOIS",
-                        &data.broadcast_sender.unwrap(),
-                        &(error.to_string() + "\n"),
-                    );
+                    logger.error_log("WHOIS", nick, &(error.to_string() + "\n"));
                 }
             } else {
                 let res = ClientHandler::response_from(ERR_NOSUCHNICK);
                 if let Err(_e) = stream.write_all(res.as_bytes()) {
-                    logger.error_log("WHOIS", &data.broadcast_sender.unwrap(), ERR_NOSUCHNICK);
+                    logger.error_log("WHOIS", nick, ERR_NOSUCHNICK);
                 }
             };
         }

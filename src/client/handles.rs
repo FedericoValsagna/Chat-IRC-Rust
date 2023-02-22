@@ -113,12 +113,18 @@ pub fn handle_nicknames(handler: &mut ClientHandler) {
 }
 
 pub fn handle_whois(handler: &mut ClientHandler, data: WhoIsQueryMessage) {
+    let nick_to_log = if let Some(nickname) = &handler.client.nickname {
+        nickname
+    } else {
+        RPL_NO_NICK
+    };
     if let Ok(server) = handler.server.lock() {
         WhoIsQueryMessage::handle_whoismsg(
             data,
             &mut handler.logger,
             &mut handler.client.socket.as_ref().unwrap().try_clone().unwrap(),
             server.registered_clients.clone(),
+            nick_to_log,
         );
     }
 }

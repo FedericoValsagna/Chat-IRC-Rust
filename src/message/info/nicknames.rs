@@ -53,11 +53,12 @@ impl NicknamesMessage {
     ) {
         let res = Self::display_nicknames(clients);
         stream.write_all(res.as_bytes()).unwrap();
-        if nick.is_none() {
-            logger.info_log("NICKNAMES", RPL_NO_NICK, "NICKNAMES_OK");
+        let nick_to_log = if let Some(nickname) = nick {
+            nickname
         } else {
-            logger.info_log("NICKNAMES", nick.as_ref().unwrap(), "NICKNAMES_OK");
-        }
+            RPL_NO_NICK
+        };
+        logger.info_log("NICKNAMES", nick_to_log, "NICKNAMES_OK");
     }
 
     /// This function is in charge of displaying the nicknames.  
