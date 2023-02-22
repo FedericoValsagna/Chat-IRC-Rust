@@ -38,11 +38,17 @@ pub fn handle_kick(handler: &mut ClientHandler, data: KickMessage) {
 }
 
 pub fn handle_who(handler: &mut ClientHandler, data: WhoQueryMessage) {
+    let nickname = if let Some(nick) = &handler.client.nickname {
+        nick
+    } else {
+        RPL_NO_NICK
+    };
     WhoQueryMessage::handle_whomsg(
         &handler.server,
         data,
         &mut handler.logger,
         &mut handler.client.socket.as_ref().unwrap().try_clone().unwrap(),
+        nickname
     );
 }
 
