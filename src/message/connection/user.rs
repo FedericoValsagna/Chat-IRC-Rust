@@ -243,15 +243,16 @@ impl UserMessage {
         is_registered: Option<bool>,
         db: Option<&DatabaseManager>,
         registered_clients: &Arc<Mutex<HashMap<String, Client>>>,
+        nick: &str
     ) -> Result<Option<bool>, String> {
         let mut is_operator = Some(false);
         if !Self::valid_params(data) {
-            logger.error_log(ERR_NEEDMOREPARAMS);
+            logger.error_log("USER", nick,ERR_NEEDMOREPARAMS);
             return Err(MessageError::ErrNeedmoreparams.to_string());
         }
 
         if Self::handle_already_registred(is_registered) {
-            logger.error_log(ERR_ALREADYREGISTRED);
+            logger.error_log("USER", nick, ERR_ALREADYREGISTRED);
             return Err(MessageError::ErrAlreadyregistred.to_string());
         }
 
@@ -261,9 +262,9 @@ impl UserMessage {
             if let Ok(sender) = db.sender.lock() {
                 if Self::amount_of_registered_users(&sender) == 1 {
                     is_operator = Some(true);
-                    logger.info_log("New user set as operator");
+                    logger.info_log("USER", nick,"New user set as operator");
                 } else {
-                    Self::log_no_oper_priv_given(logger);
+                    Self::log_no_oper_priv_given(logger, nick);
                 }
             }
         }
@@ -272,9 +273,9 @@ impl UserMessage {
 
         if registered_clients.is_empty() {
             is_operator = Some(true);
-            logger.info_log("New user set as operator");
+            logger.info_log("USER", nick,"New user set as operator");
         } else {
-            Self::log_no_oper_priv_given(logger);
+            Self::log_no_oper_priv_given(logger, nick);
         }
 
         println!("OPERMODE: {:?}", is_operator);
@@ -321,8 +322,8 @@ impl UserMessage {
         "".to_string()
     }
 
-    fn log_no_oper_priv_given(logger: &mut Logger) {
-        logger.info_log("Logged INFO for user input");
+    fn log_no_oper_priv_given(logger: &mut Logger, nick: &str) {
+        logger.info_log("USER", nick, "No oper privilige given");
     }
 }
 #[cfg(test)]

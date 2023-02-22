@@ -62,25 +62,25 @@ impl NickMessage {
         password: Option<String>,
     ) -> Result<(Option<String>, String), InternalServerError> {
         if !Self::valid_params(data) {
-            logger.error_log(ERR_NONICKNAMEGIVEN);
+            logger.error_log("NICK", &data.nickname,ERR_NONICKNAMEGIVEN);
             return Err(InternalServerError::MessageError(
                 MessageError::ErrNonicknamegiven,
             ));
         }
         if password.is_none() && !data.is_broadcast {
-            logger.error_log(ERR_PASSNEEDEDFIRST);
+            logger.error_log("NICK", &data.nickname,ERR_PASSNEEDEDFIRST);
             return Err(InternalServerError::MessageError(
                 MessageError::ErrPassneededfirst,
             ));
         }
         if let Ok(server) = server.try_lock() {
             if Self::pass_matches_db(&server, &data.nickname, &password) {
-                logger.info_log("User successfully logged in");
+                logger.info_log("NICK", &data.nickname, "User successfully logged in");
                 return Ok((Some(data.nickname.to_owned()), RPL_LOGIN_OK.to_owned()));
             }
             if Self::pass_not_matches_db(&server, &data.nickname, &password) {
-                logger.info_log("Nickname already in use");
-                logger.error_log(ERR_NICK_IN_USE);
+                logger.info_log("NICK", &data.nickname, "Nickname already in use");
+                logger.error_log("NICK", &data.nickname, ERR_NICK_IN_USE);
                 Err(InternalServerError::MessageError(
                     MessageError::ErrNickAlreadyInUse,
                 ))

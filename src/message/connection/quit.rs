@@ -5,7 +5,7 @@ use crate::parser;
 use crate::parser::command::Command;
 use crate::server::Server;
 use crate::threads::signals::Signal;
-use crate::utils::constants::CRLF;
+use crate::utils::constants::{CRLF, RPL_NO_NICK};
 use std::collections::HashMap;
 use std::io::Write;
 use std::sync::mpsc::Sender;
@@ -92,7 +92,13 @@ impl QuitMessage {
             Self::broadcast_message(data, &server, nick);
             clients.remove(nick);
         }
-        logger.info_log("Logged INFO for quit input");
+        if nick.is_none() {
+            logger.info_log("QUIT", RPL_NO_NICK, "QUIT_OK");
+
+        } else {
+            logger.info_log("QUIT", &nick.as_ref().unwrap(), "QUIT_OK");
+
+        }
         true
     }
 
