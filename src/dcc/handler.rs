@@ -1,4 +1,4 @@
-use super::{DccTypes, received_dcc_close};
+use super::{received_dcc_close, DccTypes};
 use crate::{parser::remove_crlf, utils::constants::CRLF};
 use std::{
     io::{BufRead, BufReader, Read, Write},
@@ -7,34 +7,10 @@ use std::{
         mpsc::{Receiver, Sender},
         Arc, Mutex,
     },
-    thread::JoinHandle,
 };
-
-struct ThreadManager {
-    pub threads: Vec<Option<JoinHandle<()>>>,
-}
-
-impl ThreadManager {
-    fn new() -> ThreadManager {
-        ThreadManager { threads: vec![] }
-    }
-}
-
-impl Drop for ThreadManager {
-    fn drop(&mut self) {
-        self.threads.iter_mut().for_each(|handle| {
-            if let Some(handle) = handle.take() {
-                if let Err(err) = handle.join() {
-                    println!("Error while attempting to close thread {:?}", err);
-                }
-            }
-        })
-    }
-}
 
 /// Handles a connection between two clients
 pub fn handle(stream: TcpStream, dcc_type: DccTypes, channel: (Receiver<String>, Sender<String>)) {
-    let _thread_manager = Arc::new(Mutex::new(ThreadManager::new()));
     let stream = Arc::new(Mutex::new(stream));
     match dcc_type {
         DccTypes::CHAT => {
@@ -56,7 +32,10 @@ fn dcc_close(stream: Arc<Mutex<TcpStream>>) {
 
 fn shutdown_stream(stream: &TcpStream) {
     if let Err(error) = stream.shutdown(std::net::Shutdown::Both) {
-        println!("Error when trying to shutdown peer to peer stream: {:?}", error);
+        println!(
+            "Error when trying to shutdown peer to peer stream: {:?}",
+            error
+        );
     }
 }
 

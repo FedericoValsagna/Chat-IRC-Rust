@@ -29,6 +29,7 @@ pub enum MessageError {
     ErrNickcollision,
     ErrNorecipient,
     ErrNotexttosend,
+    ErrNickAlreadyInUse,
 }
 
 #[derive(Debug, PartialEq, Eq)]
