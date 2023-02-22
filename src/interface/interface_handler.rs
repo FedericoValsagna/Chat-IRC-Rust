@@ -158,9 +158,6 @@ impl InterfaceHandler {
     /// are received.
     pub fn client_run(&mut self, address: &String) -> ServerMessagesChannelsReceivers {
         let socket = TcpStream::connect(address)?;
-        // Reads constantly from buffer until connection to server is lost
-        // TODO: move this to its own function
-
         let mut reader = BufReader::new(socket.try_clone()?);
 
         let (sender_message, receiver_message) = glib::MainContext::channel(glib::PRIORITY_DEFAULT);
@@ -368,7 +365,6 @@ impl InterfaceHandler {
         let message_parameters = format!("{} {}", nickname, 0);
         let message = format!("NICK {}", &message_parameters);
         thread::sleep(std::time::Duration::from_millis(10));
-        //self.pending_messages_queue.push_back(message);
         match self.send_message(&message) {
             Ok(_) => {}
             Err(error) => {
@@ -383,7 +379,6 @@ impl InterfaceHandler {
         let message_parameters = format!("{} {} {} {}", username, hostname, server, realname);
         let message = format!("USER {}", &message_parameters);
         thread::sleep(std::time::Duration::from_millis(10));
-        // self.pending_messages_queue.push_back(message);
         match self.send_message(&message) {
             Ok(_) => {}
             Err(error) => {
@@ -420,7 +415,6 @@ impl InterfaceHandler {
             let (sender_ui, receiver_ui) =
                 glib::MainContext::channel::<String>(glib::PRIORITY_DEFAULT);
 
-            // self.sender_to_ui = Some(Arc::new(Mutex::new(sender_ui)));
             let sender_to_ui = Arc::new(Mutex::new(sender_ui));
             thread::spawn(move || {
                 while let Ok(peer_message) = receiver_ih.recv() {
@@ -487,11 +481,6 @@ impl InterfaceHandler {
 }
 
 pub fn build_dcc_chat_msg(nick: String, ip: String, port: String) -> String {
-    // let mut msg = format!("PRIVMSG {}", nick);
-    // msg +=  &b'1'.to_string();
-    // msg += &format!("DCC CHAT chat {} {}", ip, port);
-    // msg +=  &b'1'.to_string();
-    // msg
     let dcc_msg = format!("DCC CHAT chat {} {}", ip, port);
     let dcc_msg = wrap_dcc_message(&dcc_msg).unwrap();
     let msg = format!("PRIVMSG {} {}", nick, dcc_msg);
