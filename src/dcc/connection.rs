@@ -2,6 +2,7 @@ use super::{handler::handle, received_dcc_close, DccTypes};
 use crate::{
     errors::{DccError, InternalServerError},
     logger::Logger,
+    utils::constants::RPL_NO_NICK,
 };
 use std::{
     io,
@@ -95,11 +96,7 @@ fn listen_for_peer_connection(
     for stream in listener.incoming() {
         match stream {
             Ok(socket) => {
-                logger.info_log(
-                    "DCC",
-                    "No nick available yet",
-                    "New CTC connection received",
-                );
+                logger.info_log("DCC", RPL_NO_NICK, "New CTC connection received");
                 incomming_socket = Some(socket);
                 break;
             }
@@ -108,7 +105,7 @@ fn listen_for_peer_connection(
                     if received_dcc_close(&message_from_ui) {
                         logger.info_log(
                             "DCC",
-                            "No nick available yet",
+                            RPL_NO_NICK,
                             "DCC connection was not accepted by receiver",
                         );
                         break;
@@ -117,11 +114,7 @@ fn listen_for_peer_connection(
                 continue;
             }
             Err(_) => {
-                logger.error_log(
-                    "DCC",
-                    "No nick available yet",
-                    "Couldn't establish CTC connection",
-                );
+                logger.error_log("DCC", RPL_NO_NICK, "Couldn't establish CTC connection");
                 break;
             }
         }

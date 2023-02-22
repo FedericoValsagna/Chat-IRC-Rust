@@ -48,7 +48,7 @@ pub fn handle_who(handler: &mut ClientHandler, data: WhoQueryMessage) {
         data,
         &mut handler.logger,
         &mut handler.client.socket.as_ref().unwrap().try_clone().unwrap(),
-        nickname
+        nickname,
     );
 }
 

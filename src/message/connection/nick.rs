@@ -84,7 +84,11 @@ impl NickMessage {
                     MessageError::ErrNickAlreadyInUse,
                 ))
             } else {
-                logger.info_log("NICK", &data.nickname, "Continuation of registration process");
+                logger.info_log(
+                    "NICK",
+                    &data.nickname,
+                    "Continuation of registration process",
+                );
                 Ok((Some(data.nickname.to_owned()), RPL_NICKOK.to_owned()))
             }
         } else {
