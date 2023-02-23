@@ -310,7 +310,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                         dcc_chat_main_window.close();
                         return glib::Continue(true);
                     }
-                    println!("Llega el siguiente mensaje via DCC: {:?}", message);
+                    println!("Incoming DCC message: {:?}", message);
                     let line_to_write = format!("{}: {}", name_of_peer.text(), message);
                     update_viewport(&dcc_chat_history, &line_to_write);
                     glib::Continue(true)
@@ -375,7 +375,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                         dcc_chat_main_window.show();
                         return glib::Continue(true);
                     }
-                    println!("Llega el siguiente mensaje via DCC: {:?}", message);
+                    println!("Incoming DCC message: {:?}", message);
                     let line_to_write = format!("{}: {}", name_of_peer.text(), message);
                     update_viewport(&dcc_chat_history, &line_to_write);
                     glib::Continue(true)

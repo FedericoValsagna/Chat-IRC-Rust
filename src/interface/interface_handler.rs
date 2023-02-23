@@ -225,7 +225,7 @@ impl InterfaceHandler {
 
     /// Sends to the server the message associated with the string passed by parameter. If the given message has a client side response is returned in this function.
     fn send_message(&mut self, line: &str) -> Result<Option<String>, std::io::Error> {
-        println!("Se está enviado el siguiente msg al server: {}", line);
+        println!("Message going to server: {}", line);
         match self.socket.as_mut() {
             Some(socket) => {
                 let message = parser::new_message(line.to_string());
@@ -252,7 +252,6 @@ impl InterfaceHandler {
                             Ok(None)
                         }
                         ServerMessage::PrivMsg(msg) => {
-                            println!("Antes de escribir en el socket msg.text: {:?}", msg.text);
                             if let Some(nick) = self.nickname.as_ref() {
                                 let line_to_write =
                                     format!("{}: {}", nick, msg.params[1..].join(" "));
@@ -454,10 +453,6 @@ impl InterfaceHandler {
             let (sender_ui, receiver_ui) =
                 glib::MainContext::channel::<String>(glib::PRIORITY_DEFAULT);
 
-            println!(
-                "Entra en accept chat. P2P Nick: {} Addr: {}",
-                nickname, address
-            );
 
             let sender_to_ui = Arc::new(Mutex::new(sender_ui));
             thread::spawn(move || {
@@ -471,7 +466,6 @@ impl InterfaceHandler {
                 .insert(nickname.to_string(), sender_ih);
             let dcc_type = get_type("DCC CHAT").unwrap();
             if let Ok(()) = connect_to_peer(address, dcc_type, (receiver_dcc, sender_dcc)) {
-                println!("Sale del connect to peer");
                 return Some(receiver_ui);
             }
             return None;
