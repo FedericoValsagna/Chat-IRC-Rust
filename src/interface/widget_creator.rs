@@ -12,6 +12,7 @@ pub type AppsWindows = (
     ApplicationWindow,
     ApplicationWindow,
     ApplicationWindow,
+    ApplicationWindow,
 );
 /// Returns all the ApplicationWindows of the application
 pub fn create_windows(builder: &gtk::Builder) -> Option<AppsWindows> {
@@ -25,6 +26,7 @@ pub fn create_windows(builder: &gtk::Builder) -> Option<AppsWindows> {
     let dcc_main_connection = builder.object("DCC_main_connection")?;
     let dcc_chat_main_window = builder.object("DCC_chat_main")?;
     let dcc_port_enter_window = builder.object("dcc_port_enter_window")?;
+    let main_login_window = builder.object("main_login_window")?;
     Some((
         login_register_window,
         main_register_window,
@@ -36,13 +38,30 @@ pub fn create_windows(builder: &gtk::Builder) -> Option<AppsWindows> {
         dcc_main_connection,
         dcc_chat_main_window,
         dcc_port_enter_window,
+        main_login_window,
+    ))
+}
+
+pub fn main_login_window_widgets(
+    builder: &gtk::Builder,
+) -> Option<(Button, Button, Entry, Entry, Entry)> {
+    let nick_login_entry = builder.object("nick_login_entry")?;
+    let pass_login_entry = builder.object("pass_login_entry")?;
+    let address_login_entry = builder.object("address_login_entry")?;
+    let general_login_button = builder.object("general_login_button")?;
+    let general_register_button = builder.object("general_register_button")?;
+    Some((
+        general_login_button,
+        general_register_button,
+        nick_login_entry,
+        pass_login_entry,
+        address_login_entry,
     ))
 }
 
 /// Returns all the widgets of the login_register_window
 pub fn login_register_window_widgets(builder: &gtk::Builder) -> Option<Button> {
     let register_button: Button = builder.object("register_button")?;
-
     Some(register_button)
 }
 

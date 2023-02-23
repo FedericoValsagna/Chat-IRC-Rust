@@ -32,10 +32,21 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         dcc_main_connection_window,
         dcc_chat_main_window,
         dcc_port_enter_window,
+        main_login_window,
     ) = create_windows(&builder).expect("Corrupt XML File");
 
     //login_register_window widgets
     let register_button = login_register_window_widgets(&builder).expect("Corrupt XML File");
+
+    //main_login_window
+
+    let (
+        general_login_button,
+        general_register_button,
+        nick_login_entry,
+        pass_login_entry,
+        address_login_entry,
+    ) = main_login_window_widgets(&builder).expect("Corrupt XML File");
 
     //main_register_window widgets
     let (
@@ -140,8 +151,9 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         &dcc_main_connection_window,
         &dcc_chat_main_window,
         &dcc_port_enter_window,
+        &main_login_window,
     ];
-    windows_application_setup(application, windows, &login_register_window);
+    windows_application_setup(application, windows, &main_login_window);
 
     //
     //
@@ -155,10 +167,47 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     );
 
     //
+    // main_login_window events
+    //
+
+    general_login_button.connect_clicked(glib::clone!(@weak client, @weak register_port_input, @weak register_username_input, @weak register_realname_input, @weak register_server_input, @weak register_hostname_input, @weak main_login_window, @weak nick_login_entry,@weak pass_login_entry, @weak address_login_entry, @weak error_explaination_label, @weak main_error_window, @weak main_chatroom_window, @weak main_register_window, @weak chat_history_label, @weak nicks_tree, @weak channels_tree, @weak nickname_collision_window, @weak channel_key_window, @weak dcc_main_connection_window,=> move |_| {
+        let widgets = (
+            nick_login_entry,
+            pass_login_entry,
+            address_login_entry,
+            error_explaination_label,
+            main_error_window,
+            main_chatroom_window,
+            main_register_window,
+            chat_history_label,
+            nicks_tree,
+            channels_tree,
+            nickname_collision_window,
+            channel_key_window,
+            dcc_main_connection_window,
+            main_login_window,
+            register_username_input,
+            register_realname_input,
+            register_server_input,
+            register_hostname_input,
+            register_port_input
+        );
+
+        login_button_event(&client, &widgets);
+    }));
+
+    general_register_button.connect_clicked(
+        glib::clone!(@weak client, @weak main_login_window, @weak main_register_window => move |_|{
+            main_login_window.hide();
+            main_register_window.show();
+        }),
+    );
+
+    //
     // main_register_window events
     //
 
-    submit_register_button.connect_clicked(glib::clone!(@weak client, @weak dcc_main_connection_window, @weak register_username_input, @weak register_realname_input, @weak register_server_input, @weak register_port_input, @weak main_register_window, @weak register_password_input ,@weak main_chatroom_window, @weak main_error_window, @weak register_nickname_input, @weak error_explaination_label, @weak register_hostname_input, @weak chat_history_label, @weak channels_tree, @weak nicks_tree, @weak channel_join_button, @weak nickname_collision_window, @weak channel_key_window => move |_| {
+    submit_register_button.connect_clicked(glib::clone!(@weak client, @weak main_login_window,@weak dcc_main_connection_window, @weak register_username_input, @weak register_realname_input, @weak register_server_input, @weak register_port_input, @weak main_register_window, @weak register_password_input ,@weak main_chatroom_window, @weak main_error_window, @weak register_nickname_input, @weak error_explaination_label, @weak register_hostname_input, @weak chat_history_label, @weak channels_tree, @weak nicks_tree, @weak channel_join_button, @weak nickname_collision_window, @weak channel_key_window => move |_| {
         let widgets = (
             register_nickname_input,
             register_username_input,
@@ -177,8 +226,8 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             nickname_collision_window,
             channel_key_window,
             dcc_main_connection_window,
+            main_login_window,
         );
-
         submit_register_button_event(&client, &widgets);
     }));
 
