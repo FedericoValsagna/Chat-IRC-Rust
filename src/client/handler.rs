@@ -74,7 +74,7 @@ impl ClientHandler {
                     ServerMessage::Who(data) => handle_who(self, data),
                     ServerMessage::WhoIs(data) => handle_whois(self, data),
                     ServerMessage::Topic(data) => handle_topic_msg(self, data),
-                    ServerMessage::Nicknames(_) => handle_nicknames(self),
+                    ServerMessage::Nicknames(data) => handle_nicknames(self, data),
                     ServerMessage::Mode(data) => handle_mode_msg(self, data),
                     ServerMessage::Kick(data) => handle_kick(self, data),
                     ServerMessage::Away(data) => handle_away(self, data),

@@ -52,12 +52,13 @@ impl Message for PartMessage {
 impl PartMessage {
     /// This function is in charge of processing the part message.  
     pub fn handle_partmsg(
-        data: PartMessage,
+        data: &PartMessage,
         channels: ChannelMap,
         logger: &mut Logger,
         stream: &mut TcpStream,
         nickname: &Option<String>,
         server: &Arc<Mutex<Server>>,
+        nick_to_log: &str,
     ) {
         let nick = if data.is_broadcast {
             &data.broadcast_sender
@@ -67,7 +68,7 @@ impl PartMessage {
         let mut handler_channels = channels.lock().unwrap();
         if PartMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
-            logger.error_log(ERR_NEEDMOREPARAMS);
+            logger.error_log("PART", nick_to_log, ERR_NEEDMOREPARAMS);
             stream.write_all(error.as_bytes()).unwrap();
             return;
         }
@@ -76,20 +77,20 @@ impl PartMessage {
                 if let Some(nick) = nick {
                     if channel.members.contains(nick) {
                         Self::remove_member_from_channel(channel, nick.to_string());
-                        logger.info_log("Logged INFO for part input");
+                        logger.info_log("LIST", nick_to_log, "LIST_OK");
                         if channel.members.is_empty() {
                             handler_channels.remove(name);
                         }
-                        Self::broadcast_message(&data, server, nick.as_ref());
+                        Self::broadcast_message(data, server, nick.as_ref());
                         return;
                     }
                     let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
-                    logger.error_log(ERR_NOTONCHANNEL);
+                    logger.error_log("PART", nick_to_log, ERR_NOTONCHANNEL);
                     stream.write_all(error.as_bytes()).unwrap();
                 }
             } else {
                 let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
-                logger.error_log(ERR_NOTONCHANNEL);
+                logger.error_log("PART", nick_to_log, ERR_NOTONCHANNEL);
                 stream.write_all(error.as_bytes()).unwrap();
             }
         });

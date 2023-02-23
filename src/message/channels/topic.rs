@@ -104,7 +104,7 @@ impl TopicMessage {
 
     /// Handles the flow when the topic message is called.
     pub fn execute_topicmsg(
-        data: TopicMessage,
+        data: &TopicMessage,
         nickname: Option<String>,
         channels: ChannelMap,
         server: &Arc<Mutex<Server>>,
@@ -138,7 +138,7 @@ impl TopicMessage {
                     Err(error) => Err(error),
                     Ok(res) => {
                         if res.1 {
-                            Self::broadcast_message(&data, server, nick);
+                            Self::broadcast_message(data, server, nick);
                         }
                         Ok(res.0)
                     }

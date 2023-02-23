@@ -57,7 +57,7 @@ impl JoinMessage {
     pub fn execute_joinmsg(
         channels: &mut ChannelMap,
         client_nick: &Option<String>,
-        data: JoinMessage,
+        data: &JoinMessage,
         server: &Arc<Mutex<Server>>,
     ) -> Option<String> {
         if JoinMessage::validate_params_amount(data.params.to_owned()) {
@@ -79,7 +79,7 @@ impl JoinMessage {
                     key.to_string(),
                     value,
                 );
-                Self::broadcast_message(&data, server, nick.as_ref());
+                Self::broadcast_message(data, server, nick.as_ref());
             } else if let (Some(Some(channel)), Some(nickname)) =
                 (handler_channels.get_mut(key), nick)
             {
@@ -94,7 +94,7 @@ impl JoinMessage {
                         if let Some(received_value) = value {
                             if k == received_value {
                                 response = Self::add_client_to_channel(nick, channel);
-                                Self::broadcast_message(&data, server, nick.as_ref());
+                                Self::broadcast_message(data, server, nick.as_ref());
                             } else {
                                 response = Some(ClientHandler::response_from(ERR_BADCHANNELKEY));
                             }
@@ -106,7 +106,7 @@ impl JoinMessage {
                     None => {
                         // Channel has no key
                         response = Self::add_client_to_channel(nick, channel);
-                        Self::broadcast_message(&data, server, nick.as_ref());
+                        Self::broadcast_message(data, server, nick.as_ref());
                     }
                 }
             } else {

@@ -56,7 +56,7 @@ impl Message for PrivateMessage {
 impl PrivateMessage {
     /// Handles the private message and calls send_message method
     pub fn send_privmsg(
-        data: PrivateMessage,
+        data: &PrivateMessage,
         nickname: Option<String>,
         stream: &Option<TcpStream>,
         channels: ChannelMap,
@@ -65,7 +65,7 @@ impl PrivateMessage {
         if let (Ok(channels), Ok(server), Some(stream)) = (channels.lock(), server.lock(), stream) {
             if let (Some(sender_nick), Ok(clients)) = (nickname, server.registered_clients.lock()) {
                 let sender = (&sender_nick, stream);
-                Self::send_message(sender, &data, &clients, &channels, &server)?;
+                Self::send_message(sender, data, &clients, &channels, &server)?;
                 Self::broadcast_message(
                     data.is_broadcast,
                     &server,

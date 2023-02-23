@@ -41,7 +41,7 @@ impl Message for ClientInfoMsg {
 impl ClientInfoMsg {
     pub fn execute_client_information(
         sender: &Arc<Mutex<Sender<Signal>>>,
-        data: ClientInfoMsg,
+        data: &ClientInfoMsg,
     ) -> Result<(), InternalServerError> {
         if Self::validate_params_amount(data.params.clone()) {
             return Err(InternalServerError::MessageError(
@@ -57,7 +57,7 @@ impl ClientInfoMsg {
     }
 }
 
-fn build_client_data(data: ClientInfoMsg) -> Client {
+fn build_client_data(data: &ClientInfoMsg) -> Client {
     Client {
         nickname: Some(data.params[0].to_string()),
         hostname: Some(data.params[1].to_string()),
@@ -114,7 +114,7 @@ mod client_info_tests {
         client_info_data.params.push("false".to_string());
         client_info_data.params.push("".to_string());
 
-        let built_client = self::build_client_data(client_info_data);
+        let built_client = self::build_client_data(&client_info_data);
         println!("{:?}", built_client);
 
         assert_eq!(built_client.nickname, Some("mickey_mouse".to_string()));

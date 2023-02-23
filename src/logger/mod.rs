@@ -102,14 +102,18 @@ impl Logger {
         }
     }
 
-    pub fn error_log(&mut self, error_msg: &str) {
+    pub fn error_log(&mut self, kind_of_msg: &str, nick: &str, error_msg: &str) {
         let mut error_msg = error_msg.to_owned();
         if error_msg.ends_with(CRLF) {
             error_msg.pop(); // remove CR
             error_msg.pop(); // remove LF
         }
+        let log = format!(
+            "MSG: {} - NICK: {} - REPLY: {}",
+            kind_of_msg, nick, error_msg
+        );
         if let Ok(sender) = self.sender.lock() {
-            match sender.send(Signal::DataToLog(error_msg.clone())) {
+            match sender.send(Signal::DataToLog(log)) {
                 Ok(_) => println!("{}", error_msg),
                 Err(_) => println!("Error when registring log to db"),
             }
@@ -127,11 +131,14 @@ impl Logger {
         }
     }
 
-    pub fn info_log(&mut self, log_msg: &str) {
-        let log_to_write = "INFO: OK_REPLY\n".to_string();
+    pub fn info_log(&mut self, kind_of_msg: &str, nick: &str, message: &str) {
+        let log = format!(
+            "MSG: {} - NICK: {} - REPLY: OK {}\n",
+            kind_of_msg, nick, message
+        );
         if let Ok(sender) = self.sender.lock() {
-            match sender.send(Signal::DataToLog(log_to_write)) {
-                Ok(_) => println!("{}", log_msg),
+            match sender.send(Signal::DataToLog(log.clone())) {
+                Ok(_) => println!("{}", log),
                 Err(_) => println!("Error when registring log to db"),
             }
         }
