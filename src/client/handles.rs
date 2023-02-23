@@ -20,78 +20,85 @@ use crate::message::info::whois::WhoIsQueryMessage;
 use crate::message::server::client_information::ClientInfoMsg;
 use crate::message::server::server_msg::ServerMsg;
 use crate::message::server::server_quit::ServerQuitMessage;
-use crate::utils::constants::{RPL_NO_NICK, RPL_UMODE, RPL_YOUREOPER};
+use crate::message::Message;
+use crate::utils::constants::{RPL_UMODE, RPL_YOUREOPER};
 
 pub fn handle_away(handler: &mut ClientHandler, data: AwayMessage) {
     AwayMessage::handle_awaymsg(&data, handler.client.nickname.clone(), &handler.server);
 }
 
 pub fn handle_kick(handler: &mut ClientHandler, data: KickMessage) {
+    let nick_to_log = data.get_nickname_or_no_nick_reply(&handler.client.nickname);
     KickMessage::handle_kickmsg(
-        data,
+        &data,
         &mut handler.logger,
         &handler.client.nickname,
         handler.channels.clone(),
         &mut handler.client.socket.as_ref().unwrap().try_clone().unwrap(),
         &handler.server,
+        nick_to_log,
     );
 }
 
 pub fn handle_who(handler: &mut ClientHandler, data: WhoQueryMessage) {
-    let nickname = if let Some(nick) = &handler.client.nickname {
-        nick
-    } else {
-        RPL_NO_NICK
-    };
+    let nick_to_log = data.get_nickname_or_no_nick_reply(&handler.client.nickname);
     WhoQueryMessage::handle_whomsg(
         &handler.server,
-        data,
+        &data,
         &mut handler.logger,
         &mut handler.client.socket.as_ref().unwrap().try_clone().unwrap(),
-        nickname,
+        nick_to_log,
     );
 }
 
 pub fn handle_quit(handler: &mut ClientHandler, data: QuitMessage) {
+    let nick_to_log = data.get_nickname_or_no_nick_reply(&handler.client.nickname);
     if QuitMessage::handle_quitmsg(
         &data,
         &mut handler.logger,
         handler.client.nickname.clone(),
         &handler.server,
+        nick_to_log,
     ) {
         handler.logger.stop();
     }
 }
 
 pub fn handle_list(handler: &mut ClientHandler, data: ListMessage) {
+    let nick_to_log = data.get_nickname_or_no_nick_reply(&handler.client.nickname);
     ListMessage::handle_listmsg(
-        data,
+        &data,
         &mut handler.logger,
         &mut handler.client.socket.as_ref().unwrap().try_clone().unwrap(),
         handler.channels.clone(),
         handler.client.nickname.clone(),
+        nick_to_log,
     );
 }
 
 pub fn handle_invite(handler: &mut ClientHandler, data: InviteMessage) {
+    let nick_to_log = data.get_nickname_or_no_nick_reply(&handler.client.nickname);
     InviteMessage::handle_invitemsg(
-        data,
+        &data,
         handler.channels.clone(),
         &mut handler.logger,
         &mut handler.client.socket.as_ref().unwrap().try_clone().unwrap(),
         &handler.client.nickname,
         &handler.server,
+        nick_to_log,
     );
 }
 
 pub fn handle_part(handler: &mut ClientHandler, data: PartMessage) {
+    let nick_to_log = data.get_nickname_or_no_nick_reply(&handler.client.nickname);
     PartMessage::handle_partmsg(
-        data,
+        &data,
         handler.channels.clone(),
         &mut handler.logger,
         &mut handler.client.socket.as_ref().unwrap().try_clone().unwrap(),
         &handler.client.nickname,
         &handler.server,
+        nick_to_log,
     );
 }
 
@@ -101,26 +108,23 @@ pub fn handle_notice(handler: &ClientHandler, data: NoticeMessage) {
     }
 }
 
-pub fn handle_nicknames(handler: &mut ClientHandler) {
+pub fn handle_nicknames(handler: &mut ClientHandler, data: NicknamesMessage) {
+    let nick_to_log = data.get_nickname_or_no_nick_reply(&handler.client.nickname);
     if let Ok(server) = handler.server.lock() {
         NicknamesMessage::handle_nicknamesmsg(
             &server.registered_clients,
             &mut handler.logger,
             &mut handler.client.socket.as_ref().unwrap().try_clone().unwrap(),
-            &handler.client.nickname,
+            nick_to_log,
         );
     }
 }
 
 pub fn handle_whois(handler: &mut ClientHandler, data: WhoIsQueryMessage) {
-    let nick_to_log = if let Some(nickname) = &handler.client.nickname {
-        nickname
-    } else {
-        RPL_NO_NICK
-    };
+    let nick_to_log = data.get_nickname_or_no_nick_reply(&handler.client.nickname);
     if let Ok(server) = handler.server.lock() {
         WhoIsQueryMessage::handle_whoismsg(
-            data,
+            &data,
             &mut handler.logger,
             &mut handler.client.socket.as_ref().unwrap().try_clone().unwrap(),
             server.registered_clients.clone(),
@@ -135,11 +139,7 @@ pub fn handle_privmsg(handler: &mut ClientHandler, data: PrivateMessage) {
     } else {
         handler.client.nickname.clone()
     };
-    let nickname = if let Some(nick) = &handler.client.nickname {
-        nick
-    } else {
-        RPL_NO_NICK
-    };
+    let nick_to_log = data.get_nickname_or_no_nick_reply(&handler.client.nickname);
     if let Err(error) = PrivateMessage::send_privmsg(
         &data,
         nick,
@@ -149,9 +149,11 @@ pub fn handle_privmsg(handler: &mut ClientHandler, data: PrivateMessage) {
     ) {
         handler
             .logger
-            .error_log("PRIVMSG", nickname, &(error.to_string() + "\n"))
+            .error_log("PRIVMSG", nick_to_log, &(error.to_string() + "\n"))
     } else {
-        handler.logger.info_log("PRIVMSG", nickname, "OK_PRIVMSG");
+        handler
+            .logger
+            .info_log("PRIVMSG", nick_to_log, "OK_PRIVMSG");
     }
 }
 
@@ -169,30 +171,22 @@ pub fn handle_server_quit(handler: &mut ClientHandler, data: ServerQuitMessage) 
             is_oper = client.is_operator.is_some();
         }
     }
+    let nick_to_log = data.get_nickname_or_no_nick_reply(&handler.client.nickname);
     if let Err(err) =
         ServerQuitMessage::execute_squit(&data, &server.sender, Some(is_oper), server.is_root)
     {
         let res = ClientHandler::response_from(&err.to_string());
-        let nickname = if let Some(nickname) = nick {
-            nickname
-        } else {
-            RPL_NO_NICK
-        };
         handler
             .logger
-            .error_log("QUIT", nickname, &(err.to_string() + "\n"));
+            .error_log("QUIT", nick_to_log, &(err.to_string() + "\n"));
         ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), res);
     }
 }
 
 pub fn handle_mode_msg(handler: &mut ClientHandler, data: ModeMessage) {
-    let nick = if let Some(nick) = &handler.client.nickname {
-        nick
-    } else {
-        RPL_NO_NICK
-    };
+    let nick_to_log = data.get_nickname_or_no_nick_reply(&handler.client.nickname);
     match ModeMessage::execute_modemsg(
-        data,
+        &data,
         handler.client.nickname.clone(),
         handler.channels.clone(),
         &handler.server,
@@ -201,61 +195,51 @@ pub fn handle_mode_msg(handler: &mut ClientHandler, data: ModeMessage) {
             handler.client.is_invisible = is_invisible;
             handler.client.is_server_notice_receiver = is_server_notice;
             handler.client.is_operator = is_oper;
-            handler.logger.info_log("MODE", nick, RPL_UMODE);
+            handler.logger.info_log("MODE", nick_to_log, RPL_UMODE);
         }
         Ok(None) => {
-            handler.logger.info_log("MODE", nick, RPL_UMODE);
+            handler.logger.info_log("MODE", nick_to_log, RPL_UMODE);
         }
         Err(res) => {
             let response = ClientHandler::response_from(&res.to_string());
             ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), response);
             handler
                 .logger
-                .error_log("MODE", nick, &(res.to_string() + "\n"));
+                .error_log("MODE", nick_to_log, &(res.to_string() + "\n"));
         }
     }
 }
 
 pub fn handle_server_msg(handler: &mut ClientHandler, data: ServerMsg) {
     let server = handler.server.lock().unwrap();
-    let nick = if let Some(nick) = &handler.client.nickname {
-        nick
-    } else {
-        RPL_NO_NICK
-    };
+    let nick_to_log = data.get_nickname_or_no_nick_reply(&handler.client.nickname);
     if let Err(err) =
         ServerMsg::execute_server(&server, &data.name, &data.hop_count, &data.server_port)
     {
         handler
             .logger
-            .error_log("SERVER", nick, &(err.to_string() + "\n"));
+            .error_log("SERVER", nick_to_log, &(err.to_string() + "\n"));
     }
 }
 
 pub fn handle_client_info_msg(handler: &mut ClientHandler, data: ClientInfoMsg) {
     let server = handler.server.lock().unwrap();
-    let nick = if let Some(nick) = &handler.client.nickname {
-        nick
-    } else {
-        RPL_NO_NICK
-    };
-    if let Err(err) = ClientInfoMsg::execute_client_information(&server.sender, data) {
+    let nick_to_log = data.get_nickname_or_no_nick_reply(&handler.client.nickname);
+    if let Err(err) = ClientInfoMsg::execute_client_information(&server.sender, &data) {
         handler
             .logger
-            .error_log("CLIENT INFO", nick, &err.to_string());
+            .error_log("CLIENT INFO", nick_to_log, &err.to_string());
     } else {
-        handler.logger.info_log("CLIINFO", nick, "CLIINFO_OK");
+        handler
+            .logger
+            .info_log("CLIINFO", nick_to_log, "CLIINFO_OK");
     }
 }
 
 pub fn handle_topic_msg(handler: &mut ClientHandler, data: TopicMessage) {
-    let nick = if let Some(nick) = &handler.client.nickname {
-        nick
-    } else {
-        RPL_NO_NICK
-    };
+    let nick_to_log = data.get_nickname_or_no_nick_reply(&handler.client.nickname);
     match TopicMessage::execute_topicmsg(
-        data,
+        &data,
         handler.client.nickname.clone(),
         handler.channels.clone(),
         &handler.server,
@@ -265,37 +249,33 @@ pub fn handle_topic_msg(handler: &mut ClientHandler, data: TopicMessage) {
             ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), res_msg);
             handler
                 .logger
-                .error_log("TOPIC", nick, &(error.to_string() + "\n"));
+                .error_log("TOPIC", nick_to_log, &(error.to_string() + "\n"));
         }
         Ok(res) => {
             let res_msg = ClientHandler::response_from(&res);
             ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), res_msg);
             let log = format!("TOPIC_RES: {:?}", res);
-            handler.logger.info_log("TOPIC", nick, &log);
+            handler.logger.info_log("TOPIC", nick_to_log, &log);
         }
     }
 }
 
 pub fn handle_names_msg(handler: &mut ClientHandler, data: NamesMessage) {
-    let nick = if let Some(nick) = &handler.client.nickname {
-        nick
-    } else {
-        RPL_NO_NICK
-    };
+    let nick_to_log = data.get_nickname_or_no_nick_reply(&handler.client.nickname);
     match NamesMessage::execute_namesmsg(
-        data,
+        &data,
         handler.channels.clone(),
         handler.client.nickname.clone().as_ref(),
         &mut handler.client.socket.as_ref().unwrap().try_clone().unwrap(),
         &mut handler.logger,
     ) {
-        Ok(_) => handler.logger.info_log("NAMES", nick, "NAMES_OK"),
+        Ok(_) => handler.logger.info_log("NAMES", nick_to_log, "NAMES_OK"),
         Err(error) => {
             let res_msg = ClientHandler::response_from(&error.to_string());
             ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), res_msg);
             handler
                 .logger
-                .error_log("NAMES", nick, &(error.to_string() + "\n"));
+                .error_log("NAMES", nick_to_log, &(error.to_string() + "\n"));
         }
     };
 }
@@ -311,23 +291,18 @@ pub fn handle_oper_msg(handler: &mut ClientHandler, data: OperatorMessage) {
         }
     }
     let client_data = (
-        // Oper ahora mismo no funciona xq se toma la data del client handler en vez de db y no están los cambios como para modificar el clienthandler
         Some(is_user_oper),
         handler.client.password.clone(),
         &handler.client.nickname,
     );
-    let nick = if let Some(nick) = &handler.client.nickname {
-        nick
-    } else {
-        RPL_NO_NICK
-    };
+    let nick_to_log = data.get_nickname_or_no_nick_reply(&handler.client.nickname);
     match OperatorMessage::execute_opermsg(
         &mut handler.logger,
         &data,
         &mut clients,
         &server,
         client_data,
-        nick,
+        nick_to_log,
     ) {
         Ok(_) => {
             if data.is_broadcast {
@@ -355,18 +330,15 @@ pub fn handle_oper_msg(handler: &mut ClientHandler, data: OperatorMessage) {
 pub fn handle_usermsg(handler: &mut ClientHandler, data: UserMessage) {
     let server = handler.server.clone();
     let server = server.lock().unwrap();
-    let nick = if let Some(nick) = handler.client.nickname.clone() {
-        nick
-    } else {
-        RPL_NO_NICK.to_owned()
-    };
+    let nick = handler.client.nickname.clone();
+    let nick_to_log = data.get_nickname_or_no_nick_reply(&nick);
     match UserMessage::execute_usermsg(
         &mut handler.logger,
         &data,
         handler.client.is_registered,
         server.database.as_ref(),
         &server.registered_clients,
-        &nick,
+        nick_to_log,
     ) {
         Ok(is_oper) => {
             handler.client.is_operator = is_oper;
@@ -394,7 +366,7 @@ pub fn handle_usermsg(handler: &mut ClientHandler, data: UserMessage) {
             UserMessage::register_client_to_db(server.database.as_ref(), data_to_write);
             let msg = ClientHandler::response_from("RPL_USEROK");
             ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), msg);
-            handler.logger.info_log("USER", &nick, "RPL_USEROK");
+            handler.logger.info_log("USER", nick_to_log, "RPL_USEROK");
         }
         Err(res) => {
             ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), res);
@@ -426,11 +398,7 @@ pub fn handle_nick_msg(handler: &mut ClientHandler, data: NickMessage) {
 
 pub fn handle_pass_msg(handler: &mut ClientHandler, data: PasswordMessage) {
     let server = handler.server.lock().unwrap();
-    let nick = if let Some(nick) = &handler.client.nickname {
-        nick
-    } else {
-        RPL_NO_NICK
-    };
+    let nick_to_log = data.get_nickname_or_no_nick_reply(&handler.client.nickname);
     match PasswordMessage::execute_passmsg(
         &mut handler.logger,
         &data,
@@ -441,7 +409,7 @@ pub fn handle_pass_msg(handler: &mut ClientHandler, data: PasswordMessage) {
             handler.client.password = Some(res);
             let reply = ClientHandler::response_from("RPL_PASSOK");
             ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), reply);
-            handler.logger.info_log("PASS", nick, "RPL_PASSOK");
+            handler.logger.info_log("PASS", nick_to_log, "RPL_PASSOK");
         }
         Err(err) => {
             ClientHandler::send_response(
@@ -453,18 +421,14 @@ pub fn handle_pass_msg(handler: &mut ClientHandler, data: PasswordMessage) {
 }
 
 pub fn handle_join_msg(handler: &mut ClientHandler, data: JoinMessage) {
-    let nick = if let Some(nick) = &handler.client.nickname {
-        nick
-    } else {
-        RPL_NO_NICK
-    };
+    let nick_to_log = data.get_nickname_or_no_nick_reply(&handler.client.nickname);
     if let Some(res) = JoinMessage::execute_joinmsg(
         &mut handler.channels,
         &handler.client.nickname,
-        data,
+        &data,
         &handler.server,
     ) {
-        handler.logger.info_log("JOIN", nick, "JOIN_OK");
+        handler.logger.info_log("JOIN", nick_to_log, "JOIN_OK");
         ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), res);
     }
 }
