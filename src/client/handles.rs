@@ -268,6 +268,7 @@ pub fn handle_names_msg(handler: &mut ClientHandler, data: NamesMessage) {
         handler.client.nickname.clone().as_ref(),
         &mut handler.client.socket.as_ref().unwrap().try_clone().unwrap(),
         &mut handler.logger,
+        nick_to_log,
     ) {
         Ok(_) => handler.logger.info_log("NAMES", nick_to_log, "NAMES_OK"),
         Err(error) => {

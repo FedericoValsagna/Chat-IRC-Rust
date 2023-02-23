@@ -5,7 +5,7 @@ use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
-use crate::utils::constants::{RPL_NAMREPLY, RPL_NO_NICK};
+use crate::utils::constants::RPL_NAMREPLY;
 use std::collections::hash_map::RandomState;
 use std::collections::HashMap;
 use std::io::Write;
@@ -84,6 +84,7 @@ impl NamesMessage {
         nickname: Option<&String>,
         stream: &mut TcpStream,
         logger: &mut Logger,
+        nick_to_log: &str,
     ) -> Result<(), InternalServerError> {
         let channels = channels.lock().unwrap();
         let res: String;
@@ -98,11 +99,6 @@ impl NamesMessage {
         }
         let res = ClientHandler::response_from(&res);
         stream.write_all(res.as_bytes()).unwrap();
-        let nick_to_log = if let Some(nick) = nickname {
-            nick
-        } else {
-            RPL_NO_NICK
-        };
         logger.info_log("NAMES", nick_to_log, "NAMES_OK");
         Ok(())
     }

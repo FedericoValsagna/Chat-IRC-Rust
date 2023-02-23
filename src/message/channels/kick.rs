@@ -9,7 +9,6 @@ use crate::parser;
 use crate::parser::command::Command;
 use crate::server::Server;
 use crate::threads::signals::Signal;
-use crate::utils::constants::RPL_NO_NICK;
 use std::collections::hash_map::RandomState;
 use std::collections::HashMap;
 use std::io::Write;
@@ -89,9 +88,14 @@ impl KickMessage {
             stream.write_all(error.to_string().as_bytes()).unwrap();
             return false;
         };
-        if let Err(error) =
-            Self::handle_not_on_channel(data, logger, &mut handler_channels, server, nick)
-        {
+        if let Err(error) = Self::handle_not_on_channel(
+            data,
+            logger,
+            &mut handler_channels,
+            server,
+            nick,
+            nick_to_log,
+        ) {
             stream.write_all(error.to_string().as_bytes()).unwrap();
         } else {
             logger.info_log("KICK", nick_to_log, "KICK_OK");
@@ -159,12 +163,8 @@ impl KickMessage {
         handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>, RandomState>>,
         server: &Arc<Mutex<Server>>,
         nick: &Option<String>,
+        nick_to_log: &str,
     ) -> Result<(), InternalServerError> {
-        let nick_to_log = if let Some(nickname) = nick {
-            nickname
-        } else {
-            RPL_NO_NICK
-        };
         if let Some(Some(channel)) = handler_channels.get(&data.channel) {
             if !channel.members.contains(&data.user) {
                 logger.error_log("KICK", nick_to_log, ERR_NOTONCHANNEL);
