@@ -8,7 +8,7 @@ use crate::parser;
 use crate::parser::command::Command;
 use crate::server::Server;
 use crate::threads::signals::Signal;
-use crate::utils::constants::{RPL_INVITING, RPL_NO_NICK};
+use crate::utils::constants::RPL_INVITING;
 use crate::{channel::Channel, message::Message};
 use std::collections::HashMap;
 use std::io::Write;
@@ -58,18 +58,14 @@ impl Message for InviteMessage {
 impl InviteMessage {
     /// This function is in charge of processing the invite mesasage.  
     pub fn handle_invitemsg(
-        data: InviteMessage,
+        data: &InviteMessage,
         channels: ChannelMap,
         logger: &mut Logger,
         stream: &mut TcpStream,
         nickname: &Option<String>,
         server: &Arc<Mutex<Server>>,
+        nick_to_log: &str,
     ) {
-        let nick_to_log = if let Some(nickname) = nickname {
-            nickname
-        } else {
-            RPL_NO_NICK
-        };
         let mut channels_lock = channels.lock().unwrap();
         let server = server.lock().unwrap();
         let clients_info_db = server.registered_clients.lock().unwrap();
@@ -94,7 +90,7 @@ impl InviteMessage {
                     stream.write_all(error.as_bytes()).unwrap();
                 }
                 if let Some(nick) = nick {
-                    Self::broadcast_message(&data, &server, nick);
+                    Self::broadcast_message(data, &server, nick);
                 }
                 return;
             }
@@ -116,7 +112,7 @@ impl InviteMessage {
                 if channels_lock.contains_key(&data.channel) {
                     Self::add_nick_to_invitees(
                         &mut channels_lock,
-                        &data,
+                        data,
                         stream,
                         logger,
                         nick_to_log,
@@ -126,16 +122,16 @@ impl InviteMessage {
                     || data.is_broadcast && !server.is_root
                 {
                     println!("CREATING CHANNEL...");
-                    Self::create_channel(nick, &mut channels_lock, &data);
+                    Self::create_channel(nick, &mut channels_lock, data);
                     Self::add_nick_to_invitees(
                         &mut channels_lock,
-                        &data,
+                        data,
                         stream,
                         logger,
                         nick_to_log,
                     );
                 }
-                Self::broadcast_message(&data, &server, nick_broadcaster);
+                Self::broadcast_message(data, &server, nick_broadcaster);
             }
             return;
         }
@@ -170,7 +166,7 @@ impl InviteMessage {
                     stream.write_all(res.as_bytes()).unwrap();
                 }
                 logger.info_log("INVITE", nick_to_log, "INVITE_OK");
-                Self::broadcast_message(&data, &server, client_inviter_nickname);
+                Self::broadcast_message(data, &server, client_inviter_nickname);
             } else {
                 println!("CHECKPOINT 4");
                 let error = ClientHandler::response_from(ERR_NOSUCHNICK);
@@ -180,11 +176,11 @@ impl InviteMessage {
         } else {
             println!("CHECKPOINT AFTER BROADCAST");
             // If channel doesn't exists first it creates it. Particularly with the invite only tag
-            Self::create_channel(nick, &mut channels_lock, &data);
+            Self::create_channel(nick, &mut channels_lock, data);
             // Then it invites the person to it.
-            Self::add_nick_to_invitees(&mut channels_lock, &data, stream, logger, nick_to_log);
+            Self::add_nick_to_invitees(&mut channels_lock, data, stream, logger, nick_to_log);
             if let Some(nick) = nick {
-                Self::broadcast_message(&data, &server, nick);
+                Self::broadcast_message(data, &server, nick);
             };
         }
     }

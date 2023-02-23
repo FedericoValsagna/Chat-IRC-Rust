@@ -61,18 +61,18 @@ impl OperatorMessage {
         clients: &mut HashMap<String, Client>,
         server: &MutexGuard<Server>,
         client_data: (Option<bool>, Option<String>, &Option<String>),
-        nick: &str,
+        nick_to_log: &str,
     ) -> Result<Option<bool>, InternalServerError> {
         let (is_operator, password, sender_nick) = client_data;
         if !Self::valid_params(data) {
-            logger.error_log("OPER", nick, ERR_NEEDMOREPARAMS);
+            logger.error_log("OPER", nick_to_log, ERR_NEEDMOREPARAMS);
             return Err(InternalServerError::MessageError(
                 MessageError::ErrNeedmoreparams,
             ));
         }
         if let Some(is_oper) = is_operator {
             if !is_oper && !data.is_broadcast {
-                logger.error_log("OPER", nick, ERR_NOOPERHOST);
+                logger.error_log("OPER", nick_to_log, ERR_NOOPERHOST);
                 return Err(InternalServerError::MessageError(
                     MessageError::ErrNooperhost,
                 ));
@@ -83,7 +83,7 @@ impl OperatorMessage {
 
         if let Some(pass) = &password {
             if pass != &own_pass {
-                logger.error_log("OPER", nick, ERR_PASSWDMISMATCH);
+                logger.error_log("OPER", nick_to_log, ERR_PASSWDMISMATCH);
                 return Err(InternalServerError::MessageError(
                     MessageError::ErrPasswdmismatch,
                 ));
@@ -96,16 +96,16 @@ impl OperatorMessage {
         }
 
         if Some(own_pass) != password && !data.is_broadcast {
-            logger.error_log("OPER", nick, ERR_PASSWDMISMATCH);
+            logger.error_log("OPER", nick_to_log, ERR_PASSWDMISMATCH);
             Err(InternalServerError::MessageError(
                 MessageError::ErrPasswdmismatch,
             ))
         } else if let Some(client_info) = clients.get_mut(user) {
             client_info.is_operator = Some(true);
-            logger.info_log("OPER", nick, "OPER_OK");
+            logger.info_log("OPER", nick_to_log, "OPER_OK");
             Ok(Some(true))
         } else {
-            logger.error_log("OPER", nick, ERR_NOSUCHNICK);
+            logger.error_log("OPER", nick_to_log, ERR_NOSUCHNICK);
             Err(InternalServerError::MessageError(
                 MessageError::ErrNosuchnick,
             ))

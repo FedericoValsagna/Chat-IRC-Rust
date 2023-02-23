@@ -58,7 +58,7 @@ type ModeOptions = (Option<bool>, Option<bool>, Option<bool>);
 impl ModeMessage {
     /// Function to be called in order to perform the MODE message. It returns an empty result if Ok and an error to be logged with send_error_response
     pub fn execute_modemsg(
-        data: ModeMessage,
+        data: &ModeMessage,
         nickname: Option<String>,
         channels: ChannelMap,
         server: &Arc<Mutex<Server>>,
@@ -74,11 +74,11 @@ impl ModeMessage {
 
         if let Some(channel_identifier_character) = data.name.chars().next() {
             if channel_identifier_character == '#' || channel_identifier_character == '&' {
-                ModeMessage::handle_channel_mode(&data, &client_nickname, channels)?;
-                Self::broadcast_message(&data, server, &client_nickname);
+                ModeMessage::handle_channel_mode(data, &client_nickname, channels)?;
+                Self::broadcast_message(data, server, &client_nickname);
             } else {
-                values = Some(ModeMessage::handle_nickname_mode(&data, &client_nickname)?);
-                Self::broadcast_message(&data, server, &client_nickname);
+                values = Some(ModeMessage::handle_nickname_mode(data, &client_nickname)?);
+                Self::broadcast_message(data, server, &client_nickname);
             }
         } else {
             return Err(InternalServerError::MessageError(

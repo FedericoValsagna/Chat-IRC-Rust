@@ -59,29 +59,26 @@ impl Message for KickMessage {
 impl KickMessage {
     /// This function is in char of processing the Kick Message.
     pub fn handle_kickmsg(
-        data: KickMessage,
+        data: &KickMessage,
         logger: &mut Logger,
         nick: &Option<String>,
         channels: ChannelMap,
         stream: &mut TcpStream,
         server: &Arc<Mutex<Server>>,
+        nick_to_log: &str,
     ) -> bool {
         let nick = if data.is_broadcast {
             &data.broadcast_sender
         } else {
             nick
         };
-        let nick_to_log = if let Some(nickname) = nick {
-            nickname
-        } else {
-            RPL_NO_NICK
-        };
         let mut handler_channels = channels.lock().unwrap();
-        if let Err(error) = Self::handle_params(&data, logger, nick_to_log) {
+        if let Err(error) = Self::handle_params(data, logger, nick_to_log) {
             stream.write_all(error.to_string().as_bytes()).unwrap();
             return false;
         };
-        if let Err(error) = Self::handle_no_such_channel(&data, logger, &handler_channels, nick_to_log)
+        if let Err(error) =
+            Self::handle_no_such_channel(data, logger, &handler_channels, nick_to_log)
         {
             stream.write_all(error.to_string().as_bytes()).unwrap();
             return false;
@@ -93,7 +90,7 @@ impl KickMessage {
             return false;
         };
         if let Err(error) =
-            Self::handle_not_on_channel(&data, logger, &mut handler_channels, server, nick)
+            Self::handle_not_on_channel(data, logger, &mut handler_channels, server, nick)
         {
             stream.write_all(error.to_string().as_bytes()).unwrap();
         } else {

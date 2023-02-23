@@ -5,7 +5,7 @@ use crate::logger::Logger;
 use crate::message::Message;
 use crate::parser;
 use crate::parser::command::Command;
-use crate::utils::constants::{RPL_LIST, RPL_LISTEND, RPL_NO_NICK};
+use crate::utils::constants::{RPL_LIST, RPL_LISTEND};
 use std::collections::HashMap;
 use std::io::Write;
 use std::net::TcpStream;
@@ -50,17 +50,13 @@ impl Message for ListMessage {
 impl ListMessage {
     /// This function is in charge of processing the list message.  
     pub fn handle_listmsg(
-        data: ListMessage,
+        data: &ListMessage,
         logger: &mut Logger,
         stream: &mut TcpStream,
         channels: ChannelMap,
         nickname: Option<String>,
+        nick_to_log: &str,
     ) {
-        let nick_to_log = if let Some(nickname) = nickname.as_ref() {
-            nickname
-        } else {
-            RPL_NO_NICK
-        };
         if ListMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
             logger.error_log("LIST", nick_to_log, ERR_NEEDMOREPARAMS);

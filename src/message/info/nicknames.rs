@@ -1,7 +1,7 @@
 use crate::client::Client;
 use crate::client::{handler::ClientHandler, ClientMap};
 use crate::logger::Logger;
-use crate::utils::constants::{RPL_NICKNAMES, RPL_NO_NICK};
+use crate::utils::constants::RPL_NICKNAMES;
 use crate::{
     message::Message,
     parser::{self, command::Command},
@@ -49,15 +49,10 @@ impl NicknamesMessage {
         clients: &ClientMap,
         logger: &mut Logger,
         stream: &mut TcpStream,
-        nick: &Option<String>,
+        nick_to_log: &str,
     ) {
         let res = Self::display_nicknames(clients);
         stream.write_all(res.as_bytes()).unwrap();
-        let nick_to_log = if let Some(nickname) = nick {
-            nickname
-        } else {
-            RPL_NO_NICK
-        };
         logger.info_log("NICKNAMES", nick_to_log, "NICKNAMES_OK");
     }
 

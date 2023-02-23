@@ -86,10 +86,10 @@ impl WhoQueryMessage {
     /// This function is in charge of processing the who message.  
     pub fn handle_whomsg(
         server: &Arc<Mutex<Server>>,
-        data: WhoQueryMessage,
+        data: &WhoQueryMessage,
         logger: &mut Logger,
         stream: &mut TcpStream,
-        nick: &str,
+        nick_to_log: &str,
     ) {
         if let Ok(server) = server.lock() {
             let users =
@@ -97,7 +97,7 @@ impl WhoQueryMessage {
             let res = WhoQueryMessage::build_response(users);
             let res = ClientHandler::response_from(&res);
             if let Err(error) = stream.write_all(res.as_bytes()) {
-                logger.error_log("WHO", nick, &(error.to_string() + "\n"));
+                logger.error_log("WHO", nick_to_log, &(error.to_string() + "\n"));
             }
         }
     }

@@ -5,7 +5,7 @@ use crate::parser;
 use crate::parser::command::Command;
 use crate::server::Server;
 use crate::threads::signals::Signal;
-use crate::utils::constants::{CRLF, RPL_NO_NICK};
+use crate::utils::constants::CRLF;
 use std::collections::HashMap;
 use std::io::Write;
 use std::sync::mpsc::Sender;
@@ -71,16 +71,12 @@ impl QuitMessage {
         logger: &mut Logger,
         nickname: Option<String>,
         server: &Arc<Mutex<Server>>,
+        nick_to_log: &str,
     ) -> bool {
         let nick = if data.is_broadcast {
             &data.broadcast_sender
         } else {
             &nickname
-        };
-        let nick_to_log = if let Some(nickname) = nick {
-            nickname
-        } else {
-            RPL_NO_NICK
         };
         let server = server.lock().unwrap();
         let mut clients = server.registered_clients.lock().unwrap();

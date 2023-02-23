@@ -7,7 +7,6 @@ use crate::parser;
 use crate::parser::command::Command;
 use crate::server::Server;
 use crate::threads::signals::Signal;
-use crate::utils::constants::RPL_NO_NICK;
 use std::io::Write;
 use std::net::TcpStream;
 use std::sync::mpsc::Sender;
@@ -53,22 +52,18 @@ impl Message for PartMessage {
 impl PartMessage {
     /// This function is in charge of processing the part message.  
     pub fn handle_partmsg(
-        data: PartMessage,
+        data: &PartMessage,
         channels: ChannelMap,
         logger: &mut Logger,
         stream: &mut TcpStream,
         nickname: &Option<String>,
         server: &Arc<Mutex<Server>>,
+        nick_to_log: &str,
     ) {
         let nick = if data.is_broadcast {
             &data.broadcast_sender
         } else {
             nickname
-        };
-        let nick_to_log = if let Some(nickname) = nick {
-            nickname
-        } else {
-            RPL_NO_NICK
         };
         let mut handler_channels = channels.lock().unwrap();
         if PartMessage::validate_params_amount(data.params.to_owned()) {
@@ -86,7 +81,7 @@ impl PartMessage {
                         if channel.members.is_empty() {
                             handler_channels.remove(name);
                         }
-                        Self::broadcast_message(&data, server, nick.as_ref());
+                        Self::broadcast_message(data, server, nick.as_ref());
                         return;
                     }
                     let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
