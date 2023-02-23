@@ -5,6 +5,7 @@ pub mod info;
 pub mod server;
 
 use crate::parser::command::Command;
+use crate::utils::constants::RPL_NO_NICK;
 use std::io::Write;
 
 use self::channels::invite::InviteMessage;
@@ -70,4 +71,12 @@ pub trait Message {
     fn write_to(&self, stream: &mut dyn Write) -> std::io::Result<()>;
 
     fn validate_params_amount(params: Vec<String>) -> bool;
+
+    fn get_nickname_or_no_nick_reply<'a>(&'a self, nickname: &'a Option<String>) -> &str {
+        if let Some(nick) = nickname {
+            nick
+        } else {
+            RPL_NO_NICK
+        }
+    }
 }
