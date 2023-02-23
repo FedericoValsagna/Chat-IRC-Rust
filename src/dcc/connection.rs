@@ -114,5 +114,6 @@ fn listen_for_peer_connection(
             }
         }
     }
+    println!("Listener ended, incoming socket: {:?}", incomming_socket);
     incomming_socket
 }
