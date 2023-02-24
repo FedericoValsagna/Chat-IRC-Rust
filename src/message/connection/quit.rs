@@ -71,6 +71,7 @@ impl QuitMessage {
         logger: &mut Logger,
         nickname: Option<String>,
         server: &Arc<Mutex<Server>>,
+        nick_to_log: &str,
     ) -> bool {
         let nick = if data.is_broadcast {
             &data.broadcast_sender
@@ -92,7 +93,7 @@ impl QuitMessage {
             Self::broadcast_message(data, &server, nick);
             clients.remove(nick);
         }
-        logger.info_log("Logged INFO for quit input");
+        logger.info_log("QUIT", nick_to_log, "QUIT_OK");
         true
     }
 

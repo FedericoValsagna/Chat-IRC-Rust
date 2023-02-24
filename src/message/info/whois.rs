@@ -79,30 +79,31 @@ impl WhoIsQueryMessage {
 
     /// This function is in charge of processing the whois message.  
     pub fn handle_whoismsg(
-        data: WhoIsQueryMessage,
+        data: &WhoIsQueryMessage,
         logger: &mut Logger,
         stream: &mut TcpStream,
         registered_clients: Arc<Mutex<HashMap<String, Client>>>,
+        nick_to_log: &str,
     ) {
-        if WhoIsQueryMessage::validate_params_amount(data.params) {
+        if WhoIsQueryMessage::validate_params_amount(data.params.clone()) {
             let res = ClientHandler::response_from(ERR_NONICKNAMEGIVEN);
             if let Err(_e) = stream.write_all(res.as_bytes()) {
-                logger.error_log(ERR_NONICKNAMEGIVEN);
+                logger.error_log("WHOIS", nick_to_log, ERR_NONICKNAMEGIVEN);
                 return;
             }
         }
         // TODO: add ERR_NOSUCHSERVER
-        if let Some(nicks) = data.nickmasks {
+        if let Some(nicks) = data.nickmasks.clone() {
             if let Some(res) = WhoIsQueryMessage::get_info_from(nicks, registered_clients) {
                 let client_data = WhoIsQueryMessage::build_client_response_from(res);
                 let res = ClientHandler::response_from(&client_data);
-                if let Err(_e) = stream.write_all(res.as_bytes()) {
-                    logger.error_log("Logged ERROR for whois input");
+                if let Err(error) = stream.write_all(res.as_bytes()) {
+                    logger.error_log("WHOIS", nick_to_log, &(error.to_string() + "\n"));
                 }
             } else {
                 let res = ClientHandler::response_from(ERR_NOSUCHNICK);
                 if let Err(_e) = stream.write_all(res.as_bytes()) {
-                    logger.error_log(ERR_NOSUCHNICK);
+                    logger.error_log("WHOIS", nick_to_log, ERR_NOSUCHNICK);
                 }
             };
         }

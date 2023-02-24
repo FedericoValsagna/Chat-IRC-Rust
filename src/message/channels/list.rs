@@ -50,29 +50,30 @@ impl Message for ListMessage {
 impl ListMessage {
     /// This function is in charge of processing the list message.  
     pub fn handle_listmsg(
-        data: ListMessage,
+        data: &ListMessage,
         logger: &mut Logger,
         stream: &mut TcpStream,
         channels: ChannelMap,
         nickname: Option<String>,
+        nick_to_log: &str,
     ) {
         if ListMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
-            logger.error_log(ERR_NEEDMOREPARAMS);
+            logger.error_log("LIST", nick_to_log, ERR_NEEDMOREPARAMS);
             stream.write_all(error.as_bytes()).unwrap();
             return;
         }
 
         let channels = channels.lock().unwrap();
-        if let (Some(cls), Some(client_nickname)) = (&data.channels, nickname) {
+        if let (Some(cls), Some(client_nickname)) = (&data.channels, &nickname) {
             if cls.len() == 1 && cls.contains(&"".to_string()) {
                 let mut message = format!("{} ", RPL_LIST);
                 for (channel_name, channel) in channels.iter() {
                     if let Some(channel) = channel {
-                        if channel.is_secret && !channel.members.contains(&client_nickname) {
+                        if channel.is_secret && !channel.members.contains(client_nickname) {
                             continue;
                         }
-                        if channel.is_private && !channel.members.contains(&client_nickname) {
+                        if channel.is_private && !channel.members.contains(client_nickname) {
                             message += format!("{}-PRV|", channel_name).as_str();
                         } else {
                             message += format!("{}:{}|", channel_name, channel.topic).as_str();
@@ -84,13 +85,13 @@ impl ListMessage {
 
                 let res = ClientHandler::response_from(message.as_str());
                 stream.write_all(res.as_bytes()).unwrap();
-                logger.info_log("Logged INFO for list input");
+                logger.info_log("LIST", nick_to_log, "LIST_OK");
                 return;
             }
             let res_msg = Self::list_channels(channels, cls);
             let res = ClientHandler::response_from(&res_msg);
             stream.write_all(res.as_bytes()).unwrap();
-            logger.info_log("Logged INFO for list input");
+            logger.info_log("LIST", nick_to_log, "LIST_OK");
         }
     }
 

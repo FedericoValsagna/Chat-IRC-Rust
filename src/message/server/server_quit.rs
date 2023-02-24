@@ -50,7 +50,7 @@ impl Message for ServerQuitMessage {
 impl ServerQuitMessage {
     /// Handles quit message
     pub fn execute_squit(
-        data: ServerQuitMessage,
+        data: &ServerQuitMessage,
         server: &Arc<Mutex<Sender<Signal>>>,
         is_oper: Option<bool>,
         is_root: bool,

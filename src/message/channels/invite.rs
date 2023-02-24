@@ -58,19 +58,20 @@ impl Message for InviteMessage {
 impl InviteMessage {
     /// This function is in charge of processing the invite mesasage.  
     pub fn handle_invitemsg(
-        data: InviteMessage,
+        data: &InviteMessage,
         channels: ChannelMap,
         logger: &mut Logger,
         stream: &mut TcpStream,
         nickname: &Option<String>,
         server: &Arc<Mutex<Server>>,
+        nick_to_log: &str,
     ) {
         let mut channels_lock = channels.lock().unwrap();
         let server = server.lock().unwrap();
         let clients_info_db = server.registered_clients.lock().unwrap();
         if InviteMessage::validate_params_amount(data.params.to_owned()) {
             let error = ClientHandler::response_from(ERR_NEEDMOREPARAMS);
-            logger.error_log(ERR_NEEDMOREPARAMS);
+            logger.error_log("INVITE", nick_to_log, ERR_NEEDMOREPARAMS);
             stream.write_all(error.as_bytes()).unwrap();
             return;
         }
@@ -85,40 +86,52 @@ impl InviteMessage {
             if !clients.contains_key(client_inviter_nickname) && !data.is_broadcast {
                 if !clients_info_db.contains_key(client_inviter_nickname) {
                     let error = ClientHandler::response_from(ERR_NOSUCHNICK);
-                    logger.error_log(ERR_NOSUCHNICK);
+                    logger.error_log("INVITE", nick_to_log, ERR_NOSUCHNICK);
                     stream.write_all(error.as_bytes()).unwrap();
                 }
                 if let Some(nick) = nick {
-                    Self::broadcast_message(&data, &server, nick);
+                    Self::broadcast_message(data, &server, nick);
                 }
                 return;
             }
         } else {
             let error = ClientHandler::response_from(ERR_NOSUCHNICK);
-            logger.error_log(ERR_NOSUCHNICK);
+            logger.error_log("INVITE", nick_to_log, ERR_NOSUCHNICK);
             stream.write_all(error.as_bytes()).unwrap();
             return;
         }
         if !clients.contains_key(&data.nickname) {
             if !clients_info_db.contains_key(&data.nickname) && !data.is_broadcast {
                 let error = ClientHandler::response_from(ERR_NOSUCHNICK);
-                logger.error_log(ERR_NOSUCHNICK);
+                logger.error_log("INVITE", nick_to_log, ERR_NOSUCHNICK);
                 stream.write_all(error.as_bytes()).unwrap();
             }
             if let Some(nick_broadcaster) = nick {
                 println!("CHECKPOINT BROADCASTER...");
                 //FIXME: privacy on priv channels.
                 if channels_lock.contains_key(&data.channel) {
-                    Self::add_nick_to_invitees(&mut channels_lock, &data, stream, logger);
+                    Self::add_nick_to_invitees(
+                        &mut channels_lock,
+                        data,
+                        stream,
+                        logger,
+                        nick_to_log,
+                    );
                 }
                 if !data.is_broadcast && !channels_lock.contains_key(&data.channel)
                     || data.is_broadcast && !server.is_root
                 {
                     println!("CREATING CHANNEL...");
-                    Self::create_channel(nick, &mut channels_lock, &data);
-                    Self::add_nick_to_invitees(&mut channels_lock, &data, stream, logger);
+                    Self::create_channel(nick, &mut channels_lock, data);
+                    Self::add_nick_to_invitees(
+                        &mut channels_lock,
+                        data,
+                        stream,
+                        logger,
+                        nick_to_log,
+                    );
                 }
-                Self::broadcast_message(&data, &server, nick_broadcaster);
+                Self::broadcast_message(data, &server, nick_broadcaster);
             }
             return;
         }
@@ -126,25 +139,24 @@ impl InviteMessage {
             if let Some(client_inviter_nickname) = nick {
                 if !channel.members.contains(client_inviter_nickname) {
                     let error = ClientHandler::response_from(ERR_NOTONCHANNEL);
-                    logger.error_log(ERR_NOTONCHANNEL);
+                    logger.error_log("INVITE", nick_to_log, ERR_NOTONCHANNEL);
                     stream.write_all(error.as_bytes()).unwrap();
                     return;
                 }
 
                 if channel.is_invite_only && !channel.operators.contains(client_inviter_nickname) {
                     let error = ClientHandler::response_from(ERR_CHANOPRIVSNEEDED);
-                    logger.error_log(ERR_CHANOPRIVSNEEDED);
+                    logger.error_log("INVITE", nick_to_log, ERR_CHANOPRIVSNEEDED);
                     stream.write_all(error.as_bytes()).unwrap();
                     return;
                 }
                 if channel.members.contains(&data.nickname) {
                     let error = ClientHandler::response_from(ERR_USERONCHANNEL);
-                    logger.error_log(ERR_USERONCHANNEL);
+                    logger.error_log("INVITE", nick_to_log, ERR_USERONCHANNEL);
                     stream.write_all(error.as_bytes()).unwrap();
                     return;
                 }
-
-                logger.info_log("ADDING TO EXISTING CHANNELS");
+                logger.info_log("INVITE", nick_to_log, "ADDING TO EXISTING CHANNELS");
 
                 channel
                     .pending_invited_members
@@ -153,22 +165,22 @@ impl InviteMessage {
                 if !data.is_broadcast {
                     stream.write_all(res.as_bytes()).unwrap();
                 }
-                logger.info_log("Logged INFO for invite input");
-                Self::broadcast_message(&data, &server, client_inviter_nickname);
+                logger.info_log("INVITE", nick_to_log, "INVITE_OK");
+                Self::broadcast_message(data, &server, client_inviter_nickname);
             } else {
                 println!("CHECKPOINT 4");
                 let error = ClientHandler::response_from(ERR_NOSUCHNICK);
-                logger.error_log(ERR_NOSUCHNICK);
+                logger.error_log("INVITE", nick_to_log, ERR_NOSUCHNICK);
                 stream.write_all(error.as_bytes()).unwrap();
             }
         } else {
             println!("CHECKPOINT AFTER BROADCAST");
             // If channel doesn't exists first it creates it. Particularly with the invite only tag
-            Self::create_channel(nick, &mut channels_lock, &data);
+            Self::create_channel(nick, &mut channels_lock, data);
             // Then it invites the person to it.
-            Self::add_nick_to_invitees(&mut channels_lock, &data, stream, logger);
+            Self::add_nick_to_invitees(&mut channels_lock, data, stream, logger, nick_to_log);
             if let Some(nick) = nick {
-                Self::broadcast_message(&data, &server, nick);
+                Self::broadcast_message(data, &server, nick);
             };
         }
     }
@@ -178,6 +190,7 @@ impl InviteMessage {
         data: &InviteMessage,
         stream: &mut R,
         logger: &mut Logger,
+        nick_to_log: &str,
     ) {
         if let Some(Some(channel)) = channels_lock.get_mut(&data.channel) {
             channel
@@ -187,7 +200,7 @@ impl InviteMessage {
             if !data.is_broadcast {
                 stream.write_all(res.as_bytes()).unwrap();
             }
-            logger.info_log(&format!("Logged {} for invite input", RPL_INVITING));
+            logger.info_log("INVITE", nick_to_log, RPL_INVITING);
         }
     }
 
@@ -318,7 +331,13 @@ mod invite_tests {
         )));
         let mut channels = channels.lock().unwrap();
         let mut logger = Logger::new();
-        InviteMessage::add_nick_to_invitees(&mut channels, &data, &mut mock_stream, &mut logger);
+        InviteMessage::add_nick_to_invitees(
+            &mut channels,
+            &data,
+            &mut mock_stream,
+            &mut logger,
+            "lionel scaloni",
+        );
 
         let new_channel = channels.get("#world_cup_champions").unwrap();
 
