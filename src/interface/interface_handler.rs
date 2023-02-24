@@ -35,13 +35,13 @@ pub type ServerMessagesChannelsReceivers =
 /// nickname_collision: Tells if a nickname collision is happening
 pub struct InterfaceHandler {
     pub socket: Option<TcpStream>,
-    nickname: Option<String>,
+    pub nickname: Option<String>,
+    pub hostname: Option<String>,
     current_selected_chat: Option<String>,
     names_display_modes: Option<NamesDisplayMode>,
     chats: HashMap<String, Vec<ChatMessage>>,
     pub pending_messages_queue: VecDeque<String>,
     pub nickname_collision: bool,
-    hostname: Option<String>,
     pub private_chat_channels: HashMap<String, mpsc::Sender<String>>,
     pub address_to_dcc: Option<String>,
     pub nickname_to_dcc: Option<String>,
@@ -69,12 +69,12 @@ impl InterfaceHandler {
         Self {
             socket: None,
             nickname: None,
+            hostname: None,
             current_selected_chat: None,
             names_display_modes: Some(NamesDisplayMode::NicksOfChannels),
             chats: HashMap::<String, Vec<ChatMessage>>::new(),
             pending_messages_queue: VecDeque::<String>::new(),
             nickname_collision: false,
-            hostname: None,
             private_chat_channels: HashMap::<String, mpsc::Sender<String>>::new(),
             address_to_dcc: None,
             nickname_to_dcc: None,
@@ -176,7 +176,7 @@ impl InterfaceHandler {
                         buf.pop();
                         buf.pop();
 
-                        println!("Mensaje recivido: {:?}", buf);
+                        println!("Incoming server message: {:?}", buf);
 
                         if is_message_a(ERROR_RESPONSE, &buf) {
                             if let Err(error) = sender_error.send(buf.clone()) {
@@ -225,7 +225,7 @@ impl InterfaceHandler {
 
     /// Sends to the server the message associated with the string passed by parameter. If the given message has a client side response is returned in this function.
     fn send_message(&mut self, line: &str) -> Result<Option<String>, std::io::Error> {
-        println!("Message going to server: {}", line);
+        println!("Sending Server message: {:?}", line);
         match self.socket.as_mut() {
             Some(socket) => {
                 let message = parser::new_message(line.to_string());
@@ -337,53 +337,17 @@ impl InterfaceHandler {
     }
 
     /// Sends the PASS, NICK and USER message to the server with the values passed in the function parameters.
-    pub fn login(
-        &mut self,
-        username: &String,
-        realname: &String,
-        nickname: &String,
-        password: &String,
-        hostname: &String,
-        server: &String,
-    ) -> std::io::Result<()> {
-        //
+    pub fn login(&mut self, nickname: &String, password: &String) -> std::io::Result<()> {
+        self.nickname = Some(nickname.clone());
         // Send Pass message
-        //
         let message = format!("PASS {}", password);
         thread::sleep(std::time::Duration::from_millis(10));
-        match self.send_message(&message) {
-            Ok(_) => {}
-            Err(error) => {
-                return Err(error);
-            }
-        }
-
-        //
+        self.send_message(&message)?;
         // Send Nick message
-        //
         let message_parameters = format!("{} {}", nickname, 0);
         let message = format!("NICK {}", &message_parameters);
         thread::sleep(std::time::Duration::from_millis(10));
-        match self.send_message(&message) {
-            Ok(_) => {}
-            Err(error) => {
-                return Err(error);
-            }
-        }
-
-        //
-        // Send User message
-        //
-        self.hostname = Some(hostname.to_string());
-        let message_parameters = format!("{} {} {} {}", username, hostname, server, realname);
-        let message = format!("USER {}", &message_parameters);
-        thread::sleep(std::time::Duration::from_millis(10));
-        match self.send_message(&message) {
-            Ok(_) => {}
-            Err(error) => {
-                return Err(error);
-            }
-        };
+        self.send_message(&message)?;
         Ok(())
     }
 
@@ -406,9 +370,11 @@ impl InterfaceHandler {
     }
 
     pub fn start_private_chat(&mut self, port: String) -> Option<(Receiver<String>, String)> {
+        println!("Entra en private chat");
         if let (Some(nick), Some(ip)) =
             (&self.current_selected_chat.clone(), &self.hostname.clone())
         {
+            println!("spc 1");
             let (sender_ih, receiver_dcc) = mpsc::channel();
             let (sender_dcc, receiver_ih) = mpsc::channel();
             let (sender_ui, receiver_ui) =
@@ -429,10 +395,13 @@ impl InterfaceHandler {
             let address = format!("{}:{}", ip, port);
             let dcc_type = get_type("DCC CHAT").unwrap();
             if let Ok(()) = await_peer_connection(&address, dcc_type, (receiver_dcc, sender_dcc)) {
+                println!("spc 2");
                 return Some((receiver_ui, nick.to_string()));
             }
+            println!("nope spc 2");
             return None;
         }
+        println!("nope spc 1");
         None
     }
 
@@ -441,6 +410,7 @@ impl InterfaceHandler {
             .private_chat_channels
             .get(&self.get_current_selected_chat().unwrap())
             .unwrap();
+        println!("Sending DCC message: {:?}", msg);
         sender.send(msg).unwrap();
     }
 
@@ -452,7 +422,6 @@ impl InterfaceHandler {
             let (sender_dcc, receiver_ih) = mpsc::channel();
             let (sender_ui, receiver_ui) =
                 glib::MainContext::channel::<String>(glib::PRIORITY_DEFAULT);
-
 
             let sender_to_ui = Arc::new(Mutex::new(sender_ui));
             thread::spawn(move || {
@@ -478,7 +447,6 @@ pub fn build_dcc_chat_msg(nick: String, ip: String, port: String) -> String {
     let dcc_msg = format!("DCC CHAT chat {} {}", ip, port);
     let dcc_msg = wrap_dcc_message(&dcc_msg).unwrap();
     let msg = format!("PRIVMSG {} {}", nick, dcc_msg);
-    println!("DCCMSG: {:?}", msg);
     msg
 }
 
@@ -486,6 +454,5 @@ pub fn build_dcc_close_msg(nick: String) -> String {
     let dcc_msg = "DCC CLOSE".to_string();
     let dcc_msg = wrap_dcc_message(&dcc_msg).unwrap();
     let msg = format!("PRIVMSG {} {}", nick, dcc_msg);
-    println!("DCCMSG: {:?}", msg);
     msg
 }
