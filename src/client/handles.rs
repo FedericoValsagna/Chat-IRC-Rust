@@ -383,7 +383,15 @@ pub fn handle_nick_msg(handler: &mut ClientHandler, data: NickMessage) {
         handler.client.password.clone(),
     ) {
         Ok((nick, reply)) => {
-            handler.client.nickname = nick;
+            if let Some(nickname) = nick.as_ref() {
+                handler.client.nickname = Some(nickname.to_string());
+                let server = handler.server.lock().unwrap();
+                if let Some(client) = server.registered_clients.lock().unwrap().get_mut(nickname) {
+                    if let Some(socket) = &handler.client.socket {
+                        client.socket = Some(socket.try_clone().unwrap());
+                    }
+                };
+            }
             let reply = ClientHandler::response_from(&reply);
             ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), reply);
         }
