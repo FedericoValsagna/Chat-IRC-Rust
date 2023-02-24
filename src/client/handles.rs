@@ -385,10 +385,10 @@ pub fn handle_nick_msg(handler: &mut ClientHandler, data: NickMessage) {
         Ok((nick, reply)) => {
             if let Some(nickname) = nick.as_ref() {
                 handler.client.nickname = Some(nickname.to_string());
-                let s = handler.server.lock().unwrap();
-                if let Some(c) = s.registered_clients.lock().unwrap().get_mut(nickname) {
+                let server = handler.server.lock().unwrap();
+                if let Some(client) = server.registered_clients.lock().unwrap().get_mut(nickname) {
                     if let Some(socket) = &handler.client.socket {
-                        c.socket = Some(socket.try_clone().unwrap());
+                        client.socket = Some(socket.try_clone().unwrap());
                     }
                 };
             }
