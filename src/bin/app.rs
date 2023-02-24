@@ -410,6 +410,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     }));
 
     dcc_port_button.connect_clicked(glib::clone!(@weak client, @weak dcc_chat_history, @weak dcc_chat_main_window, @weak name_of_peer, @weak dcc_port_entry, @weak dcc_port_enter_window =>  move |_| {
+        println!("Entra en el evento del boton");
         if let Ok(mut client_lock) = client.lock() {
             dcc_port_enter_window.hide();
             let receiver = client_lock.start_private_chat(dcc_port_entry.text().to_string());

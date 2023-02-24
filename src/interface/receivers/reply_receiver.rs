@@ -70,7 +70,8 @@ pub fn reply_receiver_function(
                 let message_parameters =
                     format!("{} {} {} {}", username, hostname, address, realname);
                 let message = format!("USER {}", &message_parameters);
-                client.msg(&message, &chat_history_label)
+                client.msg(&message, &chat_history_label);
+                client.hostname = Some(hostname);
             }
         }
         "RPL_USEROK" => {

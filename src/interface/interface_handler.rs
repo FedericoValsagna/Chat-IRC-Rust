@@ -36,12 +36,12 @@ pub type ServerMessagesChannelsReceivers =
 pub struct InterfaceHandler {
     pub socket: Option<TcpStream>,
     pub nickname: Option<String>,
+    pub hostname: Option<String>,
     current_selected_chat: Option<String>,
     names_display_modes: Option<NamesDisplayMode>,
     chats: HashMap<String, Vec<ChatMessage>>,
     pub pending_messages_queue: VecDeque<String>,
     pub nickname_collision: bool,
-    hostname: Option<String>,
     pub private_chat_channels: HashMap<String, mpsc::Sender<String>>,
     pub address_to_dcc: Option<String>,
     pub nickname_to_dcc: Option<String>,
@@ -69,12 +69,12 @@ impl InterfaceHandler {
         Self {
             socket: None,
             nickname: None,
+            hostname: None,
             current_selected_chat: None,
             names_display_modes: Some(NamesDisplayMode::NicksOfChannels),
             chats: HashMap::<String, Vec<ChatMessage>>::new(),
             pending_messages_queue: VecDeque::<String>::new(),
             nickname_collision: false,
-            hostname: None,
             private_chat_channels: HashMap::<String, mpsc::Sender<String>>::new(),
             address_to_dcc: None,
             nickname_to_dcc: None,
@@ -370,9 +370,11 @@ impl InterfaceHandler {
     }
 
     pub fn start_private_chat(&mut self, port: String) -> Option<(Receiver<String>, String)> {
+        println!("Entra en private chat");
         if let (Some(nick), Some(ip)) =
             (&self.current_selected_chat.clone(), &self.hostname.clone())
         {
+            println!("spc 1");
             let (sender_ih, receiver_dcc) = mpsc::channel();
             let (sender_dcc, receiver_ih) = mpsc::channel();
             let (sender_ui, receiver_ui) =
@@ -393,10 +395,13 @@ impl InterfaceHandler {
             let address = format!("{}:{}", ip, port);
             let dcc_type = get_type("DCC CHAT").unwrap();
             if let Ok(()) = await_peer_connection(&address, dcc_type, (receiver_dcc, sender_dcc)) {
+                println!("spc 2");
                 return Some((receiver_ui, nick.to_string()));
             }
+            println!("nope spc 2");
             return None;
         }
+        println!("nope spc 1");
         None
     }
 
