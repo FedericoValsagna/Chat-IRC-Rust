@@ -187,6 +187,12 @@ pub fn reply_receiver_function(
                     &main_chatroom_window,
                     &main_login_window,
                 );
+                if let Some(msg) = client.pending_messages_queue.pop_front() {
+                    client.msg(&msg, &chat_history_label);
+                }
+                if let Some(msg) = client.pending_messages_queue.pop_front() {
+                    client.msg(&msg, &chat_history_label);
+                }
             }
         }
         _ => {
