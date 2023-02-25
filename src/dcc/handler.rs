@@ -49,7 +49,7 @@ fn dcc_chat(channel: (Receiver<String>, Sender<String>), stream: Arc<Mutex<TcpSt
 }
 
 fn dcc_send(
-    _channel: (Receiver<String>, Sender<String>),
+    channel: (Receiver<String>, Sender<String>),
     stream: Arc<Mutex<TcpStream>>,
     filename: Option<String>,
     size: Option<usize>,
@@ -57,7 +57,7 @@ fn dcc_send(
 ) -> Result<(), InternalServerError> {
     if let (Some(filename), Some(size), Ok(mut stream)) = (filename, size, stream.lock()) {
         if is_receiving_end {
-            download_file(&filename, size, &stream);
+            download_file(&filename, size, &stream, channel.1)?;
         } else {
             send_file_to_peer(&filename, size, &mut stream)?;
         }
@@ -85,22 +85,43 @@ fn send_file(file: &mut File, stream: &mut TcpStream) -> Result<(), InternalServ
     Ok(())
 }
 
-fn download_file(filename: &str, size: usize, stream: &TcpStream) -> Result<(), InternalServerError> {
+fn download_file(filename: &str, size: usize, stream: &TcpStream, ui_sender: Sender<String>) -> Result<(), InternalServerError> {
     let mut reader = BufReader::new(stream);
-    let mut writer = Vec::with_capacity(size);
-
-    if io::copy(&mut reader, &mut writer).is_err() {
-        // TODO: add correct error
-        return Err(InternalServerError::SystemError(crate::errors::SystemError::ErrLock));
-    }
+    let mut buffer: Vec<u8> = Vec::with_capacity(FILE_CHUNK);
 
     let file = OpenOptions::new()
         .write(true)
         .create(true)
+        .append(true)
         .open(filename);
 
     if file.is_err() {
         return Err(InternalServerError::FileError(FileError::WritingFile));
+    }
+
+    let mut file = file.unwrap();
+
+    loop {
+        match reader.read_exact(&mut buffer) {
+            Ok(_) => {
+                file.write_all(&buffer).unwrap();
+                let download_percentage = buffer.len() * 100 / size;
+                let download_percentage = format!("{}", download_percentage);
+                ui_sender.send(download_percentage).unwrap();
+                buffer.clear();
+            },
+            Err(ref e) if e.kind() == io::ErrorKind::UnexpectedEof => {
+                file.write_all(&buffer).unwrap();
+                let download_percentage = buffer.len() * 100 / size;
+                let download_percentage = format!("{}", download_percentage);
+                ui_sender.send(download_percentage).unwrap();
+                buffer.clear();
+                break;
+            }
+            Err(_) => {
+                continue;
+            }
+        }
     }
 
     shutdown_stream(stream);
@@ -140,7 +161,7 @@ fn listen_to_ui(peer: &TcpStream, ui_receiver: Receiver<String>) {
     }
 }
 
-fn read_from_peer(peer: &TcpStream, ui_sender: Sender<String>) {
+fn read_from_peer(peer: &TcpStream, ui_sender: Sender<String>, ) {
     let mut reader = BufReader::new(peer);
     let mut buf = String::new();
     while let Ok(bytes) = reader.read_line(&mut buf) {
