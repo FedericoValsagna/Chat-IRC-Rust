@@ -2,6 +2,7 @@ use gtk::gio;
 use gtk::glib;
 use gtk::prelude::*;
 use krusty_krab::interface::events::*;
+use std::fs;
 use std::sync::Arc;
 use std::sync::Mutex;
 
@@ -389,7 +390,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     button_send_dcc.connect_clicked(
         glib::clone!(@weak client, @weak name_of_peer, @weak dcc_chat_history => move |_| {
             let _nickname = name_of_peer.text().to_string();
-            if let Ok(mut client) = client.lock() {start_file_sending
+            if let Ok(mut client) = client.lock() {
                 if let Some(own_nick) = client.get_nickname() {
                     // Get the message written
                     let message = dcc_chat_input.text().to_string();
@@ -426,7 +427,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                     if message == "DCC CHAT" {
                         name_of_peer.set_text(&nickname);
                         dcc_chat_main_window.show();
-                        return glib::Continue(true);start_file_sending
+                        return glib::Continue(true);
                     }
                     println!("Incoming DCC message: {:?}", message);
                     let line_to_write = format!("{}: {}", name_of_peer.text(), message);
@@ -442,8 +443,8 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         if let Ok(mut client) = client.lock() {
             dcc_main_save_file_window.hide();
             dcc_main_downloading_window.show();
-            let file_name = save_file_entry.text().to_string();
-            let receiver = client.accept_file();
+            let file_path = save_file_entry.text().to_string();
+            let receiver = client.accept_file(file_path);
             if let Some(receiver) = receiver {
                 receiver.attach(None, move |message| {
                     println!("File percent: {}", message);
@@ -457,6 +458,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     choose_file_button.connect_clicked(glib::clone!(@weak client, @weak choose_file_entry => move|_| {
         if let Ok(mut client) = client.lock() {
             let file_name = choose_file_entry.text().to_string();
+            let file_size = fs::metadata(&file_name).unwrap().len() as usize;
             if let Some((receiver, nickname)) = client.start_file_sending(file_name, file_size, "4444".to_string()) {
                 receiver.attach(None, move |message| {
                     println!("File percent: {}", message);

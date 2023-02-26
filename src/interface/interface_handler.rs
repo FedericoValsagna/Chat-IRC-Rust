@@ -431,8 +431,7 @@ impl InterfaceHandler {
         None
     }
 
-    pub fn start_file_sending(&mut self, file_path: String, file_size: u32, port: String) -> Option<(Receiver<String>, String)> { 
-        //This function will be called when sender in the UI clicks on send image button and chooses file to send. The receiever is self.current_selected_chat
+    pub fn start_file_sending(&mut self, file_path: String, file_size: usize, port: String) -> Option<(Receiver<String>, String)> { 
         if let (Some(nick), Some(ip)) =
             (&self.current_selected_chat.clone(), &self.hostname.clone())
         {
@@ -463,8 +462,8 @@ impl InterfaceHandler {
         None
     }
     
-    pub fn accept_file(&mut self) -> Option<Receiver<String>> {
-        if let (Some(address), Some(file_path), Some(file_size)) =
+    pub fn accept_file(&mut self, file_path: String) -> Option<Receiver<String>> {
+        if let (Some(address), Some(sender_file_path), Some(file_size)) =
             (&self.address_to_dcc ,&self.file_path.clone(), &self.file_size)
         {
             let (_, receiver_dcc) = mpsc::channel();
@@ -480,8 +479,7 @@ impl InterfaceHandler {
                     }
                 }
             });
-            // let dcc_type = get_type("DCC CHAT").unwrap();
-            let dcc_type = DccTypes::SEND((Some(file_path), Some(file_size))); 
+            let dcc_type = DccTypes::SEND((Some(file_path.to_string()), Some(file_size.clone()))); 
             if let Ok(()) = connect_to_peer(address, dcc_type, (receiver_dcc, sender_dcc)) {
                 return Some(receiver_ui);
             }
