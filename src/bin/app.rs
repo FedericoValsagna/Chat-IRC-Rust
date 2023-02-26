@@ -451,9 +451,9 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                     dcc_porcentage_label.set_text(&message);
                     if message == "100" {
                         dcc_main_downloading_window.hide();
-                        Command::new("xdg-open").arg(".").output().unwrap();
+                        // Command::new("xdg-open").arg(".").output().unwrap();
                     }
-                    // println!("File percent: {}", message);
+                    println!("File percent: {}", message);
                     glib::Continue(true)
                 });
             }

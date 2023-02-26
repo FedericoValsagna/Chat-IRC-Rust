@@ -591,6 +591,7 @@ pub fn login_button_event(client: &Arc<Mutex<InterfaceHandler>>, widgets: &Login
         main_error_window.show();
     } else if let Ok(mut client_lock) = client.lock() {
         client_lock.hostname = Some(ip.to_string());
+        client_lock.nickname = Some(nickname.to_string());
         if client_lock.socket.is_some() {
             if let Err(e) = client_lock.login(&nickname, &password) {
                 println!("{:?}", e);
