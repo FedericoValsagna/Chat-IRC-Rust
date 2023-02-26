@@ -448,7 +448,7 @@ impl InterfaceHandler {
                     }
                 }
             });
-            let message = build_dcc_chat_msg(nick.to_string(), ip.to_string(), port.clone());
+            let message = build_dcc_send_msg(nick.to_string(), ip.to_string(), port.clone(), file_path.to_string(), &file_size);
             self.send_message(&message).unwrap();
             let address = format!("{}:{}", ip, port);
 
@@ -509,6 +509,13 @@ pub fn build_dcc_chat_msg(nick: String, ip: String, port: String) -> String {
 
 pub fn build_dcc_close_msg(nick: String) -> String {
     let dcc_msg = "DCC CLOSE".to_string();
+    let dcc_msg = wrap_dcc_message(&dcc_msg).unwrap();
+    let msg = format!("PRIVMSG {} {}", nick, dcc_msg);
+    msg
+}
+
+pub fn build_dcc_send_msg(nick: String, ip: String, port: String, file_path: String, file_size: &usize) -> String {
+    let dcc_msg = format!("DCC SEND {} {} {} {}", file_path, ip, port, file_size);
     let dcc_msg = wrap_dcc_message(&dcc_msg).unwrap();
     let msg = format!("PRIVMSG {} {}", nick, dcc_msg);
     msg
