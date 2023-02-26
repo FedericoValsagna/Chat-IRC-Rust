@@ -5,7 +5,9 @@ use std::{
     thread,
 };
 
-use crate::{errors::FileError, threads::signals::Signal, utils::constants::CRLF};
+use crate::{
+    errors::FileError, parser::remove_crlf, threads::signals::Signal, utils::constants::CRLF,
+};
 
 pub struct Logger {
     log_thread: Option<thread::JoinHandle<()>>,
@@ -103,11 +105,11 @@ impl Logger {
     }
 
     pub fn error_log(&mut self, kind_of_msg: &str, nick: &str, error_msg: &str) {
-        let mut error_msg = error_msg.to_owned();
-        if error_msg.ends_with(CRLF) {
-            error_msg.pop(); // remove CR
-            error_msg.pop(); // remove LF
-        }
+        let error_msg = if error_msg.ends_with(CRLF) {
+            remove_crlf(error_msg).to_string()
+        } else {
+            error_msg.to_string()
+        };
         let log = format!(
             "MSG: {} - NICK: {} - REPLY: {}",
             kind_of_msg, nick, error_msg
@@ -121,11 +123,11 @@ impl Logger {
     }
 
     pub fn warn_log(&mut self, kind_of_msg: &str, nick: &str, warn_msg: &str) {
-        let mut warn_msg = warn_msg.to_owned();
-        if warn_msg.ends_with(CRLF) {
-            warn_msg.pop();
-            warn_msg.pop();
-        }
+        let warn_msg = if warn_msg.ends_with(CRLF) {
+            remove_crlf(warn_msg).to_string()
+        } else {
+            warn_msg.to_string()
+        };
         let log = format!(
             "MSG: {} - NICK: {} - REPLY: {}",
             kind_of_msg, nick, warn_msg
