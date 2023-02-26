@@ -13,7 +13,7 @@ use gtk::{
 };
 
 use crate::{
-    dcc::{connection::*, get_type, wrap_dcc_message},
+    dcc::{connection::*, get_type, wrap_dcc_message, DccTypes},
     interface::display_modes::NamesDisplayMode,
     message::{Message, ServerMessage},
     parser,
@@ -43,9 +43,12 @@ pub struct InterfaceHandler {
     pub pending_messages_queue: VecDeque<String>,
     pub nickname_collision: bool,
     pub private_chat_channels: HashMap<String, mpsc::Sender<String>>,
+    pub file_channels: HashMap<String, mpsc::Sender<String>>,
     pub address_to_dcc: Option<String>,
     pub nickname_to_dcc: Option<String>,
     _sender_to_ui: Option<Arc<Mutex<Sender<String>>>>,
+    pub file_path: Option<String>,
+    pub file_size: Option<usize>
 }
 
 /// This struct helps to save messages, keeping both the message itself and its sender
@@ -76,9 +79,12 @@ impl InterfaceHandler {
             pending_messages_queue: VecDeque::<String>::new(),
             nickname_collision: false,
             private_chat_channels: HashMap::<String, mpsc::Sender<String>>::new(),
+            file_channels: HashMap::<String, mpsc::Sender<String>>::new(),
             address_to_dcc: None,
             nickname_to_dcc: None,
             _sender_to_ui: None,
+            file_path: None,
+            file_size: None,
         }
     }
 
@@ -340,7 +346,7 @@ impl InterfaceHandler {
     pub fn login(&mut self, nickname: &String, password: &String) -> std::io::Result<()> {
         self.nickname = Some(nickname.clone());
         // Send Pass message
-        let message = format!("PASS {}", password);
+        let message = format!("private_chat_channelsPASS {}", password);
         thread::sleep(std::time::Duration::from_millis(10));
         self.send_message(&message)?;
         // Send Nick message
@@ -365,16 +371,11 @@ impl InterfaceHandler {
         }
     }
 
-    pub fn start_image_send_request(&self, _image_path: String) {
-        //This function will be called when sender in the UI clicks on send image button and chooses file to send. The receiever is self.current_selected_chat
-    }
 
     pub fn start_private_chat(&mut self, port: String) -> Option<(Receiver<String>, String)> {
-        println!("Entra en private chat");
         if let (Some(nick), Some(ip)) =
             (&self.current_selected_chat.clone(), &self.hostname.clone())
         {
-            println!("spc 1");
             let (sender_ih, receiver_dcc) = mpsc::channel();
             let (sender_dcc, receiver_ih) = mpsc::channel();
             let (sender_ui, receiver_ui) =
@@ -395,23 +396,11 @@ impl InterfaceHandler {
             let address = format!("{}:{}", ip, port);
             let dcc_type = get_type("DCC CHAT").unwrap();
             if let Ok(()) = await_peer_connection(&address, dcc_type, (receiver_dcc, sender_dcc)) {
-                println!("spc 2");
                 return Some((receiver_ui, nick.to_string()));
             }
-            println!("nope spc 2");
             return None;
         }
-        println!("nope spc 1");
         None
-    }
-
-    pub fn send_dcc_msg(&mut self, msg: String) {
-        let sender = self
-            .private_chat_channels
-            .get(&self.get_current_selected_chat().unwrap())
-            .unwrap();
-        println!("Sending DCC message: {:?}", msg);
-        sender.send(msg).unwrap();
     }
 
     pub fn accept_private_chat(&mut self) -> Option<Receiver<String>> {
@@ -441,6 +430,76 @@ impl InterfaceHandler {
         }
         None
     }
+
+    pub fn start_file_sending(&mut self, file_path: String, file_size: u32, port: String) -> Option<(Receiver<String>, String)> { 
+        //This function will be called when sender in the UI clicks on send image button and chooses file to send. The receiever is self.current_selected_chat
+        if let (Some(nick), Some(ip)) =
+            (&self.current_selected_chat.clone(), &self.hostname.clone())
+        {
+            let (sender_ih, receiver_dcc) = mpsc::channel();
+            let (sender_dcc, receiver_ih) = mpsc::channel();
+            let (sender_ui, receiver_ui) =
+                glib::MainContext::channel::<String>(glib::PRIORITY_DEFAULT);
+
+            let sender_to_ui = Arc::new(Mutex::new(sender_ui));
+            thread::spawn(move || {
+                while let Ok(peer_message) = receiver_ih.recv() {
+                    if let Ok(sender_to_ui) = sender_to_ui.lock() {
+                        _ = sender_to_ui.send(peer_message);
+                    }
+                }
+            });
+            let message = build_dcc_chat_msg(nick.to_string(), ip.to_string(), port.clone());
+            self.send_message(&message).unwrap();
+            let address = format!("{}:{}", ip, port);
+
+            let dcc_type = DccTypes::SEND((Some(file_path), Some(file_size)));
+
+            if let Ok(()) = await_peer_connection(&address, dcc_type, (receiver_dcc, sender_dcc)) {
+                return Some((receiver_ui, nick.to_string()));
+            }
+            return None;
+        }
+        None
+    }
+    
+    pub fn accept_file(&mut self) -> Option<Receiver<String>> {
+        if let (Some(address), Some(file_path), Some(file_size)) =
+            (&self.address_to_dcc ,&self.file_path.clone(), &self.file_size)
+        {
+            let (_, receiver_dcc) = mpsc::channel();
+            let (sender_dcc, receiver_ih) = mpsc::channel();
+            let (sender_ui, receiver_ui) =
+                glib::MainContext::channel::<String>(glib::PRIORITY_DEFAULT);
+
+            let sender_to_ui = Arc::new(Mutex::new(sender_ui));
+            thread::spawn(move || {
+                while let Ok(peer_message) = receiver_ih.recv() {
+                    if let Ok(sender_to_ui) = sender_to_ui.lock() {
+                        _ = sender_to_ui.send(peer_message);
+                    }
+                }
+            });
+            // let dcc_type = get_type("DCC CHAT").unwrap();
+            let dcc_type = DccTypes::SEND((Some(file_path), Some(file_size))); 
+            if let Ok(()) = connect_to_peer(address, dcc_type, (receiver_dcc, sender_dcc)) {
+                return Some(receiver_ui);
+            }
+            return None;
+        }
+        None
+    }
+
+
+    pub fn send_dcc_msg(&mut self, msg: String) {
+        let sender = self
+            .private_chat_channels
+            .get(&self.get_current_selected_chat().unwrap())
+            .unwrap();
+        println!("Sending DCC message: {:?}", msg);
+        sender.send(msg).unwrap();
+    }
+
 }
 
 pub fn build_dcc_chat_msg(nick: String, ip: String, port: String) -> String {

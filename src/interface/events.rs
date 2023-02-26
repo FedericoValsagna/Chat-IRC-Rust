@@ -440,6 +440,7 @@ pub type SubmitRegisterButtonWidgets = (
     ApplicationWindow,
     ApplicationWindow,
     ApplicationWindow,
+    ApplicationWindow,
 );
 
 pub fn submit_register_button_event(
@@ -465,6 +466,7 @@ pub fn submit_register_button_event(
         channel_key_window,
         dcc_main_connection_window,
         main_login_window,
+        dcc_main_save_file_window
     ) = widgets;
 
     let nickname = register_nickname_input.text().to_string();
@@ -493,8 +495,8 @@ pub fn submit_register_button_event(
                         println!("{:?}", e);
                     }
                     let client_clone = client.clone();
-                    receiver_messages.attach(None, glib::clone!(@weak client_clone, @weak chat_history_label, @weak dcc_main_connection_window => @default-return glib::Continue(true), move |message|
-                    message_receiver_function(message, client_clone, dcc_main_connection_window, chat_history_label)
+                    receiver_messages.attach(None, glib::clone!(@weak client_clone, @weak dcc_main_save_file_window, @weak chat_history_label, @weak dcc_main_connection_window => @default-return glib::Continue(true), move |message|
+                    message_receiver_function(message, client_clone, dcc_main_connection_window, dcc_main_save_file_window, chat_history_label)
                     ));
                     let client_clone = client.clone();
                     receiver_reply.attach(None, glib::clone!(@weak client_clone ,@weak main_register_window, @weak chat_history_label, @weak nicks_tree, @weak channels_tree, @weak main_chatroom_window, @weak main_login_window, @weak register_username_input, @weak register_realname_input, @weak register_server_input, @weak register_hostname_input, @weak register_port_input => @default-return glib::Continue(true), move |text|
@@ -548,6 +550,7 @@ pub type LoginButtonWidgets = (
     Entry,
     Entry,
     Entry,
+    ApplicationWindow
 );
 
 pub fn login_button_event(client: &Arc<Mutex<InterfaceHandler>>, widgets: &LoginButtonWidgets) {
@@ -571,6 +574,7 @@ pub fn login_button_event(client: &Arc<Mutex<InterfaceHandler>>, widgets: &Login
         register_server_input,
         register_hostname_input,
         register_port_input,
+        dcc_main_save_file_window,
     ) = widgets;
 
     let nickname = nickname_input.text().to_string();
@@ -596,8 +600,8 @@ pub fn login_button_event(client: &Arc<Mutex<InterfaceHandler>>, widgets: &Login
                         println!("{:?}", e);
                     }
                     let client_clone = client.clone();
-                    receiver_messages.attach(None, glib::clone!(@weak client_clone, @weak chat_history_label, @weak dcc_main_connection_window => @default-return glib::Continue(true), move |message|
-                    message_receiver_function(message, client_clone, dcc_main_connection_window, chat_history_label)
+                    receiver_messages.attach(None, glib::clone!(@weak client_clone, @weak dcc_main_save_file_window, @weak chat_history_label, @weak dcc_main_connection_window => @default-return glib::Continue(true), move |message|
+                    message_receiver_function(message, client_clone, dcc_main_connection_window, dcc_main_save_file_window, chat_history_label)
                     ));
                     let client_clone = client.clone();
                     receiver_reply.attach(None, glib::clone!(@weak client_clone, @weak main_register_window, @weak chat_history_label, @weak nicks_tree, @weak channels_tree, @weak main_chatroom_window, @weak main_login_window, @weak register_username_input, @weak register_realname_input, @weak register_server_input, @weak register_hostname_input, @weak register_port_input => @default-return glib::Continue(true), move |text|

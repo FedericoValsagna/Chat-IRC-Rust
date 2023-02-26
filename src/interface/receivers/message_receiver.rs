@@ -12,6 +12,7 @@ pub fn message_receiver_function(
     message: ServerMessage,
     client: Arc<Mutex<InterfaceHandler>>,
     dcc_main_connection_window: ApplicationWindow,
+    dcc_main_save_file_window: ApplicationWindow,
     chat_history_label: Label,
 ) -> glib::Continue {
     match message {
@@ -32,7 +33,12 @@ pub fn message_receiver_function(
                                 dcc_main_connection_window.show();
                             }
                             DccTypes::SEND => {
-                                //TODO: Open the "Accept image?"
+                                let message = message.split(' ').collect::<Vec<&str>>();
+                                client.address_to_dcc =
+                                    Some(format!("{}:{}", message[3], message[4]));
+                                client.file_size = Some(message[5].parse::<usize>().unwrap());
+                                client.file_path = Some(message[2].to_owned());
+                                dcc_main_save_file_window.show();
                             }
                             DccTypes::CLOSE => {
                                 let sender_nick = msg.params[0].clone();

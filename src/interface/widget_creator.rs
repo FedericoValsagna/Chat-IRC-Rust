@@ -1,7 +1,10 @@
-use gtk::{prelude::*, CellRendererText, CheckButton, ListStore, TreeView, TreeViewColumn};
+use gtk::{prelude::*, CellRendererText, CheckButton, ListStore, TreeView, TreeViewColumn, ProgressBar};
 use gtk::{ApplicationWindow, Button, Entry, Label, Viewport};
 
 pub type AppsWindows = (
+    ApplicationWindow,
+    ApplicationWindow,
+    ApplicationWindow,
     ApplicationWindow,
     ApplicationWindow,
     ApplicationWindow,
@@ -27,6 +30,9 @@ pub fn create_windows(builder: &gtk::Builder) -> Option<AppsWindows> {
     let dcc_chat_main_window = builder.object("DCC_chat_main")?;
     let dcc_port_enter_window = builder.object("dcc_port_enter_window")?;
     let main_login_window = builder.object("main_login_window")?;
+    let dcc_main_choose_file_window = builder.object("DCC_main_choose_file")?;
+    let dcc_main_downloading_window = builder.object("DCC_main_downloading")?;
+    let dcc_main_save_file_window = builder.object("DCC_main_save_file")?; 
     Some((
         login_register_window,
         main_register_window,
@@ -39,6 +45,9 @@ pub fn create_windows(builder: &gtk::Builder) -> Option<AppsWindows> {
         dcc_chat_main_window,
         dcc_port_enter_window,
         main_login_window,
+        dcc_main_choose_file_window,
+        dcc_main_downloading_window,
+        dcc_main_save_file_window,
     ))
 }
 
@@ -253,6 +262,24 @@ pub fn dcc_port_enter_window_widgets(builder: &gtk::Builder) -> Option<(Entry, B
     Some((dcc_port_entry, dcc_port_button))
 }
 
+
+pub fn dcc_main_choose_file_widgets(builder: &gtk::Builder) -> Option<(Entry, Entry, Button)> {
+    let choose_file_port_entry = builder.object("choose_file_port_entry")?;
+    let choose_file_entry = builder.object("choose_file_input")?;
+    let choose_file_button = builder.object("choose_file_button")?;
+    Some((choose_file_port_entry, choose_file_entry, choose_file_button))
+}
+
+pub fn dcc_main_downloading_widgets(builder: &gtk::Builder) -> Option<ProgressBar> {
+    let download_progress_bar = builder.object("dcc_progress_bar")?;
+    Some(download_progress_bar)
+}
+
+pub fn dcc_main_save_file(builder: &gtk::Builder) -> Option<(Entry, Button)> {
+    let save_file_entry = builder.object("save_file_input")?;
+    let save_file_button = builder.object("save_file_button")?;
+    Some((save_file_entry, save_file_button))
+}
 /// Sets the application for all the windows of the application
 pub fn windows_application_setup(
     application: &gtk::Application,
