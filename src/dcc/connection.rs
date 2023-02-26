@@ -16,13 +16,14 @@ pub fn await_peer_connection(
     address: &str,
     dcc_type: DccTypes,
     channel: (Receiver<String>, Sender<String>),
+    is_receiving_end: bool,
 ) -> Result<(), InternalServerError> {
     let mut logger = Logger::new();
     match TcpListener::bind(address) {
         Ok(listener) => {
             thread::spawn(move || {
                 let peer_connection = listen_for_peer_connection(listener, &mut logger, &channel.0);
-                if accept_new_connection(peer_connection, dcc_type, channel).is_err() {
+                if accept_new_connection(peer_connection, dcc_type, channel, is_receiving_end).is_err() {
                     println!("Failed to accept incoming dcc connection");
                 };
             });
@@ -39,11 +40,12 @@ pub fn connect_to_peer(
     address: &str,
     dcc_type: DccTypes,
     channel: (Receiver<String>, Sender<String>),
+    is_receiving_end: bool,
 ) -> Result<(), InternalServerError> {
     match TcpStream::connect(address) {
         Ok(stream) => {
             // TODO: add graceful shutdown of thread
-            thread::spawn(move || handle(stream, dcc_type, channel, true));
+            thread::spawn(move || handle(stream, dcc_type, channel, is_receiving_end));
             Ok(())
         }
         Err(_) => Err(InternalServerError::DccError(
@@ -56,13 +58,14 @@ fn accept_new_connection(
     peer_connection: Option<TcpStream>,
     dcc_type: DccTypes,
     channel: (Receiver<String>, Sender<String>),
+    is_receiving_end: bool,
 ) -> Result<(), InternalServerError> {
     match peer_connection {
         Some(stream) => {
             // TODO: add graceful shutdown of thread
             notify_connection_accepted(&channel.1)?;
             thread::spawn(move || {
-                handle(stream, dcc_type, channel, false);
+                handle(stream, dcc_type, channel, is_receiving_end);
             });
             Ok(())
         }

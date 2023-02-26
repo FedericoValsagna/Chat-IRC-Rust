@@ -395,7 +395,7 @@ impl InterfaceHandler {
                 .insert(nick.to_string(), sender_ih);
             let address = format!("{}:{}", ip, port);
             let dcc_type = get_type("DCC CHAT").unwrap();
-            if let Ok(()) = await_peer_connection(&address, dcc_type, (receiver_dcc, sender_dcc)) {
+            if let Ok(()) = await_peer_connection(&address, dcc_type, (receiver_dcc, sender_dcc), false) {
                 return Some((receiver_ui, nick.to_string()));
             }
             return None;
@@ -423,7 +423,7 @@ impl InterfaceHandler {
             self.private_chat_channels
                 .insert(nickname.to_string(), sender_ih);
             let dcc_type = get_type("DCC CHAT").unwrap();
-            if let Ok(()) = connect_to_peer(address, dcc_type, (receiver_dcc, sender_dcc)) {
+            if let Ok(()) = connect_to_peer(address, dcc_type, (receiver_dcc, sender_dcc), true) {
                 return Some(receiver_ui);
             }
             return None;
@@ -452,8 +452,8 @@ impl InterfaceHandler {
             let message = build_dcc_send_msg(nick.to_string(), ip.to_string(), port.clone(), file_path.to_string(), &file_size);
             self.send_message(&message).unwrap();
             let address = format!("{}:{}", ip, port);
-            let dcc_type = DccTypes::SEND((Some(file_path), Some(file_size)));
-            if let Ok(()) = await_peer_connection(&address, dcc_type, (receiver_dcc, sender_dcc)) {
+            let dcc_type = DccTypes::SEND((Some(file_path), Some(file_size), None));
+            if let Ok(()) = await_peer_connection(&address, dcc_type, (receiver_dcc, sender_dcc), false) {
                 return Some((receiver_ui, nick.to_string()));
             }
             return None;
@@ -478,8 +478,8 @@ impl InterfaceHandler {
                     }
                 }
             });
-            let dcc_type = DccTypes::SEND((Some(file_path.to_string()), Some(file_size.clone()))); 
-            if let Ok(()) = connect_to_peer(address, dcc_type, (receiver_dcc, sender_dcc)) {
+            let dcc_type = DccTypes::SEND((Some(file_path.to_string()), Some(file_size.clone()), None)); 
+            if let Ok(()) = connect_to_peer(address, dcc_type, (receiver_dcc, sender_dcc), true) {
                 return Some(receiver_ui);
             }
             return None;
