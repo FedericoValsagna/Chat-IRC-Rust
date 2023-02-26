@@ -92,11 +92,9 @@ fn send_file(file: &mut File, stream: &mut TcpStream) -> Result<(), InternalServ
 
 fn download_file(filename: &str, size: usize, stream: &TcpStream, ui_sender: Sender<String>) -> Result<(), InternalServerError> {
     let mut reader = BufReader::new(stream);
-    // let mut buffer: Vec<u8> = Vec::with_capacity(FILE_CHUNK);
-    let mut buffer: Vec<u8> = vec![];
+    let mut buffer = [0; FILE_CHUNK];
 
     let file = OpenOptions::new()
-        .write(true)
         .create(true)
         .append(true)
         .open(filename);
@@ -106,33 +104,38 @@ fn download_file(filename: &str, size: usize, stream: &TcpStream, ui_sender: Sen
     }
 
     let mut file = file.unwrap();
+    let mut bytes_count = 0;
 
     loop {
-        match reader.read_to_end(&mut buffer) {
+        match reader.read(&mut buffer) {
             Ok(bytes_read) => {
                 if bytes_read < 1 {
-                    continue;
+                    break;
                 }
-                println!("Handler Ok: Buffer: {:?}", buffer);
-                file.write_all(&buffer).unwrap();
-                let download_percentage = bytes_read * 100 / size;
+                file.write_all(&buffer[..bytes_read]).unwrap();
+                bytes_count += bytes_read;
+                let download_percentage = bytes_count * 100 / size;
                 let download_percentage = format!("{}", download_percentage);
                 ui_sender.send(download_percentage).unwrap();
-                buffer.clear();
+                buffer = [0; FILE_CHUNK];
             },
-            Err(ref e) if e.kind() == io::ErrorKind::UnexpectedEof => {
-                println!("Handler Err: Buffer: {:?}", buffer);
-                file.write_all(&buffer).unwrap();
-                let download_percentage = buffer.len() * 100 / size;
-                let download_percentage = format!("{}", download_percentage);
-                ui_sender.send(download_percentage).unwrap();
-                buffer.clear();
-                break;
+            Err(ref e) if e.kind() == io::ErrorKind::Interrupted => {
+                // Add missing bytes to read
+                if ui_sender.send("DCC RESUME".to_string()).is_err() {
+                    // TODO: add correct error type
+                    break;
+                }
             }
             Err(_) => {
                 println!("Print 1");
                 continue;
             }
+        }
+    }
+
+    if bytes_count < size {
+        if ui_sender.send("DCC RESUME".to_string()).is_err() {
+            // TODO: add correct error type
         }
     }
 
