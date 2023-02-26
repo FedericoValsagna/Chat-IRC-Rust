@@ -3,6 +3,7 @@ use gtk::glib;
 use gtk::prelude::*;
 use krusty_krab::interface::events::*;
 use std::fs;
+use std::process::Command;
 use std::sync::Arc;
 use std::sync::Mutex;
 
@@ -115,7 +116,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         dcc_port_enter_window_widgets(&builder).expect("Corrupt XML File");
 
     let (choose_file_port_entry, choose_file_entry, choose_file_button) = dcc_main_choose_file_widgets(&builder).expect("Corrupt XML File");
-    let download_progress_bar = dcc_main_downloading_widgets(&builder).expect("Corrupt XML File");
+    let (download_progress_bar, dcc_porcentage_label) = dcc_main_downloading_widgets(&builder).expect("Corrupt XML File");
     let (save_file_entry, save_file_button) = dcc_main_save_file(&builder).expect("Corrupt XML File");
     //
     //
@@ -439,7 +440,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         };
     }));
 
-    save_file_button.connect_clicked(glib::clone!(@weak client, @weak save_file_entry => move |_| {
+    save_file_button.connect_clicked(glib::clone!(@weak client, @weak save_file_entry, @weak dcc_porcentage_label, @weak dcc_main_downloading_window => move |_| {
         if let Ok(mut client) = client.lock() {
             dcc_main_save_file_window.hide();
             dcc_main_downloading_window.show();
@@ -447,7 +448,12 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             let receiver = client.accept_file(file_path);
             if let Some(receiver) = receiver {
                 receiver.attach(None, move |message| {
-                    println!("File percent: {}", message);
+                    dcc_porcentage_label.set_text(&message);
+                    if message == "100" {
+                        dcc_main_downloading_window.hide();
+                        Command::new("xdg-open").arg(".").output().unwrap();
+                    }
+                    // println!("File percent: {}", message);
                     glib::Continue(true)
                 });
             }

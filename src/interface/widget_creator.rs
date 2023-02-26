@@ -270,9 +270,10 @@ pub fn dcc_main_choose_file_widgets(builder: &gtk::Builder) -> Option<(Entry, En
     Some((choose_file_port_entry, choose_file_entry, choose_file_button))
 }
 
-pub fn dcc_main_downloading_widgets(builder: &gtk::Builder) -> Option<ProgressBar> {
+pub fn dcc_main_downloading_widgets(builder: &gtk::Builder) -> Option<(ProgressBar, Label)> {
     let download_progress_bar = builder.object("dcc_progress_bar")?;
-    Some(download_progress_bar)
+    let dcc_porcentage_label = builder.object("dcc_porcentage_label")?;
+    Some((download_progress_bar, dcc_porcentage_label))
 }
 
 pub fn dcc_main_save_file(builder: &gtk::Builder) -> Option<(Entry, Button)> {
