@@ -4,6 +4,7 @@ pub mod handler;
 const DCC_WRAPPER: [u8; 1] = [1u8];
 const BYTE_ONE: u8 = 1u8;
 
+
 /// This type represents the filename and file size in a DCC SEND
 pub type FileTransferData = (Option<String>, Option<usize>);
 
@@ -28,7 +29,7 @@ impl DccTypes {
     /// Sets the filename and file data (can be size or position of file) and returns
     /// a DccType with said data. If this function is used on a CHAT or CLOSE type, 
     /// it will just return the same types without the data.
-    fn set_transfer_data(&self, filename: &str, data: usize) -> DccTypes {
+    pub fn set_transfer_data(&self, filename: &str, data: usize) -> DccTypes {
         match self {
            DccTypes::SEND(_) => DccTypes::SEND((Some(filename.to_string()), Some(data))),
            DccTypes::RESUME(_) => DccTypes::RESUME((Some(filename.to_string()), Some(data))),
