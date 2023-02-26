@@ -129,7 +129,7 @@ impl Logger {
             warn_msg.to_string()
         };
         let log = format!(
-            "MSG: {} - NICK: {} - REPLY: {}",
+            "MSG: {} - NICK: {} - REPLY: {}\n",
             kind_of_msg, nick, warn_msg
         );
         if let Ok(sender) = self.sender.lock() {
