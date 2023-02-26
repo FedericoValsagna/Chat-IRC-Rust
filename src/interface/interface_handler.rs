@@ -346,7 +346,7 @@ impl InterfaceHandler {
     pub fn login(&mut self, nickname: &String, password: &String) -> std::io::Result<()> {
         self.nickname = Some(nickname.clone());
         // Send Pass message
-        let message = format!("private_chat_channelsPASS {}", password);
+        let message = format!("PASS {}", password);
         thread::sleep(std::time::Duration::from_millis(10));
         self.send_message(&message)?;
         // Send Nick message
