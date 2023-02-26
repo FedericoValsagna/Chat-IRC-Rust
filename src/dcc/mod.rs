@@ -4,34 +4,52 @@ pub mod handler;
 const DCC_WRAPPER: [u8; 1] = [1u8];
 const BYTE_ONE: u8 = 1u8;
 
+/// This type represents the filename and file size in a DCC SEND
+pub type FileTransferData = (Option<String>, Option<usize>);
+
+/// Enum that represents each DCC message type
 #[derive(Debug, PartialEq, Eq)]
 pub enum DccTypes {
     CHAT,
-    SEND,
+    SEND(FileTransferData),
     CLOSE,
-    RESUME,
+    RESUME(FileTransferData),
 }
 
 impl DccTypes {
+    /// Determines whether the DCC Type is DCC CLOSE
     fn is_dcc_close(&self) -> bool {
         if let DccTypes::CLOSE = self {
             return true;
         }
         false
     }
+
+    /// Sets the filename and file data (can be size or position of file) and returns
+    /// a DccType with said data. If this function is used on a CHAT or CLOSE type, 
+    /// it will just return the same types without the data.
+    fn set_transfer_data(&self, filename: &str, data: usize) -> DccTypes {
+        match self {
+           DccTypes::SEND(_) => DccTypes::SEND((Some(filename.to_string()), Some(data))),
+           DccTypes::RESUME(_) => DccTypes::RESUME((Some(filename.to_string()), Some(data))),
+           DccTypes::CHAT => DccTypes::CHAT,
+           DccTypes::CLOSE => DccTypes::CLOSE,
+        }
+    }
 }
 
-/// Returns the type of dcc message
+/// Receives a string and returns the type of dcc message
 pub fn get_type(text: &str) -> Option<DccTypes> {
     match text {
         "DCC CHAT" => Some(DccTypes::CHAT),
-        "DCC SEND" => Some(DccTypes::SEND),
+        "DCC SEND" => Some(DccTypes::SEND((None, None))),
         "DCC CLOSE" => Some(DccTypes::CLOSE),
-        "DCC RESUME" => Some(DccTypes::RESUME),
+        "DCC RESUME" => Some(DccTypes::RESUME((None, None))),
         _ => None,
     }
 }
 
+/// Receives a string and returns true if it is DCC CLOSE type
 pub fn received_dcc_close(msg: &str) -> bool {
     if let Some(dcc_type) = get_type(msg) {
         return dcc_type.is_dcc_close();
@@ -65,6 +83,7 @@ pub fn wrap_dcc_message(msg: &str) -> Option<String> {
     None
 }
 
+/// Removes first and last character from a string
 pub fn unwrap_dcc_message(msg: &str) -> &str {
     let mut chars = msg.chars();
     chars.next();

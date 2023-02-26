@@ -43,7 +43,7 @@ pub fn connect_to_peer(
     match TcpStream::connect(address) {
         Ok(stream) => {
             // TODO: add graceful shutdown of thread
-            thread::spawn(move || handle(stream, dcc_type, channel));
+            thread::spawn(move || handle(stream, dcc_type, channel, true));
             Ok(())
         }
         Err(_) => Err(InternalServerError::DccError(
@@ -62,7 +62,7 @@ fn accept_new_connection(
             // TODO: add graceful shutdown of thread
             notify_connection_accepted(&channel.1)?;
             thread::spawn(move || {
-                handle(stream, dcc_type, channel);
+                handle(stream, dcc_type, channel, false);
             });
             Ok(())
         }
