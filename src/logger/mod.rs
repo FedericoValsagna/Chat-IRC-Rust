@@ -120,12 +120,19 @@ impl Logger {
         }
     }
 
-    pub fn warn_log(&mut self, mut error_msg: String, log_msg: &str) {
-        error_msg.pop(); // need to remove the /0 char
-        let log_to_write = format!("WARN: {}\n", error_msg);
+    pub fn warn_log(&mut self, kind_of_msg: &str, nick: &str, warn_msg: &str) {
+        let mut warn_msg = warn_msg.to_owned();
+        if warn_msg.ends_with(CRLF) {
+            warn_msg.pop();
+            warn_msg.pop();
+        }
+        let log = format!(
+            "MSG: {} - NICK: {} - REPLY: {}",
+            kind_of_msg, nick, warn_msg
+        );
         if let Ok(sender) = self.sender.lock() {
-            match sender.send(Signal::DataToLog(log_to_write)) {
-                Ok(_) => println!("{}", log_msg),
+            match sender.send(Signal::DataToLog(log)) {
+                Ok(_) => println!("{}", warn_msg),
                 Err(_) => println!("Error when registring log to db"),
             }
         }
