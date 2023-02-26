@@ -264,7 +264,7 @@ pub fn dcc_port_enter_window_widgets(builder: &gtk::Builder) -> Option<(Entry, B
 
 
 pub fn dcc_main_choose_file_widgets(builder: &gtk::Builder) -> Option<(Entry, Entry, Button)> {
-    let choose_file_port_entry = builder.object("choose_file_port_entry")?;
+    let choose_file_port_entry = builder.object("choose_file_port")?;
     let choose_file_entry = builder.object("choose_file_input")?;
     let choose_file_button = builder.object("choose_file_button")?;
     Some((choose_file_port_entry, choose_file_entry, choose_file_button))

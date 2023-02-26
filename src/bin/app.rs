@@ -459,7 +459,8 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         if let Ok(mut client) = client.lock() {
             let file_name = choose_file_entry.text().to_string();
             let file_size = fs::metadata(&file_name).unwrap().len() as usize;
-            if let Some((receiver, nickname)) = client.start_file_sending(file_name, file_size, "4444".to_string()) {
+            let port = choose_file_port_entry.text().to_string();
+            if let Some((receiver, nickname)) = client.start_file_sending(file_name, file_size, port.to_string()) {
                 receiver.attach(None, move |message| {
                     println!("File percent: {}", message);
                     glib::Continue(true)
