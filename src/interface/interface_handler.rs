@@ -431,7 +431,7 @@ impl InterfaceHandler {
         None
     }
 
-    pub fn start_file_sending(&mut self, file_path: String, file_size: usize, port: String) -> Option<(Receiver<String>, String)> { 
+    pub fn start_file_sending(&mut self, file_path: String, file_size: usize, port: String) -> Option<(Receiver<String>, String)> {
         if let (Some(nick), Some(ip)) =
             (&self.current_selected_chat.clone(), &self.hostname.clone())
         {
@@ -439,6 +439,7 @@ impl InterfaceHandler {
             let (sender_dcc, receiver_ih) = mpsc::channel();
             let (sender_ui, receiver_ui) =
                 glib::MainContext::channel::<String>(glib::PRIORITY_DEFAULT);
+
 
             let sender_to_ui = Arc::new(Mutex::new(sender_ui));
             thread::spawn(move || {
@@ -451,9 +452,7 @@ impl InterfaceHandler {
             let message = build_dcc_send_msg(nick.to_string(), ip.to_string(), port.clone(), file_path.to_string(), &file_size);
             self.send_message(&message).unwrap();
             let address = format!("{}:{}", ip, port);
-
             let dcc_type = DccTypes::SEND((Some(file_path), Some(file_size)));
-
             if let Ok(()) = await_peer_connection(&address, dcc_type, (receiver_dcc, sender_dcc)) {
                 return Some((receiver_ui, nick.to_string()));
             }

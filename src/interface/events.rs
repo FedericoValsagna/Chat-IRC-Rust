@@ -580,15 +580,17 @@ pub fn login_button_event(client: &Arc<Mutex<InterfaceHandler>>, widgets: &Login
     let nickname = nickname_input.text().to_string();
     let address = address_input.text().to_string();
     let password = password_input.text().to_string();
+    let ip = address.split(':').next().unwrap();
     if nickname.is_empty()
         || password.is_empty()
         || address.is_empty()
         || !is_a_valid_nickname(&nickname)
-    // || !is_valid_ip_v4(&ip) TODO: is_a_valid_address
+        || !is_valid_ip_v4(&ip)
     {
         error_explaination_label.set_label("Check out there aren't any empty fields, the IP is valid and Nick has less than 9 characters");
         main_error_window.show();
     } else if let Ok(mut client_lock) = client.lock() {
+        client_lock.hostname = Some(ip.to_string());
         if client_lock.socket.is_some() {
             if let Err(e) = client_lock.login(&nickname, &password) {
                 println!("{:?}", e);

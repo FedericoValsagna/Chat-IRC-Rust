@@ -456,6 +456,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     }));
 
     choose_file_button.connect_clicked(glib::clone!(@weak client, @weak choose_file_entry => move|_| {
+        println!("Entra a choose_file_button_event");
         if let Ok(mut client) = client.lock() {
             let file_name = choose_file_entry.text().to_string();
             let file_size = fs::metadata(&file_name).unwrap().len() as usize;
