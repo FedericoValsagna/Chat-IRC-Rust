@@ -447,7 +447,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             let receiver = client.accept_file(file_path);
             if let Some(receiver) = receiver {
                 receiver.attach(None, move |message| {
-                    println!("File percent: {}", message);
+                    // println!("File percent: {}", message);
                     glib::Continue(true)
                 });
             }

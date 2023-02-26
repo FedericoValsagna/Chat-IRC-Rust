@@ -77,17 +77,23 @@ fn send_file(file: &mut File, stream: &mut TcpStream) -> Result<(), InternalServ
         if bytes_read == 0 {
             break;
         }
+        println!("Buffer: {:?}", buffer);
+        println!("Buffer: {:?}", &buffer[..bytes_read]);
         if stream.write_all(&buffer[..bytes_read]).is_err() {
             // TODO: add correct error
+            println!("Error a la hora de escribir en el socket al leer el archivo");
             return Err(InternalServerError::SystemError(crate::errors::SystemError::ErrLock));
         }
+        println!("Send enviado");
     }
+    println!("Salio del while de send file");
     Ok(())
 }
 
 fn download_file(filename: &str, size: usize, stream: &TcpStream, ui_sender: Sender<String>) -> Result<(), InternalServerError> {
     let mut reader = BufReader::new(stream);
-    let mut buffer: Vec<u8> = Vec::with_capacity(FILE_CHUNK);
+    // let mut buffer: Vec<u8> = Vec::with_capacity(FILE_CHUNK);
+    let mut buffer: Vec<u8> = vec![];
 
     let file = OpenOptions::new()
         .write(true)
@@ -102,15 +108,20 @@ fn download_file(filename: &str, size: usize, stream: &TcpStream, ui_sender: Sen
     let mut file = file.unwrap();
 
     loop {
-        match reader.read_exact(&mut buffer) {
-            Ok(_) => {
+        match reader.read_to_end(&mut buffer) {
+            Ok(bytes_read) => {
+                if bytes_read < 1 {
+                    continue;
+                }
+                println!("Handler Ok: Buffer: {:?}", buffer);
                 file.write_all(&buffer).unwrap();
-                let download_percentage = buffer.len() * 100 / size;
+                let download_percentage = bytes_read * 100 / size;
                 let download_percentage = format!("{}", download_percentage);
                 ui_sender.send(download_percentage).unwrap();
                 buffer.clear();
             },
             Err(ref e) if e.kind() == io::ErrorKind::UnexpectedEof => {
+                println!("Handler Err: Buffer: {:?}", buffer);
                 file.write_all(&buffer).unwrap();
                 let download_percentage = buffer.len() * 100 / size;
                 let download_percentage = format!("{}", download_percentage);
@@ -119,6 +130,7 @@ fn download_file(filename: &str, size: usize, stream: &TcpStream, ui_sender: Sen
                 break;
             }
             Err(_) => {
+                println!("Print 1");
                 continue;
             }
         }
