@@ -9,6 +9,7 @@ use crate::utils::constants::CRLF;
 use crate::{db::dbmanager::DatabaseManager, parser};
 use std::io::Write;
 use std::io::{BufReader, Error};
+use std::net::Shutdown;
 use std::sync::{Arc, Mutex};
 use std::{collections::HashMap, net::TcpStream};
 
@@ -51,7 +52,7 @@ impl ClientHandler {
                 return Err(SystemError::ErrClone);
             }
         }
-        Ok(false)
+        Ok(true)
     }
 
     fn handle_incomming_message(&mut self, reader: &mut BufReader<TcpStream>) {
@@ -69,7 +70,16 @@ impl ClientHandler {
                     ServerMessage::Part(data) => handle_part(self, data),
                     ServerMessage::Invite(data) => handle_invite(self, data),
                     ServerMessage::List(data) => handle_list(self, data),
-                    ServerMessage::Quit(data) => handle_quit(self, data),
+                    ServerMessage::Quit(data) => {
+                        handle_quit(self, data);
+                        let socket = self.client.socket.as_ref().unwrap();
+                        if let Err(e) = socket.shutdown(Shutdown::Both) {
+                            eprintln!(
+                                "Socket was already closed, error shutting down socket: {:?}",
+                                e
+                            );
+                        }
+                    }
                     ServerMessage::Names(data) => handle_names_msg(self, data),
                     ServerMessage::Who(data) => handle_who(self, data),
                     ServerMessage::WhoIs(data) => handle_whois(self, data),
