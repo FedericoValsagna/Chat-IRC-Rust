@@ -5,8 +5,8 @@ const DCC_WRAPPER: [u8; 1] = [1u8];
 const BYTE_ONE: u8 = 1u8;
 
 
-/// This type represents the filename and file size in a DCC SEND
-pub type FileTransferData = (Option<String>, Option<usize>);
+/// This type represents the files name, size and position to start reading from
+pub type FileTransferData = (Option<String>, Option<usize>, Option<u64>);
 
 /// Enum that represents each DCC message type
 #[derive(Debug, PartialEq, Eq)]
@@ -31,9 +31,9 @@ impl DccTypes {
 pub fn get_type(text: &str) -> Option<DccTypes> {
     match text {
         "DCC CHAT" => Some(DccTypes::CHAT),
-        "DCC SEND" => Some(DccTypes::SEND((None, None))),
+        "DCC SEND" => Some(DccTypes::SEND((None, None, None))),
         "DCC CLOSE" => Some(DccTypes::CLOSE),
-        "DCC RESUME" => Some(DccTypes::RESUME((None, None))),
+        "DCC RESUME" => Some(DccTypes::RESUME((None, None, None))),
         _ => None,
     }
 }
