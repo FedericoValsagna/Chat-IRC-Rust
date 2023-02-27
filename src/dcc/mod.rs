@@ -22,6 +22,7 @@ pub enum DccTypes {
     SEND(FileTransferData),
     CLOSE,
     RESUME(FileTransferData),
+    ACCEPT,
 }
 
 impl DccTypes {
@@ -41,6 +42,7 @@ pub fn get_type(text: &str) -> Option<DccTypes> {
         "DCC SEND" => Some(DccTypes::SEND((None, None, None))),
         "DCC CLOSE" => Some(DccTypes::CLOSE),
         "DCC RESUME" => Some(DccTypes::RESUME((None, None, None))),
+        "DCC ACCEPT" => Some(DccTypes::ACCEPT),
         _ => None,
     }
 }

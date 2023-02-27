@@ -23,6 +23,7 @@ pub fn handle(stream: TcpStream, dcc_type: DccTypes, channel: (Receiver<String>,
             std::thread::spawn(move || file_transfer(channel, stream, name, size, position, is_receiving_end));
         }
         DccTypes::CLOSE => dcc_close(stream),
+        _ => {}
     }
 }
 
