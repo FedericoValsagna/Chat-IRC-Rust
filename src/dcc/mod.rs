@@ -8,7 +8,8 @@ pub struct DccSendData {
     pub ip: String,
     pub port: String,
     pub address: String,
-    pub file_path: String,
+    pub sender_file_path: String,
+    pub own_file_path: Option<String>,
     pub file_size: usize,
 }
 

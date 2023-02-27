@@ -347,7 +347,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     // DCC
     //
 
-    chat_input_image_selector.connect_clicked(glib::clone!(@weak client => move |_| {
+    chat_input_image_selector.connect_clicked(glib::clone!(@weak client, @weak dcc_main_choose_file_window => move |_| {
         dcc_main_choose_file_window.show();
     }));
 
@@ -448,10 +448,14 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             dcc_main_save_file_window.hide();
             dcc_main_downloading_window.show();
             let own_file_path = save_file_entry.text().to_string();
-            let receiver = client.accept_file(own_file_path);
+            let receiver = client.accept_file(own_file_path.to_string());
             if let Some((receiver, sender_nick)) = receiver {
+                if let Some(client_data) = client.dcc_send_data.get_mut(&sender_nick) {
+                    client_data.own_file_path = Some(own_file_path.to_string());
+                }
                 receiver.attach(None, move |message| {
                     if message == "DCC RESUME" {
+                        println!("ME LLEGA UN DCC RESUME!");
                         // Tiene que aparecer ventana
 
                         if let Ok(mut client) = client_clone.lock() {
@@ -459,7 +463,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                             let nick = sender_nick.to_string();
                             if let Some(sender_data) = client.dcc_send_data.get(&nick) {
                                 let port = sender_data.port.to_string();
-                                let sender_file_path = sender_data.file_path.to_string();
+                                let sender_file_path = sender_data.sender_file_path.to_string();
                                 let file_pos = fs::metadata(&sender_file_path).unwrap().len() as usize;
                                 let message = interface_handler::build_dcc_resume_msg(nick, sender_file_path, port, &file_pos);
                                 client.msg(&message, &chat_history_label);
@@ -483,9 +487,10 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         };
     }));
 
-    choose_file_button.connect_clicked(glib::clone!(@weak client, @weak choose_file_entry => move|_| {
+    choose_file_button.connect_clicked(glib::clone!(@weak client, @weak dcc_main_choose_file_window, @weak choose_file_entry => move|_| {
         println!("Entra a choose_file_button_event");
         if let Ok(mut client) = client.lock() {
+            dcc_main_choose_file_window.hide();
             let file_name = choose_file_entry.text().to_string();
             let file_size = fs::metadata(&file_name).unwrap().len() as usize;
             let port = choose_file_port_entry.text().to_string();

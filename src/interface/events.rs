@@ -29,9 +29,12 @@ pub fn chat_input_button_event(
     chatlog_display_label: &Label,
     main_chatroom_window: &ApplicationWindow,
 ) {
+    println!("ENTRA AL METODO DEL INPUT");
     let user_input = &chat_input.text().to_string();
     if !user_input.is_empty() {
+        println!("PRE CLIENT LOCK");
         if let Ok(mut client_clone) = client.lock() {
+            println!("LOCKEA CORRECTAMENTE");
             if let Some(first_character) = user_input.chars().next() {
                 if first_character == '/' {
                     // Text is a command
@@ -78,6 +81,7 @@ pub fn chat_input_button_event(
                             }
                         }
                     }
+                    println!("PRE SENDING MSG TO SERVER!");
                     client_clone.msg(&user_input, chat_history_label);
                     // Some commands require aditiona logic post sending
                     let index = get_space_index(&user_input);

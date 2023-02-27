@@ -13,7 +13,7 @@ use gtk::{
 };
 
 use crate::{
-    dcc::{connection::*, get_type, wrap_dcc_message, DccTypes, DccSendData},
+    dcc::{connection::*, get_type, wrap_dcc_message, DccTypes, DccSendData, is_dcc_msg},
     interface::display_modes::NamesDisplayMode,
     message::{Message, ServerMessage},
     parser,
@@ -247,7 +247,7 @@ impl InterfaceHandler {
 
     /// Sends to the server the message associated with the string passed by parameter. If the given message has a client side response is returned in this function.
     fn send_message(&mut self, line: &str) -> Result<Option<String>, std::io::Error> {
-        println!("Sending Server message: {:?}", line);
+        println!("Socket status: {:?}   Sending Server message: {:?}", self.socket, line);
         match self.socket.as_mut() {
             Some(socket) => {
                 let message = parser::new_message(line.to_string());
@@ -278,7 +278,11 @@ impl InterfaceHandler {
                                 let line_to_write =
                                     format!("{}: {}", nick, msg.params[1..].join(" "));
                                 msg.write_to(socket)?;
-                                Ok(Some(line_to_write))
+                                if is_dcc_msg(&msg.params[1..].join(" ")) {
+                                    Ok(None)
+                                } else {
+                                    Ok(Some(line_to_write))
+                                }
                             } else {
                                 Ok(None)
                             }
@@ -531,7 +535,7 @@ impl InterfaceHandler {
         
             let address = format!("{}:{}", ip, port);
             let dcc_type = DccTypes::RESUME((Some(file_path), Some(file_size), Some(file_position.try_into().unwrap())));
-            if let Ok(()) = await_peer_connection(&address, dcc_type, (receiver_dcc, sender_dcc), true) {
+            if let Ok(()) = await_peer_connection(&address, dcc_type, (receiver_dcc, sender_dcc), false) {
                 return Some((receiver_ui, nick.to_string()));
             }
             return None;
@@ -539,7 +543,7 @@ impl InterfaceHandler {
         None
     }
 
-    pub fn accept_dcc_resume(&mut self, address: String, file_path: String, file_position: u64) -> Option<Receiver<String>> {
+    pub fn dcc_accept(&mut self, address: String, own_file_path: String, whole_file_size: usize, file_position: u64) -> Option<Receiver<String>> {
         let (_, receiver_dcc) = mpsc::channel();
         let (sender_dcc, receiver_ih) = mpsc::channel();
         let (sender_ui, receiver_ui) =
@@ -554,9 +558,8 @@ impl InterfaceHandler {
             }
         });
 
-        let file_size = fs::metadata(&file_path).unwrap().len() as usize;
-        let dcc_type = DccTypes::RESUME((Some(file_path.to_string()), Some(file_size.clone()), Some(file_position)));
-        if let Ok(()) = connect_to_peer(&address, dcc_type, (receiver_dcc, sender_dcc), false) {
+        let dcc_type = DccTypes::RESUME((Some(own_file_path.to_string()), Some(whole_file_size.clone()), Some(file_position)));
+        if let Ok(()) = connect_to_peer(&address, dcc_type, (receiver_dcc, sender_dcc), true) {
             return Some(receiver_ui);
         }
         None

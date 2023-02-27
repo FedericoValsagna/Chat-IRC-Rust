@@ -41,7 +41,8 @@ pub fn message_receiver_function(
                                     ip: message[3].to_string(),
                                     port: message[4].to_string(),
                                     address: format!("{}:{}", message[3], message[4]),
-                                    file_path: message[2].to_string(),
+                                    sender_file_path: message[2].to_string(),
+                                    own_file_path: None,
                                     file_size: message[5].parse::<usize>().unwrap(),
                                 };
                                 client.dcc_send_data.insert(nickname.to_string(), client_data);
@@ -69,6 +70,18 @@ pub fn message_receiver_function(
                                 //PREGUNTAR POR VENTANA
                                 client.start_dcc_resume(sender_file_path, port, file_size, file_position);
                             }
+                            DccTypes::ACCEPT => {
+                                let message = message.split(' ').collect::<Vec<&str>>();
+                                let nickname = message[0];
+
+                                if let Some(dcc_client_info) = client.dcc_send_data.get(nickname) {
+                                    let address = dcc_client_info.address.to_string();
+                                    let own_file_path = dcc_client_info.own_file_path.as_ref().unwrap().clone();
+                                    let whole_file_size = dcc_client_info.file_size.clone();
+                                    let file_position = fs::metadata(&own_file_path).unwrap().len() as u64;
+                                    client.dcc_accept(address, own_file_path, whole_file_size, file_position);
+                                }
+                            },
                         }
                     }
                 } else if msg.channel_receivers.is_empty() {
