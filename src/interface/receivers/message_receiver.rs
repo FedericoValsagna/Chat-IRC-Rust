@@ -1,4 +1,4 @@
-use std::sync::{Arc, Mutex};
+use std::{sync::{Arc, Mutex}, fs};
 
 use gtk::{glib, traits::WidgetExt, ApplicationWindow, Label};
 
@@ -33,7 +33,19 @@ pub fn message_receiver_function(
                                 dcc_main_connection_window.show();
                             }
                             DccTypes::SEND(_) => {
+
                                 let message = message.split(' ').collect::<Vec<&str>>();
+                                let nickname = message[0].to_string();
+                                client.nick_sending_file = Some(nickname.to_string());
+                                let client_data = DccSendData {
+                                    ip: message[3].to_string(),
+                                    port: message[4].to_string(),
+                                    address: format!("{}:{}", message[3], message[4]),
+                                    file_path: message[2].to_string(),
+                                    file_size: message[5].parse::<usize>().unwrap(),
+                                };
+                                client.dcc_send_data.insert(nickname.to_string(), client_data);
+
                                 client.address_to_dcc =
                                     Some(format!("{}:{}", message[3], message[4]));
                                 client.file_size = Some(message[5].parse::<usize>().unwrap());
@@ -48,7 +60,15 @@ pub fn message_receiver_function(
                                     sender.send("DCC CLOSE".to_string()).unwrap();
                                 }
                             }
-                            DccTypes::RESUME(_) => {}
+                            DccTypes::RESUME(_) => {
+                                let message = message.split(' ').collect::<Vec<&str>>();
+                                let sender_file_path = message[3].to_string();
+                                let port = message[4].to_string();
+                                let file_size = fs::metadata(&sender_file_path).unwrap().len() as usize;
+                                let file_position = message[5].parse::<usize>().unwrap();
+                                //PREGUNTAR POR VENTANA
+                                client.start_dcc_resume(sender_file_path, port, file_size, file_position);
+                            }
                         }
                     }
                 } else if msg.channel_receivers.is_empty() {

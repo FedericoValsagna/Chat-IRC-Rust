@@ -76,7 +76,7 @@ fn accept_new_connection(
 }
 
 fn notify_connection_accepted(ui_sender: &Sender<String>) -> Result<(), InternalServerError> {
-    // TODO: ver si hay otra cosa mas del protocolo que podamos mandar
+    // TODO: ver si hayfile_position otra cosa mas del protocolo que podamos mandar
     let notification = String::from("DCC CHAT");
     if ui_sender.send(notification).is_ok() {
         return Ok(());

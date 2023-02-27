@@ -2,6 +2,7 @@ use gtk::gio;
 use gtk::glib;
 use gtk::prelude::*;
 use krusty_krab::interface::events::*;
+use krusty_krab::interface::interface_handler;
 use std::fs;
 use std::process::Command;
 use std::sync::Arc;
@@ -85,6 +86,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         nicks_box,
         channel_buttons_box,
         chat_input_start_private_chat,
+        button_send_resume
     ) = main_chatroom_window_widgets(&builder).expect("Corrupt XML File");
 
     let (
@@ -440,14 +442,34 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         };
     }));
 
-    save_file_button.connect_clicked(glib::clone!(@weak client, @weak save_file_entry, @weak dcc_porcentage_label, @weak dcc_main_downloading_window => move |_| {
+    save_file_button.connect_clicked(glib::clone!(@weak client, @weak chat_history_label, @weak save_file_entry, @weak dcc_porcentage_label, @weak dcc_main_downloading_window => move |_| {
+        let client_clone = client.clone();
         if let Ok(mut client) = client.lock() {
             dcc_main_save_file_window.hide();
             dcc_main_downloading_window.show();
-            let file_path = save_file_entry.text().to_string();
-            let receiver = client.accept_file(file_path);
-            if let Some(receiver) = receiver {
+            let own_file_path = save_file_entry.text().to_string();
+            let receiver = client.accept_file(own_file_path);
+            if let Some((receiver, sender_nick)) = receiver {
                 receiver.attach(None, move |message| {
+                    if message == "DCC RESUME" {
+                        // Tiene que aparecer ventana
+
+                        if let Ok(mut client) = client_clone.lock() {
+                            // MANDAR DCC RESUME / ABRIR VENTANA PREGUNTANDO SI SE QUIERE RESUMIR CONEXION
+                            let nick = sender_nick.to_string();
+                            if let Some(sender_data) = client.dcc_send_data.get(&nick) {
+                                let port = sender_data.port.to_string();
+                                let sender_file_path = sender_data.file_path.to_string();
+                                let file_pos = fs::metadata(&sender_file_path).unwrap().len() as usize;
+                                let message = interface_handler::build_dcc_resume_msg(nick, sender_file_path, port, &file_pos);
+                                client.msg(&message, &chat_history_label);
+                            };
+                        }
+
+                        println!("Conexion interrumpida");
+                        dcc_main_downloading_window.hide();
+                        return glib::Continue(true);
+                    }
                     dcc_porcentage_label.set_text(&message);
                     if message == "100" {
                         dcc_main_downloading_window.hide();
@@ -475,7 +497,17 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             };
         };
     }));
-
+    
+    button_send_resume.connect_clicked(glib::clone!(@weak client => move|_| {
+        // if let Ok(mut client) = client.lock() {
+        //     let sender_file_path = "/home/fede/Downloads/hola.txt".to_string();
+        //     let port = "8001";
+        //     let own_file_path = "/home/fede/Downloads/descarga.txt".to_string();
+        //     let file_position = 3;
+        //     let file_size = fs::metadata(&sender_file_path).unwrap().len() as usize;
+        //     client.start_dcc_resume(sender_file_path, own_file_path, port.to_string(), file_size, file_position);
+        // };
+    }));
 
 
 }
