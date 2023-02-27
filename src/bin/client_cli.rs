@@ -30,13 +30,13 @@ pub fn connect() {
             }
             Err(error) if error.kind() == ErrorKind::NotConnected => {
                 println!(
-                    "Socket has been closed, stopped reading from stdin. {}",
+                    "Socket has been closed, stop reading from stdin. {}",
                     error
                 );
                 break;
             }
             Err(error) => {
-                println!("Error ocurre with socket: {}", error)
+                println!("Error ocurred with socket: {}", error)
             }
         }
     }
