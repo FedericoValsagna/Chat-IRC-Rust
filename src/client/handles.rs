@@ -1,3 +1,5 @@
+use std::net::Shutdown;
+
 use super::handler::ClientHandler;
 use crate::client;
 use crate::message::channels::invite::InviteMessage;
@@ -51,7 +53,7 @@ pub fn handle_who(handler: &mut ClientHandler, data: WhoQueryMessage) {
     );
 }
 
-pub fn handle_quit(handler: &mut ClientHandler, data: QuitMessage) {
+pub fn handle_quit(handler: &mut ClientHandler, data: QuitMessage) -> bool {
     let nick_to_log = data.get_nickname_or_no_nick_reply(&handler.client.nickname);
     if QuitMessage::handle_quitmsg(
         &data,
@@ -60,8 +62,17 @@ pub fn handle_quit(handler: &mut ClientHandler, data: QuitMessage) {
         &handler.server,
         nick_to_log,
     ) {
+        let socket = handler.client.socket.as_ref().unwrap();
+        if let Err(e) = socket.shutdown(Shutdown::Both) {
+            eprintln!(
+                "Socket was already closed, error trying to shutdown closed socket: {:?}",
+                e
+            );
+        }
         handler.logger.stop();
+        return true;
     }
+    false
 }
 
 pub fn handle_list(handler: &mut ClientHandler, data: ListMessage) {
