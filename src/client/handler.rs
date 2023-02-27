@@ -69,7 +69,11 @@ impl ClientHandler {
                     ServerMessage::Part(data) => handle_part(self, data),
                     ServerMessage::Invite(data) => handle_invite(self, data),
                     ServerMessage::List(data) => handle_list(self, data),
-                    ServerMessage::Quit(data) => handle_quit(self, data),
+                    ServerMessage::Quit(data) => {
+                        if handle_quit(self, data) {
+                            break;
+                        }
+                    }
                     ServerMessage::Names(data) => handle_names_msg(self, data),
                     ServerMessage::Who(data) => handle_who(self, data),
                     ServerMessage::WhoIs(data) => handle_whois(self, data),
