@@ -472,7 +472,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
 
                         println!("Conexion interrumpida");
                         dcc_main_downloading_window.hide();
-                        return glib::Continue(true);
+                        return glib::Continue(false);
                     }
                     dcc_porcentage_label.set_text(&message);
                     if message == "100" {

@@ -87,9 +87,7 @@ fn send_file(file: &mut File, stream: &mut TcpStream) -> Result<(), InternalServ
             println!("Error a la hora de escribir en el socket al leer el archivo");
             return Err(InternalServerError::SystemError(crate::errors::SystemError::ErrLock));
         }
-        println!("Send enviado");
     }
-    println!("Salio del while de send file");
     Ok(())
 }
 
@@ -121,17 +119,6 @@ fn download_file(filename: &str, size: usize, stream: &TcpStream, ui_sender: Sen
                 if ui_sender.send(format!("{}", download_percentage)).is_err() {
                     return Err(InternalServerError::FileError(FileError::WritingFile));
                 }
-                let mut condicion_de_corte = false;
-                for character in buffer {
-                    if character == 97 {
-                        println!("Encuenta la a");
-                        condicion_de_corte = true;
-                    }
-                }
-                if condicion_de_corte {
-                    println!("CORTA!");
-                    break;
-                }
                 buffer = [0; FILE_CHUNK];
             }
             Err(e) => {
@@ -142,7 +129,6 @@ fn download_file(filename: &str, size: usize, stream: &TcpStream, ui_sender: Sen
     }
 
     if bytes_count < size {
-        println!("Se está enviando un DCC Resume a la UI");
         if let Err(error) = ui_sender.send("DCC RESUME".to_string()) {
             println!("Error while writing to ui sender {:?}", error);
         }
@@ -164,6 +150,8 @@ fn open_file(path: &str, position: Option<u64>) -> Result<File, InternalServerEr
         if file.seek(std::io::SeekFrom::Start(position)).is_err() {
             return Err(InternalServerError::FileError(FileError::OpeningError));
         }
+    } else {
+        println!("ES NONE");
     }
 
     Ok(file)
@@ -182,6 +170,8 @@ fn listen_to_ui(peer: &TcpStream, ui_receiver: Receiver<String>) {
         std::thread::spawn(move || {
             read_from_ui(stream, ui_receiver);
         });
+    } else {
+        println!("ES NONE");
     }
 }
 
