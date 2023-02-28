@@ -9,8 +9,7 @@ use std::{
     }, fs::{File, OpenOptions},
 };
 
-const MB: usize = 1024 * 1024;
-const FILE_CHUNK: usize = 1 * MB;
+const FILE_CHUNK: usize = 1024 * 1024;
 
 /// Handles a connection between two clients
 pub fn handle(stream: TcpStream, dcc_type: DccTypes, channel: (Receiver<String>, Sender<String>), is_receiving_end: bool) {
