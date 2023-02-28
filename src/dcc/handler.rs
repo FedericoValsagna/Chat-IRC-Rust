@@ -34,7 +34,6 @@ fn dcc_chat(channel: (Receiver<String>, Sender<String>), stream: Arc<Mutex<TcpSt
     }
 }
 
-
 fn dcc_close(stream: Arc<Mutex<TcpStream>>) {
     if let Ok(stream) = stream.lock() {
         shutdown_stream(&stream);
