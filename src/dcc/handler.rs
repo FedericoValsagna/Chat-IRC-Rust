@@ -126,13 +126,14 @@ fn download_file(filename: &str, size: usize, position: Option<u64>, stream: &Tc
                 buffer = [0; FILE_CHUNK];
             }
             Err(e) => {
-                println!("Error while downloading file{:?}", e);
+                println!("Error while downloading file: {:?}", e);
                 break;
             }
         }
     }
 
     if bytes_count < size {
+        println!("File was not completely downloaded");
         if let Err(error) = ui_sender.send("DCC RESUME".to_string()) {
             println!("Error while writing to ui sender {:?}", error);
         }
