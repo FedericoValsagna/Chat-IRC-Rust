@@ -428,6 +428,7 @@ impl InterfaceHandler {
     }
 
     pub fn accept_private_chat(&mut self) -> Option<Receiver<String>> {
+        println!("Entra en apc");
         if let (Some(address), Some(nickname)) =
             (&self.address_to_dcc.clone(), &self.nickname_to_dcc.clone())
         {
@@ -447,11 +448,14 @@ impl InterfaceHandler {
             self.private_chat_channels
                 .insert(nickname.to_string(), sender_ih);
             let dcc_type = get_type("DCC CHAT").unwrap();
+            println!("F1) Adr: {address}    recv: {:?}  send: {:?}", receiver_dcc, sender_dcc);
             if let Ok(()) = connect_to_peer(address, dcc_type, (receiver_dcc, sender_dcc), true) {
                 return Some(receiver_ui);
             }
+            println!("Falla 1");
             return None;
         }
+        println!("Falla 2");
         None
     }
 

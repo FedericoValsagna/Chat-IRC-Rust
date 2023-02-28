@@ -360,8 +360,14 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     );
 
     dcc_button_accept.connect_clicked(glib::clone!(@weak application, @weak client, @weak dcc_chat_history, @weak dcc_main_connection_window, @weak dcc_chat_main_window, @weak name_of_peer => move |_| {
+        let client_clone = client.clone();
+        println!("Entra al evento");
         if let Ok(mut client) = client.lock() {
+            println!("Entra al lock");
             if let (Some(receiver), Some(nickname)) = (client.accept_private_chat(), client.nickname_to_dcc.clone()) {
+                println!("Entra a la funcion");
+                // let window = create_dcc_chat_window(client_clone, &application);
+                // window.show();
                 // dcc_chat_main_window.show();
                 dcc_main_connection_window.hide();
                 name_of_peer.set_text(&nickname);
