@@ -531,6 +531,10 @@ impl InterfaceHandler {
             let message = build_dcc_accept_msg(nick.to_string(), file_path.to_string(), port.clone(), &file_position);
             self.send_message(&message).unwrap();
 
+            println!("INFO PREAWAIT");
+            println!("PATH: {:?}", file_path);
+            println!("SIZE: {:?}", file_size);
+            println!("POSITION: {:?}", file_position);
 
         
             let address = format!("{}:{}", ip, port);

@@ -69,6 +69,7 @@ fn shutdown_stream(stream: &TcpStream) {
 }
 
 fn open_and_send_file(filename: &str, position: Option<u64>, stream: &mut TcpStream) -> Result<(), InternalServerError> {
+    println!("FILE POSITION ON DCC BACK: {:?}", position);
     let mut file = open_file(filename, position)?;
     send_file(&mut file, stream)?;
     Ok(())
@@ -109,6 +110,7 @@ fn download_file(filename: &str, size: usize, position: Option<u64>, stream: &Tc
         if file.seek(std::io::SeekFrom::Start(position)).is_err() {
             return Err(InternalServerError::FileError(FileError::OpeningError));
         }
+        bytes_count += position as usize;
     }
 
     loop {
@@ -126,6 +128,17 @@ fn download_file(filename: &str, size: usize, position: Option<u64>, stream: &Tc
                 if ui_sender.send(format!("{}", download_percentage)).is_err() {
                     return Err(InternalServerError::FileError(FileError::WritingFile));
                 }
+                // let mut condicion_de_corte = false;
+                // for character in buffer {
+                //     if character == 97 {
+                //         println!("Encuenta la a");
+                //         condicion_de_corte = true;
+                //     }
+                // }
+                // if condicion_de_corte {
+                //     println!("CORTA!");
+                //     break;
+                // }
                 buffer = [0; FILE_CHUNK];
             }
             Err(e) => {
