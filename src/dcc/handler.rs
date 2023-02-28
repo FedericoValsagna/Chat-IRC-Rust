@@ -121,17 +121,17 @@ fn download_file(filename: &str, size: usize, stream: &TcpStream, ui_sender: Sen
                 if ui_sender.send(format!("{}", download_percentage)).is_err() {
                     return Err(InternalServerError::FileError(FileError::WritingFile));
                 }
-                let mut condicion_de_corte = false;
-                for character in buffer {
-                    if character == 97 {
-                        println!("Encuenta la a");
-                        condicion_de_corte = true;
-                    }
-                }
-                if condicion_de_corte {
-                    println!("CORTA!");
-                    break;
-                }
+                // let mut condicion_de_corte = false;
+                // for character in buffer {
+                //     if character == 97 {
+                //         println!("Encuenta la a");
+                //         condicion_de_corte = true;
+                //     }
+                // }
+                // if condicion_de_corte {
+                //     println!("CORTA!");
+                //     break;
+                // }
                 buffer = [0; FILE_CHUNK];
             }
             Err(e) => {

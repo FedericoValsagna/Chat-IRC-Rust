@@ -247,7 +247,7 @@ impl InterfaceHandler {
 
     /// Sends to the server the message associated with the string passed by parameter. If the given message has a client side response is returned in this function.
     fn send_message(&mut self, line: &str) -> Result<Option<String>, std::io::Error> {
-        println!("Socket status: {:?}   Sending Server message: {:?}", self.socket, line);
+        println!("Sending Server message: {:?}", line);
         match self.socket.as_mut() {
             Some(socket) => {
                 let message = parser::new_message(line.to_string());
