@@ -9,8 +9,7 @@ use std::{
     }, fs::{File, OpenOptions},
 };
 
-const MB: usize = 1024 * 1024;
-const FILE_CHUNK: usize = 1 * MB;
+const FILE_CHUNK: usize = 1024 * 1024;
 
 /// Handles a connection between two clients
 pub fn handle(stream: TcpStream, dcc_type: DccTypes, channel: (Receiver<String>, Sender<String>), is_receiving_end: bool) {
@@ -34,7 +33,6 @@ fn dcc_chat(channel: (Receiver<String>, Sender<String>), stream: Arc<Mutex<TcpSt
         listen_to_ui(&stream, channel.0);
     }
 }
-
 
 fn dcc_close(stream: Arc<Mutex<TcpStream>>) {
     if let Ok(stream) = stream.lock() {
@@ -143,13 +141,14 @@ fn download_file(filename: &str, size: usize, position: Option<u64>, stream: &Tc
                 buffer = [0; FILE_CHUNK];
             }
             Err(e) => {
-                println!("Error while downloading file{:?}", e);
+                println!("Error while downloading file: {:?}", e);
                 break;
             }
         }
     }
 
     if bytes_count < size {
+        println!("File was not completely downloaded");
         if let Err(error) = ui_sender.send("DCC RESUME".to_string()) {
             println!("Error while writing to ui sender {:?}", error);
         }
