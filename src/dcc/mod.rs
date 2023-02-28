@@ -4,7 +4,6 @@ pub mod handler;
 const DCC_WRAPPER: [u8; 1] = [1u8];
 const BYTE_ONE: u8 = 1u8;
 
-
 /// This type represents the files name, size and position to start reading from
 pub type FileTransferData = (Option<String>, Option<usize>, Option<u64>);
 
