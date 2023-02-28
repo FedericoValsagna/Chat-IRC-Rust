@@ -1,27 +1,32 @@
 use gtk::{prelude::*, CellRendererText, CheckButton, ListStore, TreeView, TreeViewColumn};
 use gtk::{ApplicationWindow, Button, Entry, Label, Viewport};
 
+pub type AppsWindows = (
+    ApplicationWindow,
+    ApplicationWindow,
+    ApplicationWindow,
+    ApplicationWindow,
+    ApplicationWindow,
+    ApplicationWindow,
+    ApplicationWindow,
+    ApplicationWindow,
+    ApplicationWindow,
+    ApplicationWindow,
+    ApplicationWindow,
+);
 /// Returns all the ApplicationWindows of the application
-pub fn create_windows(
-    builder: &gtk::Builder,
-) -> Option<(
-    ApplicationWindow,
-    ApplicationWindow,
-    ApplicationWindow,
-    ApplicationWindow,
-    ApplicationWindow,
-    ApplicationWindow,
-    ApplicationWindow,
-)> {
-    let login_register_window: ApplicationWindow = builder.object("login_register_window")?;
-    let main_register_window: ApplicationWindow = builder.object("main_register_window")?;
-    let main_error_window: ApplicationWindow = builder.object("main_error_window")?;
-    let main_chatroom_window: ApplicationWindow = builder.object("main_chatroom_window")?;
-    let nickname_collision_window: ApplicationWindow =
-        builder.object("nickname_collision_window")?;
-    let channel_creation_window: ApplicationWindow = builder.object("channel_creation_window")?;
-    let channel_key_window: ApplicationWindow = builder.object("channel_key_window")?;
-
+pub fn create_windows(builder: &gtk::Builder) -> Option<AppsWindows> {
+    let login_register_window = builder.object("login_register_window")?;
+    let main_register_window = builder.object("main_register_window")?;
+    let main_error_window = builder.object("main_error_window")?;
+    let main_chatroom_window = builder.object("main_chatroom_window")?;
+    let nickname_collision_window = builder.object("nickname_collision_window")?;
+    let channel_creation_window = builder.object("channel_creation_window")?;
+    let channel_key_window = builder.object("channel_key_window")?;
+    let dcc_main_connection = builder.object("DCC_main_connection")?;
+    let dcc_chat_main_window = builder.object("DCC_chat_main")?;
+    let dcc_port_enter_window = builder.object("dcc_port_enter_window")?;
+    let main_login_window = builder.object("main_login_window")?;
     Some((
         login_register_window,
         main_register_window,
@@ -30,13 +35,33 @@ pub fn create_windows(
         nickname_collision_window,
         channel_creation_window,
         channel_key_window,
+        dcc_main_connection,
+        dcc_chat_main_window,
+        dcc_port_enter_window,
+        main_login_window,
+    ))
+}
+
+pub fn main_login_window_widgets(
+    builder: &gtk::Builder,
+) -> Option<(Button, Button, Entry, Entry, Entry)> {
+    let nick_login_entry = builder.object("nick_login_entry")?;
+    let pass_login_entry = builder.object("pass_login_entry")?;
+    let address_login_entry = builder.object("address_login_entry")?;
+    let general_login_button = builder.object("general_login_button")?;
+    let general_register_button = builder.object("general_register_button")?;
+    Some((
+        general_login_button,
+        general_register_button,
+        nick_login_entry,
+        pass_login_entry,
+        address_login_entry,
     ))
 }
 
 /// Returns all the widgets of the login_register_window
 pub fn login_register_window_widgets(builder: &gtk::Builder) -> Option<Button> {
     let register_button: Button = builder.object("register_button")?;
-
     Some(register_button)
 }
 
@@ -78,6 +103,7 @@ pub type MainchatroomWidgets = (
     Label,
     Entry,
     Button,
+    Button,
     gtk::Box,
     Label,
     Button,
@@ -86,6 +112,7 @@ pub type MainchatroomWidgets = (
     gtk::Box,
     gtk::Box,
     gtk::Box,
+    Button,
 );
 
 /// Returns all the widgets of the main_chatroom_window
@@ -94,6 +121,7 @@ pub fn main_chatroom_window_widgets(builder: &gtk::Builder) -> Option<Mainchatro
     let chat_history_label: Label = builder.object("chat_history_label")?;
     let chat_input: Entry = builder.object("chat_input")?;
     let chat_input_button: Button = builder.object("chat_input_button")?;
+    let chat_input_image_selector: Button = builder.object("chat_input_image_selector")?;
     let chatbox_sidepanels_box: gtk::Box = builder.object("chatbox_sidepanels_box")?;
     let chatlog_display_label: Label = builder.object("chatlog_display_label")?;
     let channels_box: gtk::Box = builder.object("channels_box")?;
@@ -102,11 +130,13 @@ pub fn main_chatroom_window_widgets(builder: &gtk::Builder) -> Option<Mainchatro
     let channel_join_button: Button = builder.object("channel_join_button")?;
     let channel_new_button: Button = builder.object("channel_new_button")?;
     let channel_buttons_box: gtk::Box = builder.object("channel_buttons_box")?;
+    let chat_input_private_chat: Button = builder.object("chat_input_private_chat")?;
     Some((
         _chatlog_viewport,
         chat_history_label,
         chat_input,
         chat_input_button,
+        chat_input_image_selector,
         chatbox_sidepanels_box,
         chatlog_display_label,
         list_users_button,
@@ -115,6 +145,7 @@ pub fn main_chatroom_window_widgets(builder: &gtk::Builder) -> Option<Mainchatro
         channels_box,
         nicks_box,
         channel_buttons_box,
+        chat_input_private_chat,
     ))
 }
 
@@ -190,6 +221,36 @@ pub fn channel_creation_window_widgets(
         channel_creation_accept_button,
         channel_creation_cancel_button,
     ))
+}
+
+pub fn dcc_main_connection_widgets(builder: &gtk::Builder) -> Option<(Button, Button)> {
+    let dcc_button_accept: Button = builder.object("dcc_button_accept")?;
+    let dcc_button_cancel: Button = builder.object("dcc_button_cancel")?;
+    Some((dcc_button_accept, dcc_button_cancel))
+}
+
+pub fn dcc_chat_main_widgets(
+    builder: &gtk::Builder,
+) -> Option<(Label, Label, Entry, Button, Button)> {
+    let name_of_peer = builder.object("name_of_peer")?;
+    let dcc_chat_history = builder.object("dcc_chat_history")?;
+    let dcc_chat_input = builder.object("dcc_chat_input")?;
+    let button_send_dcc = builder.object("button_send_dcc")?;
+    let button_send_file = builder.object("button_send_file")?;
+
+    Some((
+        name_of_peer,
+        dcc_chat_history,
+        dcc_chat_input,
+        button_send_dcc,
+        button_send_file,
+    ))
+}
+
+pub fn dcc_port_enter_window_widgets(builder: &gtk::Builder) -> Option<(Entry, Button)> {
+    let dcc_port_entry = builder.object("dcc_port_entry")?;
+    let dcc_port_button = builder.object("dcc_port_button")?;
+    Some((dcc_port_entry, dcc_port_button))
 }
 
 /// Sets the application for all the windows of the application

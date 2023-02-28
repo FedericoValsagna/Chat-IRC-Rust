@@ -3,6 +3,7 @@ use crate::errors::{InternalServerError, MessageError};
 use crate::logger::Logger;
 use crate::server::Server;
 use crate::threads::signals::Signal;
+use crate::utils::constants::RPL_NO_NICK;
 use crate::{
     message::Message,
     parser::{self, command::Command},
@@ -56,14 +57,14 @@ impl PasswordMessage {
         server: &MutexGuard<Server>,
     ) -> Result<String, InternalServerError> {
         if !Self::valid_params(data) && !data.is_broadcast {
-            logger.error_log(ERR_NEEDMOREPARAMS);
+            logger.error_log("PASS", RPL_NO_NICK, ERR_NEEDMOREPARAMS);
             return Err(InternalServerError::MessageError(
                 MessageError::ErrNeedmoreparams,
             ));
         }
 
         if !Self::valid_registration(is_registered) {
-            logger.error_log(ERR_ALREADYREGISTRED);
+            logger.error_log("PASS", RPL_NO_NICK, ERR_ALREADYREGISTRED);
             return Err(InternalServerError::MessageError(
                 MessageError::ErrAlreadyregistred,
             ));

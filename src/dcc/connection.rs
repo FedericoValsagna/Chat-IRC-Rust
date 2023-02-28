@@ -2,6 +2,7 @@ use super::{handler::handle, received_dcc_close, DccTypes};
 use crate::{
     errors::{DccError, InternalServerError},
     logger::Logger,
+    utils::constants::RPL_NO_NICK,
 };
 use std::{
     io,
@@ -98,24 +99,29 @@ fn listen_for_peer_connection(
     for stream in listener.incoming() {
         match stream {
             Ok(socket) => {
-                logger.info_log("New CTC connection received");
+                logger.info_log("DCC", RPL_NO_NICK, "New CTC connection received");
                 incomming_socket = Some(socket);
                 break;
             }
             Err(ref e) if e.kind() == io::ErrorKind::WouldBlock => {
                 if let Ok(message_from_ui) = receiver.try_recv() {
                     if received_dcc_close(&message_from_ui) {
-                        logger.info_log("DCC connection was not accepted by receiver");
+                        logger.info_log(
+                            "DCC",
+                            RPL_NO_NICK,
+                            "DCC connection was not accepted by receiver",
+                        );
                         break;
                     }
                 }
                 continue;
             }
             Err(_) => {
-                logger.error_log("Couldn't establish CTC connection");
+                logger.error_log("DCC", RPL_NO_NICK, "Couldn't establish CTC connection");
                 break;
             }
         }
     }
+    println!("Listener ended, incoming socket: {:?}", incomming_socket);
     incomming_socket
 }

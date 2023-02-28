@@ -79,11 +79,12 @@ impl NamesMessage {
 
     /// This function is in charge of processing the names message.  
     pub fn execute_namesmsg(
-        data: NamesMessage,
+        data: &NamesMessage,
         channels: ChannelMap,
         nickname: Option<&String>,
         stream: &mut TcpStream,
         logger: &mut Logger,
+        nick_to_log: &str,
     ) -> Result<(), InternalServerError> {
         let channels = channels.lock().unwrap();
         let res: String;
@@ -98,7 +99,7 @@ impl NamesMessage {
         }
         let res = ClientHandler::response_from(&res);
         stream.write_all(res.as_bytes()).unwrap();
-        logger.info_log("Logged INFO for names input");
+        logger.info_log("NAMES", nick_to_log, "NAMES_OK");
         Ok(())
     }
 }

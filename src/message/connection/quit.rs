@@ -7,7 +7,7 @@ use crate::server::Server;
 use crate::threads::signals::Signal;
 use crate::utils::constants::CRLF;
 use std::collections::HashMap;
-use std::io::Write;
+use std::io::{ErrorKind, Write};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 
@@ -48,13 +48,32 @@ impl Message for QuitMessage {
 }
 
 impl QuitMessage {
-    pub fn send_message(sender: &Option<String>, quit: String, clients: &HashMap<String, Client>) {
+    pub fn send_message(
+        sender: &Option<String>,
+        quit: String,
+        clients: &HashMap<String, Client>,
+        logger: &mut Logger,
+    ) {
         clients.iter().for_each(|(_nick, client)| {
             if let (Some(sender), Some(mut socket)) = (sender, client.socket.as_ref()) {
                 let res = Self::create_response(sender, &quit);
-                socket.write_all(res.as_bytes()).unwrap();
+                match socket.write_all(res.as_bytes()) {
+                    Ok(_) => (),
+                    Err(e) => {
+                        if e.kind() == ErrorKind::BrokenPipe {
+                            logger.warn_log("QUIT", sender, &e.to_string());
+                        } else {
+                            logger.error_log("QUIT", sender, &e.to_string());
+                            panic!("Error occurred: {}", e);
+                        }
+                    }
+                }
             } else {
-                println!("error sending quit message");
+                logger.error_log(
+                    "QUIT",
+                    sender.as_ref().unwrap(),
+                    "Error sending quit message",
+                );
             }
         });
     }
@@ -71,6 +90,7 @@ impl QuitMessage {
         logger: &mut Logger,
         nickname: Option<String>,
         server: &Arc<Mutex<Server>>,
+        nick_to_log: &str,
     ) -> bool {
         let nick = if data.is_broadcast {
             &data.broadcast_sender
@@ -79,20 +99,22 @@ impl QuitMessage {
         };
         let server = server.lock().unwrap();
         let mut clients = server.registered_clients.lock().unwrap();
-        if let Some(quit_msg) = &data.quit {
-            if quit_msg.is_empty() {
-                Self::send_message(nick, "user disconnected".to_string(), &clients);
+        if !data.is_broadcast {
+            if let Some(quit_msg) = &data.quit {
+                if quit_msg.is_empty() {
+                    Self::send_message(nick, "user disconnected".to_string(), &clients, logger);
+                } else {
+                    Self::send_message(nick, quit_msg.to_string(), &clients, logger);
+                }
             } else {
-                Self::send_message(nick, quit_msg.to_string(), &clients);
+                Self::send_message(nick, "user disconnected".to_string(), &clients, logger);
             }
-        } else {
-            Self::send_message(nick, "user disconnected".to_string(), &clients);
         }
         if let Some(nick) = &nick {
             Self::broadcast_message(data, &server, nick);
             clients.remove(nick);
         }
-        logger.info_log("Logged INFO for quit input");
+        logger.info_log("QUIT", nick_to_log, "QUIT_OK");
         true
     }
 

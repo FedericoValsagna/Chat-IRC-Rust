@@ -3,7 +3,7 @@ use krusty_krab::message::{Message, ServerMessage};
 use krusty_krab::parser;
 use krusty_krab::utils::utility_functions::line_ends_with_crlf;
 use std::env::args;
-use std::io::{self, BufRead, BufReader, Stdin};
+use std::io::{self, BufRead, BufReader, ErrorKind, Stdin};
 use std::net::TcpStream;
 
 static CLIENT_ARGS: usize = 3;
@@ -22,7 +22,23 @@ pub fn connect() {
     let mut socket = TcpStream::connect(address).unwrap();
     for line in stdin.lock().lines() {
         let l = line.unwrap();
-        run_client(l, &mut socket);
+        // Check if the socket has been closed
+        match socket.peer_addr() {
+            Ok(_) => {
+                // Socket is still open
+                run_client(l, &mut socket);
+            }
+            Err(error) if error.kind() == ErrorKind::NotConnected => {
+                println!(
+                    "Socket has been closed, stop reading from stdin. {}",
+                    error
+                );
+                break;
+            }
+            Err(error) => {
+                println!("Error ocurred with socket: {}", error)
+            }
+        }
     }
 }
 

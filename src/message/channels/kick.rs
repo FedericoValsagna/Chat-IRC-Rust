@@ -58,12 +58,13 @@ impl Message for KickMessage {
 impl KickMessage {
     /// This function is in char of processing the Kick Message.
     pub fn handle_kickmsg(
-        data: KickMessage,
+        data: &KickMessage,
         logger: &mut Logger,
         nick: &Option<String>,
         channels: ChannelMap,
         stream: &mut TcpStream,
         server: &Arc<Mutex<Server>>,
+        nick_to_log: &str,
     ) -> bool {
         let nick = if data.is_broadcast {
             &data.broadcast_sender
@@ -71,12 +72,13 @@ impl KickMessage {
             nick
         };
         let mut handler_channels = channels.lock().unwrap();
-
-        if let Err(error) = Self::handle_params(&data, logger) {
+        if let Err(error) = Self::handle_params(data, logger, nick_to_log) {
             stream.write_all(error.to_string().as_bytes()).unwrap();
             return false;
         };
-        if let Err(error) = Self::handle_no_such_channel(&data, logger, &handler_channels) {
+        if let Err(error) =
+            Self::handle_no_such_channel(data, logger, &handler_channels, nick_to_log)
+        {
             stream.write_all(error.to_string().as_bytes()).unwrap();
             return false;
         };
@@ -86,19 +88,28 @@ impl KickMessage {
             stream.write_all(error.to_string().as_bytes()).unwrap();
             return false;
         };
-        if let Err(error) =
-            Self::handle_not_on_channel(&data, logger, &mut handler_channels, server, nick)
-        {
+        if let Err(error) = Self::handle_not_on_channel(
+            data,
+            logger,
+            &mut handler_channels,
+            server,
+            nick,
+            nick_to_log,
+        ) {
             stream.write_all(error.to_string().as_bytes()).unwrap();
         } else {
-            logger.info_log("Logged INFO for kick input");
+            logger.info_log("KICK", nick_to_log, "KICK_OK");
         }
         true
     }
 
-    fn handle_params(data: &KickMessage, logger: &mut Logger) -> Result<(), InternalServerError> {
+    fn handle_params(
+        data: &KickMessage,
+        logger: &mut Logger,
+        nick_to_log: &str,
+    ) -> Result<(), InternalServerError> {
         if KickMessage::validate_params_amount(data.params.to_owned()) {
-            logger.error_log(ERR_NEEDMOREPARAMS);
+            logger.error_log("KICK", nick_to_log, ERR_NEEDMOREPARAMS);
             return Err(InternalServerError::MessageError(
                 MessageError::ErrNeedmoreparams,
             ));
@@ -110,9 +121,10 @@ impl KickMessage {
         data: &KickMessage,
         logger: &mut Logger,
         handler_channels: &MutexGuard<HashMap<String, Option<Channel>, RandomState>>,
+        nick: &str,
     ) -> Result<(), InternalServerError> {
         if !handler_channels.contains_key(&data.channel) {
-            logger.error_log(ERR_NOSUCHCHANNEL);
+            logger.error_log("KICK", nick, ERR_NOSUCHCHANNEL);
             return Err(InternalServerError::MessageError(
                 MessageError::ErrNotonchannel,
             ));
@@ -131,7 +143,7 @@ impl KickMessage {
             if let Some(channel) = chl {
                 let oper_users = &channel.operators;
                 if !oper_users.contains(nick) {
-                    logger.error_log(ERR_CHANOPRIVSNEEDED);
+                    logger.error_log("KICK", nick, ERR_CHANOPRIVSNEEDED);
                     return Err(InternalServerError::MessageError(
                         MessageError::ErrChanoprivsneeded,
                     ));
@@ -151,10 +163,11 @@ impl KickMessage {
         handler_channels: &mut MutexGuard<HashMap<String, Option<Channel>, RandomState>>,
         server: &Arc<Mutex<Server>>,
         nick: &Option<String>,
+        nick_to_log: &str,
     ) -> Result<(), InternalServerError> {
         if let Some(Some(channel)) = handler_channels.get(&data.channel) {
             if !channel.members.contains(&data.user) {
-                logger.error_log(ERR_NOTONCHANNEL);
+                logger.error_log("KICK", nick_to_log, ERR_NOTONCHANNEL);
                 return Err(InternalServerError::MessageError(
                     MessageError::ErrNotonchannel,
                 ));
@@ -169,7 +182,7 @@ impl KickMessage {
         if is_removed {
             Ok(())
         } else {
-            logger.error_log(ERR_NOTONCHANNEL);
+            logger.error_log("KICK", nick_to_log, ERR_NOTONCHANNEL);
             Err(InternalServerError::MessageError(
                 MessageError::ErrNotonchannel,
             ))

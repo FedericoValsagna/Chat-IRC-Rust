@@ -45,10 +45,15 @@ impl Message for NicknamesMessage {
 
 impl NicknamesMessage {
     /// This function is in charge of processing the nicknames message returning a response.  
-    pub fn handle_nicknamesmsg(clients: &ClientMap, logger: &mut Logger, stream: &mut TcpStream) {
+    pub fn handle_nicknamesmsg(
+        clients: &ClientMap,
+        logger: &mut Logger,
+        stream: &mut TcpStream,
+        nick_to_log: &str,
+    ) {
         let res = Self::display_nicknames(clients);
         stream.write_all(res.as_bytes()).unwrap();
-        logger.info_log("Logged INFO for nicknames input");
+        logger.info_log("NICKNAMES", nick_to_log, "NICKNAMES_OK");
     }
 
     /// This function is in charge of displaying the nicknames.  
