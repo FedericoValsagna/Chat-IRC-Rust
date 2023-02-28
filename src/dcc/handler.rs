@@ -106,6 +106,7 @@ fn download_file(filename: &str, size: usize, position: Option<u64>, stream: &Tc
         if file.seek(std::io::SeekFrom::Start(position)).is_err() {
             return Err(InternalServerError::FileError(FileError::OpeningError));
         }
+        bytes_count += position as usize;
     }
 
     loop {
