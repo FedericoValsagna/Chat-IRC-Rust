@@ -472,7 +472,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                             if let Some(sender_data) = client.dcc_send_data.get(&nick) {
                                 let port = sender_data.port.to_string();
                                 let sender_file_path = sender_data.sender_file_path.to_string();
-                                let file_pos = fs::metadata(&sender_file_path).unwrap().len() as usize;
+                                let file_pos = fs::metadata(&own_file_path).unwrap().len() as usize;
                                 let message = interface_handler::build_dcc_resume_msg(nick, sender_file_path, port, &file_pos);
                                 client.msg(&message, &chat_history_label);
                             };
@@ -480,7 +480,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
 
                         println!("Conexion interrumpida");
                         dcc_main_downloading_window.hide();
-                        return glib::Continue(true);
+                        return glib::Continue(false);
                     }
                     dcc_porcentage_label.set_text(&message);
                     if message == "100" {

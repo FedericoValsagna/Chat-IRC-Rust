@@ -419,7 +419,7 @@ impl InterfaceHandler {
                 .insert(nick.to_string(), sender_ih);
             let address = format!("{}:{}", ip, port);
             let dcc_type = get_type("DCC CHAT").unwrap();
-            if let Ok(()) = await_peer_connection(&address, dcc_type, (receiver_dcc, sender_dcc), false) {
+            if let Ok(()) = await_peer_connection(&address, dcc_type, (receiver_dcc, sender_dcc)) {
                 return Some((receiver_ui, nick.to_string()));
             }
             return None;
@@ -448,8 +448,7 @@ impl InterfaceHandler {
             self.private_chat_channels
                 .insert(nickname.to_string(), sender_ih);
             let dcc_type = get_type("DCC CHAT").unwrap();
-            println!("F1) Adr: {address}    recv: {:?}  send: {:?}", receiver_dcc, sender_dcc);
-            if let Ok(()) = connect_to_peer(address, dcc_type, (receiver_dcc, sender_dcc), true) {
+            if let Ok(()) = connect_to_peer(address, dcc_type, (receiver_dcc, sender_dcc)) {
                 return Some(receiver_ui);
             }
             println!("Falla 1");
@@ -481,7 +480,7 @@ impl InterfaceHandler {
             self.send_message(&message).unwrap();
             let address = format!("{}:{}", ip, port);
             let dcc_type = DccTypes::SEND((Some(file_path), Some(file_size), None));
-            if let Ok(()) = await_peer_connection(&address, dcc_type, (receiver_dcc, sender_dcc), false) {
+            if let Ok(()) = await_peer_connection(&address, dcc_type, (receiver_dcc, sender_dcc)) {
                 return Some((receiver_ui, nick.to_string()));
             }
             return None;
@@ -507,7 +506,7 @@ impl InterfaceHandler {
                 }
             });
             let dcc_type = DccTypes::SEND((Some(file_path.to_string()), Some(file_size.clone()), None)); 
-            if let Ok(()) = connect_to_peer(address, dcc_type, (receiver_dcc, sender_dcc), true) {
+            if let Ok(()) = connect_to_peer(address, dcc_type, (receiver_dcc, sender_dcc)) {
                 return Some((receiver_ui, sender_nickname.to_string()));
             }
             return None;
@@ -535,11 +534,15 @@ impl InterfaceHandler {
             let message = build_dcc_accept_msg(nick.to_string(), file_path.to_string(), port.clone(), &file_position);
             self.send_message(&message).unwrap();
 
+            println!("INFO PREAWAIT");
+            println!("PATH: {:?}", file_path);
+            println!("SIZE: {:?}", file_size);
+            println!("POSITION: {:?}", file_position);
 
         
             let address = format!("{}:{}", ip, port);
             let dcc_type = DccTypes::RESUME((Some(file_path), Some(file_size), Some(file_position.try_into().unwrap())));
-            if let Ok(()) = await_peer_connection(&address, dcc_type, (receiver_dcc, sender_dcc), false) {
+            if let Ok(()) = await_peer_connection(&address, dcc_type, (receiver_dcc, sender_dcc)) {
                 return Some((receiver_ui, nick.to_string()));
             }
             return None;
@@ -563,7 +566,7 @@ impl InterfaceHandler {
         });
 
         let dcc_type = DccTypes::RESUME((Some(own_file_path.to_string()), Some(whole_file_size.clone()), Some(file_position)));
-        if let Ok(()) = connect_to_peer(&address, dcc_type, (receiver_dcc, sender_dcc), true) {
+        if let Ok(()) = connect_to_peer(&address, dcc_type, (receiver_dcc, sender_dcc)) {
             return Some(receiver_ui);
         }
         None
@@ -604,6 +607,8 @@ pub fn build_dcc_resume_msg(nick: String, file_path: String, port: String, file_
     let dcc_msg = format!("DCC RESUME {} {} {}", file_path, port, file_position);
     let dcc_msg = wrap_dcc_message(&dcc_msg).unwrap();
     let msg = format!("PRIVMSG {} {}", nick, dcc_msg);
+    println!("dcc_res: {:?}", msg);
+    println!("Nick is: {:?}", nick);
     msg
 }
 

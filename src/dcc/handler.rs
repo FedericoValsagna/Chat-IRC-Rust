@@ -9,7 +9,7 @@ use std::{
     }, fs::{File, OpenOptions},
 };
 
-const FILE_CHUNK: usize = 1024;
+const FILE_CHUNK: usize = 1024 * 1024;
 
 /// Handles a connection between two clients
 pub fn handle(stream: TcpStream, dcc_type: DccTypes, channel: (Receiver<String>, Sender<String>), is_receiving_end: bool) {
@@ -34,7 +34,6 @@ fn dcc_chat(channel: (Receiver<String>, Sender<String>), stream: Arc<Mutex<TcpSt
     }
 }
 
-
 fn dcc_close(stream: Arc<Mutex<TcpStream>>) {
     if let Ok(stream) = stream.lock() {
         shutdown_stream(&stream);
@@ -51,7 +50,7 @@ fn file_transfer(
 ) -> Result<(), InternalServerError> {
     if let (Some(file_name), Some(size), Ok(mut stream)) = (filename, size, stream.lock()) {
         if is_receiving_end {
-            download_file(&file_name, size, &stream, channel.1)?;
+            download_file(&file_name, size, position, &stream, channel.1)?;
         } else {
             open_and_send_file(&file_name, position, &mut stream)?;
         }
@@ -69,6 +68,7 @@ fn shutdown_stream(stream: &TcpStream) {
 }
 
 fn open_and_send_file(filename: &str, position: Option<u64>, stream: &mut TcpStream) -> Result<(), InternalServerError> {
+    println!("FILE POSITION ON DCC BACK: {:?}", position);
     let mut file = open_file(filename, position)?;
     send_file(&mut file, stream)?;
     Ok(())
@@ -87,13 +87,11 @@ fn send_file(file: &mut File, stream: &mut TcpStream) -> Result<(), InternalServ
             println!("Error a la hora de escribir en el socket al leer el archivo");
             return Err(InternalServerError::SystemError(crate::errors::SystemError::ErrLock));
         }
-        println!("Send enviado");
     }
-    println!("Salio del while de send file");
     Ok(())
 }
 
-fn download_file(filename: &str, size: usize, stream: &TcpStream, ui_sender: Sender<String>) -> Result<(), InternalServerError> {
+fn download_file(filename: &str, size: usize, position: Option<u64>, stream: &TcpStream, ui_sender: Sender<String>) -> Result<(), InternalServerError> {
     let mut reader = BufReader::new(stream);
     let mut buffer = [0; FILE_CHUNK];
     let mut bytes_count = 0;
@@ -106,6 +104,14 @@ fn download_file(filename: &str, size: usize, stream: &TcpStream, ui_sender: Sen
         return Err(InternalServerError::FileError(FileError::WritingFile));
     }
     let mut file = file.unwrap();
+
+    if let Some(position) = position {
+        if file.seek(std::io::SeekFrom::Start(position)).is_err() {
+            return Err(InternalServerError::FileError(FileError::OpeningError));
+        }
+        bytes_count += position as usize;
+    }
+
     loop {
         // FEDE: SI ACA METO UN BREAK PUEDO FORZAR UN DCC RESUME
         match reader.read(&mut buffer) {
@@ -135,14 +141,14 @@ fn download_file(filename: &str, size: usize, stream: &TcpStream, ui_sender: Sen
                 buffer = [0; FILE_CHUNK];
             }
             Err(e) => {
-                println!("Error while downloading file{:?}", e);
+                println!("Error while downloading file: {:?}", e);
                 break;
             }
         }
     }
 
     if bytes_count < size {
-        println!("Se está enviando un DCC Resume a la UI");
+        println!("File was not completely downloaded");
         if let Err(error) = ui_sender.send("DCC RESUME".to_string()) {
             println!("Error while writing to ui sender {:?}", error);
         }
@@ -164,6 +170,8 @@ fn open_file(path: &str, position: Option<u64>) -> Result<File, InternalServerEr
         if file.seek(std::io::SeekFrom::Start(position)).is_err() {
             return Err(InternalServerError::FileError(FileError::OpeningError));
         }
+    } else {
+        println!("ES NONE");
     }
 
     Ok(file)
@@ -182,6 +190,8 @@ fn listen_to_ui(peer: &TcpStream, ui_receiver: Receiver<String>) {
         std::thread::spawn(move || {
             read_from_ui(stream, ui_receiver);
         });
+    } else {
+        println!("ES NONE");
     }
 }
 
