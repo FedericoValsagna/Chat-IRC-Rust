@@ -1,6 +1,6 @@
 use super::{received_dcc_close, DccTypes};
 use crate::{
-    errors::{FileError, InternalServerError},
+    errors::{DccError, FileError, InternalServerError},
     parser::remove_crlf,
     utils::constants::CRLF,
 };
@@ -98,9 +98,8 @@ fn send_file(file: &mut File, stream: &mut TcpStream) -> Result<(), InternalServ
             break;
         }
         if stream.write_all(&buffer[..bytes_read]).is_err() {
-            // TODO: add correct error
-            return Err(InternalServerError::SystemError(
-                crate::errors::SystemError::ErrLock,
+            return Err(InternalServerError::DccError(
+                DccError::ErrWritingToPeerFailed,
             ));
         }
     }
@@ -117,20 +116,7 @@ fn download_file(
     let mut reader = BufReader::new(stream);
     let mut buffer = [0; FILE_CHUNK];
     let mut bytes_count = 0;
-    let file = OpenOptions::new().create(true).append(true).open(filename);
-
-    if file.is_err() {
-        return Err(InternalServerError::FileError(FileError::WritingFile));
-    }
-    let mut file = file.unwrap();
-
-    if let Some(position) = position {
-        if file.seek(std::io::SeekFrom::Start(position)).is_err() {
-            return Err(InternalServerError::FileError(FileError::OpeningError));
-        }
-        bytes_count += position as usize;
-    }
-
+    let mut file = open_file_for_download(filename, &mut bytes_count, position)?;
     loop {
         match reader.read(&mut buffer) {
             Ok(bytes_read) => {
@@ -138,12 +124,15 @@ fn download_file(
                     break;
                 }
                 if file.write_all(&buffer[..bytes_read]).is_err() {
-                    return Err(InternalServerError::FileError(FileError::WritingFile));
+                    notify_ui_to_resume_download(bytes_count, size, &ui_sender)?;
+                    break;
                 }
                 bytes_count += bytes_read;
                 let download_percentage = bytes_count * 100 / size;
                 if ui_sender.send(format!("{}", download_percentage)).is_err() {
-                    return Err(InternalServerError::FileError(FileError::WritingFile));
+                    return Err(InternalServerError::DccError(
+                        DccError::ErrWritingToUiChannelFailed,
+                    ));
                 }
                 buffer = [0; FILE_CHUNK];
             }
@@ -153,16 +142,44 @@ fn download_file(
             }
         }
     }
+    notify_ui_to_resume_download(bytes_count, size, &ui_sender)?;
+    shutdown_stream(stream);
+    Ok(())
+}
 
-    if bytes_count < size {
+fn open_file_for_download(
+    filename: &str,
+    bytes_count: &mut usize,
+    position: Option<u64>,
+) -> Result<File, InternalServerError> {
+    let file = OpenOptions::new().create(true).append(true).open(filename);
+    if file.is_err() {
+        return Err(InternalServerError::FileError(FileError::OpeningError));
+    }
+    let mut file = file.unwrap();
+    if let Some(position) = position {
+        if file.seek(std::io::SeekFrom::Start(position)).is_err() {
+            return Err(InternalServerError::FileError(FileError::OpeningError));
+        }
+        *bytes_count += position as usize;
+    }
+    Ok(file)
+}
+
+fn notify_ui_to_resume_download(
+    bytes_count: usize,
+    file_size: usize,
+    ui_sender: &Sender<String>,
+) -> Result<(), InternalServerError> {
+    if bytes_count < file_size {
         println!("File was not completely downloaded");
         if let Err(error) = ui_sender.send("DCC RESUME".to_string()) {
             println!("Error while writing to ui sender {:?}", error);
+            return Err(InternalServerError::DccError(
+                DccError::ErrWritingToUiChannelFailed,
+            ));
         }
     }
-
-    shutdown_stream(stream);
-
     Ok(())
 }
 
