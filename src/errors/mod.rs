@@ -55,6 +55,8 @@ pub enum SystemError {
 pub enum DccError {
     ErrDccConnectionFailed,
     ErrOpeningConnectionFailed,
+    ErrWritingToPeerFailed,
+    ErrWritingToUiChannelFailed,
 }
 
 #[derive(Debug, PartialEq, Eq)]
