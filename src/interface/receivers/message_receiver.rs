@@ -31,7 +31,7 @@ pub fn message_receiver_function(
                                 client.nickname_to_dcc = Some(msg.params[0].clone());
                                 dcc_main_connection_window.show();
                             }
-                            DccTypes::SEND => {
+                            DccTypes::SEND(_) => {
                                 //TODO: Open the "Accept image?"
                             }
                             DccTypes::CLOSE => {
@@ -42,7 +42,8 @@ pub fn message_receiver_function(
                                     sender.send("DCC CLOSE".to_string()).unwrap();
                                 }
                             }
-                            DccTypes::RESUME => {}
+                            DccTypes::RESUME(_) => {}
+                            DccTypes::ACCEPT => {}
                         }
                     }
                 } else if msg.channel_receivers.is_empty() {

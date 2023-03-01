@@ -4,15 +4,21 @@ pub mod handler;
 const DCC_WRAPPER: [u8; 1] = [1u8];
 const BYTE_ONE: u8 = 1u8;
 
+/// This type represents the files name, size and position to start reading from
+pub type FileTransferData = (Option<String>, Option<usize>, Option<u64>);
+
+/// Enum that represents each DCC message type
 #[derive(Debug, PartialEq, Eq)]
 pub enum DccTypes {
     CHAT,
-    SEND,
+    SEND(FileTransferData),
     CLOSE,
-    RESUME,
+    RESUME(FileTransferData),
+    ACCEPT,
 }
 
 impl DccTypes {
+    /// Determines whether the DCC Type is DCC CLOSE
     fn is_dcc_close(&self) -> bool {
         if let DccTypes::CLOSE = self {
             return true;
@@ -21,17 +27,19 @@ impl DccTypes {
     }
 }
 
-/// Returns the type of dcc message
+/// Receives a string and returns the type of dcc message
 pub fn get_type(text: &str) -> Option<DccTypes> {
     match text {
         "DCC CHAT" => Some(DccTypes::CHAT),
-        "DCC SEND" => Some(DccTypes::SEND),
+        "DCC SEND" => Some(DccTypes::SEND((None, None, None))),
         "DCC CLOSE" => Some(DccTypes::CLOSE),
-        "DCC RESUME" => Some(DccTypes::RESUME),
+        "DCC RESUME" => Some(DccTypes::RESUME((None, None, None))),
+        "DCC ACCEPT" => Some(DccTypes::ACCEPT),
         _ => None,
     }
 }
 
+/// Receives a string and returns true if it is DCC CLOSE type
 pub fn received_dcc_close(msg: &str) -> bool {
     if let Some(dcc_type) = get_type(msg) {
         return dcc_type.is_dcc_close();
@@ -65,6 +73,7 @@ pub fn wrap_dcc_message(msg: &str) -> Option<String> {
     None
 }
 
+/// Removes first and last character from a string
 pub fn unwrap_dcc_message(msg: &str) -> &str {
     let mut chars = msg.chars();
     chars.next();

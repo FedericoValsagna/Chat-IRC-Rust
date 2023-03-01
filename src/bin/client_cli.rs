@@ -29,10 +29,7 @@ pub fn connect() {
                 run_client(l, &mut socket);
             }
             Err(error) if error.kind() == ErrorKind::NotConnected => {
-                println!(
-                    "Socket has been closed, stop reading from stdin. {}",
-                    error
-                );
+                println!("Socket has been closed, stop reading from stdin. {}", error);
                 break;
             }
             Err(error) => {

@@ -1,7 +1,12 @@
 use super::{received_dcc_close, DccTypes};
-use crate::{parser::remove_crlf, utils::constants::CRLF};
+use crate::{
+    errors::{FileError, InternalServerError},
+    parser::remove_crlf,
+    utils::constants::CRLF,
+};
 use std::{
-    io::{BufRead, BufReader, Read, Write},
+    fs::{File, OpenOptions},
+    io::{BufRead, BufReader, Read, Seek, Write},
     net::TcpStream,
     sync::{
         mpsc::{Receiver, Sender},
@@ -9,18 +14,37 @@ use std::{
     },
 };
 
+const FILE_CHUNK: usize = 1024 * 1024;
+
 /// Handles a connection between two clients
-pub fn handle(stream: TcpStream, dcc_type: DccTypes, channel: (Receiver<String>, Sender<String>)) {
+pub fn handle(
+    stream: TcpStream,
+    dcc_type: DccTypes,
+    channel: (Receiver<String>, Sender<String>),
+    is_receiving_end: bool,
+) {
     let stream = Arc::new(Mutex::new(stream));
     match dcc_type {
-        DccTypes::CHAT => {
-            std::thread::spawn(move || dcc_chat(channel, stream));
+        DccTypes::CHAT => dcc_chat(channel, stream),
+        DccTypes::SEND((name, size, position)) => {
+            std::thread::spawn(move || {
+                file_transfer(channel, stream, name, size, position, is_receiving_end)
+            });
         }
-        DccTypes::SEND => {
-            std::thread::spawn(move || dcc_send(channel, stream));
+        DccTypes::RESUME((name, size, position)) => {
+            std::thread::spawn(move || {
+                file_transfer(channel, stream, name, size, position, is_receiving_end)
+            });
         }
         DccTypes::CLOSE => dcc_close(stream),
-        DccTypes::RESUME => {}
+        _ => {}
+    }
+}
+
+fn dcc_chat(channel: (Receiver<String>, Sender<String>), stream: Arc<Mutex<TcpStream>>) {
+    if let Ok(stream) = stream.lock() {
+        listen_to_peer(&stream, channel.1);
+        listen_to_ui(&stream, channel.0);
     }
 }
 
@@ -28,6 +52,24 @@ fn dcc_close(stream: Arc<Mutex<TcpStream>>) {
     if let Ok(stream) = stream.lock() {
         shutdown_stream(&stream);
     }
+}
+
+fn file_transfer(
+    channel: (Receiver<String>, Sender<String>),
+    stream: Arc<Mutex<TcpStream>>,
+    filename: Option<String>,
+    size: Option<usize>,
+    position: Option<u64>,
+    is_receiving_end: bool,
+) -> Result<(), InternalServerError> {
+    if let (Some(file_name), Some(size), Ok(mut stream)) = (filename, size, stream.lock()) {
+        if is_receiving_end {
+            download_file(&file_name, size, position, &stream, channel.1)?;
+        } else {
+            open_and_send_file(&file_name, position, &mut stream)?;
+        }
+    }
+    Ok(())
 }
 
 fn shutdown_stream(stream: &TcpStream) {
@@ -39,17 +81,105 @@ fn shutdown_stream(stream: &TcpStream) {
     }
 }
 
-fn dcc_chat(channel: (Receiver<String>, Sender<String>), stream: Arc<Mutex<TcpStream>>) {
-    if let Ok(stream) = stream.lock() {
-        listen_to_peer(&stream, channel.1);
-        listen_to_ui(&stream, channel.0);
-    }
+fn open_and_send_file(
+    filename: &str,
+    position: Option<u64>,
+    stream: &mut TcpStream,
+) -> Result<(), InternalServerError> {
+    let mut file = open_file(filename, position)?;
+    send_file(&mut file, stream)?;
+    Ok(())
 }
 
-fn dcc_send<T: Write + Read>(
-    _channel: (Receiver<String>, Sender<String>),
-    mut _stream: Arc<Mutex<T>>,
-) {
+fn send_file(file: &mut File, stream: &mut TcpStream) -> Result<(), InternalServerError> {
+    let mut buffer = [0; FILE_CHUNK];
+    while let Ok(bytes_read) = file.read(&mut buffer) {
+        if bytes_read == 0 {
+            break;
+        }
+        if stream.write_all(&buffer[..bytes_read]).is_err() {
+            // TODO: add correct error
+            return Err(InternalServerError::SystemError(
+                crate::errors::SystemError::ErrLock,
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn download_file(
+    filename: &str,
+    size: usize,
+    position: Option<u64>,
+    stream: &TcpStream,
+    ui_sender: Sender<String>,
+) -> Result<(), InternalServerError> {
+    let mut reader = BufReader::new(stream);
+    let mut buffer = [0; FILE_CHUNK];
+    let mut bytes_count = 0;
+    let file = OpenOptions::new().create(true).append(true).open(filename);
+
+    if file.is_err() {
+        return Err(InternalServerError::FileError(FileError::WritingFile));
+    }
+    let mut file = file.unwrap();
+
+    if let Some(position) = position {
+        if file.seek(std::io::SeekFrom::Start(position)).is_err() {
+            return Err(InternalServerError::FileError(FileError::OpeningError));
+        }
+        bytes_count += position as usize;
+    }
+
+    loop {
+        match reader.read(&mut buffer) {
+            Ok(bytes_read) => {
+                if bytes_read < 1 {
+                    break;
+                }
+                if file.write_all(&buffer[..bytes_read]).is_err() {
+                    return Err(InternalServerError::FileError(FileError::WritingFile));
+                }
+                bytes_count += bytes_read;
+                let download_percentage = bytes_count * 100 / size;
+                if ui_sender.send(format!("{}", download_percentage)).is_err() {
+                    return Err(InternalServerError::FileError(FileError::WritingFile));
+                }
+                buffer = [0; FILE_CHUNK];
+            }
+            Err(e) => {
+                println!("Error while downloading file: {:?}", e);
+                break;
+            }
+        }
+    }
+
+    if bytes_count < size {
+        println!("File was not completely downloaded");
+        if let Err(error) = ui_sender.send("DCC RESUME".to_string()) {
+            println!("Error while writing to ui sender {:?}", error);
+        }
+    }
+
+    shutdown_stream(stream);
+
+    Ok(())
+}
+
+fn open_file(path: &str, position: Option<u64>) -> Result<File, InternalServerError> {
+    let file = File::open(path);
+    if file.is_err() {
+        return Err(InternalServerError::FileError(FileError::OpeningError));
+    }
+    let mut file = file.unwrap();
+
+    if let Some(position) = position {
+        if file.seek(std::io::SeekFrom::Start(position)).is_err() {
+            return Err(InternalServerError::FileError(FileError::OpeningError));
+        }
+    }
+
+    Ok(file)
 }
 
 fn listen_to_peer(stream: &TcpStream, ui_sender: Sender<String>) {
