@@ -4,7 +4,7 @@ use std::{
     net::TcpStream,
     str,
     sync::{mpsc, Arc, Mutex},
-    thread, fs,
+    thread,
 };
 
 use gtk::{
@@ -13,7 +13,7 @@ use gtk::{
 };
 
 use crate::{
-    dcc::{connection::*, get_type, wrap_dcc_message, DccTypes, DccSendData, is_dcc_msg},
+    dcc::{connection::*, get_type, is_dcc_msg, wrap_dcc_message, DccSendData, DccTypes},
     interface::display_modes::NamesDisplayMode,
     message::{Message, ServerMessage},
     parser,
@@ -51,7 +51,7 @@ pub struct InterfaceHandler {
     pub file_path: Option<String>,
     pub file_size: Option<usize>,
     pub file_position: Option<usize>,
-    pub dcc_send_data: HashMap<String, DccSendData>
+    pub dcc_send_data: HashMap<String, DccSendData>,
 }
 
 /// This struct helps to save messages, keeping both the message itself and its sender
@@ -62,7 +62,6 @@ pub struct ChatMessage {
     sender: String,
     message: String,
 }
-
 
 impl Default for InterfaceHandler {
     fn default() -> Self {
@@ -90,7 +89,7 @@ impl InterfaceHandler {
             file_path: None,
             file_size: None,
             file_position: None,
-            dcc_send_data: HashMap::new(), 
+            dcc_send_data: HashMap::new(),
             nick_sending_file: None,
         }
     }
@@ -165,15 +164,6 @@ impl InterfaceHandler {
             Some(names_display_mode) => Some(names_display_mode),
             None => None,
         }
-    }
-
-    fn reset_nick_sending_file(&mut self) -> Option<String>{
-        let mut return_nick = None;
-        if let Some(nick) = &self.nick_sending_file {
-            return_nick = Some(nick.to_string());
-        }
-        self.nick_sending_file = None;
-        return_nick
     }
 
     /// Creates a connection with the address provided by parameter. Returns a channel receiver in which the messages sent by the server
@@ -270,7 +260,7 @@ impl InterfaceHandler {
                             Ok(None)
                         }
                         ServerMessage::Quit(msg) => {
-                            msg.write_to(socket).unwrap();
+                            msg.write_to(socket)?;
                             Ok(None)
                         }
                         ServerMessage::PrivMsg(msg) => {
@@ -391,7 +381,6 @@ impl InterfaceHandler {
         }
     }
 
-
     pub fn start_private_chat(&mut self, port: String) -> Option<(Receiver<String>, String)> {
         if let (Some(nick), Some(ip)) =
             (&self.current_selected_chat.clone(), &self.hostname.clone())
@@ -410,9 +399,7 @@ impl InterfaceHandler {
                 }
             });
 
-
             let message = build_dcc_chat_msg(nick.to_string(), ip.to_string(), port.clone());
-            
 
             self.send_message(&message).unwrap();
             self.private_chat_channels
@@ -458,15 +445,19 @@ impl InterfaceHandler {
         None
     }
 
-    pub fn start_file_sending(&mut self, file_path: String, file_size: usize, port: String) -> Option<(Receiver<String>, String)> {
+    pub fn start_file_sending(
+        &mut self,
+        file_path: String,
+        file_size: usize,
+        port: String,
+    ) -> Option<(Receiver<String>, String)> {
         if let (Some(nick), Some(ip)) =
             (&self.current_selected_chat.clone(), &self.hostname.clone())
         {
-            let (sender_ih, receiver_dcc) = mpsc::channel();
+            let (_sender_ih, receiver_dcc) = mpsc::channel();
             let (sender_dcc, receiver_ih) = mpsc::channel();
             let (sender_ui, receiver_ui) =
                 glib::MainContext::channel::<String>(glib::PRIORITY_DEFAULT);
-
 
             let sender_to_ui = Arc::new(Mutex::new(sender_ui));
             thread::spawn(move || {
@@ -476,9 +467,17 @@ impl InterfaceHandler {
                     }
                 }
             });
-            let message = build_dcc_send_msg(nick.to_string(), ip.to_string(), port.clone(), file_path.to_string(), &file_size);
+            let message = build_dcc_send_msg(
+                nick.to_string(),
+                ip.to_string(),
+                port.clone(),
+                file_path.to_string(),
+                &file_size,
+            );
             self.send_message(&message).unwrap();
             let address = format!("{}:{}", ip, port);
+            println!("FILE SENDING BEGINS");
+            println!("PATH: {:?}", file_path);
             let dcc_type = DccTypes::SEND((Some(file_path), Some(file_size), None));
             if let Ok(()) = await_peer_connection(&address, dcc_type, (receiver_dcc, sender_dcc)) {
                 return Some((receiver_ui, nick.to_string()));
@@ -487,11 +486,14 @@ impl InterfaceHandler {
         }
         None
     }
-    
+
     pub fn accept_file(&mut self, file_path: String) -> Option<(Receiver<String>, String)> {
-        if let (Some(address), Some(sender_file_path), Some(file_size), Some(sender_nickname)) =
-            (&self.address_to_dcc ,&self.file_path.clone(), &self.file_size, &self.nick_sending_file)
-        {
+        if let (Some(address), Some(_sender_file_path), Some(file_size), Some(sender_nickname)) = (
+            &self.address_to_dcc,
+            &self.file_path.clone(),
+            &self.file_size,
+            &self.nick_sending_file,
+        ) {
             let (_, receiver_dcc) = mpsc::channel();
             let (sender_dcc, receiver_ih) = mpsc::channel();
             let (sender_ui, receiver_ui) =
@@ -505,7 +507,7 @@ impl InterfaceHandler {
                     }
                 }
             });
-            let dcc_type = DccTypes::SEND((Some(file_path.to_string()), Some(file_size.clone()), None)); 
+            let dcc_type = DccTypes::SEND((Some(file_path), Some(*file_size), None));
             if let Ok(()) = connect_to_peer(address, dcc_type, (receiver_dcc, sender_dcc)) {
                 return Some((receiver_ui, sender_nickname.to_string()));
             }
@@ -514,11 +516,17 @@ impl InterfaceHandler {
         None
     }
 
-    pub fn start_dcc_resume(&mut self, file_path: String, port: String, file_size: usize, file_position: usize) -> Option<(Receiver<String>, String)> {
+    pub fn start_dcc_resume(
+        &mut self,
+        file_path: String,
+        port: String,
+        file_size: usize,
+        file_position: usize,
+    ) -> Option<(Receiver<String>, String)> {
         if let (Some(nick), Some(ip)) =
-        (&self.current_selected_chat.clone(), &self.hostname.clone())
+            (&self.current_selected_chat.clone(), &self.hostname.clone())
         {
-            let (sender_ih, receiver_dcc) = mpsc::channel();
+            let (_sender_ih, receiver_dcc) = mpsc::channel();
             let (sender_dcc, receiver_ih) = mpsc::channel();
             let (sender_ui, receiver_ui) =
                 glib::MainContext::channel::<String>(glib::PRIORITY_DEFAULT);
@@ -531,7 +539,12 @@ impl InterfaceHandler {
                 }
             });
 
-            let message = build_dcc_accept_msg(nick.to_string(), file_path.to_string(), port.clone(), &file_position);
+            let message = build_dcc_accept_msg(
+                nick.to_string(),
+                file_path.to_string(),
+                port.clone(),
+                &file_position,
+            );
             self.send_message(&message).unwrap();
 
             println!("INFO PREAWAIT");
@@ -539,9 +552,12 @@ impl InterfaceHandler {
             println!("SIZE: {:?}", file_size);
             println!("POSITION: {:?}", file_position);
 
-        
             let address = format!("{}:{}", ip, port);
-            let dcc_type = DccTypes::RESUME((Some(file_path), Some(file_size), Some(file_position.try_into().unwrap())));
+            let dcc_type = DccTypes::RESUME((
+                Some(file_path),
+                Some(file_size),
+                Some(file_position.try_into().unwrap()),
+            ));
             if let Ok(()) = await_peer_connection(&address, dcc_type, (receiver_dcc, sender_dcc)) {
                 return Some((receiver_ui, nick.to_string()));
             }
@@ -550,11 +566,16 @@ impl InterfaceHandler {
         None
     }
 
-    pub fn dcc_accept(&mut self, address: String, own_file_path: String, whole_file_size: usize, file_position: u64) -> Option<Receiver<String>> {
+    pub fn dcc_accept(
+        &mut self,
+        address: String,
+        own_file_path: String,
+        whole_file_size: usize,
+        file_position: u64,
+    ) -> Option<Receiver<String>> {
         let (_, receiver_dcc) = mpsc::channel();
         let (sender_dcc, receiver_ih) = mpsc::channel();
-        let (sender_ui, receiver_ui) =
-            glib::MainContext::channel::<String>(glib::PRIORITY_DEFAULT);
+        let (sender_ui, receiver_ui) = glib::MainContext::channel::<String>(glib::PRIORITY_DEFAULT);
 
         let sender_to_ui = Arc::new(Mutex::new(sender_ui));
         thread::spawn(move || {
@@ -565,7 +586,11 @@ impl InterfaceHandler {
             }
         });
 
-        let dcc_type = DccTypes::RESUME((Some(own_file_path.to_string()), Some(whole_file_size.clone()), Some(file_position)));
+        let dcc_type = DccTypes::RESUME((
+            Some(own_file_path),
+            Some(whole_file_size),
+            Some(file_position),
+        ));
         if let Ok(()) = connect_to_peer(&address, dcc_type, (receiver_dcc, sender_dcc)) {
             return Some(receiver_ui);
         }
@@ -573,10 +598,7 @@ impl InterfaceHandler {
     }
 
     pub fn send_dcc_msg(&mut self, msg: String, nick: String) {
-        let sender = self
-            .private_chat_channels
-            .get(&nick)
-            .unwrap();
+        let sender = self.private_chat_channels.get(&nick).unwrap();
         println!("Sending DCC message: {:?}", msg);
         sender.send(msg).unwrap();
     }
@@ -596,14 +618,25 @@ pub fn build_dcc_close_msg(nick: String) -> String {
     msg
 }
 
-pub fn build_dcc_send_msg(nick: String, ip: String, port: String, file_path: String, file_size: &usize) -> String {
+pub fn build_dcc_send_msg(
+    nick: String,
+    ip: String,
+    port: String,
+    file_path: String,
+    file_size: &usize,
+) -> String {
     let dcc_msg = format!("DCC SEND {} {} {} {}", file_path, ip, port, file_size);
     let dcc_msg = wrap_dcc_message(&dcc_msg).unwrap();
     let msg = format!("PRIVMSG {} {}", nick, dcc_msg);
     msg
 }
 
-pub fn build_dcc_resume_msg(nick: String, file_path: String, port: String, file_position: &usize) -> String {
+pub fn build_dcc_resume_msg(
+    nick: String,
+    file_path: String,
+    port: String,
+    file_position: &usize,
+) -> String {
     let dcc_msg = format!("DCC RESUME {} {} {}", file_path, port, file_position);
     let dcc_msg = wrap_dcc_message(&dcc_msg).unwrap();
     let msg = format!("PRIVMSG {} {}", nick, dcc_msg);
@@ -612,7 +645,12 @@ pub fn build_dcc_resume_msg(nick: String, file_path: String, port: String, file_
     msg
 }
 
-pub fn build_dcc_accept_msg(nick: String, file_path: String, port: String, file_position: &usize) -> String {
+pub fn build_dcc_accept_msg(
+    nick: String,
+    file_path: String,
+    port: String,
+    file_position: &usize,
+) -> String {
     let dcc_msg = format!("DCC ACCEPT {} {} {}", file_path, port, file_position);
     let dcc_msg = wrap_dcc_message(&dcc_msg).unwrap();
     let msg = format!("PRIVMSG {} {}", nick, dcc_msg);

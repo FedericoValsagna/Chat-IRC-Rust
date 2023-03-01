@@ -1,5 +1,6 @@
-use gtk::prelude::LabelExt;
+use gtk::traits::WidgetExt;
 use gtk::Label;
+use gtk::{prelude::LabelExt, ApplicationWindow};
 use std::collections::{HashMap, HashSet};
 
 use crate::message::communication::priv_msg::PrivateMessage;
@@ -214,4 +215,9 @@ pub fn is_peer_to_peer_request(msg: &PrivateMessage) -> bool {
         let n = x.len();
         x[0] == 1 && x[n - 1] == 1
     }
+}
+
+pub fn show_error(error_msg: &str, error_window: &ApplicationWindow, error_label: &Label) {
+    error_label.set_label(error_msg);
+    error_window.show();
 }

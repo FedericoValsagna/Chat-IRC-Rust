@@ -1,4 +1,6 @@
-use gtk::{prelude::*, CellRendererText, CheckButton, ListStore, TreeView, TreeViewColumn, ProgressBar};
+use gtk::{
+    prelude::*, CellRendererText, CheckButton, ListStore, TreeView, TreeViewColumn,
+};
 use gtk::{ApplicationWindow, Button, Entry, Label, Viewport};
 
 pub type AppsWindows = (
@@ -32,7 +34,7 @@ pub fn create_windows(builder: &gtk::Builder) -> Option<AppsWindows> {
     let main_login_window = builder.object("main_login_window")?;
     let dcc_main_choose_file_window = builder.object("DCC_main_choose_file")?;
     let dcc_main_downloading_window = builder.object("DCC_main_downloading")?;
-    let dcc_main_save_file_window = builder.object("DCC_main_save_file")?; 
+    let dcc_main_save_file_window = builder.object("DCC_main_save_file")?;
     Some((
         login_register_window,
         main_register_window,
@@ -66,7 +68,7 @@ pub fn main_login_window_widgets(
         nick_login_entry,
         pass_login_entry,
         address_login_entry,
-        hostname_login_entry
+        hostname_login_entry,
     ))
 }
 
@@ -102,10 +104,10 @@ pub fn main_register_window_widgets(builder: &gtk::Builder) -> Option<MainRegist
 
 /// Returns all the widgets of the main_error_window
 pub fn main_error_window_widgets(builder: &gtk::Builder) -> Option<(Label, Button)> {
-    let error_explaination_label: Label = builder.object("error_explanation_label")?;
+    let error_label: Label = builder.object("error_explanation_label")?;
     let close_error_button: Button = builder.object("close_error_button")?;
 
-    Some((error_explaination_label, close_error_button))
+    Some((error_label, close_error_button))
 }
 
 /// All the widgets of the Main chatroom window
@@ -159,7 +161,7 @@ pub fn main_chatroom_window_widgets(builder: &gtk::Builder) -> Option<Mainchatro
         nicks_box,
         channel_buttons_box,
         chat_input_private_chat,
-        button_send_resume
+        button_send_resume,
     ))
 }
 
@@ -267,18 +269,20 @@ pub fn dcc_port_enter_window_widgets(builder: &gtk::Builder) -> Option<(Entry, B
     Some((dcc_port_entry, dcc_port_button))
 }
 
-
 pub fn dcc_main_choose_file_widgets(builder: &gtk::Builder) -> Option<(Entry, Entry, Button)> {
     let choose_file_port_entry = builder.object("choose_file_port")?;
     let choose_file_entry = builder.object("choose_file_input")?;
     let choose_file_button = builder.object("choose_file_button")?;
-    Some((choose_file_port_entry, choose_file_entry, choose_file_button))
+    Some((
+        choose_file_port_entry,
+        choose_file_entry,
+        choose_file_button,
+    ))
 }
 
-pub fn dcc_main_downloading_widgets(builder: &gtk::Builder) -> Option<(ProgressBar, Label)> {
-    let download_progress_bar = builder.object("dcc_progress_bar")?;
+pub fn dcc_main_downloading_widgets(builder: &gtk::Builder) -> Option<Label> {
     let dcc_porcentage_label = builder.object("dcc_porcentage_label")?;
-    Some((download_progress_bar, dcc_porcentage_label))
+    Some(dcc_porcentage_label)
 }
 
 pub fn dcc_main_save_file(builder: &gtk::Builder) -> Option<(Entry, Button)> {
