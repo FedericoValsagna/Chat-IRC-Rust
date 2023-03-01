@@ -53,18 +53,20 @@ pub fn create_windows(builder: &gtk::Builder) -> Option<AppsWindows> {
 
 pub fn main_login_window_widgets(
     builder: &gtk::Builder,
-) -> Option<(Button, Button, Entry, Entry, Entry)> {
+) -> Option<(Button, Button, Entry, Entry, Entry, Entry)> {
     let nick_login_entry = builder.object("nick_login_entry")?;
     let pass_login_entry = builder.object("pass_login_entry")?;
     let address_login_entry = builder.object("address_login_entry")?;
     let general_login_button = builder.object("general_login_button")?;
     let general_register_button = builder.object("general_register_button")?;
+    let hostname_login_entry = builder.object("hostname_login_entry")?;
     Some((
         general_login_button,
         general_register_button,
         nick_login_entry,
         pass_login_entry,
         address_login_entry,
+        hostname_login_entry
     ))
 }
 

@@ -170,8 +170,6 @@ fn open_file(path: &str, position: Option<u64>) -> Result<File, InternalServerEr
         if file.seek(std::io::SeekFrom::Start(position)).is_err() {
             return Err(InternalServerError::FileError(FileError::OpeningError));
         }
-    } else {
-        println!("ES NONE");
     }
 
     Ok(file)
@@ -190,8 +188,6 @@ fn listen_to_ui(peer: &TcpStream, ui_receiver: Receiver<String>) {
         std::thread::spawn(move || {
             read_from_ui(stream, ui_receiver);
         });
-    } else {
-        println!("ES NONE");
     }
 }
 

@@ -538,6 +538,7 @@ pub type LoginButtonWidgets = (
     Entry,
     Entry,
     Entry,
+    Entry,
     Label,
     ApplicationWindow,
     ApplicationWindow,
@@ -562,6 +563,7 @@ pub fn login_button_event(client: &Arc<Mutex<InterfaceHandler>>, widgets: &Login
         nickname_input,
         password_input,
         address_input,
+        hostname_login_entry,
         error_explaination_label,
         main_error_window,
         main_chatroom_window,
@@ -584,6 +586,7 @@ pub fn login_button_event(client: &Arc<Mutex<InterfaceHandler>>, widgets: &Login
     let nickname = nickname_input.text().to_string();
     let address = address_input.text().to_string();
     let password = password_input.text().to_string();
+    let hostname = hostname_login_entry.text().to_string();
     let ip = address.split(':').next().unwrap();
     if nickname.is_empty()
         || password.is_empty()
@@ -594,7 +597,7 @@ pub fn login_button_event(client: &Arc<Mutex<InterfaceHandler>>, widgets: &Login
         error_explaination_label.set_label("Check out there aren't any empty fields, the IP is valid and Nick has less than 9 characters");
         main_error_window.show();
     } else if let Ok(mut client_lock) = client.lock() {
-        client_lock.hostname = Some(ip.to_string());
+        client_lock.hostname = Some(hostname.to_string());
         client_lock.nickname = Some(nickname.to_string());
         if client_lock.socket.is_some() {
             if let Err(e) = client_lock.login(&nickname, &password) {

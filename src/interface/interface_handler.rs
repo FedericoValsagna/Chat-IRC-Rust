@@ -572,10 +572,10 @@ impl InterfaceHandler {
         None
     }
 
-    pub fn send_dcc_msg(&mut self, msg: String) {
+    pub fn send_dcc_msg(&mut self, msg: String, nick: String) {
         let sender = self
             .private_chat_channels
-            .get(&self.get_current_selected_chat().unwrap())
+            .get(&nick)
             .unwrap();
         println!("Sending DCC message: {:?}", msg);
         sender.send(msg).unwrap();
