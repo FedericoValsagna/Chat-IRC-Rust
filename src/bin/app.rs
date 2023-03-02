@@ -6,6 +6,7 @@ use gtk::ApplicationWindow;
 use gtk::Label;
 use krusty_krab::interface::events::*;
 use krusty_krab::interface::interface_handler;
+use krusty_krab::interface::receivers::message_receiver::file_extension_from;
 use std::fs;
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -432,10 +433,13 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             dcc_main_save_file_window.hide();
             dcc_porcentage_label.set_text("0%");
             dcc_main_downloading_window.show();
-            let own_file_path = save_file_entry.text().to_string();
+            let mut own_file_path = save_file_entry.text().to_string();
             let receiver = client.accept_file(own_file_path.to_string());
             if let Some((receiver, sender_nick)) = receiver {
                 if let Some(client_data) = client.dcc_send_data.get_mut(&sender_nick) {
+                    let file_extension = file_extension_from(&client_data.sender_file_path).unwrap();
+                    own_file_path = format!("{}.{}", own_file_path, file_extension);
+                    println!("EL PATH QUE SE ESTA GUARDANDO ES: {:?}", own_file_path);
                     client_data.own_file_path = Some(own_file_path);
                 }
                 receiver.attach(None, move |message| {
@@ -469,7 +473,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                     if message == "100" {
                         // dcc_main_downloading_window.hide();
                     }
-                    println!("File percent: {}", message);
+                    // println!("File percent: {}", message);
                     glib::Continue(true)
                 });
             }

@@ -14,7 +14,7 @@ use gtk::{
 
 use crate::{
     dcc::{connection::*, get_type, is_dcc_msg, wrap_dcc_message, DccSendData, DccTypes},
-    interface::display_modes::NamesDisplayMode,
+    interface::{display_modes::NamesDisplayMode, receivers::message_receiver::file_extension_from},
     message::{Message, ServerMessage},
     parser,
     utils::utility_functions::line_ends_with_crlf,
@@ -488,7 +488,7 @@ impl InterfaceHandler {
     }
 
     pub fn accept_file(&mut self, file_path: String) -> Option<(Receiver<String>, String)> {
-        if let (Some(address), Some(_sender_file_path), Some(file_size), Some(sender_nickname)) = (
+        if let (Some(address), Some(sender_file_path), Some(file_size), Some(sender_nickname)) = (
             &self.address_to_dcc,
             &self.file_path.clone(),
             &self.file_size,
@@ -507,6 +507,9 @@ impl InterfaceHandler {
                     }
                 }
             });
+            let file_extension = file_extension_from(sender_file_path).unwrap();
+            let file_path = format!("{}.{}", file_path, file_extension);
+            println!("EL PATH QUE SE ESTA GUARDANDO ES: {:?}", file_path);
             let dcc_type = DccTypes::SEND((Some(file_path), Some(*file_size), None));
             if let Ok(()) = connect_to_peer(address, dcc_type, (receiver_dcc, sender_dcc)) {
                 return Some((receiver_ui, sender_nickname.to_string()));
