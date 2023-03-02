@@ -131,7 +131,7 @@ fn download_file(
     ui_sender: Sender<String>,
 ) -> Result<(), InternalServerError> {
     let mut reader = BufReader::new(stream);
-    let mut buffer = [0; FILE_CHUNK];
+    let mut buffer = vec![0; FILE_CHUNK];
     let mut bytes_count = 0;
     let mut file = open_file_for_download(filename, &mut bytes_count, position)?;
     loop {
@@ -150,7 +150,7 @@ fn download_file(
                         DccError::ErrWritingToUiChannelFailed,
                     ));
                 }
-                buffer = [0; FILE_CHUNK];
+                buffer = vec![0; FILE_CHUNK];
             }
             Err(e) => {
                 println!("Error while downloading file: {:?}", e);
