@@ -166,12 +166,6 @@ pub fn message_receiver_function(
 }
 
 pub fn parse_dcc_send(msg: String) -> Option<(String, String, String, usize)> {
-    // [0] => DCC
-    // [1] => SEND
-    // [..] => File size
-    // [.1] => Port
-    // [.2] => IP
-    // [2..2] => File path
     let mut msg = msg.split(' ');
     msg.next();
     msg.next();
@@ -188,11 +182,6 @@ pub fn parse_dcc_send(msg: String) -> Option<(String, String, String, usize)> {
 }
 
 pub fn parse_dcc_resume(msg: String) -> Option<(String, String, usize, usize)> {
-    // [0] => DCC
-    // [1] => SEND
-    // [..0] => File position
-    // [..1] => Port
-    // [2..2] => File path
     let mut msg = msg.split(' ');
     msg.next();
     msg.next();

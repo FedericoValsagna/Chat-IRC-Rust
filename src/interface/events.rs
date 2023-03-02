@@ -583,7 +583,6 @@ pub fn login_button_event(client: &Arc<Mutex<InterfaceHandler>>, widgets: &Login
         dcc_main_save_file_window,
     ) = widgets;
 
-    // IS A VALID ADRESS IS MISSING
     let nickname = nickname_input.text().to_string();
     let address = address_input.text().to_string();
     let password = password_input.text().to_string();

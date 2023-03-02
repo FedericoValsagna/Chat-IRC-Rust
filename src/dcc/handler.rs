@@ -97,8 +97,6 @@ fn send_file(file: &mut File, stream: &mut TcpStream) -> Result<(), InternalServ
         if bytes_read == 0 {
             break;
         }
-        // println!("Buffer: {:?}", buffer);
-        // println!("Buffer: {:?}", &buffer[..bytes_read]);
         if stream.write_all(&buffer[..bytes_read]).is_err() {
             // TODO: add correct error
             return Err(InternalServerError::SystemError(
@@ -134,7 +132,6 @@ fn download_file(
     }
 
     loop {
-        // FEDE: SI ACA METO UN BREAK PUEDO FORZAR UN DCC RESUME
         match reader.read(&mut buffer) {
             Ok(bytes_read) => {
                 if bytes_read < 1 {

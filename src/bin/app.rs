@@ -439,16 +439,11 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                 if let Some(client_data) = client.dcc_send_data.get_mut(&sender_nick) {
                     let file_extension = file_extension_from(&client_data.sender_file_path).unwrap();
                     own_file_path = format!("{}.{}", own_file_path, file_extension);
-                    println!("EL PATH QUE SE ESTA GUARDANDO ES: {:?}", own_file_path);
                     client_data.own_file_path = Some(own_file_path);
                 }
                 receiver.attach(None, move |message| {
                     if message == "DCC RESUME" {
-                        println!("ME LLEGA UN DCC RESUME!");
-                        // Tiene que aparecer ventana
-
                         if let Ok(mut client) = client_clone.lock() {
-                            // MANDAR DCC RESUME / ABRIR VENTANA PREGUNTANDO SI SE QUIERE RESUMIR CONEXION
                             let nick = sender_nick.to_string();
                             if let Some(sender_data) = client.dcc_send_data.get(&nick) {
                                 let port = sender_data.port.to_string();
@@ -460,19 +455,16 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                                 }
                             };
                         }
-                        println!("Conexion interrumpida");
-
                         create_resume_window(&application, sender_nick.clone(), client_clone.clone(), chat_history_label.clone());
 
-                        // dcc_main_downloading_window.hide();
+                        dcc_main_downloading_window.hide();
                         return glib::Continue(false);
                     }
                     let text = format!("{}%", message);
                     dcc_porcentage_label.set_text(&text);
                     if message == "100" {
-                        // dcc_main_downloading_window.hide();
+                        dcc_main_downloading_window.hide();
                     }
-                    // println!("File percent: {}", message);
                     glib::Continue(true)
                 });
             }
