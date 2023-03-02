@@ -57,6 +57,7 @@ pub enum DccError {
     ErrOpeningConnectionFailed,
     ErrWritingToPeerFailed,
     ErrWritingToUiChannelFailed,
+    ErrCompressingFileFailed,
 }
 
 #[derive(Debug, PartialEq, Eq)]
