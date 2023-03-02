@@ -208,7 +208,7 @@ pub fn parse_dcc_resume(msg: String) -> Option<(String, String, usize, usize)> {
     }
 }
 
-pub fn file_extension_from(file_path: &String) -> Option<String>{
+pub fn file_extension_from(file_path: &str) -> Option<String> {
     let mut file_parts = file_path.split('.');
     file_parts.next()?;
     let extension = file_parts.next()?.to_string();

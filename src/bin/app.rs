@@ -1,8 +1,8 @@
-use gtk::Button;
 use gtk::gio;
 use gtk::glib;
 use gtk::prelude::*;
 use gtk::ApplicationWindow;
+use gtk::Button;
 use gtk::Label;
 use krusty_krab::interface::events::*;
 use krusty_krab::interface::interface_handler;
@@ -443,7 +443,6 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                     client_data.own_file_path = Some(own_file_path);
                 }
                 receiver.attach(None, move |message| {
-                    
                     if message == "DCC RESUME" {
                         println!("ME LLEGA UN DCC RESUME!");
                         // Tiene que aparecer ventana
@@ -454,7 +453,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                             if let Some(sender_data) = client.dcc_send_data.get(&nick) {
                                 let port = sender_data.port.to_string();
                                 let sender_file_path = sender_data.sender_file_path.to_string();
-                                if let Ok(metadata) = fs::metadata(&sender_data.own_file_path.as_ref().unwrap()) {
+                                if let Ok(metadata) = fs::metadata(sender_data.own_file_path.as_ref().unwrap()) {
                                     let file_pos = metadata.len() as usize;
                                     let message = interface_handler::build_dcc_resume_msg(nick, sender_file_path, port, &file_pos);
                                     client.msg(&message, &chat_history_label);
@@ -497,9 +496,11 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             show_error("Invalid file path", &main_error_window, &error_explaination_label);
         };
     }));
-    dcc_download_button.connect_clicked(glib::clone!(@weak dcc_main_downloading_window  => move |_| {
-        dcc_main_downloading_window.hide()
-    }));
+    dcc_download_button.connect_clicked(
+        glib::clone!(@weak dcc_main_downloading_window  => move |_| {
+            dcc_main_downloading_window.hide()
+        }),
+    );
 }
 
 fn create_dcc_chat_window(
@@ -546,17 +547,20 @@ fn create_dcc_chat_window(
     (window, chat_history, top_nick)
 }
 
-
-fn create_resume_window(application: &gtk::Application, sender_nick: String, client: Arc<Mutex<InterfaceHandler>>, chat_history_label: Label) {
+fn create_resume_window(
+    application: &gtk::Application,
+    sender_nick: String,
+    client: Arc<Mutex<InterfaceHandler>>,
+    chat_history_label: Label,
+) {
     println!("ENTRA A LA FUNCION DE CREAR EL RESUME");
-    
+
     let builder = gtk::Builder::from_string(include_str!("../../interface/Krusty_krab_tp.glade"));
-    let window:ApplicationWindow = builder.object("DCC_accept_resume").expect("");
+    let window: ApplicationWindow = builder.object("DCC_accept_resume").expect("");
     let accept_btn: Button = builder.object("dcc_button_accept_resume").expect("");
     let cancel_btn: Button = builder.object("dcc_button_cancel_resume").expect("");
     window.set_application(Some(application));
-    
-    
+
     accept_btn.connect_clicked(glib::clone!(@weak window => move |_| {
         if let Ok(mut client) = client.lock() {
             println!("Entra en el LOCK");
@@ -574,11 +578,9 @@ fn create_resume_window(application: &gtk::Application, sender_nick: String, cli
         };
     }));
 
-    cancel_btn.connect_clicked(
-        glib::clone!(@weak window => move |_| {
-            window.close();
-        }),
-    );
+    cancel_btn.connect_clicked(glib::clone!(@weak window => move |_| {
+        window.close();
+    }));
 
     window.show();
 }

@@ -485,7 +485,7 @@ pub fn submit_register_button_event(
         || !is_a_valid_nickname(&nickname)
         || !is_valid_ip_v4(&hostname)
     {
-        let error_msg = "Check out there aren't any empty fields, the IP is valid and Nick has less than 9 characters".to_string(); 
+        let error_msg = "Check out there aren't any empty fields, the IP is valid and Nick has less than 9 characters".to_string();
         show_error(&error_msg, error_window, error_label);
     } else if let Ok(mut client_lock) = client.lock() {
         if client_lock.socket.is_some() {
@@ -524,7 +524,9 @@ pub fn submit_register_button_event(
                 }
                 Err(e) => {
                     println!("Error: {:?}", e);
-                    let error_msg = "Couldn't connect to server. Either is closed or the IP written is wrong".to_string();
+                    let error_msg =
+                        "Couldn't connect to server. Either is closed or the IP written is wrong"
+                            .to_string();
                     show_error(&error_msg, error_window, error_label);
                 }
             }
@@ -593,7 +595,6 @@ pub fn login_button_event(client: &Arc<Mutex<InterfaceHandler>>, widgets: &Login
     {
         let err_msg =  "Check out there aren't any empty fields, the IP is valid and Nick has less than 9 characters".to_string();
         show_error(&err_msg, error_window, error_label);
-
     } else if let Ok(mut client_lock) = client.lock() {
         client_lock.hostname = Some(hostname);
         client_lock.nickname = Some(nickname.to_string());
@@ -633,7 +634,9 @@ pub fn login_button_event(client: &Arc<Mutex<InterfaceHandler>>, widgets: &Login
                 }
                 Err(e) => {
                     println!("Error: {:?}", e);
-                    let err_msg = "Couldn't connect to server. Either is closed or the IP written is wrong".to_string();
+                    let err_msg =
+                        "Couldn't connect to server. Either is closed or the IP written is wrong"
+                            .to_string();
                     show_error(&err_msg, error_window, error_label);
                 }
             }

@@ -1,6 +1,4 @@
-use gtk::{
-    prelude::*, CellRendererText, CheckButton, ListStore, TreeView, TreeViewColumn,
-};
+use gtk::{prelude::*, CellRendererText, CheckButton, ListStore, TreeView, TreeViewColumn};
 use gtk::{ApplicationWindow, Button, Entry, Label, Viewport};
 
 pub type AppsWindows = (

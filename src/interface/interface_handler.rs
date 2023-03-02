@@ -14,7 +14,9 @@ use gtk::{
 
 use crate::{
     dcc::{connection::*, get_type, is_dcc_msg, wrap_dcc_message, DccSendData, DccTypes},
-    interface::{display_modes::NamesDisplayMode, receivers::message_receiver::file_extension_from},
+    interface::{
+        display_modes::NamesDisplayMode, receivers::message_receiver::file_extension_from,
+    },
     message::{Message, ServerMessage},
     parser,
     utils::utility_functions::line_ends_with_crlf,

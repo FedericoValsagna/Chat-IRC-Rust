@@ -325,7 +325,7 @@ fn update_password(
 ) {
     for line in reader.lines() {
         let current_line = line.unwrap();
-        if current_line.contains(&nick) {
+        if current_line.contains(nick) {
             let mut client_register = current_line
                 .split(',')
                 .map(|element| element.to_string())

@@ -1,5 +1,5 @@
+use gtk::Label;
 use gtk::{glib, traits::WidgetExt, ApplicationWindow};
-use gtk::{Label};
 use std::sync::{Arc, Mutex};
 
 use crate::{
