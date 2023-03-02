@@ -2,7 +2,6 @@ use super::{handler::handle, received_dcc_close, DccTypes};
 use crate::{
     errors::{DccError, InternalServerError},
     logger::Logger,
-    utils::constants::RPL_NO_NICK,
 };
 use std::{
     io,
@@ -74,7 +73,7 @@ fn accept_new_connection(
 }
 
 fn notify_connection_accepted(ui_sender: &Sender<String>) -> Result<(), InternalServerError> {
-    // TODO: ver si hay otra cosa mas del protocolo que podamos mandar
+    // TODO: ver si hayfile_position otra cosa mas del protocolo que podamos mandar
     let notification = String::from("DCC CHAT");
     if ui_sender.send(notification).is_ok() {
         return Ok(());
@@ -87,7 +86,7 @@ fn notify_connection_accepted(ui_sender: &Sender<String>) -> Result<(), Internal
 
 fn listen_for_peer_connection(
     listener: TcpListener,
-    logger: &mut Logger,
+    _logger: &mut Logger,
     receiver: &Receiver<String>,
 ) -> Option<TcpStream> {
     let mut incomming_socket: Option<TcpStream> = None;
@@ -97,25 +96,21 @@ fn listen_for_peer_connection(
     for stream in listener.incoming() {
         match stream {
             Ok(socket) => {
-                logger.info_log("DCC", RPL_NO_NICK, "New CTC connection received");
+                println!("New CTC connection received");
                 incomming_socket = Some(socket);
                 break;
             }
             Err(ref e) if e.kind() == io::ErrorKind::WouldBlock => {
                 if let Ok(message_from_ui) = receiver.try_recv() {
                     if received_dcc_close(&message_from_ui) {
-                        logger.info_log(
-                            "DCC",
-                            RPL_NO_NICK,
-                            "DCC connection was not accepted by receiver",
-                        );
+                        println!("DCC connection was not accepted by receiver");
                         break;
                     }
                 }
                 continue;
             }
             Err(_) => {
-                logger.error_log("DCC", RPL_NO_NICK, "Couldn't establish CTC connection");
+                println!("Couldn't establish CTC connection");
                 break;
             }
         }

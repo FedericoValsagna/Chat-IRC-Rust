@@ -14,7 +14,7 @@ use std::{
     },
 };
 
-const FILE_CHUNK: usize = 1024 * 1024;
+const FILE_CHUNK: usize = 1024;
 
 /// Handles a connection between two clients
 pub fn handle(
@@ -145,6 +145,17 @@ fn download_file(
                 if ui_sender.send(format!("{}", download_percentage)).is_err() {
                     return Err(InternalServerError::FileError(FileError::WritingFile));
                 }
+                // let mut condicion_de_corte = false;
+                // for character in buffer {
+                //     if character == 97 {
+                //         println!("Encuenta la a");
+                //         condicion_de_corte = true;
+                //     }
+                // }
+                // if condicion_de_corte {
+                //     println!("CORTA!");
+                //     break;
+                // }
                 buffer = [0; FILE_CHUNK];
             }
             Err(e) => {
