@@ -9,7 +9,6 @@ use krusty_krab::interface::interface_handler;
 use std::fs;
 use std::sync::Arc;
 use std::sync::Mutex;
-use std::sync::MutexGuard;
 
 use krusty_krab::interface::{complementary_functions::*, interface_handler::*, widget_creator::*};
 
@@ -90,7 +89,6 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         nicks_box,
         channel_buttons_box,
         chat_input_start_private_chat,
-        _button_send_resume,
     ) = main_chatroom_window_widgets(&builder).expect("Corrupt XML File");
 
     let (
@@ -123,7 +121,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
 
     let (choose_file_port_entry, choose_file_entry, choose_file_button) =
         dcc_main_choose_file_widgets(&builder).expect("Corrupt XML File");
-    let dcc_porcentage_label =
+    let (dcc_porcentage_label, dcc_download_button) =
         dcc_main_downloading_widgets(&builder).expect("Corrupt XML File");
     let (save_file_entry, save_file_button) =
         dcc_main_save_file(&builder).expect("Corrupt XML File");
@@ -452,7 +450,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                             if let Some(sender_data) = client.dcc_send_data.get(&nick) {
                                 let port = sender_data.port.to_string();
                                 let sender_file_path = sender_data.sender_file_path.to_string();
-                                if let Ok(metadata) = fs::metadata(&sender_file_path) {
+                                if let Ok(metadata) = fs::metadata(&sender_data.own_file_path.as_ref().unwrap()) {
                                     let file_pos = metadata.len() as usize;
                                     let message = interface_handler::build_dcc_resume_msg(nick, sender_file_path, port, &file_pos);
                                     client.msg(&message, &chat_history_label);
@@ -461,15 +459,15 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                         }
                         println!("Conexion interrumpida");
 
-                        // create_resume_window(&application, sender_nick.clone(), client_clone.clone(), chat_history_label.clone());
+                        create_resume_window(&application, sender_nick.clone(), client_clone.clone(), chat_history_label.clone());
 
-                        dcc_main_downloading_window.hide();
+                        // dcc_main_downloading_window.hide();
                         return glib::Continue(false);
                     }
                     let text = format!("{}%", message);
                     dcc_porcentage_label.set_text(&text);
                     if message == "100" {
-                        dcc_main_downloading_window.hide();
+                        // dcc_main_downloading_window.hide();
                     }
                     println!("File percent: {}", message);
                     glib::Continue(true)
@@ -479,7 +477,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         };
     }));
 
-    choose_file_button.connect_clicked(glib::clone!(@weak client, @weak dcc_main_choose_file_window, @weak choose_file_entry => move|_| {
+    choose_file_button.connect_clicked(glib::clone!(@weak client, @weak dcc_main_choose_file_window, @weak choose_file_entry, @weak main_error_window, @weak error_explaination_label => move|_| {
         dcc_main_choose_file_window.hide();
         let port = choose_file_port_entry.text().to_string();
         let file_name = choose_file_entry.text().to_string();
@@ -492,8 +490,11 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                 });
             };
         } else {
-            // TODO: MOSTRAR ERROR ARCHIVO INEXISTENTE
+            show_error("Invalid file path", &main_error_window, &error_explaination_label);
         };
+    }));
+    dcc_download_button.connect_clicked(glib::clone!(@weak dcc_main_downloading_window  => move |_| {
+        dcc_main_downloading_window.hide()
     }));
 }
 
@@ -530,46 +531,50 @@ fn create_dcc_chat_window(
     );
 
     // Cerrar ventana
-    window.connect_delete_event(glib::clone!(@weak chat_input, @weak client, @weak chat_history, @weak top_nick => @default-return gtk::Inhibit(false), move |_,_| {
+    window.connect_delete_event(glib::clone!(@weak chat_input, @weak client, @weak chat_history, @weak top_nick => @default-return gtk::Inhibit(false), move |window,_| {
         if let Ok(mut client) = client.lock() {
             let nick = top_nick.text().to_string();
             client.send_dcc_msg("DCC CLOSE".to_string(), nick);
         };
+        window.close();
         gtk::Inhibit(false)
     }));
     (window, chat_history, top_nick)
 }
 
 
-// fn create_resume_window(application: &gtk::Application, sender_nick: String, client: Arc<Mutex<InterfaceHandler>>, chat_history_label: Label) {
-//     println!("ENTRA A LA FUNCION DE CREAR EL RESUME");
+fn create_resume_window(application: &gtk::Application, sender_nick: String, client: Arc<Mutex<InterfaceHandler>>, chat_history_label: Label) {
+    println!("ENTRA A LA FUNCION DE CREAR EL RESUME");
     
-//     let builder = gtk::Builder::from_string(include_str!("../../interface/Krusty_krab_tp.glade"));
-//     let window:ApplicationWindow = builder.object("DCC_accept_resume").expect("");
-//     let accept_btn: Button = builder.object("").expect("");
-//     let cancel_btn: Button = builder.object("").expect("");
-//     window.set_application(Some(application));
+    let builder = gtk::Builder::from_string(include_str!("../../interface/Krusty_krab_tp.glade"));
+    let window:ApplicationWindow = builder.object("DCC_accept_resume").expect("");
+    let accept_btn: Button = builder.object("dcc_button_accept_resume").expect("");
+    let cancel_btn: Button = builder.object("dcc_button_cancel_resume").expect("");
+    window.set_application(Some(application));
     
     
-//     accept_btn.connect_clicked(move |_| {
-//         if let Ok(mut client) = client.lock() {
-//             // MANDAR DCC RESUME / ABRIR VENTANA PREGUNTANDO SI SE QUIERE RESUMIR CONEXION
-//             let nick = sender_nick.to_string();
-//             if let Some(sender_data) = client.dcc_send_data.get(&nick) {
-//                 let port = sender_data.port.to_string();
-//                 let sender_file_path = sender_data.sender_file_path.to_string();
-//                 if let Ok(metadata) = fs::metadata(&sender_file_path) {
-//                     let file_pos = metadata.len() as usize;
-//                     let message = interface_handler::build_dcc_resume_msg(nick, sender_file_path, port, &file_pos);
-//                     client.msg(&message, &chat_history_label);
-//                 }
-//             };
-//         };
-//     });
+    accept_btn.connect_clicked(glib::clone!(@weak window => move |_| {
+        if let Ok(mut client) = client.lock() {
+            println!("Entra en el LOCK");
+            window.close();
+            let nick = sender_nick.to_string();
+            if let Some(sender_data) = client.dcc_send_data.get(&nick) {
+                let port = sender_data.port.to_string();
+                let sender_file_path = sender_data.sender_file_path.to_string();
+                if let Ok(metadata) = fs::metadata(&sender_file_path) {
+                    let file_pos = metadata.len() as usize;
+                    let message = interface_handler::build_dcc_resume_msg(nick, sender_file_path, port, &file_pos);
+                    client.msg(&message, &chat_history_label);
+                }
+            };
+        };
+    }));
 
-//     // cancel_btn.connect_clicked({
+    cancel_btn.connect_clicked(
+        glib::clone!(@weak window => move |_| {
+            window.close();
+        }),
+    );
 
-//     // });
-
-    
-// }
+    window.show();
+}

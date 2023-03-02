@@ -126,7 +126,6 @@ pub type MainchatroomWidgets = (
     gtk::Box,
     gtk::Box,
     Button,
-    Button,
 );
 
 /// Returns all the widgets of the main_chatroom_window
@@ -145,7 +144,6 @@ pub fn main_chatroom_window_widgets(builder: &gtk::Builder) -> Option<Mainchatro
     let channel_new_button: Button = builder.object("channel_new_button")?;
     let channel_buttons_box: gtk::Box = builder.object("channel_buttons_box")?;
     let chat_input_private_chat: Button = builder.object("chat_input_private_chat")?;
-    let button_send_resume: Button = builder.object("button_send_resume")?;
     Some((
         _chatlog_viewport,
         chat_history_label,
@@ -161,7 +159,6 @@ pub fn main_chatroom_window_widgets(builder: &gtk::Builder) -> Option<Mainchatro
         nicks_box,
         channel_buttons_box,
         chat_input_private_chat,
-        button_send_resume,
     ))
 }
 
@@ -280,9 +277,10 @@ pub fn dcc_main_choose_file_widgets(builder: &gtk::Builder) -> Option<(Entry, En
     ))
 }
 
-pub fn dcc_main_downloading_widgets(builder: &gtk::Builder) -> Option<Label> {
+pub fn dcc_main_downloading_widgets(builder: &gtk::Builder) -> Option<(Label, Button)> {
     let dcc_porcentage_label = builder.object("dcc_porcentage_label")?;
-    Some(dcc_porcentage_label)
+    let dcc_download_button = builder.object("dcc_download_button")?;
+    Some((dcc_porcentage_label, dcc_download_button))
 }
 
 pub fn dcc_main_save_file(builder: &gtk::Builder) -> Option<(Entry, Button)> {
