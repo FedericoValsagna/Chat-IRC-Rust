@@ -1,3 +1,5 @@
+use zip::ZipWriter;
+
 use super::{received_dcc_close, DccTypes};
 use crate::{
     errors::{DccError, FileError, InternalServerError},
@@ -26,14 +28,14 @@ pub fn handle(
     let stream = Arc::new(Mutex::new(stream));
     match dcc_type {
         DccTypes::CHAT => dcc_chat(channel, stream),
-        DccTypes::SEND((name, size, position)) => {
+        DccTypes::SEND((name, size, position, should_compress)) => {
             std::thread::spawn(move || {
-                file_transfer(channel, stream, name, size, position, is_receiving_end)
+                file_transfer(channel, stream, name, size, position, is_receiving_end, should_compress)
             });
         }
-        DccTypes::RESUME((name, size, position)) => {
+        DccTypes::RESUME((name, size, position, should_compress)) => {
             std::thread::spawn(move || {
-                file_transfer(channel, stream, name, size, position, is_receiving_end)
+                file_transfer(channel, stream, name, size, position, is_receiving_end, should_compress)
             });
         }
         DccTypes::CLOSE => dcc_close(stream),
@@ -61,12 +63,13 @@ fn file_transfer(
     size: Option<usize>,
     position: Option<u64>,
     is_receiving_end: bool,
+    should_compress: bool,
 ) -> Result<(), InternalServerError> {
     if let (Some(file_name), Some(size), Ok(mut stream)) = (filename, size, stream.lock()) {
         if is_receiving_end {
             download_file(&file_name, size, position, &stream, channel.1)?;
         } else {
-            open_and_send_file(&file_name, position, &mut stream)?;
+            open_and_send_file(&file_name, position, &mut stream, should_compress)?;
         }
     }
     Ok(())
@@ -85,10 +88,24 @@ fn open_and_send_file(
     filename: &str,
     position: Option<u64>,
     stream: &mut TcpStream,
+    should_compress: bool,
 ) -> Result<(), InternalServerError> {
     let mut file = open_file(filename, position)?;
+    if should_compress {
+        compress_and_send_file(&mut file, stream)?;
+        return Ok(());
+    }
     send_file(&mut file, stream)?;
     Ok(())
+}
+
+fn compress_and_send_file(file: &mut File, stream: &mut TcpStream) -> Result<(), InternalServerError> {
+    let mut zip = ZipWriter::new(file);
+    if let Ok(zipped_file) = zip.finish() {
+        send_file(zipped_file, stream)?;
+        return Ok(());
+    }
+    Err(InternalServerError::DccError(DccError::ErrCompressingFileFailed))
 }
 
 fn send_file(file: &mut File, stream: &mut TcpStream) -> Result<(), InternalServerError> {
@@ -124,7 +141,6 @@ fn download_file(
                     break;
                 }
                 if file.write_all(&buffer[..bytes_read]).is_err() {
-                    notify_ui_to_resume_download(bytes_count, size, &ui_sender)?;
                     break;
                 }
                 bytes_count += bytes_read;
