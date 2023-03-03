@@ -12,7 +12,6 @@ pub struct DccSendData {
     pub sender_file_path: String,
     pub own_file_path: Option<String>,
     pub file_size: usize,
-    pub have_to_compress: bool
 }
 
 /// This type represents the files name, size, position and if the file should be compressed

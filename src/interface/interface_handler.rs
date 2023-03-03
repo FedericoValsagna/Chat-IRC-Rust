@@ -453,6 +453,9 @@ impl InterfaceHandler {
         file_size: usize,
         port: String,
     ) -> Option<(Receiver<String>, String)> {
+        println!("Entra a start_file_sending.");
+        println!("File path: {:?}", file_path);
+        println!("File size: {:?}", file_size);
         if let (Some(nick), Some(ip)) =
             (&self.current_selected_chat.clone(), &self.hostname.clone())
         {
@@ -469,8 +472,7 @@ impl InterfaceHandler {
                     }
                 }
             });
-            let mut message;
-            message = build_dcc_send_msg(
+            let message = build_dcc_send_msg(
                 nick.to_string(),
                 ip.to_string(),
                 port.clone(),
@@ -479,8 +481,6 @@ impl InterfaceHandler {
             );
             self.send_message(&message).unwrap();
             let address = format!("{}:{}", ip, port);
-            println!("FILE SENDING BEGINS");
-            println!("PATH: {:?}", file_path);
             let dcc_type = DccTypes::SEND((Some(file_path), Some(file_size), None));
             if let Ok(()) = await_peer_connection(&address, dcc_type, (receiver_dcc, sender_dcc)) {
                 return Some((receiver_ui, nick.to_string()));

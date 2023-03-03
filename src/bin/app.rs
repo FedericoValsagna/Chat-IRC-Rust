@@ -4,6 +4,7 @@ use gtk::prelude::*;
 use gtk::ApplicationWindow;
 use gtk::Button;
 use gtk::Label;
+use krusty_krab::dcc::file_manager::compress_file;
 use krusty_krab::interface::events::*;
 use krusty_krab::interface::interface_handler;
 use krusty_krab::interface::receivers::message_receiver::file_extension_from;
@@ -428,7 +429,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     }));
 
     save_file_button.connect_clicked(glib::clone!(@weak application ,@weak client, @weak chat_history_label, @weak save_file_entry, @weak dcc_porcentage_label, @weak dcc_main_downloading_window => move |_| {
-        let client_cloconnect_clickedne = client.clone();
+        let client_clone = client.clone();
         if let Ok(mut client) = client.lock() {
             dcc_main_save_file_window.hide();
             dcc_porcentage_label.set_text("0%");
@@ -441,7 +442,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                     own_file_path = format!("{}{}", own_file_path, file_extension);
                     client_data.own_file_path = Some(own_file_path);
                 }
-                receivconnect_clickeder.attach(None, move |message| {
+                receiver.attach(None, move |message| {
                     if message == "DCC RESUME" {
                         if let Ok(mut client) = client_clone.lock() {
                             let nick = sender_nick.to_string();
@@ -478,13 +479,19 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         let mut file_name = choose_file_entry.text().to_string();
         let have_to_zip = save_file_zip_checkbutton.is_active();
         if have_to_zip {
-            // file_name = compress_file(file_name);
+            if let Ok(new_file_name) = compress_file(&file_name) {
+                file_name = new_file_name;
+                println!("Comprime bien el archivo. Nombre de nuevo archivo: {:?}", file_name);
+            } else {
+                show_error("Couldn't compress into Zip", &main_error_window, &error_explaination_label);
+                return;
+            }
         }
         if let (Ok(file_metadata), Ok(mut client)) = (fs::metadata(&file_name), client.lock()) {
+            println!("Entra bien pos compresion");
             let file_size = file_metadata.len() as usize;
             if let Some((receiver, _nickname)) = client.start_file_sending(file_name, file_size, port) {
                 receiver.attach(None, move |message| {
-                    println!("File percent: {}", message);
                     glib::Continue(true)
                 });
             };

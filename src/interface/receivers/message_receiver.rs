@@ -40,8 +40,6 @@ pub fn message_receiver_function(
                                     let nickname = msg.params[0].to_string();
                                     client.nick_sending_file = Some(nickname.to_string());
                                     let address = format!("{}:{}", ip, port);
-                                    let file_extension = file_extension_from(&path);
-                                    let have_to_compress = file_extension == ".zip";
                                     let client_data = DccSendData {
                                         ip,
                                         port,
@@ -49,7 +47,6 @@ pub fn message_receiver_function(
                                         sender_file_path: path.to_string(),
                                         own_file_path: None,
                                         file_size: size,
-                                        have_to_compress,
                                     };
                                     client.dcc_send_data.insert(nickname, client_data);
                                     client.address_to_dcc = Some(address);
