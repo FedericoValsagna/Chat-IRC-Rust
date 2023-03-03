@@ -15,7 +15,8 @@ use std::{
     },
 };
 
-const FILE_CHUNK: usize = 1024 * 1024;
+const MB: usize = 1024 * 1024;
+const FILE_CHUNK: usize = 10 * MB;
 
 /// Handles a connection between two clients
 pub fn handle(
@@ -112,7 +113,7 @@ fn compress_file(filename: &str) -> Result<File, InternalServerError> {
         return Err(InternalServerError::DccError(DccError::ErrCompressingFileFailed));
     }
 
-    let mut file_to_compress = open_file_for_download(filename, &mut 0, None)?;
+    let mut file_to_compress = open_file(filename, None)?;
     let mut buffer = vec![0; FILE_CHUNK];
 
     while let Ok(bytes_read) = file_to_compress.read(&mut buffer) {
@@ -122,6 +123,7 @@ fn compress_file(filename: &str) -> Result<File, InternalServerError> {
         if zip.write_all(&buffer[..bytes_read]).is_err() {
             return Err(InternalServerError::DccError(DccError::ErrCompressingFileFailed));
         }
+        buffer.clear();
     }
     if zip.finish().is_err() {
         return Err(InternalServerError::DccError(DccError::ErrCompressingFileFailed));
@@ -134,7 +136,7 @@ fn compress_file(filename: &str) -> Result<File, InternalServerError> {
 }
 
 fn send_file(file: &mut File, stream: &mut TcpStream) -> Result<(), InternalServerError> {
-    let mut buffer = [0; FILE_CHUNK];
+    let mut buffer = vec![0; FILE_CHUNK];
     while let Ok(bytes_read) = file.read(&mut buffer) {
         if bytes_read == 0 {
             break;
@@ -175,7 +177,7 @@ fn download_file(
                         DccError::ErrWritingToUiChannelFailed,
                     ));
                 }
-                buffer = vec![0; FILE_CHUNK];
+                buffer.clear();
             }
             Err(e) => {
                 println!("Error while downloading file: {:?}", e);
