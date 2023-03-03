@@ -428,7 +428,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     }));
 
     save_file_button.connect_clicked(glib::clone!(@weak application ,@weak client, @weak chat_history_label, @weak save_file_entry, @weak dcc_porcentage_label, @weak dcc_main_downloading_window => move |_| {
-        let client_clone = client.clone();
+        let client_cloconnect_clickedne = client.clone();
         if let Ok(mut client) = client.lock() {
             dcc_main_save_file_window.hide();
             dcc_porcentage_label.set_text("0%");
@@ -441,7 +441,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                     own_file_path = format!("{}{}", own_file_path, file_extension);
                     client_data.own_file_path = Some(own_file_path);
                 }
-                receiver.attach(None, move |message| {
+                receivconnect_clickeder.attach(None, move |message| {
                     if message == "DCC RESUME" {
                         if let Ok(mut client) = client_clone.lock() {
                             let nick = sender_nick.to_string();
@@ -475,11 +475,14 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     choose_file_button.connect_clicked(glib::clone!(@weak client, @weak dcc_main_choose_file_window, @weak save_file_zip_checkbutton, @weak choose_file_entry, @weak main_error_window, @weak error_explaination_label => move|_| {
         dcc_main_choose_file_window.hide();
         let port = choose_file_port_entry.text().to_string();
-        let file_name = choose_file_entry.text().to_string();
+        let mut file_name = choose_file_entry.text().to_string();
         let have_to_zip = save_file_zip_checkbutton.is_active();
+        if have_to_zip {
+            // file_name = compress_file(file_name);
+        }
         if let (Ok(file_metadata), Ok(mut client)) = (fs::metadata(&file_name), client.lock()) {
             let file_size = file_metadata.len() as usize;
-            if let Some((receiver, _nickname)) = client.start_file_sending(file_name, file_size, port, have_to_zip) {
+            if let Some((receiver, _nickname)) = client.start_file_sending(file_name, file_size, port) {
                 receiver.attach(None, move |message| {
                     println!("File percent: {}", message);
                     glib::Continue(true)
