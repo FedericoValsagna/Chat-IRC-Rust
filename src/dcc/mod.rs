@@ -1,5 +1,6 @@
 pub mod connection;
 pub mod handler;
+pub mod file_manager;
 
 const DCC_WRAPPER: [u8; 1] = [1u8];
 const BYTE_ONE: u8 = 1u8;

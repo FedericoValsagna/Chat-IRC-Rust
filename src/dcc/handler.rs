@@ -1,13 +1,12 @@
-use zip::ZipWriter;
-use super::{received_dcc_close, DccTypes};
+use super::{received_dcc_close, DccTypes, file_manager::{compress_file, open_file, open_file_for_download}};
 use crate::{
-    errors::{DccError, FileError, InternalServerError},
+    errors::{DccError, InternalServerError},
     parser::remove_crlf,
     utils::constants::CRLF,
 };
 use std::{
-    fs::{File, OpenOptions},
-    io::{BufRead, BufReader, Read, Seek, Write},
+    fs::File,
+    io::{BufRead, BufReader, Read, Write},
     net::TcpStream,
     sync::{
         mpsc::{Receiver, Sender},
@@ -16,7 +15,7 @@ use std::{
 };
 
 const MB: usize = 1024 * 1024;
-const FILE_CHUNK: usize = 10 * MB;
+pub const FILE_CHUNK: usize = 10 * MB;
 
 /// Handles a connection between two clients
 pub fn handle(
@@ -99,42 +98,6 @@ fn open_and_send_file(
     Ok(())
 }
 
-fn compress_file(filename: &str) -> Result<File, InternalServerError> {
-    let zip_filename = filename.split('.').next().ok_or(InternalServerError::DccError(DccError::ErrCompressingFileFailed));
-    let zip_filename = format!("{}.zip", zip_filename?);
-    let zipped_file = File::create(&zip_filename);
-    if zipped_file.is_err() {
-        return Err(InternalServerError::DccError(DccError::ErrCompressingFileFailed));
-    }
-    let zipped_file = zipped_file.unwrap();
-    let mut zip = ZipWriter::new(zipped_file);
-    let options = zip::write::FileOptions::default().compression_method(zip::CompressionMethod::Stored);
-    if zip.start_file(filename, options).is_err() {
-        return Err(InternalServerError::DccError(DccError::ErrCompressingFileFailed));
-    }
-
-    let mut file_to_compress = open_file(filename, None)?;
-    let mut buffer = vec![0; FILE_CHUNK];
-
-    while let Ok(bytes_read) = file_to_compress.read(&mut buffer) {
-        if bytes_read < 1 {
-            break;
-        }
-        if zip.write_all(&buffer[..bytes_read]).is_err() {
-            return Err(InternalServerError::DccError(DccError::ErrCompressingFileFailed));
-        }
-        buffer.clear();
-    }
-    if zip.finish().is_err() {
-        return Err(InternalServerError::DccError(DccError::ErrCompressingFileFailed));
-    }
-    let zipped_file = File::open(zip_filename);
-    if zipped_file.is_err() {
-        return Err(InternalServerError::DccError(DccError::ErrCompressingFileFailed));
-    }
-    Ok(zipped_file.unwrap())
-}
-
 fn send_file(file: &mut File, stream: &mut TcpStream) -> Result<(), InternalServerError> {
     let mut buffer = vec![0; FILE_CHUNK];
     while let Ok(bytes_read) = file.read(&mut buffer) {
@@ -190,25 +153,6 @@ fn download_file(
     Ok(())
 }
 
-fn open_file_for_download(
-    filename: &str,
-    bytes_count: &mut usize,
-    position: Option<u64>,
-) -> Result<File, InternalServerError> {
-    let file = OpenOptions::new().create(true).append(true).open(filename);
-    if file.is_err() {
-        return Err(InternalServerError::FileError(FileError::OpeningError));
-    }
-    let mut file = file.unwrap();
-    if let Some(position) = position {
-        if file.seek(std::io::SeekFrom::Start(position)).is_err() {
-            return Err(InternalServerError::FileError(FileError::OpeningError));
-        }
-        *bytes_count += position as usize;
-    }
-    Ok(file)
-}
-
 fn notify_ui_to_resume_download(
     bytes_count: usize,
     file_size: usize,
@@ -224,22 +168,6 @@ fn notify_ui_to_resume_download(
         }
     }
     Ok(())
-}
-
-fn open_file(path: &str, position: Option<u64>) -> Result<File, InternalServerError> {
-    let file = File::open(path);
-    if file.is_err() {
-        return Err(InternalServerError::FileError(FileError::OpeningError));
-    }
-    let mut file = file.unwrap();
-
-    if let Some(position) = position {
-        if file.seek(std::io::SeekFrom::Start(position)).is_err() {
-            return Err(InternalServerError::FileError(FileError::OpeningError));
-        }
-    }
-
-    Ok(file)
 }
 
 fn listen_to_peer(stream: &TcpStream, ui_sender: Sender<String>) {
