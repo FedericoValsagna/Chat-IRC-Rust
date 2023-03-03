@@ -3,7 +3,9 @@ use zip::ZipWriter;
 use crate::errors::{InternalServerError, DccError, FileError};
 use super::handler::FILE_CHUNK;
 
-pub fn compress_file(filename: &str) -> Result<File, InternalServerError> {
+/// Recieves the name of the file to compress.
+/// Returns the name of the compressed file.
+pub fn compress_file(filename: &str) -> Result<String, InternalServerError> {
     let (zip_filename, mut zip) = create_zip_file(filename)?;
     let mut file_to_compress = open_file(filename, None)?;
     let mut buffer = vec![0; FILE_CHUNK];
@@ -20,11 +22,11 @@ pub fn compress_file(filename: &str) -> Result<File, InternalServerError> {
     if zip.finish().is_err() {
         return Err(InternalServerError::DccError(DccError::ErrCompressingFileFailed));
     }
-    let zipped_file = File::open(zip_filename);
+    let zipped_file = File::open(&zip_filename);
     if zipped_file.is_err() {
         return Err(InternalServerError::DccError(DccError::ErrCompressingFileFailed));
     }
-    Ok(zipped_file.unwrap())
+    Ok(zip_filename)
 }
 
 pub fn open_file(path: &str, position: Option<u64>) -> Result<File, InternalServerError> {
