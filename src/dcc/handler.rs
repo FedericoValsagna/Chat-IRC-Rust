@@ -1,4 +1,4 @@
-use super::{received_dcc_close, DccTypes, file_manager::{compress_file, open_file, open_file_for_download}};
+use super::{received_dcc_close, DccTypes, file_manager::{open_file, open_file_for_download}};
 use crate::{
     errors::{DccError, InternalServerError},
     parser::remove_crlf,
@@ -27,14 +27,14 @@ pub fn handle(
     let stream = Arc::new(Mutex::new(stream));
     match dcc_type {
         DccTypes::CHAT => dcc_chat(channel, stream),
-        DccTypes::SEND((name, size, position, should_compress)) => {
+        DccTypes::SEND((name, size, position)) => {
             std::thread::spawn(move || {
-                file_transfer(channel, stream, name, size, position, is_receiving_end, should_compress)
+                file_transfer(channel, stream, name, size, position, is_receiving_end)
             });
         }
-        DccTypes::RESUME((name, size, position, should_compress)) => {
+        DccTypes::RESUME((name, size, position)) => {
             std::thread::spawn(move || {
-                file_transfer(channel, stream, name, size, position, is_receiving_end, should_compress)
+                file_transfer(channel, stream, name, size, position, is_receiving_end)
             });
         }
         DccTypes::CLOSE => dcc_close(stream),
@@ -62,13 +62,12 @@ fn file_transfer(
     size: Option<usize>,
     position: Option<u64>,
     is_receiving_end: bool,
-    should_compress: bool,
 ) -> Result<(), InternalServerError> {
     if let (Some(file_name), Some(size), Ok(mut stream)) = (filename, size, stream.lock()) {
         if is_receiving_end {
             download_file(&file_name, size, position, &stream, channel.1)?;
         } else {
-            open_and_send_file(&file_name, position, &mut stream, should_compress)?;
+            open_and_send_file(&file_name, position, &mut stream)?;
         }
     }
     Ok(())
@@ -87,13 +86,8 @@ fn open_and_send_file(
     filename: &str,
     position: Option<u64>,
     stream: &mut TcpStream,
-    should_compress: bool,
 ) -> Result<(), InternalServerError> {
-    let mut file = if should_compress {
-        compress_file(filename)?
-    } else {
-        open_file(filename, position)?
-    };
+    let mut file = open_file(filename, position)?;
     send_file(&mut file, stream)?;
     Ok(())
 }

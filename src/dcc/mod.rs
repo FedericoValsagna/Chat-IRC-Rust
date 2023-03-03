@@ -6,7 +6,7 @@ const DCC_WRAPPER: [u8; 1] = [1u8];
 const BYTE_ONE: u8 = 1u8;
 
 /// This type represents the files name, size, position and if the file should be compressed
-pub type FileTransferData = (Option<String>, Option<usize>, Option<u64>, bool);
+pub type FileTransferData = (Option<String>, Option<usize>, Option<u64>);
 
 /// Enum that represents each DCC message type
 #[derive(Debug, PartialEq, Eq)]
@@ -32,9 +32,9 @@ impl DccTypes {
 pub fn get_type(text: &str) -> Option<DccTypes> {
     match text {
         "DCC CHAT" => Some(DccTypes::CHAT),
-        "DCC SEND" => Some(DccTypes::SEND((None, None, None, false))),
+        "DCC SEND" => Some(DccTypes::SEND((None, None, None))),
         "DCC CLOSE" => Some(DccTypes::CLOSE),
-        "DCC RESUME" => Some(DccTypes::RESUME((None, None, None, false))),
+        "DCC RESUME" => Some(DccTypes::RESUME((None, None, None))),
         "DCC ACCEPT" => Some(DccTypes::ACCEPT),
         _ => None,
     }
