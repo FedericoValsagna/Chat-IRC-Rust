@@ -134,7 +134,7 @@ fn download_file(
                         DccError::ErrWritingToUiChannelFailed,
                     ));
                 }
-                buffer.clear();
+                buffer = vec![0; FILE_CHUNK];
             }
             Err(e) => {
                 println!("Error while downloading file: {:?}", e);
