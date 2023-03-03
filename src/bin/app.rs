@@ -437,8 +437,8 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             let receiver = client.accept_file(own_file_path.to_string());
             if let Some((receiver, sender_nick)) = receiver {
                 if let Some(client_data) = client.dcc_send_data.get_mut(&sender_nick) {
-                    let file_extension = file_extension_from(&client_data.sender_file_path).unwrap();
-                    own_file_path = format!("{}.{}", own_file_path, file_extension);
+                    let file_extension = file_extension_from(&client_data.sender_file_path);
+                    own_file_path = format!("{}{}", own_file_path, file_extension);
                     client_data.own_file_path = Some(own_file_path);
                 }
                 receiver.attach(None, move |message| {

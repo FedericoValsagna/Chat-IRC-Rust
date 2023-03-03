@@ -15,7 +15,7 @@ use std::{
     },
 };
 
-const FILE_CHUNK: usize = 1024;
+const FILE_CHUNK: usize = 1024 * 1024 * 32;
 
 /// Handles a connection between two clients
 pub fn handle(
@@ -90,7 +90,9 @@ fn open_and_send_file(
     should_compress: bool,
 ) -> Result<(), InternalServerError> {
     let mut file = if should_compress {
-        compress_file(filename)?
+        let x = compress_file(filename)?;
+        println!("POS COMPRESS");
+        x
     } else {
         open_file(filename, position)?
     };
@@ -99,6 +101,7 @@ fn open_and_send_file(
 }
 
 fn compress_file(filename: &str) -> Result<File, InternalServerError> {
+    println!("ENTRA A COMPRESS FILE");
     let zip_filename = filename.split('.').next().ok_or(InternalServerError::DccError(DccError::ErrCompressingFileFailed));
     let zip_filename = format!("{}.zip", zip_filename?);
     let zipped_file = File::create(&zip_filename);
@@ -107,14 +110,13 @@ fn compress_file(filename: &str) -> Result<File, InternalServerError> {
     }
     let zipped_file = zipped_file.unwrap();
     let mut zip = ZipWriter::new(zipped_file);
-    let options = zip::write::FileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    let options = zip::write::FileOptions::default().compression_method(zip::CompressionMethod::Bzip2);
     if zip.start_file(filename, options).is_err() {
         return Err(InternalServerError::DccError(DccError::ErrCompressingFileFailed));
     }
 
-    let mut file_to_compress = open_file_for_download(filename, &mut 0, None)?;
+    let mut file_to_compress = open_file(filename, None)?;
     let mut buffer = vec![0; FILE_CHUNK];
-
     while let Ok(bytes_read) = file_to_compress.read(&mut buffer) {
         if bytes_read < 1 {
             break;
@@ -122,19 +124,23 @@ fn compress_file(filename: &str) -> Result<File, InternalServerError> {
         if zip.write_all(&buffer[..bytes_read]).is_err() {
             return Err(InternalServerError::DccError(DccError::ErrCompressingFileFailed));
         }
+        buffer = vec![0; FILE_CHUNK];
     }
     if zip.finish().is_err() {
+        println!("ZIP FINISH DA ERR");
         return Err(InternalServerError::DccError(DccError::ErrCompressingFileFailed));
     }
     let zipped_file = File::open(zip_filename);
     if zipped_file.is_err() {
+        println!("ZIP FILE IS ERR");
         return Err(InternalServerError::DccError(DccError::ErrCompressingFileFailed));
     }
+    println!("Retorna ok");
     Ok(zipped_file.unwrap())
 }
 
 fn send_file(file: &mut File, stream: &mut TcpStream) -> Result<(), InternalServerError> {
-    let mut buffer = [0; FILE_CHUNK];
+    let mut buffer = vec![0; FILE_CHUNK];
     while let Ok(bytes_read) = file.read(&mut buffer) {
         if bytes_read == 0 {
             break;

@@ -40,9 +40,7 @@ pub fn message_receiver_function(
                                     let nickname = msg.params[0].to_string();
                                     client.nick_sending_file = Some(nickname.to_string());
                                     let address = format!("{}:{}", ip, port);
-                                    let mut file_parts = path.split('.');
-                                    file_parts.next();
-                                    let file_extension = file_parts.next().unwrap();
+                                    let file_extension = file_extension_from(&path);
                                     let have_to_compress = file_extension == ".zip";
                                     let client_data = DccSendData {
                                         ip,
@@ -200,9 +198,13 @@ pub fn parse_dcc_resume(msg: String) -> Option<(String, String, usize, usize)> {
     }
 }
 
-pub fn file_extension_from(file_path: &str) -> Option<String> {
+pub fn file_extension_from(file_path: &str) -> String {
     let mut file_parts = file_path.split('.');
-    file_parts.next()?;
-    let extension = file_parts.next()?.to_string();
-    Some(extension)
+    if let Some(_) = file_parts.next(){
+        if let Some(extension) = file_parts.next() {
+            let extension = format!(".{}", extension);
+            return extension;
+        }
+    }
+    "".to_owned()
 }

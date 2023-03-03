@@ -523,8 +523,8 @@ impl InterfaceHandler {
                     }
                 }
             });
-            let file_extension = file_extension_from(sender_file_path).unwrap();
-            let file_path = format!("{}.{}", file_path, file_extension);
+            let file_extension = file_extension_from(sender_file_path);
+            let file_path = format!("{}{}", file_path, file_extension);
             println!("EL PATH QUE SE ESTA GUARDANDO ES: {:?}", file_path);
             let dcc_type = DccTypes::SEND((Some(file_path), Some(*file_size), None, false));
             if let Ok(()) = connect_to_peer(address, dcc_type, (receiver_dcc, sender_dcc)) {
