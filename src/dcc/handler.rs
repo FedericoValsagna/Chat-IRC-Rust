@@ -1,6 +1,8 @@
+use zip::ZipWriter;
+
 use super::{received_dcc_close, DccTypes};
 use crate::{
-    errors::{FileError, InternalServerError},
+    errors::{DccError, FileError, InternalServerError},
     parser::remove_crlf,
     utils::constants::CRLF,
 };
@@ -26,14 +28,14 @@ pub fn handle(
     let stream = Arc::new(Mutex::new(stream));
     match dcc_type {
         DccTypes::CHAT => dcc_chat(channel, stream),
-        DccTypes::SEND((name, size, position)) => {
+        DccTypes::SEND((name, size, position, should_compress)) => {
             std::thread::spawn(move || {
-                file_transfer(channel, stream, name, size, position, is_receiving_end)
+                file_transfer(channel, stream, name, size, position, is_receiving_end, should_compress)
             });
         }
-        DccTypes::RESUME((name, size, position)) => {
+        DccTypes::RESUME((name, size, position, should_compress)) => {
             std::thread::spawn(move || {
-                file_transfer(channel, stream, name, size, position, is_receiving_end)
+                file_transfer(channel, stream, name, size, position, is_receiving_end, should_compress)
             });
         }
         DccTypes::CLOSE => dcc_close(stream),
@@ -61,12 +63,13 @@ fn file_transfer(
     size: Option<usize>,
     position: Option<u64>,
     is_receiving_end: bool,
+    should_compress: bool,
 ) -> Result<(), InternalServerError> {
     if let (Some(file_name), Some(size), Ok(mut stream)) = (filename, size, stream.lock()) {
         if is_receiving_end {
             download_file(&file_name, size, position, &stream, channel.1)?;
         } else {
-            open_and_send_file(&file_name, position, &mut stream)?;
+            open_and_send_file(&file_name, position, &mut stream, should_compress)?;
         }
     }
     Ok(())
@@ -85,10 +88,24 @@ fn open_and_send_file(
     filename: &str,
     position: Option<u64>,
     stream: &mut TcpStream,
+    should_compress: bool,
 ) -> Result<(), InternalServerError> {
     let mut file = open_file(filename, position)?;
+    if should_compress {
+        compress_and_send_file(&mut file, stream)?;
+        return Ok(());
+    }
     send_file(&mut file, stream)?;
     Ok(())
+}
+
+fn compress_and_send_file(file: &mut File, stream: &mut TcpStream) -> Result<(), InternalServerError> {
+    let mut zip = ZipWriter::new(file);
+    if let Ok(zipped_file) = zip.finish() {
+        send_file(zipped_file, stream)?;
+        return Ok(());
+    }
+    Err(InternalServerError::DccError(DccError::ErrCompressingFileFailed))
 }
 
 fn send_file(file: &mut File, stream: &mut TcpStream) -> Result<(), InternalServerError> {
@@ -98,9 +115,8 @@ fn send_file(file: &mut File, stream: &mut TcpStream) -> Result<(), InternalServ
             break;
         }
         if stream.write_all(&buffer[..bytes_read]).is_err() {
-            // TODO: add correct error
-            return Err(InternalServerError::SystemError(
-                crate::errors::SystemError::ErrLock,
+            return Err(InternalServerError::DccError(
+                DccError::ErrWritingToPeerFailed,
             ));
         }
     }
@@ -115,22 +131,9 @@ fn download_file(
     ui_sender: Sender<String>,
 ) -> Result<(), InternalServerError> {
     let mut reader = BufReader::new(stream);
-    let mut buffer = [0; FILE_CHUNK];
+    let mut buffer = vec![0; FILE_CHUNK];
     let mut bytes_count = 0;
-    let file = OpenOptions::new().create(true).append(true).open(filename);
-
-    if file.is_err() {
-        return Err(InternalServerError::FileError(FileError::WritingFile));
-    }
-    let mut file = file.unwrap();
-
-    if let Some(position) = position {
-        if file.seek(std::io::SeekFrom::Start(position)).is_err() {
-            return Err(InternalServerError::FileError(FileError::OpeningError));
-        }
-        bytes_count += position as usize;
-    }
-
+    let mut file = open_file_for_download(filename, &mut bytes_count, position)?;
     loop {
         match reader.read(&mut buffer) {
             Ok(bytes_read) => {
@@ -138,12 +141,14 @@ fn download_file(
                     break;
                 }
                 if file.write_all(&buffer[..bytes_read]).is_err() {
-                    return Err(InternalServerError::FileError(FileError::WritingFile));
+                    break;
                 }
                 bytes_count += bytes_read;
                 let download_percentage = bytes_count * 100 / size;
                 if ui_sender.send(format!("{}", download_percentage)).is_err() {
-                    return Err(InternalServerError::FileError(FileError::WritingFile));
+                    return Err(InternalServerError::DccError(
+                        DccError::ErrWritingToUiChannelFailed,
+                    ));
                 }
                 // let mut condicion_de_corte = false;
                 // for character in buffer {
@@ -156,7 +161,7 @@ fn download_file(
                 //     println!("CORTA!");
                 //     break;
                 // }
-                buffer = [0; FILE_CHUNK];
+                buffer = vec![0; FILE_CHUNK];
             }
             Err(e) => {
                 println!("Error while downloading file: {:?}", e);
@@ -164,16 +169,44 @@ fn download_file(
             }
         }
     }
+    notify_ui_to_resume_download(bytes_count, size, &ui_sender)?;
+    shutdown_stream(stream);
+    Ok(())
+}
 
-    if bytes_count < size {
+fn open_file_for_download(
+    filename: &str,
+    bytes_count: &mut usize,
+    position: Option<u64>,
+) -> Result<File, InternalServerError> {
+    let file = OpenOptions::new().create(true).append(true).open(filename);
+    if file.is_err() {
+        return Err(InternalServerError::FileError(FileError::OpeningError));
+    }
+    let mut file = file.unwrap();
+    if let Some(position) = position {
+        if file.seek(std::io::SeekFrom::Start(position)).is_err() {
+            return Err(InternalServerError::FileError(FileError::OpeningError));
+        }
+        *bytes_count += position as usize;
+    }
+    Ok(file)
+}
+
+fn notify_ui_to_resume_download(
+    bytes_count: usize,
+    file_size: usize,
+    ui_sender: &Sender<String>,
+) -> Result<(), InternalServerError> {
+    if bytes_count < file_size {
         println!("File was not completely downloaded");
         if let Err(error) = ui_sender.send("DCC RESUME".to_string()) {
             println!("Error while writing to ui sender {:?}", error);
+            return Err(InternalServerError::DccError(
+                DccError::ErrWritingToUiChannelFailed,
+            ));
         }
     }
-
-    shutdown_stream(stream);
-
     Ok(())
 }
 

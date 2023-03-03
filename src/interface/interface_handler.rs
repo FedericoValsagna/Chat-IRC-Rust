@@ -452,6 +452,7 @@ impl InterfaceHandler {
         file_path: String,
         file_size: usize,
         port: String,
+        have_to_zip: bool,
     ) -> Option<(Receiver<String>, String)> {
         if let (Some(nick), Some(ip)) =
             (&self.current_selected_chat.clone(), &self.hostname.clone())
@@ -469,18 +470,31 @@ impl InterfaceHandler {
                     }
                 }
             });
-            let message = build_dcc_send_msg(
-                nick.to_string(),
-                ip.to_string(),
-                port.clone(),
-                file_path.to_string(),
-                &file_size,
-            );
+            let mut message;
+            if have_to_zip {
+                let file_path_extentionless = file_path.split('.').next().unwrap();
+                let sending_file_path = format!("{}.zip", file_path_extentionless);
+                message = build_dcc_send_msg(
+                    nick.to_string(),
+                    ip.to_string(),
+                    port.clone(),
+                    sending_file_path.to_string(),
+                    &file_size,
+                );
+            } else {
+                message = build_dcc_send_msg(
+                    nick.to_string(),
+                    ip.to_string(),
+                    port.clone(),
+                    file_path.to_string(),
+                    &file_size,
+                );
+            }
             self.send_message(&message).unwrap();
             let address = format!("{}:{}", ip, port);
             println!("FILE SENDING BEGINS");
             println!("PATH: {:?}", file_path);
-            let dcc_type = DccTypes::SEND((Some(file_path), Some(file_size), None));
+            let dcc_type = DccTypes::SEND((Some(file_path), Some(file_size), None, have_to_zip));
             if let Ok(()) = await_peer_connection(&address, dcc_type, (receiver_dcc, sender_dcc)) {
                 return Some((receiver_ui, nick.to_string()));
             }
@@ -512,7 +526,7 @@ impl InterfaceHandler {
             let file_extension = file_extension_from(sender_file_path).unwrap();
             let file_path = format!("{}.{}", file_path, file_extension);
             println!("EL PATH QUE SE ESTA GUARDANDO ES: {:?}", file_path);
-            let dcc_type = DccTypes::SEND((Some(file_path), Some(*file_size), None));
+            let dcc_type = DccTypes::SEND((Some(file_path), Some(*file_size), None, false));
             if let Ok(()) = connect_to_peer(address, dcc_type, (receiver_dcc, sender_dcc)) {
                 return Some((receiver_ui, sender_nickname.to_string()));
             }
@@ -562,6 +576,7 @@ impl InterfaceHandler {
                 Some(file_path),
                 Some(file_size),
                 Some(file_position.try_into().unwrap()),
+                false
             ));
             if let Ok(()) = await_peer_connection(&address, dcc_type, (receiver_dcc, sender_dcc)) {
                 return Some((receiver_ui, nick.to_string()));
@@ -595,6 +610,7 @@ impl InterfaceHandler {
             Some(own_file_path),
             Some(whole_file_size),
             Some(file_position),
+            false
         ));
         if let Ok(()) = connect_to_peer(&address, dcc_type, (receiver_dcc, sender_dcc)) {
             return Some(receiver_ui);
@@ -641,7 +657,13 @@ pub fn build_dcc_resume_msg(
     file_path: String,
     port: String,
     file_position: &usize,
+    // have_to_compress: bool,
 ) -> String {
+    // if have_to_compress {
+    //     let mut file_parts = file_path.split('.');
+    //     let file_extensionless = file_parts.next().unwrap();
+    //     // file_path = format!("{}.zip", file_extensionless);
+    // }
     let dcc_msg = format!("DCC RESUME {} {} {}", file_path, port, file_position);
     let dcc_msg = wrap_dcc_message(&dcc_msg).unwrap();
     let msg = format!("PRIVMSG {} {}", nick, dcc_msg);

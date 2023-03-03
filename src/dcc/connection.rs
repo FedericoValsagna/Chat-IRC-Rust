@@ -2,6 +2,7 @@ use super::{handler::handle, received_dcc_close, DccTypes};
 use crate::{
     errors::{DccError, InternalServerError},
     logger::Logger,
+    utils::constants::RPL_NO_NICK,
 };
 use std::{
     io,
@@ -86,7 +87,7 @@ fn notify_connection_accepted(ui_sender: &Sender<String>) -> Result<(), Internal
 
 fn listen_for_peer_connection(
     listener: TcpListener,
-    _logger: &mut Logger,
+    logger: &mut Logger,
     receiver: &Receiver<String>,
 ) -> Option<TcpStream> {
     let mut incomming_socket: Option<TcpStream> = None;

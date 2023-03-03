@@ -124,7 +124,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         dcc_main_choose_file_widgets(&builder).expect("Corrupt XML File");
     let (dcc_porcentage_label, dcc_download_button) =
         dcc_main_downloading_widgets(&builder).expect("Corrupt XML File");
-    let (save_file_entry, save_file_button) =
+    let (save_file_entry, save_file_button, save_file_zip_checkbutton) =
         dcc_main_save_file(&builder).expect("Corrupt XML File");
     //
     //
@@ -472,13 +472,14 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         };
     }));
 
-    choose_file_button.connect_clicked(glib::clone!(@weak client, @weak dcc_main_choose_file_window, @weak choose_file_entry, @weak main_error_window, @weak error_explaination_label => move|_| {
+    choose_file_button.connect_clicked(glib::clone!(@weak client, @weak dcc_main_choose_file_window, @weak save_file_zip_checkbutton, @weak choose_file_entry, @weak main_error_window, @weak error_explaination_label => move|_| {
         dcc_main_choose_file_window.hide();
         let port = choose_file_port_entry.text().to_string();
         let file_name = choose_file_entry.text().to_string();
+        let have_to_zip = save_file_zip_checkbutton.is_active();
         if let (Ok(file_metadata), Ok(mut client)) = (fs::metadata(&file_name), client.lock()) {
             let file_size = file_metadata.len() as usize;
-            if let Some((receiver, _nickname)) = client.start_file_sending(file_name, file_size, port) {
+            if let Some((receiver, _nickname)) = client.start_file_sending(file_name, file_size, port, have_to_zip) {
                 receiver.attach(None, move |message| {
                     println!("File percent: {}", message);
                     glib::Continue(true)
@@ -545,8 +546,6 @@ fn create_resume_window(
     client: Arc<Mutex<InterfaceHandler>>,
     chat_history_label: Label,
 ) {
-    println!("ENTRA A LA FUNCION DE CREAR EL RESUME");
-
     let builder = gtk::Builder::from_string(include_str!("../../interface/Krusty_krab_tp.glade"));
     let window: ApplicationWindow = builder.object("DCC_accept_resume").expect("");
     let accept_btn: Button = builder.object("dcc_button_accept_resume").expect("");
@@ -555,7 +554,6 @@ fn create_resume_window(
 
     accept_btn.connect_clicked(glib::clone!(@weak window => move |_| {
         if let Ok(mut client) = client.lock() {
-            println!("Entra en el LOCK");
             window.close();
             let nick = sender_nick.to_string();
             if let Some(sender_data) = client.dcc_send_data.get(&nick) {

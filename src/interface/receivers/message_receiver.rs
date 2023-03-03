@@ -40,6 +40,10 @@ pub fn message_receiver_function(
                                     let nickname = msg.params[0].to_string();
                                     client.nick_sending_file = Some(nickname.to_string());
                                     let address = format!("{}:{}", ip, port);
+                                    let mut file_parts = path.split('.');
+                                    file_parts.next();
+                                    let file_extension = file_parts.next().unwrap();
+                                    let have_to_compress = file_extension == ".zip";
                                     let client_data = DccSendData {
                                         ip,
                                         port,
@@ -47,6 +51,7 @@ pub fn message_receiver_function(
                                         sender_file_path: path.to_string(),
                                         own_file_path: None,
                                         file_size: size,
+                                        have_to_compress,
                                     };
                                     client.dcc_send_data.insert(nickname, client_data);
                                     client.address_to_dcc = Some(address);
@@ -57,7 +62,6 @@ pub fn message_receiver_function(
                             }
                             DccTypes::CLOSE => {
                                 let sender_nick = msg.params[0].clone();
-                                //TODO: Also close the IMAGE CHANNEL
                                 if let Some(sender) = client.private_chat_channels.get(&sender_nick)
                                 {
                                     sender.send("DCC CLOSE".to_string()).unwrap();
@@ -67,7 +71,6 @@ pub fn message_receiver_function(
                                 if let Some((sender_path, port, position, file_size)) =
                                     parse_dcc_resume(message.to_string())
                                 {
-                                    //PREGUNTAR POR VENTANA
                                     client.start_dcc_resume(sender_path, port, file_size, position);
                                 }
                             }
