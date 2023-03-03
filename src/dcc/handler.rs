@@ -1,5 +1,4 @@
 use zip::ZipWriter;
-
 use super::{received_dcc_close, DccTypes};
 use crate::{
     errors::{DccError, FileError, InternalServerError},
@@ -90,22 +89,48 @@ fn open_and_send_file(
     stream: &mut TcpStream,
     should_compress: bool,
 ) -> Result<(), InternalServerError> {
-    let mut file = open_file(filename, position)?;
-    if should_compress {
-        compress_and_send_file(&mut file, stream)?;
-        return Ok(());
-    }
+    let mut file = if should_compress {
+        compress_file(filename)?
+    } else {
+        open_file(filename, position)?
+    };
     send_file(&mut file, stream)?;
     Ok(())
 }
 
-fn compress_and_send_file(file: &mut File, stream: &mut TcpStream) -> Result<(), InternalServerError> {
-    let mut zip = ZipWriter::new(file);
-    if let Ok(zipped_file) = zip.finish() {
-        send_file(zipped_file, stream)?;
-        return Ok(());
+fn compress_file(filename: &str) -> Result<File, InternalServerError> {
+    let zip_filename = filename.split('.').next().ok_or(InternalServerError::DccError(DccError::ErrCompressingFileFailed));
+    let zip_filename = format!("{}.zip", zip_filename?);
+    let zipped_file = File::create(&zip_filename);
+    if zipped_file.is_err() {
+        return Err(InternalServerError::DccError(DccError::ErrCompressingFileFailed));
     }
-    Err(InternalServerError::DccError(DccError::ErrCompressingFileFailed))
+    let zipped_file = zipped_file.unwrap();
+    let mut zip = ZipWriter::new(zipped_file);
+    let options = zip::write::FileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    if zip.start_file(filename, options).is_err() {
+        return Err(InternalServerError::DccError(DccError::ErrCompressingFileFailed));
+    }
+
+    let mut file_to_compress = open_file_for_download(filename, &mut 0, None)?;
+    let mut buffer = vec![0; FILE_CHUNK];
+
+    while let Ok(bytes_read) = file_to_compress.read(&mut buffer) {
+        if bytes_read < 1 {
+            break;
+        }
+        if zip.write_all(&buffer[..bytes_read]).is_err() {
+            return Err(InternalServerError::DccError(DccError::ErrCompressingFileFailed));
+        }
+    }
+    if zip.finish().is_err() {
+        return Err(InternalServerError::DccError(DccError::ErrCompressingFileFailed));
+    }
+    let zipped_file = File::open(zip_filename);
+    if zipped_file.is_err() {
+        return Err(InternalServerError::DccError(DccError::ErrCompressingFileFailed));
+    }
+    Ok(zipped_file.unwrap())
 }
 
 fn send_file(file: &mut File, stream: &mut TcpStream) -> Result<(), InternalServerError> {
