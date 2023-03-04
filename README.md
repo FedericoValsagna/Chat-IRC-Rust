@@ -10,7 +10,7 @@ Basic definition of the protocol is specified in [RFC1459](https://www.rfc-edito
 - Nazarena Rueda
 - Federico Valsagna
 
-## Starting server
+## Starting Server
 
 To start our server you must run:
 
@@ -24,9 +24,9 @@ Where ROOTFLAG is a string which must be "ROOT" if the server to initialize is a
 <ROOTIP> is the ip address of the root server
 <ROOTPORT> is the port of the root server
 
-## Starting the UI
+## Starting Client
 
-To start the UI run:
+To start the client you must run:
 
 ```shell
 cargo run --bin app
@@ -36,19 +36,23 @@ cargo run --bin app
 
 ### Welcome and login screens
 
-Once the client is running, you should see this welcome screen:  
+Once the client is running, you should see the login/registration screen:  
 
-![welcome](./assets/welcome-screen.png)
+![welcome](./assets/login_page.png)
 
-After pressing the connect button you should see this screen:  
+If you are already registred in the database, you should be able to input your nickname, password, address and hostname and enter to the application.
 
-![login](./assets/login-screen.png)
+After pressing the login button you should see the main screen.
 
-- The first 3 fields are the nickname, username and realname like the IRS fields.
+If you are a new user to the application you need to register first. After clicking the register button, you should see this view:
+
+![login](./assets/registration_page.png)
+
+- The first 3 fields are the nickname, username and realname like the IRC fields.
 - Hostname refers to the own ipv4.
 - Servers refers to the ipv4 in which the server is located. It should be the same as the <SERVERIP> of the server to be connected.
 - Port is the port in which the server is located. It should be the same as the <SERVERPORT> of the server to be connected.
-- Password is the password like the IRS field.
+- Password is the password like the IRC field.
 
 ### Main screen
 
