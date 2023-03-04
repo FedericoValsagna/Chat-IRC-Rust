@@ -652,8 +652,6 @@ pub fn build_dcc_resume_msg(
     let dcc_msg = format!("DCC RESUME {} {} {}", file_path, port, file_position);
     let dcc_msg = wrap_dcc_message(&dcc_msg).unwrap();
     let msg = format!("PRIVMSG {} {}", nick, dcc_msg);
-    println!("dcc_res: {:?}", msg);
-    println!("Nick is: {:?}", nick);
     msg
 }
 

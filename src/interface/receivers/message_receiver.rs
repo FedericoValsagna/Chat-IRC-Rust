@@ -3,11 +3,11 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use gtk::{glib, traits::WidgetExt, ApplicationWindow, Label};
+use gtk::{glib, traits::{WidgetExt, LabelExt, GtkWindowExt, ButtonExt}, ApplicationWindow, Label, Application, prelude::BuilderExtManual, Button};
 
 use crate::{
     dcc::*,
-    interface::{complementary_functions::*, interface_handler::InterfaceHandler},
+    interface::{complementary_functions::*, interface_handler::{InterfaceHandler, self}},
     message::ServerMessage,
 };
 
@@ -16,8 +16,12 @@ pub fn message_receiver_function(
     client: Arc<Mutex<InterfaceHandler>>,
     dcc_main_connection_window: ApplicationWindow,
     dcc_main_save_file_window: ApplicationWindow,
+    dcc_main_downloading_window: ApplicationWindow,
     chat_history_label: Label,
+    application: Application,
+    dcc_porcentage_label: Label,
 ) -> glib::Continue {
+    let client_clone = client.clone();
     match message {
         ServerMessage::PrivMsg(msg) => {
             if let Ok(mut client) = client.lock() {
@@ -85,10 +89,36 @@ pub fn message_receiver_function(
                                         whole_file_size,
                                         file_position,
                                     ) {
-                                        receiver.attach(None, move |message| {
-                                            println!("File percent: {}", message);
+                                        let nickname = nickname.clone();
+                                        receiver.attach(None, glib::clone!(@weak client_clone => @default-return glib::Continue(false), move |message| {
+                                            if message == "DCC RESUME" {
+                                                // if let Ok(mut client) = client_clone.lock() {
+                                                //     let nick = nickname.to_string();
+                                                //     if let Some(sender_data) = client.dcc_send_data.get(&nick) {
+                                                //         let port = sender_data.port.to_string();
+                                                //         let sender_file_path = sender_data.sender_file_path.to_string();
+                                                //         if let Ok(metadata) = fs::metadata(sender_data.own_file_path.as_ref().unwrap()) {
+                                                //             let file_pos = metadata.len() as usize;
+                                                //             let message = interface_handler::build_dcc_resume_msg(nick, sender_file_path, port, &file_pos);
+                                                //             client.msg(&message, &chat_history_label);
+                                                //         }
+                                                //     }
+                                                //     create_resume_window(&application, nickname.clone(), client_clone.clone(), chat_history_label.clone());
+                            
+                                                //     dcc_main_downloading_window.hide();
+                                                //     return glib::Continue(false);   
+                                                // }
+                                                    create_resume_window(&application, nickname.clone(), client_clone.clone(), chat_history_label.clone());
+                                                    dcc_main_downloading_window.hide();
+                                                    return glib::Continue(false);   
+                                            }
+                                            let text = format!("{}%", message);
+                                            dcc_porcentage_label.set_text(&text);
+                                            if message == "100" {
+                                                dcc_main_downloading_window.hide();
+                                            }
                                             glib::Continue(true)
-                                        });
+                                        }));
                                     };
                                 }
                             }
@@ -126,7 +156,7 @@ pub fn message_receiver_function(
                         &channel.to_string(),
                     );
                 }
-            }
+            };
         }
         ServerMessage::Notice(msg) => {
             if let Ok(mut client) = client.lock() {
@@ -204,4 +234,42 @@ pub fn file_extension_from(file_path: &str) -> String {
         }
     }
     "".to_owned()
+}
+
+
+pub fn create_resume_window(
+    application: &gtk::Application,
+    sender_nick: String,
+    client: Arc<Mutex<InterfaceHandler>>,
+    chat_history_label: Label,
+) {
+    let builder = gtk::Builder::from_string(include_str!("../../../interface/Krusty_krab_tp.glade"));
+    let window: ApplicationWindow = builder.object("DCC_accept_resume").expect("");
+    let accept_btn: Button = builder.object("dcc_button_accept_resume").expect("");
+    let cancel_btn: Button = builder.object("dcc_button_cancel_resume").expect("");
+    window.set_application(Some(application));
+
+    accept_btn.connect_clicked(glib::clone!(@weak window => move |_| {
+        if let Ok(mut client) = client.lock() {
+            window.close();
+            let nick = sender_nick.to_string();
+            if let Some(sender_data) = client.dcc_send_data.get(&nick) {
+                if let Some(own_file_path) = &sender_data.own_file_path{
+                    let port = sender_data.port.to_string();
+                    let sender_file_path = sender_data.sender_file_path.to_string();
+                    if let Ok(metadata) = fs::metadata(&own_file_path) {
+                        let file_pos = metadata.len() as usize;
+                        let message = interface_handler::build_dcc_resume_msg(nick, sender_file_path, port, &file_pos);
+                        client.msg(&message, &chat_history_label);
+                    }
+                }
+            };
+        };
+    }));
+
+    cancel_btn.connect_clicked(glib::clone!(@weak window => move |_| {
+        window.close();
+    }));
+
+    window.show();
 }

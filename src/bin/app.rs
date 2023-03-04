@@ -2,11 +2,11 @@ use gtk::gio;
 use gtk::glib;
 use gtk::prelude::*;
 use gtk::ApplicationWindow;
-use gtk::Button;
 use gtk::Label;
 use krusty_krab::dcc::file_manager::compress_file;
 use krusty_krab::interface::events::*;
 use krusty_krab::interface::interface_handler;
+use krusty_krab::interface::receivers::message_receiver::create_resume_window;
 use krusty_krab::interface::receivers::message_receiver::file_extension_from;
 use std::fs;
 use std::sync::Arc;
@@ -191,7 +191,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     // main_login_window events
     //
 
-    general_login_button.connect_clicked(glib::clone!(@weak client, @weak hostname_login_entry, @weak dcc_main_save_file_window, @weak register_port_input, @weak register_username_input, @weak register_realname_input, @weak register_server_input, @weak register_hostname_input, @weak main_login_window, @weak nick_login_entry,@weak pass_login_entry, @weak address_login_entry, @weak error_explaination_label, @weak main_error_window, @weak main_chatroom_window, @weak main_register_window, @weak chat_history_label, @weak nicks_tree, @weak channels_tree, @weak nickname_collision_window, @weak channel_key_window, @weak dcc_main_connection_window,=> move |_| {
+    general_login_button.connect_clicked(glib::clone!(@weak client, @weak dcc_main_downloading_window, @weak application, @weak dcc_porcentage_label, @weak hostname_login_entry, @weak dcc_main_save_file_window, @weak register_port_input, @weak register_username_input, @weak register_realname_input, @weak register_server_input, @weak register_hostname_input, @weak main_login_window, @weak nick_login_entry,@weak pass_login_entry, @weak address_login_entry, @weak error_explaination_label, @weak main_error_window, @weak main_chatroom_window, @weak main_register_window, @weak chat_history_label, @weak nicks_tree, @weak channels_tree, @weak nickname_collision_window, @weak channel_key_window, @weak dcc_main_connection_window,=> move |_| {
         let widgets = (
             nick_login_entry,
             pass_login_entry,
@@ -213,7 +213,10 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             register_server_input,
             register_hostname_input,
             register_port_input,
-            dcc_main_save_file_window
+            dcc_main_save_file_window,
+            dcc_main_downloading_window,
+            application,
+            dcc_porcentage_label
         );
 
         login_button_event(&client, &widgets);
@@ -230,7 +233,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     // main_register_window events
     //
 
-    submit_register_button.connect_clicked(glib::clone!(@weak client, @weak dcc_main_save_file_window, @weak main_login_window,@weak dcc_main_connection_window, @weak register_username_input, @weak register_realname_input, @weak register_server_input, @weak register_port_input, @weak main_register_window, @weak register_password_input ,@weak main_chatroom_window, @weak main_error_window, @weak register_nickname_input, @weak error_explaination_label, @weak register_hostname_input, @weak chat_history_label, @weak channels_tree, @weak nicks_tree, @weak channel_join_button, @weak nickname_collision_window, @weak channel_key_window => move |_| {
+    submit_register_button.connect_clicked(glib::clone!(@weak client, @weak dcc_main_downloading_window, @weak dcc_porcentage_label, @weak application, @weak dcc_main_save_file_window, @weak main_login_window,@weak dcc_main_connection_window, @weak register_username_input, @weak register_realname_input, @weak register_server_input, @weak register_port_input, @weak main_register_window, @weak register_password_input ,@weak main_chatroom_window, @weak main_error_window, @weak register_nickname_input, @weak error_explaination_label, @weak register_hostname_input, @weak chat_history_label, @weak channels_tree, @weak nicks_tree, @weak channel_join_button, @weak nickname_collision_window, @weak channel_key_window => move |_| {
         let widgets = (
             register_nickname_input,
             register_username_input,
@@ -251,6 +254,9 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             dcc_main_connection_window,
             main_login_window,
             dcc_main_save_file_window,
+            dcc_main_downloading_window,
+            application,
+            dcc_porcentage_label
         );
         submit_register_button_event(&client, &widgets);
     }));
@@ -444,18 +450,18 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                 }
                 receiver.attach(None, move |message| {
                     if message == "DCC RESUME" {
-                        if let Ok(mut client) = client_clone.lock() {
-                            let nick = sender_nick.to_string();
-                            if let Some(sender_data) = client.dcc_send_data.get(&nick) {
-                                let port = sender_data.port.to_string();
-                                let sender_file_path = sender_data.sender_file_path.to_string();
-                                if let Ok(metadata) = fs::metadata(sender_data.own_file_path.as_ref().unwrap()) {
-                                    let file_pos = metadata.len() as usize;
-                                    let message = interface_handler::build_dcc_resume_msg(nick, sender_file_path, port, &file_pos);
-                                    client.msg(&message, &chat_history_label);
-                                }
-                            };
-                        }
+                        // if let Ok(mut client) = client_clone.lock() {
+                        //     let nick = sender_nick.to_string();
+                        //     if let Some(sender_data) = client.dcc_send_data.get(&nick) {
+                        //         let port = sender_data.port.to_string();
+                        //         let sender_file_path = sender_data.sender_file_path.to_string();
+                        //         if let Ok(metadata) = fs::metadata(sender_data.own_file_path.as_ref().unwrap()) {
+                        //             let file_pos = metadata.len() as usize;
+                        //             let message = interface_handler::build_dcc_resume_msg(nick, sender_file_path, port, &file_pos);
+                        //             client.msg(&message, &chat_history_label);
+                        //         }
+                        //     };
+                        // }
                         create_resume_window(&application, sender_nick.clone(), client_clone.clone(), chat_history_label.clone());
 
                         dcc_main_downloading_window.hide();
@@ -491,7 +497,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             println!("Entra bien pos compresion");
             let file_size = file_metadata.len() as usize;
             if let Some((receiver, _nickname)) = client.start_file_sending(file_name, file_size, port) {
-                receiver.attach(None, move |message| {
+                receiver.attach(None, move |_| {
                     glib::Continue(true)
                 });
             };
@@ -550,37 +556,4 @@ fn create_dcc_chat_window(
     (window, chat_history, top_nick)
 }
 
-fn create_resume_window(
-    application: &gtk::Application,
-    sender_nick: String,
-    client: Arc<Mutex<InterfaceHandler>>,
-    chat_history_label: Label,
-) {
-    let builder = gtk::Builder::from_string(include_str!("../../interface/Krusty_krab_tp.glade"));
-    let window: ApplicationWindow = builder.object("DCC_accept_resume").expect("");
-    let accept_btn: Button = builder.object("dcc_button_accept_resume").expect("");
-    let cancel_btn: Button = builder.object("dcc_button_cancel_resume").expect("");
-    window.set_application(Some(application));
 
-    accept_btn.connect_clicked(glib::clone!(@weak window => move |_| {
-        if let Ok(mut client) = client.lock() {
-            window.close();
-            let nick = sender_nick.to_string();
-            if let Some(sender_data) = client.dcc_send_data.get(&nick) {
-                let port = sender_data.port.to_string();
-                let sender_file_path = sender_data.sender_file_path.to_string();
-                if let Ok(metadata) = fs::metadata(&sender_file_path) {
-                    let file_pos = metadata.len() as usize;
-                    let message = interface_handler::build_dcc_resume_msg(nick, sender_file_path, port, &file_pos);
-                    client.msg(&message, &chat_history_label);
-                }
-            };
-        };
-    }));
-
-    cancel_btn.connect_clicked(glib::clone!(@weak window => move |_| {
-        window.close();
-    }));
-
-    window.show();
-}
