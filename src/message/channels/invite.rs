@@ -280,7 +280,8 @@ mod invite_tests {
     #[test]
     fn test_create_channel() {
         let nick = Some("lio".to_owned());
-        let latin_american_champions = Channel::new(None, "angel di maria", "test_channel".to_string());
+        let latin_american_champions =
+            Channel::new(None, "angel di maria", "test_channel".to_string());
         let channels = Arc::new(Mutex::new(HashMap::from(
             [(
                 "#latin_american_champs".to_string(),
@@ -322,7 +323,8 @@ mod invite_tests {
             broadcast_sender: Some("enzo".to_owned()),
         };
         let mut mock_stream = MockTcpStream::new();
-        let latin_american_champions = Channel::new(None, "angel di maria", "test_channel".to_string());
+        let latin_american_champions =
+            Channel::new(None, "angel di maria", "test_channel".to_string());
         let channels = Arc::new(Mutex::new(HashMap::from(
             [(
                 "#world_cup_champions".to_string(),

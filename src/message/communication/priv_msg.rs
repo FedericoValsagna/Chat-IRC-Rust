@@ -275,7 +275,8 @@ impl PrivateMessage {
                 if let Some(client) = clients.get(nick) {
                     if let Some(client_server) = &client.server {
                         if client_server == server_name {
-                            let mut msg = format!("PRIVMSG {} {} {}", channel.name, sender_nick, msg);
+                            let mut msg =
+                                format!("PRIVMSG {} {} {}", channel.name, sender_nick, msg);
                             Self::send_response(&mut msg, client.socket.as_ref().unwrap())?;
                         }
                     }
