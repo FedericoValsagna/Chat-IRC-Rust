@@ -75,6 +75,8 @@ pub fn open_file_for_download(
     Ok(file)
 }
 
+/// Receives the name of the file to be zipped and returns the name
+/// of the new zip file to be written to
 fn create_zip_file(filename: &str) -> Result<(String, ZipWriter<File>), InternalServerError> {
     let zip_filename = filename
         .split('.')
