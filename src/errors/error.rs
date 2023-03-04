@@ -87,6 +87,7 @@ impl fmt::Display for DccError {
                 write!(f, "{ERR_DCC_WRITING_TO_UI_CHANNEL_FAILED}")
             }
             DccError::ErrCompressingFileFailed => write!(f, "{ERR_DCC_COMPRESSING_FILE_FAILED}"),
+            DccError::ErrClosingConnectionFailed => write!(f, "{}"),
         }
     }
 }
