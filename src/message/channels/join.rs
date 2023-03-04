@@ -220,7 +220,7 @@ mod join_tests {
     fn test_add_client_to_channel() {
         let mut foo = Channel::new(
             None,
-            &"mickey_mouse".to_string(),
+            "mickey_mouse",
             "#test_channel".to_string(),
         );
 
@@ -237,7 +237,7 @@ mod join_tests {
     fn test_create_channel_from_scratch() {
         let mut bar = Channel::new(
             None,
-            &"mickey_mouse".to_string(),
+            "mickey_mouse",
             "#test_channel".to_string(),
         );
         bar.topic = "this is a topic".to_string();
