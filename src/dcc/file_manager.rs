@@ -38,6 +38,7 @@ pub fn compress_file(filename: &str) -> Result<String, InternalServerError> {
     Ok(zip_filename)
 }
 
+/// Opens a file at a given position or at the start of the file.
 pub fn open_file(path: &str, position: Option<u64>) -> Result<File, InternalServerError> {
     let file = File::open(path);
     if file.is_err() {
@@ -54,6 +55,7 @@ pub fn open_file(path: &str, position: Option<u64>) -> Result<File, InternalServ
     Ok(file)
 }
 
+/// Opens a file or creates it if it doesn't exist. The file will be opened to append.
 pub fn open_file_for_download(
     filename: &str,
     bytes_count: &mut usize,
