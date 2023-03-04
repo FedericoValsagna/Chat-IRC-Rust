@@ -5,7 +5,6 @@ use gtk::ApplicationWindow;
 use gtk::Label;
 use krusty_krab::dcc::file_manager::compress_file;
 use krusty_krab::interface::events::*;
-use krusty_krab::interface::interface_handler;
 use krusty_krab::interface::receivers::message_receiver::create_resume_window;
 use krusty_krab::interface::receivers::message_receiver::file_extension_from;
 use std::fs;
@@ -115,13 +114,13 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
 
     let (dcc_button_accept, dcc_button_cancel) =
         dcc_main_connection_widgets(&builder).expect("Corrupt XML File");
-    let (_name_of_peer, dcc_chat_history, _dcc_chat_input, _button_send_dcc, _button_send_file) =
-        dcc_chat_main_widgets(&builder).expect("Corrupt XML File");
+    // let (_name_of_peer, dcc_chat_history, _dcc_chat_input, button_send_dcc, ) =
+    //     dcc_chat_main_widgets(&builder).expect("Corrupt XML File");
 
-    let (dcc_port_entry, dcc_port_button) =
+    let (dcc_port_entry, dcc_port_accept, dcc_port_cancel) =
         dcc_port_enter_window_widgets(&builder).expect("Corrupt XML File");
 
-    let (choose_file_port_entry, choose_file_entry, choose_file_button) =
+    let (choose_file_port_entry, choose_file_entry, choose_file_accept, choose_file_cancel) =
         dcc_main_choose_file_widgets(&builder).expect("Corrupt XML File");
     let (dcc_porcentage_label, dcc_download_button) =
         dcc_main_downloading_widgets(&builder).expect("Corrupt XML File");
@@ -373,7 +372,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         }),
     );
 
-    dcc_button_accept.connect_clicked(glib::clone!(@weak application, @weak client, @weak dcc_chat_history, @weak dcc_main_connection_window, @weak dcc_chat_main_window => move |_| {
+    dcc_button_accept.connect_clicked(glib::clone!(@weak application, @weak dcc_main_connection_window, @weak client => move |_| {
         let client_clone = client.clone();
         if let Ok(mut client) = client.lock() {
             if let (Some(receiver), Some(nickname)) = (client.accept_private_chat(), client.nickname_to_dcc.clone()) {
@@ -395,19 +394,19 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     }));
 
     dcc_button_cancel.connect_clicked(
-        glib::clone!(@weak client, @weak dcc_main_connection_window, @weak dcc_chat_history => move |_| {
+        glib::clone!(@weak client, @weak dcc_main_connection_window, @weak chat_history_label => move |_| {
             dcc_main_connection_window.hide();
             if let Ok(mut client) = client.lock() {
                 if let Some(nick) = client.get_current_selected_chat() {
                     let msg = build_dcc_close_msg(nick.clone());
-                    client.msg(&msg, &dcc_chat_history);
+                    client.msg(&msg, &chat_history_label);
                     client.send_dcc_msg(msg, nick);
                 }
             };
         }),
     );
 
-    dcc_port_button.connect_clicked(glib::clone!(@weak client, @weak application, @weak dcc_chat_history, @weak dcc_chat_main_window, @weak dcc_port_entry, @weak dcc_port_enter_window =>  move |_| {
+    dcc_port_accept.connect_clicked(glib::clone!(@weak client, @weak application, @weak dcc_port_entry, @weak dcc_port_enter_window =>  move |_| {
         let client_clone = client.clone();
         if let Ok(mut client) = client.lock() {
             dcc_port_enter_window.hide();
@@ -467,7 +466,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         };
     }));
 
-    choose_file_button.connect_clicked(glib::clone!(@weak client, @weak dcc_main_choose_file_window, @weak save_file_zip_checkbutton, @weak choose_file_entry, @weak main_error_window, @weak error_explaination_label => move|_| {
+    choose_file_accept.connect_clicked(glib::clone!(@weak client, @weak dcc_main_choose_file_window, @weak save_file_zip_checkbutton, @weak choose_file_entry, @weak main_error_window, @weak error_explaination_label => move|_| {
         dcc_main_choose_file_window.hide();
         let port = choose_file_port_entry.text().to_string();
         let mut file_name = choose_file_entry.text().to_string();
@@ -498,6 +497,15 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             dcc_main_downloading_window.hide()
         }),
     );
+
+
+    dcc_port_cancel.connect_clicked(glib::clone!(@weak dcc_port_enter_window => move |_|{
+        dcc_port_enter_window.hide();
+    }));
+
+    choose_file_cancel.connect_clicked(glib::clone!(@weak dcc_main_choose_file_window => move |_|{
+        dcc_main_choose_file_window.hide();
+    }));
 }
 
 fn create_dcc_chat_window(
@@ -506,7 +514,7 @@ fn create_dcc_chat_window(
     nickname: &str,
 ) -> (ApplicationWindow, Label, Label) {
     let builder = gtk::Builder::from_string(include_str!("../../interface/Krusty_krab_tp.glade"));
-    let (top_nick, chat_history, chat_input, send_button, _button_send_file) =
+    let (top_nick, chat_history, chat_input, send_button) =
         dcc_chat_main_widgets(&builder).expect("Corrupt XML File");
     let window: ApplicationWindow = builder.object("DCC_chat_main").expect("Corrupt XML File");
     window.set_application(Some(application));
