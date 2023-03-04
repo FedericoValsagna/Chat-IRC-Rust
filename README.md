@@ -34,7 +34,7 @@ cargo run --bin app
 
 ## Basic Usage
 
-### Welcome and login screens
+### Login and Registration to application
 
 Once the client is running, you should see the login/registration screen:  
 
@@ -59,7 +59,7 @@ If you are a new user to the application you need to register first. After click
 This is the screen of the application.  
 ![app](./assets/main-chatroom-empty.png)
 
-At the left we see the list of the channels that we joined and 2 buttons, one to see the list of the channels that we can join and the other to create a new channel. At the right we see a list of the user's nicknames and a refresh button (When a new client connects to the server you need to refresh the client list in order to see them).
+At the left we see the list of the channels that we joined and 2 buttons, one to see the list of the channels that we can join and the other to create a new channel. At the right we see a list of user's nicknames and a refresh button (When a new client connects to the server you need to refresh the client list in order to see them).
 
 ### Sending a private message  
 
@@ -70,13 +70,13 @@ We can select a user from the list by clicking on the nickname, then write on th
 
 ### Creating a channel  
 
-To create a channel we have the '+' button on the left. Once clicked this window will open.
+To create a channel we have the '+' button on the left. Once clicked, this window will open.
 
 ![channel_creation](./assets/channel-creation.png)
 
 Here we can set the channel name, some key and topic if needed and set the toggles of different channel modes.
 
-Once created the channel will appear on the left list.
+Once the channel is created, it will appear on the left side of the list.
 
 ![pos_channel_creation](./assets/pos-channel-creation.png)
 
@@ -134,4 +134,8 @@ You can perform commands in the textbox by inputting first the '/' character and
 
 *Other Features:*
 - Away message [5.1](https://www.rfc-editor.org/rfc/rfc1459#section-5.1)
+
+### Extended Functionality
+
+We have extended IRC protocol to use Direct Client-to-Client ([DCC](https://www.irchelp.org/protocol/dccspec.html)). This means that we are supporting safe ans secure conversations between clients and P2P file sending.
  
