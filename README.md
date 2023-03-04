@@ -138,4 +138,53 @@ You can perform commands in the textbox by inputting first the '/' character and
 ### Extended Functionality
 
 We have extended IRC protocol to use Direct Client-to-Client ([DCC](https://www.irchelp.org/protocol/dccspec.html)). This means that we are supporting safe ans secure conversations between clients and P2P file sending.
+
+#### DCC CHAT
+
+If we want to start a secure peer to peer connection between clients, we need to click on "Private Chat". After doing that, we will need to fil in the port to be able to connect to the client. You should see this view:
+
+
+ ![port_input](./assets/port_input.jpeg)
+ 
+ The other client will receive a notification. They can either accept ir or reject it.
+ 
+ ![notification](./assets/accept_connection.jpeg)
+ 
+ 
+ If they opt for accepting it, they will be able to start chatting. The following view should be seen afterwards:
+ 
+  ![peer_chat](./assets/peer_chat.jpeg)
+  
+  
+  #### DCC SEND
+  
+  You can also send files through peer to peer connections. If you click the "Upload" button, you should be able to see the following view:
+ 
+  
+   ![file_sending](./assets/file-sending.jpeg)
+  
+ The receiver of the file can choose where they want to save the incoming file (choose path). They will see this view:
+ 
+ ![file_receiver](./assets/save_file.jpeg)
+ 
+ #### DCC RESUME
+ 
+ If the file cannot be totally processed due to a disconnection or problem in the application. The uplaod can be resumen from the last point processed.
+ 
+ 
+ ![download_percentage](./assets/downloading_percentage.jpeg)
+ 
+ ![resume_download](./assets/resume_download.jpeg)
+ 
+ Upon clicking Accept, the file processing will continue from given position onwards.
+ 
+ #### DCC CLOSE
+ 
+ To close the peer connection it will just be enough to close the window. This will kill the CTC connection.
+ 
+ 
+ #### DCC ZIP
+ 
+ ...
+ 
  
