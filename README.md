@@ -1,5 +1,8 @@
 # 22C2-Don-Cangrejo
 
+The objective of the following project consists on the development of a server and a client chat that follows the rules of IRC protocol.
+Basic definition of the protocol is specified in [RFC1459](https://www.rfc-editor.org/rfc/rfc1459) documentation.
+
 ## Team Members
 
 - Santiago Ronchi
@@ -33,10 +36,12 @@ cargo run --bin app
 
 ### Welcome and login screens
 
-Once running the client, you should see this welcome screen:  
+Once the client is running, you should see this welcome screen:  
+
 ![welcome](./assets/welcome-screen.png)
 
 After pressing the connect button you should see this screen:  
+
 ![login](./assets/login-screen.png)
 
 - The first 3 fields are the nickname, username and realname like the IRS fields.
@@ -87,20 +92,42 @@ Sending a private message in a channel it's the same procedure as sending a priv
 
 ### Commands
 
-You can perform commands in the textbox by inputting first the '/' character and then the command like this
+You can perform commands in the textbox by inputting first the '/' character and then the command like this:
+
 ![command-mode](./assets/command-mode.png)
 
-Some available commands are:
- - Oper
- - Mode
- - Quit
- - Notice
- - Part
- - Invite
- - Kick
- - Away
- - List
- - Topic
- - Whois
- - Server
- - Squit
+### Messages
+
+*Connection and Registration:*
+
+- Password message [4.1.1](https://www.rfc-editor.org/rfc/rfc1459#section-4.1.1)
+- Nickname message [4.1.2](https://www.rfc-editor.org/rfc/rfc1459#section-4.1.2)
+- User message [4.1.3](https://www.rfc-editor.org/rfc/rfc1459#section-4.1.3)
+- Operator message [4.1.5](https://www.rfc-editor.org/rfc/rfc1459#section-4.1.5)
+- Quit message [4.1.6](https://www.rfc-editor.org/rfc/rfc1459#section-4.1.6)
+- Server message [4.1.4](https://www.rfc-editor.org/rfc/rfc1459#section-4.1.4)
+- Server Quit message [4.1.7](https://www.rfc-editor.org/rfc/rfc1459#section-4.1.7)
+
+*Message exchange:*
+
+- Private messages [4.4.1](https://www.rfc-editor.org/rfc/rfc1459#section-4.4.1)
+- Notice messages [4.4.2](https://www.rfc-editor.org/rfc/rfc1459#section-4.4.2)
+
+*Channels:*
+
+- Join message [4.2.1](https://www.rfc-editor.org/rfc/rfc1459#section-4.2.1)
+- Part message [4.2.2](https://www.rfc-editor.org/rfc/rfc1459#section-4.2.2)
+- Names message [4.2.5](https://www.rfc-editor.org/rfc/rfc1459#section-4.2.5)
+- List message [4.2.6](https://www.rfc-editor.org/rfc/rfc1459#section-4.2.6)
+- Invite message [4.2.7](https://www.rfc-editor.org/rfc/rfc1459#section-4.2.7)
+- Mode message [4.2.3](https://www.rfc-editor.org/rfc/rfc1459#section-4.2.3)
+- Topic message [4.2.4](https://www.rfc-editor.org/rfc/rfc1459#section-4.2.4)
+- Kick message [4.2.8](https://www.rfc-editor.org/rfc/rfc1459#section-4.2.8)
+
+*User Information:*
+- Who query [4.5.1](https://www.rfc-editor.org/rfc/rfc1459#section-4.5.1)
+- Whois query [4.5.2](https://www.rfc-editor.org/rfc/rfc1459#section-4.5.2)
+
+*Other Features:*
+- Away message [5.1](https://www.rfc-editor.org/rfc/rfc1459#section-5.1)
+ 
