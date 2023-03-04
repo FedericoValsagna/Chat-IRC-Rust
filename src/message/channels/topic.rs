@@ -201,7 +201,7 @@ mod topic_tests {
 
     #[test]
     fn test_check_member() {
-        let mut foo = Channel::new(None, &"bob".to_string());
+        let mut foo = Channel::new(None, "bob", "test_channel".to_string());
         foo.topic = "this is a topic".to_string();
 
         let channels: ChannelMap = Arc::new(Mutex::new(HashMap::from(
@@ -219,7 +219,7 @@ mod topic_tests {
 
     #[test]
     fn test_check_not_member() {
-        let mut bar = Channel::new(None, &"bob".to_string());
+        let mut bar = Channel::new(None, "bob", "test_channel".to_string());
         bar.topic = "this is a topic".to_string();
 
         let channels: ChannelMap = Arc::new(Mutex::new(HashMap::from(
@@ -237,7 +237,7 @@ mod topic_tests {
 
     #[test]
     fn test_set_topic_not_oper() {
-        let mut bar = Channel::new(None, &"bob".to_string());
+        let mut bar = Channel::new(None, "bob", "test_channel".to_string());
         bar.topic = "this_is_a_topic".to_string();
 
         let channels: ChannelMap = Arc::new(Mutex::new(HashMap::from(
@@ -260,7 +260,7 @@ mod topic_tests {
 
     #[test]
     fn test_set_topic_ok() {
-        let mut bar = Channel::new(None, &"bob".to_string());
+        let mut bar = Channel::new(None, "bob", "test_channel".to_string());
         bar.topic = "this_is_a_topic".to_string();
 
         let channels: ChannelMap = Arc::new(Mutex::new(HashMap::from(
@@ -283,7 +283,7 @@ mod topic_tests {
 
     #[test]
     fn test_set_topic_no_topic() {
-        let bar = Channel::new(None, &"bob".to_string());
+        let bar = Channel::new(None, "bob", "test_channel".to_string());
 
         let channels: ChannelMap = Arc::new(Mutex::new(HashMap::from(
             [("#bar".to_string(), Some(bar)); 1],
@@ -305,7 +305,7 @@ mod topic_tests {
 
     #[test]
     fn test_set_topic_get() {
-        let mut bar = Channel::new(None, &"bob".to_string());
+        let mut bar = Channel::new(None, "bob", "test_channel".to_string());
         bar.topic = "this is a topic".to_string();
 
         let channels: ChannelMap = Arc::new(Mutex::new(HashMap::from(

@@ -149,6 +149,7 @@ mod part_tests {
     fn test_remove_member_from_channel() {
         let mut channel_01 = Channel {
             members: vec!["mickey_mouse".to_string(), "donald_duck".to_string()],
+            name: "test_channel".to_string(),
             key: Some("first_channel".to_string()),
             topic: "some_topic".to_string(),
             is_invite_only: true,
