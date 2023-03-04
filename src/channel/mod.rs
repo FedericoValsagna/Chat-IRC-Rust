@@ -13,6 +13,7 @@ use std::{
 pub struct Channel {
     // TODO: Add channel name attribute
     pub members: Vec<String>,
+    pub name: String,
     pub key: Option<String>,
     pub topic: String,
     pub is_invite_only: bool,
