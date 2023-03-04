@@ -1,4 +1,7 @@
-use super::{received_dcc_close, DccTypes, file_manager::{open_file, open_file_for_download}};
+use super::{
+    file_manager::{open_file, open_file_for_download},
+    received_dcc_close, DccTypes,
+};
 use crate::{
     errors::{DccError, InternalServerError},
     parser::remove_crlf,
@@ -29,14 +32,18 @@ pub fn handle(
         DccTypes::CHAT => dcc_chat(channel, stream),
         DccTypes::SEND((name, size, position)) => {
             std::thread::spawn(move || {
-                if let Err(e) = file_transfer(channel, stream, name, size, position, is_receiving_end) {
+                if let Err(e) =
+                    file_transfer(channel, stream, name, size, position, is_receiving_end)
+                {
                     println!("Failed to transfer file with error: {:?}", e);
                 }
             });
         }
         DccTypes::RESUME((name, size, position)) => {
             std::thread::spawn(move || {
-                if let Err(e) = file_transfer(channel, stream, name, size, position, is_receiving_end) {
+                if let Err(e) =
+                    file_transfer(channel, stream, name, size, position, is_receiving_end)
+                {
                     println!("Failed to transfer file with error: {:?}", e);
                 }
             });
@@ -63,7 +70,9 @@ fn dcc_close(stream: Arc<Mutex<TcpStream>>) {
 
 fn shutdown_stream(stream: &TcpStream) -> Result<(), InternalServerError> {
     if stream.shutdown(std::net::Shutdown::Both).is_err() {
-        return Err(InternalServerError::DccError(DccError::ErrClosingConnectionFailed));
+        return Err(InternalServerError::DccError(
+            DccError::ErrClosingConnectionFailed,
+        ));
     }
     Ok(())
 }
