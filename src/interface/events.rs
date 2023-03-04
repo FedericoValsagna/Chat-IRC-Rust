@@ -29,12 +29,9 @@ pub fn chat_input_button_event(
     chatlog_display_label: &Label,
     main_chatroom_window: &ApplicationWindow,
 ) {
-    println!("ENTRA AL METODO DEL INPUT");
     let user_input = &chat_input.text().to_string();
     if !user_input.is_empty() {
-        println!("PRE CLIENT LOCK");
         if let Ok(mut client_clone) = client.lock() {
-            println!("LOCKEA CORRECTAMENTE");
             if let Some(first_character) = user_input.chars().next() {
                 if first_character == '/' {
                     // Text is a command
@@ -81,7 +78,6 @@ pub fn chat_input_button_event(
                             }
                         }
                     }
-                    println!("PRE SENDING MSG TO SERVER!");
                     client_clone.msg(&user_input, chat_history_label);
                     // Some commands require aditiona logic post sending
                     let index = get_space_index(&user_input);
@@ -509,19 +505,21 @@ pub fn submit_register_button_event(
                     message_receiver_function(message, client_clone, dcc_main_connection_window, dcc_main_save_file_window, dcc_main_downloading_window, chat_history_label, application, dcc_porcentage_label)
                     ));
                     let client_clone = client.clone();
-                    receiver_reply.attach(None, glib::clone!(@weak client_clone ,@weak main_register_window, @weak chat_history_label, @weak nicks_tree, @weak channels_tree, @weak main_chatroom_window, @weak main_login_window, @weak register_username_input, @weak register_realname_input, @weak register_server_input, @weak register_hostname_input, @weak register_port_input => @default-return glib::Continue(true), move |text|
+                    receiver_reply.attach(None, glib::clone!(@weak client_clone, @weak error_window, @weak error_label, @weak main_register_window, @weak chat_history_label, @weak nicks_tree, @weak channels_tree, @weak main_chatroom_window, @weak main_login_window, @weak register_username_input, @weak register_realname_input, @weak register_server_input, @weak register_hostname_input, @weak register_port_input => @default-return glib::Continue(true), move |text|
                         let widgets = (chat_history_label,
                             nicks_tree,
                             channels_tree,
                             main_chatroom_window,
                             main_login_window,
                             main_register_window,
+                            error_window,
+                            error_label,
                             register_username_input,
                             register_realname_input,
                             register_server_input,
                             register_hostname_input,
                             register_port_input);
-                        reply_receiver_function(client_clone, text, widgets)
+                        reply_receiver_function(client_clone, text, widgets, true)
                         ));
                     let client_clone = client.clone();
                     receiver_error.attach(None, glib::clone!(@weak client_clone, @weak nickname_collision_window, @weak channel_key_window, @weak error_label, @weak error_window => @default-return glib::Continue(true), move |text|
@@ -624,19 +622,21 @@ pub fn login_button_event(client: &Arc<Mutex<InterfaceHandler>>, widgets: &Login
                     message_receiver_function(message, client_clone, dcc_main_connection_window, dcc_main_save_file_window, dcc_main_downloading_window, chat_history_label, application, dcc_percentage_label)
                     ));
                     let client_clone = client.clone();
-                    receiver_reply.attach(None, glib::clone!(@weak client_clone, @weak main_register_window, @weak chat_history_label, @weak nicks_tree, @weak channels_tree, @weak main_chatroom_window, @weak main_login_window, @weak register_username_input, @weak register_realname_input, @weak register_server_input, @weak register_hostname_input, @weak register_port_input => @default-return glib::Continue(true), move |text|
+                    receiver_reply.attach(None, glib::clone!(@weak client_clone, @weak error_window, @weak error_label, @weak main_register_window, @weak chat_history_label, @weak nicks_tree, @weak channels_tree, @weak main_chatroom_window, @weak main_login_window, @weak register_username_input, @weak register_realname_input, @weak register_server_input, @weak register_hostname_input, @weak register_port_input => @default-return glib::Continue(true), move |text|
                         let widgets = (chat_history_label,
                             nicks_tree,
                             channels_tree,
                             main_chatroom_window,
                             main_login_window,
                             main_register_window,
+                            error_window,
+                            error_label,
                             register_username_input,
                             register_realname_input,
                             register_server_input,
                             register_hostname_input,
                             register_port_input);
-                        reply_receiver_function(client_clone, text, widgets)
+                        reply_receiver_function(client_clone, text, widgets, false)
                         ));
                     let client_clone = client.clone();
                     receiver_error.attach(None, glib::clone!(@weak client_clone, @weak nickname_collision_window, @weak channel_key_window, @weak error_label, @weak error_window => @default-return glib::Continue(true), move |text|

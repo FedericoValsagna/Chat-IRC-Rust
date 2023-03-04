@@ -162,9 +162,11 @@ fn download_file(
                 //     println!("CORTA!");
                 //     break;
                 // }
-                if bytes_count >= 7 * MB {
-                    break;
-                }
+
+
+                // if bytes_count >= 7 * MB {
+                //     break;
+                // }
 
                 buffer = vec![0; FILE_CHUNK];
             }

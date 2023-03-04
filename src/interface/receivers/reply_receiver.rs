@@ -17,6 +17,8 @@ pub type Widgets = (
     ApplicationWindow,
     ApplicationWindow,
     ApplicationWindow,
+    ApplicationWindow,
+    Label,
     Entry,
     Entry,
     Entry,
@@ -27,6 +29,7 @@ pub fn reply_receiver_function(
     client: Arc<Mutex<InterfaceHandler>>,
     text: String,
     widgets: Widgets,
+    is_registration: bool
 ) -> glib::Continue {
     let (
         chat_history_label,
@@ -35,6 +38,8 @@ pub fn reply_receiver_function(
         main_chatroom_window,
         main_login_window,
         main_register_window,
+        error_window,
+        error_label,
         register_username_input,
         register_realname_input,
         register_server_input,
@@ -53,25 +58,29 @@ pub fn reply_receiver_function(
         }
         "RPL_NICKOK" => {
             if let Ok(mut client) = client.lock() {
-                setup_main_window(
-                    &mut client,
-                    "".to_owned(),
-                    &main_chatroom_window,
-                    &main_register_window,
-                );
-                // SEND USER MSG
-                let username = register_username_input.text().to_string();
-                let realname = register_realname_input.text().to_string();
-                let server = register_server_input.text().to_string();
-                let port = register_port_input.text().to_string();
-                let hostname = register_hostname_input.text().to_string();
-                let address = format!("{}:{}", server, port);
+                if is_registration {
+                    setup_main_window(
+                        &mut client,
+                        "".to_owned(),
+                        &main_chatroom_window,
+                        &main_register_window,
+                    );
+                    // SEND USER MSG
+                    let username = register_username_input.text().to_string();
+                    let realname = register_realname_input.text().to_string();
+                    let server = register_server_input.text().to_string();
+                    let port = register_port_input.text().to_string();
+                    let hostname = register_hostname_input.text().to_string();
+                    let address = format!("{}:{}", server, port);
 
-                let message_parameters =
-                    format!("{} {} {} {}", username, hostname, address, realname);
-                let message = format!("USER {}", &message_parameters);
-                client.msg(&message, &chat_history_label);
-                client.hostname = Some(hostname);
+                    let message_parameters =
+                        format!("{} {} {} {}", username, hostname, address, realname);
+                    let message = format!("USER {}", &message_parameters);
+                    client.msg(&message, &chat_history_label);
+                    client.hostname = Some(hostname);
+                }
+            } else {
+                show_error("Invalid user", &error_window, &error_label);
             }
         }
         "RPL_USEROK" => {

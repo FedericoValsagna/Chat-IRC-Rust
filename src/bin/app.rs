@@ -450,18 +450,6 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                 }
                 receiver.attach(None, move |message| {
                     if message == "DCC RESUME" {
-                        // if let Ok(mut client) = client_clone.lock() {
-                        //     let nick = sender_nick.to_string();
-                        //     if let Some(sender_data) = client.dcc_send_data.get(&nick) {
-                        //         let port = sender_data.port.to_string();
-                        //         let sender_file_path = sender_data.sender_file_path.to_string();
-                        //         if let Ok(metadata) = fs::metadata(sender_data.own_file_path.as_ref().unwrap()) {
-                        //             let file_pos = metadata.len() as usize;
-                        //             let message = interface_handler::build_dcc_resume_msg(nick, sender_file_path, port, &file_pos);
-                        //             client.msg(&message, &chat_history_label);
-                        //         }
-                        //     };
-                        // }
                         create_resume_window(&application, sender_nick.clone(), client_clone.clone(), chat_history_label.clone());
 
                         dcc_main_downloading_window.hide();
