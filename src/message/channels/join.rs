@@ -194,7 +194,7 @@ impl JoinMessage {
         if let Some(client_nick) = client_nick {
             handler_channels.insert(
                 channel_name.to_owned(),
-                Some(Channel::new(channel_key.clone(), client_nick, channel_name)),
+                Some(Channel::new(channel_key.clone(), client_nick, &channel_name)),
             );
             println!("New channel created");
             Some(ClientHandler::response_from(RPL_NOTOPIC))
@@ -221,7 +221,7 @@ mod join_tests {
         let mut foo = Channel::new(
             None,
             "mickey_mouse",
-            "#test_channel".to_string(),
+            "test_channel",
         );
 
         let response =
@@ -238,7 +238,7 @@ mod join_tests {
         let mut bar = Channel::new(
             None,
             "mickey_mouse",
-            "#test_channel".to_string(),
+            "test_channel",
         );
         bar.topic = "this is a topic".to_string();
 

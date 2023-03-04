@@ -252,7 +252,7 @@ mod kick_tests {
 
     #[test]
     fn test_remove_member_from_channel() {
-        let mut bar = Channel::new(None, "mickey_mouse", "test_channel".to_string());
+        let mut bar = Channel::new(None, "mickey_mouse", "test_channel");
         bar.topic = "this is a topic".to_string();
 
         let handler_channels = Arc::new(Mutex::new(HashMap::from(
@@ -270,7 +270,7 @@ mod kick_tests {
 
     #[test]
     fn test_no_remove_member_from_channel() {
-        let mut bar = Channel::new(None, "mickey_mouse", "test_channel".to_string());
+        let mut bar = Channel::new(None, "mickey_mouse", "test_channel");
         bar.topic = "this is a topic".to_string();
 
         let handler_channels = Arc::new(Mutex::new(HashMap::from(

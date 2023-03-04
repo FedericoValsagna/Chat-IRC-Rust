@@ -210,7 +210,7 @@ impl InviteMessage {
         data: &InviteMessage,
     ) {
         if let Some(nick) = nick {
-            let mut new_channel = Channel::new(None, nick, data.channel.to_owned());
+            let mut new_channel = Channel::new(None, nick, &data.channel);
             new_channel.is_invite_only = true;
             channels.insert(data.channel.clone(), Some(new_channel));
         }
@@ -281,7 +281,7 @@ mod invite_tests {
     fn test_create_channel() {
         let nick = Some("lio".to_owned());
         let latin_american_champions =
-            Channel::new(None, "angel di maria", "test_channel".to_string());
+            Channel::new(None, "angel di maria", "test_channel");
         let channels = Arc::new(Mutex::new(HashMap::from(
             [(
                 "#latin_american_champs".to_string(),
@@ -324,7 +324,7 @@ mod invite_tests {
         };
         let mut mock_stream = MockTcpStream::new();
         let latin_american_champions =
-            Channel::new(None, "angel di maria", "test_channel".to_string());
+            Channel::new(None, "angel di maria", "test_channel");
         let channels = Arc::new(Mutex::new(HashMap::from(
             [(
                 "#world_cup_champions".to_string(),

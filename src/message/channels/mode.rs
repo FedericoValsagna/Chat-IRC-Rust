@@ -431,7 +431,7 @@ mod channel_tests {
     #[test]
     fn set_channel_private() {
         let nick = "user1";
-        let mut channel = Channel::new(None, nick, "test_channel".to_string());
+        let mut channel = Channel::new(None, nick, "test_channel");
         ModeMessage::change_private_mode(&mut channel, true);
         assert!(channel.is_private);
     }
@@ -439,7 +439,7 @@ mod channel_tests {
     #[test]
     fn set_channel_not_private() {
         let nick = "user1";
-        let mut channel = Channel::new(None, nick, "test_channel".to_string());
+        let mut channel = Channel::new(None, nick, "test_channel");
         ModeMessage::change_private_mode(&mut channel, true);
         assert!(channel.is_private);
         ModeMessage::change_private_mode(&mut channel, false);
@@ -449,7 +449,7 @@ mod channel_tests {
     #[test]
     fn set_channel_secret() {
         let nick = "user1";
-        let mut channel = Channel::new(None, nick, "test_channel".to_string());
+        let mut channel = Channel::new(None, nick, "test_channel");
         ModeMessage::change_secret_mode(&mut channel, true);
         assert!(channel.is_secret);
     }
@@ -457,7 +457,7 @@ mod channel_tests {
     #[test]
     fn set_channel_not_secret() {
         let nick = "user1";
-        let mut channel = Channel::new(None, nick, "test_channel".to_string());
+        let mut channel = Channel::new(None, nick, "test_channel");
         ModeMessage::change_secret_mode(&mut channel, true);
         assert!(channel.is_secret);
         ModeMessage::change_secret_mode(&mut channel, false);
@@ -467,7 +467,7 @@ mod channel_tests {
     #[test]
     fn set_channel_invite_only() {
         let nick = "user1";
-        let mut channel = Channel::new(None, nick, "test_channel".to_string());
+        let mut channel = Channel::new(None, nick, "test_channel");
         ModeMessage::change_invite_mode(&mut channel, true);
         assert!(channel.is_invite_only);
     }
@@ -475,7 +475,7 @@ mod channel_tests {
     #[test]
     fn set_channel_not_invite_only() {
         let nick = "user1";
-        let mut channel = Channel::new(None, nick, "test_channel".to_string());
+        let mut channel = Channel::new(None, nick, "test_channel");
         ModeMessage::change_invite_mode(&mut channel, true);
         assert!(channel.is_invite_only);
         ModeMessage::change_invite_mode(&mut channel, false);
@@ -485,7 +485,7 @@ mod channel_tests {
     #[test]
     fn set_channel_topic_settable_only_by_opers() {
         let nick = "user1";
-        let mut channel = Channel::new(None, nick, "test_channel".to_string());
+        let mut channel = Channel::new(None, nick, "test_channel");
         ModeMessage::change_topic_settablility(&mut channel, true);
         assert!(channel.is_topic_settable_only_for_opers);
     }
@@ -493,7 +493,7 @@ mod channel_tests {
     #[test]
     fn set_channel_topic_settable_by_everybody() {
         let nick = "user1";
-        let mut channel = Channel::new(None, nick, "test_channel".to_string());
+        let mut channel = Channel::new(None, nick, "test_channel");
         ModeMessage::change_topic_settablility(&mut channel, true);
         assert!(channel.is_topic_settable_only_for_opers);
         ModeMessage::change_topic_settablility(&mut channel, false);
@@ -503,7 +503,7 @@ mod channel_tests {
     #[test]
     fn set_channel_user_limit() {
         let nick = "user1";
-        let mut channel = Channel::new(None, nick, "test_channel".to_string());
+        let mut channel = Channel::new(None, nick, "test_channel");
         let user_limit = 3;
         let user_limit_as_string = format!("{}", user_limit);
         let msg = ModeMessage {
@@ -525,7 +525,7 @@ mod channel_tests {
         let nick = "user1";
         let nick2 = "user2".to_string();
         let nick3 = "user3".to_string();
-        let mut channel = Channel::new(None, nick, "test_channel".to_string());
+        let mut channel = Channel::new(None, nick, "test_channel");
         channel.add(&nick2);
         channel.add(&nick3);
         let user_limit = 2;
@@ -548,7 +548,7 @@ mod channel_tests {
     #[test]
     fn set_channel_without_user_limit() {
         let nick = "user1";
-        let mut channel = Channel::new(None, nick, "test_channel".to_string());
+        let mut channel = Channel::new(None, nick, "test_channel");
         let msg = ModeMessage {
             command: Command::Mode,
             name: "channel_name".to_string(),
@@ -568,7 +568,7 @@ mod channel_tests {
     fn make_user_able_to_speak_on_moderated_channel() {
         let nick = "user1";
         let nick2 = "user2".to_string();
-        let mut channel = Channel::new(None, nick, "test_channel".to_string());
+        let mut channel = Channel::new(None, nick, "test_channel");
         channel.add(&nick2);
         let msg = ModeMessage {
             command: Command::Mode,
@@ -589,7 +589,7 @@ mod channel_tests {
     fn make_user_not_being_able_to_speak_on_moderated_channel() {
         let nick = "user1";
         let nick2 = "user2".to_string();
-        let mut channel = Channel::new(None, nick, "test_channel".to_string());
+        let mut channel = Channel::new(None, nick, "test_channel");
         channel.add(&nick2);
         let msg = ModeMessage {
             command: Command::Mode,
@@ -613,7 +613,7 @@ mod channel_tests {
     fn change_channel_key() {
         let nick = "user1";
         let key = "first_key".to_string();
-        let mut channel = Channel::new(Some(key.to_string()), nick, "test_channel".to_string());
+        let mut channel = Channel::new(Some(key.to_string()), nick, "test_channel");
 
         let new_key = "new_key".to_string();
         let msg = ModeMessage {
@@ -635,7 +635,7 @@ mod channel_tests {
     fn drop_channel_key() {
         let nick = "user1";
         let key = "first_key".to_string();
-        let mut channel = Channel::new(Some(key.to_string()), nick, "test_channel".to_string());
+        let mut channel = Channel::new(Some(key.to_string()), nick, "test_channel");
 
         let msg = ModeMessage {
             command: Command::Mode,
@@ -656,7 +656,7 @@ mod channel_tests {
     fn set_user_as_channel_operator() {
         let nick = "user1";
         let nick2 = "user2".to_string();
-        let mut channel = Channel::new(None, nick, "test_channel".to_string());
+        let mut channel = Channel::new(None, nick, "test_channel");
         channel.add(&nick2);
 
         let msg = ModeMessage {
@@ -678,7 +678,7 @@ mod channel_tests {
     fn take_away_user_channel_operator() {
         let nick = "user1";
         let nick2 = "user2".to_string();
-        let mut channel = Channel::new(None, nick, "test_channel".to_string());
+        let mut channel = Channel::new(None, nick, "test_channel");
         channel.add(&nick2);
 
         let msg = ModeMessage {
@@ -714,7 +714,7 @@ mod channel_tests {
     fn set_invalid_user_as_channel_operator() {
         let nick = "user1";
         let nick2 = "user2".to_string();
-        let mut channel = Channel::new(None, nick, "test_channel".to_string());
+        let mut channel = Channel::new(None, nick, "test_channel");
 
         let msg = ModeMessage {
             command: Command::Mode,
@@ -734,7 +734,7 @@ mod channel_tests {
     #[test]
     fn set_non_existant_user_as_channel_operator() {
         let nick = "user1";
-        let mut channel = Channel::new(None, nick, "test_channel".to_string());
+        let mut channel = Channel::new(None, nick, "test_channel");
 
         let msg = ModeMessage {
             command: Command::Mode,
