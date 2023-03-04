@@ -33,7 +33,7 @@ pub type ChannelMap = Arc<Mutex<HashMap<String, Option<Channel>>>>;
 
 impl Channel {
     /// Creates an instance of a channel
-    pub fn new(key: Option<String>, initial_member: &String) -> Channel {
+    pub fn new(key: Option<String>, initial_member: &String, name: String) -> Channel {
         let mut members = Vec::new();
         let mut operators = HashSet::<String>::new();
         let topic = "".to_string();
@@ -46,6 +46,7 @@ impl Channel {
 
         Self {
             members,
+            name,
             key,
             topic,
             is_invite_only: false,

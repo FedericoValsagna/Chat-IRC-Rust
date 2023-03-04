@@ -210,7 +210,7 @@ impl InviteMessage {
         data: &InviteMessage,
     ) {
         if let Some(nick) = nick {
-            let mut new_channel = Channel::new(None, nick);
+            let mut new_channel = Channel::new(None, nick, data.channel.to_owned());
             new_channel.is_invite_only = true;
             channels.insert(data.channel.clone(), Some(new_channel));
         }

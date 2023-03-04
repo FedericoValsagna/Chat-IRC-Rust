@@ -193,8 +193,8 @@ impl JoinMessage {
     ) -> Option<String> {
         if let Some(client_nick) = client_nick {
             handler_channels.insert(
-                channel_name,
-                Some(Channel::new(channel_key.clone(), client_nick)),
+                channel_name.to_owned(),
+                Some(Channel::new(channel_key.clone(), client_nick, channel_name)),
             );
             println!("New channel created");
             Some(ClientHandler::response_from(RPL_NOTOPIC))
@@ -218,7 +218,7 @@ mod join_tests {
 
     #[test]
     fn test_add_client_to_channel() {
-        let mut foo = Channel::new(None, &"mickey_mouse".to_string());
+        let mut foo = Channel::new(None, &"mickey_mouse".to_string(), "#test_channel".to_string());
 
         let response =
             JoinMessage::add_client_to_channel(&Some("donald_duck".to_string()), &mut foo);
@@ -231,7 +231,7 @@ mod join_tests {
 
     #[test]
     fn test_create_channel_from_scratch() {
-        let mut bar = Channel::new(None, &"mickey_mouse".to_string());
+        let mut bar = Channel::new(None, &"mickey_mouse".to_string(), "#test_channel".to_string());
         bar.topic = "this is a topic".to_string();
 
         let handler_channels = Arc::new(Mutex::new(HashMap::from(
