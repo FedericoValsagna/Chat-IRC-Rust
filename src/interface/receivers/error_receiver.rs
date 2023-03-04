@@ -1,10 +1,13 @@
+use gtk::Label;
 use gtk::{glib, traits::WidgetExt, ApplicationWindow};
-use gtk::{traits::LabelExt, Label};
 use std::sync::{Arc, Mutex};
 
 use crate::{
     errors::error_res::*,
-    interface::{errors::error_message_from_error, interface_handler::InterfaceHandler},
+    interface::{
+        complementary_functions::*, errors::error_message_from_error,
+        interface_handler::InterfaceHandler,
+    },
 };
 
 pub fn error_receiver_function(
@@ -12,8 +15,8 @@ pub fn error_receiver_function(
     text: String,
     nickname_collision_window: ApplicationWindow,
     channel_key_window: ApplicationWindow,
-    error_explaination_label: Label,
-    main_error_window: ApplicationWindow,
+    error_label: Label,
+    error_window: ApplicationWindow,
 ) -> glib::Continue {
     match text.as_str() {
         ERR_NICKCOLLISION => {
@@ -27,8 +30,9 @@ pub fn error_receiver_function(
         }
         _ => {
             if let Some(response) = error_message_from_error(&text) {
-                error_explaination_label.set_label(&response);
-                main_error_window.show();
+                // error_label.set_label(&response);
+                // error_window.show();
+                show_error(&response, &error_window, &error_label);
             }
         }
     }

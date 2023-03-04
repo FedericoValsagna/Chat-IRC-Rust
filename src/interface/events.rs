@@ -29,9 +29,12 @@ pub fn chat_input_button_event(
     chatlog_display_label: &Label,
     main_chatroom_window: &ApplicationWindow,
 ) {
+    println!("ENTRA AL METODO DEL INPUT");
     let user_input = &chat_input.text().to_string();
     if !user_input.is_empty() {
+        println!("PRE CLIENT LOCK");
         if let Ok(mut client_clone) = client.lock() {
+            println!("LOCKEA CORRECTAMENTE");
             if let Some(first_character) = user_input.chars().next() {
                 if first_character == '/' {
                     // Text is a command
@@ -78,6 +81,7 @@ pub fn chat_input_button_event(
                             }
                         }
                     }
+                    println!("PRE SENDING MSG TO SERVER!");
                     client_clone.msg(&user_input, chat_history_label);
                     // Some commands require aditiona logic post sending
                     let index = get_space_index(&user_input);
@@ -220,16 +224,16 @@ pub fn main_chatroom_window_delete_event(
 }
 
 pub fn close_error_button_event(
-    error_explaination_label: &Label,
-    main_error_window: &ApplicationWindow,
+    error_label: &Label,
+    error_window: &ApplicationWindow,
     main_chatroom_window: &ApplicationWindow,
 ) {
-    if error_explaination_label.text() == "Server closed" {
-        main_error_window.close();
+    if error_label.text() == "Server closed" {
+        error_window.close();
         main_chatroom_window.connect_destroy(|_| exit(0));
-        main_error_window.connect_destroy(|_| exit(0));
+        error_window.connect_destroy(|_| exit(0));
     }
-    main_error_window.hide();
+    error_window.hide();
 }
 
 pub type ChannelCreationAcceptButtonWidgets = (
@@ -440,6 +444,7 @@ pub type SubmitRegisterButtonWidgets = (
     ApplicationWindow,
     ApplicationWindow,
     ApplicationWindow,
+    ApplicationWindow,
 );
 
 pub fn submit_register_button_event(
@@ -454,8 +459,8 @@ pub fn submit_register_button_event(
         register_password_input,
         register_hostname_input,
         register_port_input,
-        error_explaination_label,
-        main_error_window,
+        error_label,
+        error_window,
         main_chatroom_window,
         main_register_window,
         chat_history_label,
@@ -465,6 +470,7 @@ pub fn submit_register_button_event(
         channel_key_window,
         dcc_main_connection_window,
         main_login_window,
+        dcc_main_save_file_window,
     ) = widgets;
 
     let nickname = register_nickname_input.text().to_string();
@@ -479,8 +485,8 @@ pub fn submit_register_button_event(
         || !is_a_valid_nickname(&nickname)
         || !is_valid_ip_v4(&hostname)
     {
-        error_explaination_label.set_label("Check out there aren't any empty fields, the IP is valid and Nick has less than 9 characters");
-        main_error_window.show();
+        let error_msg = "Check out there aren't any empty fields, the IP is valid and Nick has less than 9 characters".to_string();
+        show_error(&error_msg, error_window, error_label);
     } else if let Ok(mut client_lock) = client.lock() {
         if client_lock.socket.is_some() {
             if let Err(e) = client_lock.login(&nickname, &password) {
@@ -493,8 +499,8 @@ pub fn submit_register_button_event(
                         println!("{:?}", e);
                     }
                     let client_clone = client.clone();
-                    receiver_messages.attach(None, glib::clone!(@weak client_clone, @weak chat_history_label, @weak dcc_main_connection_window => @default-return glib::Continue(true), move |message|
-                    message_receiver_function(message, client_clone, dcc_main_connection_window, chat_history_label)
+                    receiver_messages.attach(None, glib::clone!(@weak client_clone, @weak dcc_main_save_file_window, @weak chat_history_label, @weak dcc_main_connection_window => @default-return glib::Continue(true), move |message|
+                    message_receiver_function(message, client_clone, dcc_main_connection_window, dcc_main_save_file_window, chat_history_label)
                     ));
                     let client_clone = client.clone();
                     receiver_reply.attach(None, glib::clone!(@weak client_clone ,@weak main_register_window, @weak chat_history_label, @weak nicks_tree, @weak channels_tree, @weak main_chatroom_window, @weak main_login_window, @weak register_username_input, @weak register_realname_input, @weak register_server_input, @weak register_hostname_input, @weak register_port_input => @default-return glib::Continue(true), move |text|
@@ -512,16 +518,16 @@ pub fn submit_register_button_event(
                         reply_receiver_function(client_clone, text, widgets)
                         ));
                     let client_clone = client.clone();
-                    receiver_error.attach(None, glib::clone!(@weak client_clone, @weak nickname_collision_window, @weak channel_key_window, @weak error_explaination_label, @weak main_error_window => @default-return glib::Continue(true), move |text|
-                        error_receiver_function(client_clone, text, nickname_collision_window, channel_key_window, error_explaination_label, main_error_window)
+                    receiver_error.attach(None, glib::clone!(@weak client_clone, @weak nickname_collision_window, @weak channel_key_window, @weak error_label, @weak error_window => @default-return glib::Continue(true), move |text|
+                        error_receiver_function(client_clone, text, nickname_collision_window, channel_key_window, error_label, error_window)
                         ));
                 }
                 Err(e) => {
                     println!("Error: {:?}", e);
-                    error_explaination_label.set_label(
-                        "Couldn't connect to server. Either is closed or the IP written is wrong",
-                    );
-                    main_error_window.show();
+                    let error_msg =
+                        "Couldn't connect to server. Either is closed or the IP written is wrong"
+                            .to_string();
+                    show_error(&error_msg, error_window, error_label);
                 }
             }
         }
@@ -532,6 +538,7 @@ pub type LoginButtonWidgets = (
     Entry,
     Entry,
     Entry,
+    Entry,
     Label,
     ApplicationWindow,
     ApplicationWindow,
@@ -548,6 +555,7 @@ pub type LoginButtonWidgets = (
     Entry,
     Entry,
     Entry,
+    ApplicationWindow,
 );
 
 pub fn login_button_event(client: &Arc<Mutex<InterfaceHandler>>, widgets: &LoginButtonWidgets) {
@@ -555,8 +563,9 @@ pub fn login_button_event(client: &Arc<Mutex<InterfaceHandler>>, widgets: &Login
         nickname_input,
         password_input,
         address_input,
-        error_explaination_label,
-        main_error_window,
+        hostname_login_entry,
+        error_label,
+        error_window,
         main_chatroom_window,
         main_register_window,
         chat_history_label,
@@ -571,20 +580,23 @@ pub fn login_button_event(client: &Arc<Mutex<InterfaceHandler>>, widgets: &Login
         register_server_input,
         register_hostname_input,
         register_port_input,
+        dcc_main_save_file_window,
     ) = widgets;
 
     let nickname = nickname_input.text().to_string();
     let address = address_input.text().to_string();
     let password = password_input.text().to_string();
+    let hostname = hostname_login_entry.text().to_string();
     if nickname.is_empty()
         || password.is_empty()
         || address.is_empty()
         || !is_a_valid_nickname(&nickname)
-    // || !is_valid_ip_v4(&ip) TODO: is_a_valid_address
     {
-        error_explaination_label.set_label("Check out there aren't any empty fields, the IP is valid and Nick has less than 9 characters");
-        main_error_window.show();
+        let err_msg =  "Check out there aren't any empty fields, the IP is valid and Nick has less than 9 characters".to_string();
+        show_error(&err_msg, error_window, error_label);
     } else if let Ok(mut client_lock) = client.lock() {
+        client_lock.hostname = Some(hostname);
+        client_lock.nickname = Some(nickname.to_string());
         if client_lock.socket.is_some() {
             if let Err(e) = client_lock.login(&nickname, &password) {
                 println!("{:?}", e);
@@ -596,8 +608,8 @@ pub fn login_button_event(client: &Arc<Mutex<InterfaceHandler>>, widgets: &Login
                         println!("{:?}", e);
                     }
                     let client_clone = client.clone();
-                    receiver_messages.attach(None, glib::clone!(@weak client_clone, @weak chat_history_label, @weak dcc_main_connection_window => @default-return glib::Continue(true), move |message|
-                    message_receiver_function(message, client_clone, dcc_main_connection_window, chat_history_label)
+                    receiver_messages.attach(None, glib::clone!(@weak client_clone, @weak dcc_main_save_file_window, @weak chat_history_label, @weak dcc_main_connection_window => @default-return glib::Continue(true), move |message|
+                    message_receiver_function(message, client_clone, dcc_main_connection_window, dcc_main_save_file_window, chat_history_label)
                     ));
                     let client_clone = client.clone();
                     receiver_reply.attach(None, glib::clone!(@weak client_clone, @weak main_register_window, @weak chat_history_label, @weak nicks_tree, @weak channels_tree, @weak main_chatroom_window, @weak main_login_window, @weak register_username_input, @weak register_realname_input, @weak register_server_input, @weak register_hostname_input, @weak register_port_input => @default-return glib::Continue(true), move |text|
@@ -615,16 +627,16 @@ pub fn login_button_event(client: &Arc<Mutex<InterfaceHandler>>, widgets: &Login
                         reply_receiver_function(client_clone, text, widgets)
                         ));
                     let client_clone = client.clone();
-                    receiver_error.attach(None, glib::clone!(@weak client_clone, @weak nickname_collision_window, @weak channel_key_window, @weak error_explaination_label, @weak main_error_window => @default-return glib::Continue(true), move |text|
-                        error_receiver_function(client_clone, text, nickname_collision_window, channel_key_window, error_explaination_label, main_error_window)
+                    receiver_error.attach(None, glib::clone!(@weak client_clone, @weak nickname_collision_window, @weak channel_key_window, @weak error_label, @weak error_window => @default-return glib::Continue(true), move |text|
+                        error_receiver_function(client_clone, text, nickname_collision_window, channel_key_window, error_label, error_window)
                         ));
                 }
                 Err(e) => {
                     println!("Error: {:?}", e);
-                    error_explaination_label.set_label(
-                        "Couldn't connect to server. Either is closed or the IP written is wrong",
-                    );
-                    main_error_window.show();
+                    let err_msg =
+                        "Couldn't connect to server. Either is closed or the IP written is wrong"
+                            .to_string();
+                    show_error(&err_msg, error_window, error_label);
                 }
             }
         }

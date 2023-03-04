@@ -5,6 +5,16 @@ pub mod file_manager;
 const DCC_WRAPPER: [u8; 1] = [1u8];
 const BYTE_ONE: u8 = 1u8;
 
+/// Struct used to save data from send message
+pub struct DccSendData {
+    pub ip: String,
+    pub port: String,
+    pub address: String,
+    pub sender_file_path: String,
+    pub own_file_path: Option<String>,
+    pub file_size: usize,
+}
+
 /// This type represents the files name, size, position and if the file should be compressed
 pub type FileTransferData = (Option<String>, Option<usize>, Option<u64>);
 
