@@ -1,4 +1,7 @@
-use super::{received_dcc_close, DccTypes, file_manager::{open_file, open_file_for_download}};
+use super::{
+    file_manager::{open_file, open_file_for_download},
+    received_dcc_close, DccTypes,
+};
 use crate::{
     errors::{DccError, InternalServerError},
     parser::remove_crlf,
@@ -33,7 +36,11 @@ pub fn handle(
             println!("Size: {:?}", size);
             println!("Position: {:?}", position);
             std::thread::spawn(move || {
-                file_transfer(channel, stream, name, size, position, is_receiving_end)
+                if let Err(e) =
+                    file_transfer(channel, stream, name, size, position, is_receiving_end)
+                {
+                    println!("Failed to transfer file with error: {:?}", e);
+                }
             });
         }
         DccTypes::RESUME((name, size, position)) => {
@@ -42,7 +49,11 @@ pub fn handle(
             println!("Size: {:?}", size);
             println!("Position: {:?}", position);
             std::thread::spawn(move || {
-                file_transfer(channel, stream, name, size, position, is_receiving_end)
+                if let Err(e) =
+                    file_transfer(channel, stream, name, size, position, is_receiving_end)
+                {
+                    println!("Failed to transfer file with error: {:?}", e);
+                }
             });
         }
         DccTypes::CLOSE => dcc_close(stream),
@@ -59,8 +70,19 @@ fn dcc_chat(channel: (Receiver<String>, Sender<String>), stream: Arc<Mutex<TcpSt
 
 fn dcc_close(stream: Arc<Mutex<TcpStream>>) {
     if let Ok(stream) = stream.lock() {
-        shutdown_stream(&stream);
+        if shutdown_stream(&stream).is_err() {
+            println!("Failed to shutdown stream at DCC CLOSE");
+        }
     }
+}
+
+fn shutdown_stream(stream: &TcpStream) -> Result<(), InternalServerError> {
+    if stream.shutdown(std::net::Shutdown::Both).is_err() {
+        return Err(InternalServerError::DccError(
+            DccError::ErrClosingConnectionFailed,
+        ));
+    }
+    Ok(())
 }
 
 fn file_transfer(
@@ -79,15 +101,6 @@ fn file_transfer(
         }
     }
     Ok(())
-}
-
-fn shutdown_stream(stream: &TcpStream) {
-    if let Err(error) = stream.shutdown(std::net::Shutdown::Both) {
-        println!(
-            "Error when trying to shutdown peer to peer stream: {:?}",
-            error
-        );
-    }
 }
 
 fn open_and_send_file(
@@ -151,23 +164,6 @@ fn download_file(
                         DccError::ErrWritingToUiChannelFailed,
                     ));
                 }
-                let mut condicion_de_corte = false;
-                for character in buffer {
-                    if character == 97 {
-                        println!("Encuenta la a");
-                        condicion_de_corte = true;
-                    }
-                }
-                if condicion_de_corte {
-                    println!("CORTA!");
-                    break;
-                }
-
-
-                // if bytes_count >= 7 * MB {
-                //     break;
-                // }
-
                 buffer = vec![0; FILE_CHUNK];
             }
             Err(e) => {
@@ -177,7 +173,7 @@ fn download_file(
         }
     }
     notify_ui_to_resume_download(bytes_count, size, &ui_sender)?;
-    shutdown_stream(stream);
+    shutdown_stream(stream)?;
     Ok(())
 }
 
@@ -188,9 +184,7 @@ fn notify_ui_to_resume_download(
 ) -> Result<(), InternalServerError> {
     if bytes_count < file_size {
         println!("File was not completely downloaded");
-        println!("Bytes count4 = {}", bytes_count);
-        if let Err(error) = ui_sender.send("DCC RESUME".to_string()) {
-            println!("Error while writing to ui sender {:?}", error);
+        if ui_sender.send("DCC RESUME".to_string()).is_err() {
             return Err(InternalServerError::DccError(
                 DccError::ErrWritingToUiChannelFailed,
             ));
@@ -224,7 +218,9 @@ fn read_from_peer(peer: &TcpStream, ui_sender: Sender<String>) {
         }
         buf = remove_crlf(&buf).to_string();
         if ui_sender.send(buf.to_owned()).is_err() || received_dcc_close(&buf) {
-            shutdown_stream(peer);
+            if shutdown_stream(peer).is_err() {
+                println!("Failed to shutdown stream when reading from peer at DCC CHAT");
+            }
             break;
         }
         buf.clear();

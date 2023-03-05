@@ -120,6 +120,7 @@ mod names_tests {
     fn test_get_required_names() {
         let channel_01 = Channel {
             members: vec!["mickey_mouse".to_string(), "donald_duck".to_string()],
+            name: "test_channel".to_string(),
             key: Some("first_channel".to_string()),
             topic: "some_topic".to_string(),
             is_invite_only: true,

@@ -1,13 +1,14 @@
 use crate::errors::error_res::{
     ERR_ALREADYREGISTRED, ERR_BADCHANNELKEY, ERR_CHANOPRIVSNEEDED, ERR_CLONE, ERR_CONNECTIONTOROOT,
-    ERR_DCC_CONNECTION_FAILED, ERR_DCC_OPENING_CONNECTION_FAILED, ERR_DCC_WRITING_TO_PEER_FAILED,
+    ERR_DCC_CLOSING_CONNECTION_FAILED, ERR_DCC_COMPRESSING_FILE_FAILED, ERR_DCC_CONNECTION_FAILED,
+    ERR_DCC_OPENING_CONNECTION_FAILED, ERR_DCC_WRITING_TO_PEER_FAILED,
     ERR_DCC_WRITING_TO_UI_CHANNEL_FAILED, ERR_INVALIDARGUMENTS, ERR_INVALIDUSERLIMIT,
     ERR_INVITEONLYCHAN, ERR_LOCK, ERR_LOOPROOTCONNECTION, ERR_NEEDMOREPARAMS, ERR_NICKCOLLISION,
     ERR_NICK_IN_USE, ERR_NONICKNAMEGIVEN, ERR_NOOPERHOST, ERR_NORECIPIENT, ERR_NOSUCHCHANNEL,
     ERR_NOSUCHNICK, ERR_NOTEXTTOSEND, ERR_NOTONCHANNEL, ERR_NOTONROOTSERVER, ERR_OPENINGFILE,
     ERR_PASSNEEDEDFIRST, ERR_PASSWDMISMATCH, ERR_RUNNINGSERVER, ERR_SENDINGSIGNALTOROOT,
     ERR_SENDSIGNAL, ERR_SEND_RES, ERR_SERVERALREADYCONNECTED, ERR_SERVERMSGFAILED, ERR_UNKNOWNMODE,
-    ERR_USERONCHANNEL, ERR_USERSDONTMATCH, ERR_WRITINGFILE, ERR_DCC_COMPRESSING_FILE_FAILED
+    ERR_USERONCHANNEL, ERR_USERSDONTMATCH, ERR_WRITINGFILE,
 };
 use std::fmt;
 
@@ -87,6 +88,9 @@ impl fmt::Display for DccError {
                 write!(f, "{ERR_DCC_WRITING_TO_UI_CHANNEL_FAILED}")
             }
             DccError::ErrCompressingFileFailed => write!(f, "{ERR_DCC_COMPRESSING_FILE_FAILED}"),
+            DccError::ErrClosingConnectionFailed => {
+                write!(f, "{ERR_DCC_CLOSING_CONNECTION_FAILED}")
+            }
         }
     }
 }
@@ -94,11 +98,11 @@ impl fmt::Display for DccError {
 impl fmt::Display for InternalServerError {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
-            InternalServerError::MessageError(_) => write!(f, "An error message ocurred"),
-            InternalServerError::ServerError(_) => write!(f, "A server error ocurred"),
-            InternalServerError::SystemError(_) => write!(f, "A system error ocurred"),
-            InternalServerError::FileError(_) => write!(f, "A file error ocurred"),
-            InternalServerError::DccError(_) => write!(f, "A file error ocurred"),
+            InternalServerError::MessageError(message) => write!(f, "{}", message),
+            InternalServerError::ServerError(message) => write!(f, "{}", message),
+            InternalServerError::SystemError(message) => write!(f, "{}", message),
+            InternalServerError::FileError(message) => write!(f, "{}", message),
+            InternalServerError::DccError(message) => write!(f, "{}", message),
         }
     }
 }

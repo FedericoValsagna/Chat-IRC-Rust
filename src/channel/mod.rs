@@ -13,6 +13,7 @@ use std::{
 pub struct Channel {
     // TODO: Add channel name attribute
     pub members: Vec<String>,
+    pub name: String,
     pub key: Option<String>,
     pub topic: String,
     pub is_invite_only: bool,
@@ -32,7 +33,7 @@ pub type ChannelMap = Arc<Mutex<HashMap<String, Option<Channel>>>>;
 
 impl Channel {
     /// Creates an instance of a channel
-    pub fn new(key: Option<String>, initial_member: &String) -> Channel {
+    pub fn new(key: Option<String>, initial_member: &str, name: &str) -> Channel {
         let mut members = Vec::new();
         let mut operators = HashSet::<String>::new();
         let topic = "".to_string();
@@ -45,6 +46,7 @@ impl Channel {
 
         Self {
             members,
+            name: name.to_string(),
             key,
             topic,
             is_invite_only: false,
@@ -83,8 +85,8 @@ mod channel_tests {
 
     #[test]
     fn add_member_to_channel() {
-        let member1 = "test_member".to_string();
-        let mut new_channel = Channel::new(None, &member1);
+        let member1 = "test_member";
+        let mut new_channel = Channel::new(None, member1, "test_channel");
         let member2 = "test_member_2";
         new_channel.add(member2);
         assert!(new_channel.members.len() == 2);
@@ -94,8 +96,8 @@ mod channel_tests {
 
     #[test]
     fn remove_member_from_channel() {
-        let member1 = "test_member".to_string();
-        let mut new_channel = Channel::new(None, &member1);
+        let member1 = "test_member";
+        let mut new_channel = Channel::new(None, member1, "test_channel");
         let member2 = "test_member_2";
         new_channel.add(member2);
         assert!(new_channel.members.len() == 2);
@@ -107,8 +109,8 @@ mod channel_tests {
 
     #[test]
     fn ban_member_from_channel() {
-        let member1 = "test_member".to_string();
-        let mut new_channel = Channel::new(None, &member1);
+        let member1 = "test_member";
+        let mut new_channel = Channel::new(None, member1, "test_channel");
         let member2 = "test_member_2";
         new_channel.add(member2);
         assert!(new_channel.members.len() == 2);

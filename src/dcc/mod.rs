@@ -1,10 +1,11 @@
 pub mod connection;
-pub mod handler;
 pub mod file_manager;
+pub mod handler;
 
 const DCC_WRAPPER: [u8; 1] = [1u8];
 const BYTE_ONE: u8 = 1u8;
 
+/// Struct used to save data from send message
 pub struct DccSendData {
     pub ip: String,
     pub port: String,
