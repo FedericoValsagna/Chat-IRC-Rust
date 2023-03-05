@@ -156,7 +156,7 @@ If we want to start a secure peer to peer connection between clients, we need to
   ![peer_chat](./assets/peer_chat.jpeg)
   
   
-  #### DCC SEND
+  #### File compression & DCC SEND
   
   You can also send files through peer to peer connections. If you click the "Upload" button, you should be able to see the following view:
  
@@ -166,6 +166,8 @@ If we want to start a secure peer to peer connection between clients, we need to
  The receiver of the file can choose where they want to save the incoming file (choose path). They will see this view:
  
  ![file_receiver](./assets/save_file.jpeg)
+ 
+  If you want to zip files you can click on the "zip" button to compress a file. We have used an external [crate](https://crates.io/crates/zip) for this ability.
  
  #### DCC RESUME
  
@@ -181,10 +183,5 @@ If we want to start a secure peer to peer connection between clients, we need to
  #### DCC CLOSE
  
  To close the peer connection it will just be enough to close the window. This will kill the CTC connection.
- 
- 
- #### DCC ZIP
- 
- If you want to zip files you can click on the "zip" button to compress a file.
  
  
