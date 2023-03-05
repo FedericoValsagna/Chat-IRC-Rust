@@ -240,38 +240,39 @@ pub fn dcc_main_connection_widgets(builder: &gtk::Builder) -> Option<(Button, Bu
     Some((dcc_button_accept, dcc_button_cancel))
 }
 
-pub fn dcc_chat_main_widgets(
-    builder: &gtk::Builder,
-) -> Option<(Label, Label, Entry, Button, Button)> {
+pub fn dcc_chat_main_widgets(builder: &gtk::Builder) -> Option<(Label, Label, Entry, Button)> {
     let name_of_peer = builder.object("name_of_peer")?;
     let dcc_chat_history = builder.object("dcc_chat_history")?;
     let dcc_chat_input = builder.object("dcc_chat_input")?;
     let button_send_dcc = builder.object("button_send_dcc")?;
-    let button_send_file = builder.object("button_send_file")?;
 
     Some((
         name_of_peer,
         dcc_chat_history,
         dcc_chat_input,
         button_send_dcc,
-        button_send_file,
     ))
 }
 
-pub fn dcc_port_enter_window_widgets(builder: &gtk::Builder) -> Option<(Entry, Button)> {
+pub fn dcc_port_enter_window_widgets(builder: &gtk::Builder) -> Option<(Entry, Button, Button)> {
     let dcc_port_entry = builder.object("dcc_port_entry")?;
-    let dcc_port_button = builder.object("dcc_port_button")?;
-    Some((dcc_port_entry, dcc_port_button))
+    let dcc_port_accept = builder.object("dcc_port_accept")?;
+    let dcc_port_cancel = builder.object("dcc_port_cancel")?;
+    Some((dcc_port_entry, dcc_port_accept, dcc_port_cancel))
 }
 
-pub fn dcc_main_choose_file_widgets(builder: &gtk::Builder) -> Option<(Entry, Entry, Button)> {
+pub fn dcc_main_choose_file_widgets(
+    builder: &gtk::Builder,
+) -> Option<(Entry, Entry, Button, Button)> {
     let choose_file_port_entry = builder.object("choose_file_port")?;
     let choose_file_entry = builder.object("choose_file_input")?;
-    let choose_file_button = builder.object("choose_file_button")?;
+    let choose_file_accept = builder.object("choose_file_accept")?;
+    let choose_file_cancel = builder.object("choose_file_cancel")?;
     Some((
         choose_file_port_entry,
         choose_file_entry,
-        choose_file_button,
+        choose_file_accept,
+        choose_file_cancel,
     ))
 }
 
@@ -281,10 +282,11 @@ pub fn dcc_main_downloading_widgets(builder: &gtk::Builder) -> Option<(Label, Bu
     Some((dcc_porcentage_label, dcc_download_button))
 }
 
-pub fn dcc_main_save_file(builder: &gtk::Builder) -> Option<(Entry, Button)> {
+pub fn dcc_main_save_file(builder: &gtk::Builder) -> Option<(Entry, Button, CheckButton)> {
     let save_file_entry = builder.object("save_file_input")?;
     let save_file_button = builder.object("save_file_button")?;
-    Some((save_file_entry, save_file_button))
+    let save_file_zip_checkbutton = builder.object("save_file_zip_checkbutton")?;
+    Some((save_file_entry, save_file_button, save_file_zip_checkbutton))
 }
 /// Sets the application for all the windows of the application
 pub fn windows_application_setup(
