@@ -66,9 +66,7 @@ pub fn open_file_for_download(
 
 /// Receives the name of the file to be zipped and returns the name
 /// of the new zip file to be written to
-fn create_zip_file(
-    filename: &str,
-) -> Result<(String, ZipWriter<File>), InternalServerError> {
+fn create_zip_file(filename: &str) -> Result<(String, ZipWriter<File>), InternalServerError> {
     let zip_filename = filename
         .split('.')
         .next()
@@ -115,7 +113,12 @@ fn walk_directories(
     Ok(())
 }
 
-fn write_file_to_zip(file_path: &str, path_to_compress: &str, zip: &mut ZipWriter<File>, options: &FileOptions) -> io::Result<()> {
+fn write_file_to_zip(
+    file_path: &str,
+    path_to_compress: &str,
+    zip: &mut ZipWriter<File>,
+    options: &FileOptions,
+) -> io::Result<()> {
     let mut buffer = vec![0; FILE_CHUNK];
     let mut file = File::open(file_path)?;
     while let Ok(bytes_read) = file.read(&mut buffer) {
