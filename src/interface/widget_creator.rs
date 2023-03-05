@@ -240,9 +240,7 @@ pub fn dcc_main_connection_widgets(builder: &gtk::Builder) -> Option<(Button, Bu
     Some((dcc_button_accept, dcc_button_cancel))
 }
 
-pub fn dcc_chat_main_widgets(
-    builder: &gtk::Builder,
-) -> Option<(Label, Label, Entry, Button)> {
+pub fn dcc_chat_main_widgets(builder: &gtk::Builder) -> Option<(Label, Label, Entry, Button)> {
     let name_of_peer = builder.object("name_of_peer")?;
     let dcc_chat_history = builder.object("dcc_chat_history")?;
     let dcc_chat_input = builder.object("dcc_chat_input")?;
@@ -263,7 +261,9 @@ pub fn dcc_port_enter_window_widgets(builder: &gtk::Builder) -> Option<(Entry, B
     Some((dcc_port_entry, dcc_port_accept, dcc_port_cancel))
 }
 
-pub fn dcc_main_choose_file_widgets(builder: &gtk::Builder) -> Option<(Entry, Entry, Button, Button)> {
+pub fn dcc_main_choose_file_widgets(
+    builder: &gtk::Builder,
+) -> Option<(Entry, Entry, Button, Button)> {
     let choose_file_port_entry = builder.object("choose_file_port")?;
     let choose_file_entry = builder.object("choose_file_input")?;
     let choose_file_accept = builder.object("choose_file_accept")?;
@@ -272,7 +272,7 @@ pub fn dcc_main_choose_file_widgets(builder: &gtk::Builder) -> Option<(Entry, En
         choose_file_port_entry,
         choose_file_entry,
         choose_file_accept,
-        choose_file_cancel
+        choose_file_cancel,
     ))
 }
 

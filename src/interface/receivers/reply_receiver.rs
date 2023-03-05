@@ -29,7 +29,7 @@ pub fn reply_receiver_function(
     client: Arc<Mutex<InterfaceHandler>>,
     text: String,
     widgets: Widgets,
-    is_registration: bool
+    is_registration: bool,
 ) -> glib::Continue {
     let (
         chat_history_label,
@@ -65,7 +65,6 @@ pub fn reply_receiver_function(
                         &main_chatroom_window,
                         &main_register_window,
                     );
-                    // SEND USER MSG
                     let username = register_username_input.text().to_string();
                     let realname = register_realname_input.text().to_string();
                     let server = register_server_input.text().to_string();

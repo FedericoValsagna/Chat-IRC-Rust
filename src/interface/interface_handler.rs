@@ -417,7 +417,6 @@ impl InterfaceHandler {
     }
 
     pub fn accept_private_chat(&mut self) -> Option<Receiver<String>> {
-        println!("Entra en apc");
         if let (Some(address), Some(nickname)) =
             (&self.address_to_dcc.clone(), &self.nickname_to_dcc.clone())
         {
@@ -440,10 +439,8 @@ impl InterfaceHandler {
             if let Ok(()) = connect_to_peer(address, dcc_type, (receiver_dcc, sender_dcc)) {
                 return Some(receiver_ui);
             }
-            println!("Falla 1");
             return None;
         }
-        println!("Falla 2");
         None
     }
 
@@ -453,9 +450,6 @@ impl InterfaceHandler {
         file_size: usize,
         port: String,
     ) -> Option<(Receiver<String>, String)> {
-        println!("Entra a start_file_sending.");
-        println!("File path: {:?}", file_path);
-        println!("File size: {:?}", file_size);
         if let (Some(nick), Some(ip)) =
             (&self.current_selected_chat.clone(), &self.hostname.clone())
         {
@@ -512,7 +506,6 @@ impl InterfaceHandler {
             });
             let file_extension = file_extension_from(sender_file_path);
             let file_path = format!("{}{}", file_path, file_extension);
-            println!("EL PATH QUE SE ESTA GUARDANDO ES: {:?}", file_path);
             let dcc_type = DccTypes::SEND((Some(file_path), Some(*file_size), None));
             if let Ok(()) = connect_to_peer(address, dcc_type, (receiver_dcc, sender_dcc)) {
                 return Some((receiver_ui, sender_nickname.to_string()));
@@ -552,11 +545,6 @@ impl InterfaceHandler {
                 &file_position,
             );
             self.send_message(&message).unwrap();
-
-            println!("INFO PREAWAIT");
-            println!("PATH: {:?}", file_path);
-            println!("SIZE: {:?}", file_size);
-            println!("POSITION: {:?}", file_position);
 
             let address = format!("{}:{}", ip, port);
             let dcc_type = DccTypes::RESUME((

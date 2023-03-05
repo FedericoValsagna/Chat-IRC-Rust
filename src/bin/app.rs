@@ -433,10 +433,12 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
 
         };
     }));
-    dcc_port_cancel.connect_clicked(glib::clone!(@weak dcc_port_enter_window, @weak dcc_port_entry => move |_|{
-        dcc_port_entry.set_text("");
-        dcc_port_enter_window.hide();
-    }));
+    dcc_port_cancel.connect_clicked(
+        glib::clone!(@weak dcc_port_enter_window, @weak dcc_port_entry => move |_|{
+            dcc_port_entry.set_text("");
+            dcc_port_enter_window.hide();
+        }),
+    );
 
     save_file_button.connect_clicked(glib::clone!(@weak application ,@weak client, @weak chat_history_label, @weak save_file_entry, @weak dcc_porcentage_label, @weak dcc_main_downloading_window => move |_| {
         let client_clone = client.clone();
@@ -483,14 +485,12 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         if have_to_zip {
             if let Ok(new_file_name) = compress_file(&file_name) {
                 file_name = new_file_name;
-                println!("Comprime bien el archivo. Nombre de nuevo archivo: {:?}", file_name);
             } else {
                 show_error("Couldn't compress into Zip", &main_error_window, &error_explaination_label);
                 return;
             }
         }
         if let (Ok(file_metadata), Ok(mut client)) = (fs::metadata(&file_name), client.lock()) {
-            println!("Entra bien pos compresion");
             let file_size = file_metadata.len() as usize;
             if let Some((receiver, _nickname)) = client.start_file_sending(file_name, file_size, port) {
                 receiver.attach(None, move |_| {
@@ -556,5 +556,3 @@ fn create_dcc_chat_window(
     }));
     (window, chat_history, top_nick)
 }
-
-
