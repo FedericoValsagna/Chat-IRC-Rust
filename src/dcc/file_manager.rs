@@ -121,11 +121,11 @@ fn write_file_to_zip(
 ) -> io::Result<()> {
     let mut buffer = vec![0; FILE_CHUNK];
     let mut file = File::open(file_path)?;
+    zip.start_file(path_to_compress, *options)?;
     while let Ok(bytes_read) = file.read(&mut buffer) {
         if bytes_read < 1 {
             break;
         }
-        zip.start_file(path_to_compress, *options)?;
         zip.write_all(&buffer[..bytes_read])?;
         buffer = vec![0; FILE_CHUNK];
     }
