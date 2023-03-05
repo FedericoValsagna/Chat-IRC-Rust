@@ -411,6 +411,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         if let Ok(mut client) = client.lock() {
             dcc_port_enter_window.hide();
             let receiver = client.start_private_chat(dcc_port_entry.text().to_string());
+            dcc_port_entry.set_text("");
             if let Some((receiver, nickname)) = receiver {
                 let (window, dcc_chats, top_nick) = create_dcc_chat_window(client_clone, &application, &nickname);
                 receiver.attach(None, glib::clone!(@weak window, @weak dcc_chats, @weak top_nick => @default-return glib::Continue(false), move |message| {
@@ -432,6 +433,10 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
 
         };
     }));
+    dcc_port_cancel.connect_clicked(glib::clone!(@weak dcc_port_enter_window, @weak dcc_port_entry => move |_|{
+        dcc_port_entry.set_text("");
+        dcc_port_enter_window.hide();
+    }));
 
     save_file_button.connect_clicked(glib::clone!(@weak application ,@weak client, @weak chat_history_label, @weak save_file_entry, @weak dcc_porcentage_label, @weak dcc_main_downloading_window => move |_| {
         let client_clone = client.clone();
@@ -440,6 +445,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             dcc_porcentage_label.set_text("0%");
             dcc_main_downloading_window.show();
             let mut own_file_path = save_file_entry.text().to_string();
+            save_file_entry.set_text("");
             let receiver = client.accept_file(own_file_path.to_string());
             if let Some((receiver, sender_nick)) = receiver {
                 if let Some(client_data) = client.dcc_send_data.get_mut(&sender_nick) {
@@ -471,6 +477,9 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         let port = choose_file_port_entry.text().to_string();
         let mut file_name = choose_file_entry.text().to_string();
         let have_to_zip = save_file_zip_checkbutton.is_active();
+        save_file_zip_checkbutton.set_active(false);
+        choose_file_entry.set_text("");
+        choose_file_port_entry.set_text("");
         if have_to_zip {
             if let Ok(new_file_name) = compress_file(&file_name) {
                 file_name = new_file_name;
@@ -492,20 +501,16 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             show_error("Invalid file path", &main_error_window, &error_explaination_label);
         };
     }));
+
+    choose_file_cancel.connect_clicked(glib::clone!(@weak dcc_main_choose_file_window => move |_|{
+        dcc_main_choose_file_window.hide();
+    }));
+
     dcc_download_button.connect_clicked(
         glib::clone!(@weak dcc_main_downloading_window  => move |_| {
             dcc_main_downloading_window.hide()
         }),
     );
-
-
-    dcc_port_cancel.connect_clicked(glib::clone!(@weak dcc_port_enter_window => move |_|{
-        dcc_port_enter_window.hide();
-    }));
-
-    choose_file_cancel.connect_clicked(glib::clone!(@weak dcc_main_choose_file_window => move |_|{
-        dcc_main_choose_file_window.hide();
-    }));
 }
 
 fn create_dcc_chat_window(
