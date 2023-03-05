@@ -11,7 +11,7 @@ use zip::{write::FileOptions, ZipWriter};
 /// Returns the name of the compressed file.
 pub fn compress_file(filename: &str) -> Result<String, InternalServerError> {
     let options = FileOptions::default().compression_method(zip::CompressionMethod::Stored);
-    let (zip_filename, mut zip) = create_zip_file(filename, &options)?;
+    let (zip_filename, mut zip) = create_zip_file(filename)?;
     let mut path_buffer = PathBuf::new();
     path_buffer.push(filename);
     if walk_directories(filename, &path_buffer, &mut zip, &options).is_err() {
@@ -68,7 +68,6 @@ pub fn open_file_for_download(
 /// of the new zip file to be written to
 fn create_zip_file(
     filename: &str,
-    options: &FileOptions,
 ) -> Result<(String, ZipWriter<File>), InternalServerError> {
     let zip_filename = filename
         .split('.')
@@ -84,12 +83,7 @@ fn create_zip_file(
         ));
     }
     let zipped_file = zipped_file.unwrap();
-    let mut zip = ZipWriter::new(zipped_file);
-    if zip.start_file(filename, *options).is_err() {
-        return Err(InternalServerError::DccError(
-            DccError::ErrCompressingFileFailed,
-        ));
-    }
+    let zip = ZipWriter::new(zipped_file);
     Ok((zip_filename, zip))
 }
 
