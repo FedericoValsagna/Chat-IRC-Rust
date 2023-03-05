@@ -31,10 +31,6 @@ pub fn handle(
     match dcc_type {
         DccTypes::CHAT => dcc_chat(channel, stream),
         DccTypes::SEND((name, size, position)) => {
-            println!("Info entrante de DCC SEND");
-            println!("Name: {:?}", name);
-            println!("Size: {:?}", size);
-            println!("Position: {:?}", position);
             std::thread::spawn(move || {
                 if let Err(e) =
                     file_transfer(channel, stream, name, size, position, is_receiving_end)
@@ -44,10 +40,6 @@ pub fn handle(
             });
         }
         DccTypes::RESUME((name, size, position)) => {
-            println!("Info entrante de DCC RESUME");
-            println!("Name: {:?}", name);
-            println!("Size: {:?}", size);
-            println!("Position: {:?}", position);
             std::thread::spawn(move || {
                 if let Err(e) =
                     file_transfer(channel, stream, name, size, position, is_receiving_end)
@@ -139,26 +131,17 @@ fn download_file(
     let mut buffer = vec![0; FILE_CHUNK];
     let mut bytes_count = 0;
     let mut file = open_file_for_download(filename, &mut bytes_count, position)?;
-    println!("Info pre lectura, pos apertura");
-    println!("Bytes count0: {}", bytes_count);
-    println!("Position: {:?}", position);
     loop {
         match reader.read(&mut buffer) {
             Ok(bytes_read) => {
-                println!("Bytes read = {}", bytes_read);
                 if bytes_read < 1 {
-                    println!("Break 1");
-                    println!("Bytes count1 = {}", bytes_count);
                     break;
                 }
                 if file.write_all(&buffer[..bytes_read]).is_err() {
-                    println!("Break 2");
-                    println!("Bytes count2 = {}", bytes_count);
                     break;
                 }
                 bytes_count += bytes_read;
                 let download_percentage = bytes_count * 100 / size;
-                println!("Bytes count3 = {}", bytes_count);
                 if ui_sender.send(format!("{}", download_percentage)).is_err() {
                     return Err(InternalServerError::DccError(
                         DccError::ErrWritingToUiChannelFailed,

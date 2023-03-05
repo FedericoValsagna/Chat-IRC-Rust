@@ -114,8 +114,6 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
 
     let (dcc_button_accept, dcc_button_cancel) =
         dcc_main_connection_widgets(&builder).expect("Corrupt XML File");
-    // let (_name_of_peer, dcc_chat_history, _dcc_chat_input, button_send_dcc, ) =
-    //     dcc_chat_main_widgets(&builder).expect("Corrupt XML File");
 
     let (dcc_port_entry, dcc_port_accept, dcc_port_cancel) =
         dcc_port_enter_window_widgets(&builder).expect("Corrupt XML File");

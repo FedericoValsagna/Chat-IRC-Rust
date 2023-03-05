@@ -630,13 +630,7 @@ pub fn build_dcc_resume_msg(
     file_path: String,
     port: String,
     file_position: &usize,
-    // have_to_compress: bool,
 ) -> String {
-    // if have_to_compress {
-    //     let mut file_parts = file_path.split('.');
-    //     let file_extensionless = file_parts.next().unwrap();
-    //     // file_path = format!("{}.zip", file_extensionless);
-    // }
     let dcc_msg = format!("DCC RESUME {} {} {}", file_path, port, file_position);
     let dcc_msg = wrap_dcc_message(&dcc_msg).unwrap();
     let msg = format!("PRIVMSG {} {}", nick, dcc_msg);
