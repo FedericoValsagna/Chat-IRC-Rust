@@ -98,11 +98,11 @@ impl fmt::Display for DccError {
 impl fmt::Display for InternalServerError {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
-            InternalServerError::MessageError(message) => write!(f, "{}", message.to_string()),
-            InternalServerError::ServerError(message) => write!(f, "{}", message.to_string()),
-            InternalServerError::SystemError(message) => write!(f, "{}", message.to_string()),
-            InternalServerError::FileError(message) => write!(f, "{}", message.to_string()),
-            InternalServerError::DccError(message) => write!(f, "{}", message.to_string()),
+            InternalServerError::MessageError(message) => write!(f, "{}", message),
+            InternalServerError::ServerError(message) => write!(f, "{}", message),
+            InternalServerError::SystemError(message) => write!(f, "{}", message),
+            InternalServerError::FileError(message) => write!(f, "{}", message),
+            InternalServerError::DccError(message) => write!(f, "{}", message),
         }
     }
 }

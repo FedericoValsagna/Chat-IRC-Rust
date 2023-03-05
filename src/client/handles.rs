@@ -407,8 +407,8 @@ pub fn handle_nick_msg(handler: &mut ClientHandler, data: NickMessage) {
             ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), reply);
         }
         Err(res) => {
-        let reply = ClientHandler::response_from(&res.to_string());
-        ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), reply);
+            let reply = ClientHandler::response_from(&res.to_string());
+            ClientHandler::send_response(&mut handler.client.socket.as_ref().unwrap(), reply);
         }
     }
 }
