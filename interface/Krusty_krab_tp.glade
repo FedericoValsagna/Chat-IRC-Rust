@@ -332,7 +332,7 @@
             <property name="can-focus">False</property>
             <property name="homogeneous">True</property>
             <child>
-              <object class="GtkButton" id="save_file_button1">
+              <object class="GtkButton" id="choose_file_accept">
                 <property name="label" translatable="yes">Accept</property>
                 <property name="visible">True</property>
                 <property name="can-focus">True</property>
@@ -346,7 +346,7 @@
               </packing>
             </child>
             <child>
-              <object class="GtkButton" id="save_file_cancel1">
+              <object class="GtkButton" id="choose_file_cancel">
                 <property name="label" translatable="yes">Cancel</property>
                 <property name="visible">True</property>
                 <property name="can-focus">True</property>
