@@ -198,6 +198,7 @@ mod topic_tests {
     use super::*;
     use crate::channel::Channel;
     use crate::channel::ChannelMap;
+    use crate::errors::error_res::ERR_CHANOPRIVSNEEDED;
 
     #[test]
     fn test_check_member() {
@@ -255,7 +256,7 @@ mod topic_tests {
                 result = res.0;
             }
         }
-        assert_eq!(result, "An error message ocurred");
+        assert_eq!(result, ERR_CHANOPRIVSNEEDED);
     }
 
     #[test]
