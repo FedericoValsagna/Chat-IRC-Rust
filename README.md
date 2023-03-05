@@ -158,7 +158,11 @@ If we want to start a secure peer to peer connection between clients, we need to
   
   #### File compression & DCC SEND
   
-  You can also send files through peer to peer connections. If you click the "Upload" button, you should be able to see the following view:
+  You can also send files through peer to peer connections. 
+  
+   Lets suppose you want to send a file named filename.txt located in the Downloads folder. You should enter the whole path: (/home/username/Downloads/filename.txt).
+  
+  If you click the "Upload" button, you should be able to see the following view:
  
   
    ![file_sending](./assets/file-sending.jpeg)
@@ -166,6 +170,9 @@ If we want to start a secure peer to peer connection between clients, we need to
  The receiver of the file can choose where they want to save the incoming file (choose path). They will see this view:
  
  ![file_receiver](./assets/save_file.jpeg)
+ 
+ Remember that even though you need to input the absolute path to the file, you don't need to input the extension of the file.
+ 
  
   If you want to zip files you can click on the "zip" button to compress a file. We have used an external [crate](https://crates.io/crates/zip) for this ability.
  
