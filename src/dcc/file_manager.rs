@@ -91,6 +91,11 @@ fn walk_directories(
     zip: &mut ZipWriter<File>,
     options: &FileOptions,
 ) -> io::Result<()> {
+    if path.is_file() {
+        let file_name = origin_path.split('/').next_back().unwrap();
+        write_file_to_zip(origin_path, file_name, zip, options)?;
+        return Ok(());
+    }
     let dir_walker = fs::read_dir(&path)?;
     for entry in dir_walker {
         let entry = entry?;
