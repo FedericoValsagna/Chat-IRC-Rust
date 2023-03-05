@@ -185,6 +185,6 @@ If we want to start a secure peer to peer connection between clients, we need to
  
  #### DCC ZIP
  
- ...
+ If you want to zip files you can click on the "zip" button to compress a file.
  
  
