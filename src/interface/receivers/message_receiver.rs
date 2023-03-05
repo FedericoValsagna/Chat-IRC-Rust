@@ -67,11 +67,13 @@ pub fn message_receiver_function(
                                 }
                             }
                             DccTypes::RESUME(_) => {
-                                if let Some((sender_path, port, position, file_size)) =
-                                    parse_dcc_resume(message.to_string())
-                                {
-                                    client.start_dcc_resume(sender_path, port, file_size, position);
-                                }
+                                // ESTO ES LO QUE TIENE QUE ENTRAR EN EL EVENTO
+                                // if let Some((sender_path, port, position, file_size)) =
+                                //     parse_dcc_resume(message.to_string())
+                                // {
+                                //     client.start_dcc_resume(sender_path, port, file_size, position);
+                                // }
+                                create_accept_accept(&application, client_clone.clone(), message.to_string());
                             }
                             DccTypes::ACCEPT => {
                                 let nickname = &msg.params[0];
@@ -249,6 +251,29 @@ pub fn create_resume_window(
                     }
                 }
             };
+        };
+    }));
+
+    cancel_btn.connect_clicked(glib::clone!(@weak window => move |_| {
+        window.close();
+    }));
+
+    window.show();
+}
+
+
+pub fn create_accept_accept(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>, message: String) {
+    let builder = gtk::Builder::from_string(include_str!("../../../interface/Krusty_krab_tp.glade"));
+    let window: ApplicationWindow = builder.object("DCC_accept_accept").expect("");
+    let accept_btn: Button = builder.object("dcc_button_accept_accept").expect("");
+    let cancel_btn: Button = builder.object("dcc_button_cancel_accept").expect("");
+    window.set_application(Some(application));
+
+    accept_btn.connect_clicked(glib::clone!(@weak window => move |_| {
+        if let Ok(mut client) = client.lock() {
+            if let Some((sender_path, port, position, file_size)) = parse_dcc_resume(message.to_string()) {
+                client.start_dcc_resume(sender_path, port, file_size, position);
+            }
         };
     }));
 

@@ -151,17 +151,17 @@ fn download_file(
                         DccError::ErrWritingToUiChannelFailed,
                     ));
                 }
-                // let mut condicion_de_corte = false;
-                // for character in buffer {
-                //     if character == 97 {
-                //         println!("Encuenta la a");
-                //         condicion_de_corte = true;
-                //     }
-                // }
-                // if condicion_de_corte {
-                //     println!("CORTA!");
-                //     break;
-                // }
+                let mut condicion_de_corte = false;
+                for character in buffer {
+                    if character == 97 {
+                        println!("Encuenta la a");
+                        condicion_de_corte = true;
+                    }
+                }
+                if condicion_de_corte {
+                    println!("CORTA!");
+                    break;
+                }
 
 
                 // if bytes_count >= 7 * MB {
