@@ -270,10 +270,9 @@ pub fn create_accept_accept(application: &gtk::Application, client: Arc<Mutex<In
     window.set_application(Some(application));
 
     accept_btn.connect_clicked(glib::clone!(@weak window => move |_| {
-        if let Ok(mut client) = client.lock() {
-            if let Some((sender_path, port, position, file_size)) = parse_dcc_resume(message.to_string()) {
-                client.start_dcc_resume(sender_path, port, file_size, position);
-            }
+        if let (Ok(mut client),Some((sender_path, port, position, file_size))) = (client.lock(), parse_dcc_resume(message.to_string())) {
+            client.start_dcc_resume(sender_path, port, file_size, position);
+            window.close();
         };
     }));
 
