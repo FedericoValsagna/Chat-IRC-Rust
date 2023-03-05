@@ -2,12 +2,88 @@
 <!-- Generated with glade 3.38.2 -->
 <interface>
   <requires lib="gtk+" version="3.24"/>
-  <object class="GtkApplicationWindow" id="DCC_accept_resume">
+  <object class="GtkApplicationWindow" id="DCC_accept_accept">
     <property name="can-focus">False</property>
+    <property name="deletable">False</property>
     <child>
       <object class="GtkBox">
         <property name="visible">True</property>
         <property name="can-focus">False</property>
+        <property name="margin-left">5</property>
+        <property name="margin-right">5</property>
+        <property name="margin-start">5</property>
+        <property name="margin-end">5</property>
+        <property name="orientation">vertical</property>
+        <child>
+          <object class="GtkLabel" id="accept_connection_label2">
+            <property name="visible">True</property>
+            <property name="can-focus">False</property>
+            <property name="margin-top">41</property>
+            <property name="label" translatable="yes">Do you wish to resume the upload?</property>
+            <attributes>
+              <attribute name="font-desc" value="Sans Bold 18"/>
+            </attributes>
+          </object>
+          <packing>
+            <property name="expand">False</property>
+            <property name="fill">True</property>
+            <property name="padding">20</property>
+            <property name="position">0</property>
+          </packing>
+        </child>
+        <child>
+          <object class="GtkBox">
+            <property name="visible">True</property>
+            <property name="can-focus">False</property>
+            <property name="homogeneous">True</property>
+            <child>
+              <object class="GtkButton" id="dcc_button_accept_accept">
+                <property name="label" translatable="yes">Accept</property>
+                <property name="visible">True</property>
+                <property name="can-focus">True</property>
+                <property name="receives-default">True</property>
+              </object>
+              <packing>
+                <property name="expand">False</property>
+                <property name="fill">True</property>
+                <property name="padding">20</property>
+                <property name="position">0</property>
+              </packing>
+            </child>
+            <child>
+              <object class="GtkButton" id="dcc_button_cancel_accept">
+                <property name="label" translatable="yes">Cancel</property>
+                <property name="visible">True</property>
+                <property name="can-focus">True</property>
+                <property name="receives-default">True</property>
+              </object>
+              <packing>
+                <property name="expand">False</property>
+                <property name="fill">True</property>
+                <property name="padding">20</property>
+                <property name="position">1</property>
+              </packing>
+            </child>
+          </object>
+          <packing>
+            <property name="expand">False</property>
+            <property name="fill">True</property>
+            <property name="padding">15</property>
+            <property name="position">1</property>
+          </packing>
+        </child>
+      </object>
+    </child>
+  </object>
+  <object class="GtkApplicationWindow" id="DCC_accept_resume">
+    <property name="can-focus">False</property>
+    <property name="deletable">False</property>
+    <child>
+      <object class="GtkBox">
+        <property name="visible">True</property>
+        <property name="can-focus">False</property>
+        <property name="margin-start">5</property>
+        <property name="margin-end">5</property>
         <property name="orientation">vertical</property>
         <child>
           <object class="GtkLabel" id="accept_connection_label1">
@@ -30,14 +106,13 @@
           <object class="GtkBox">
             <property name="visible">True</property>
             <property name="can-focus">False</property>
+            <property name="homogeneous">True</property>
             <child>
               <object class="GtkButton" id="dcc_button_accept_resume">
                 <property name="label" translatable="yes">Accept</property>
                 <property name="visible">True</property>
                 <property name="can-focus">True</property>
                 <property name="receives-default">True</property>
-                <property name="margin-left">100</property>
-                <property name="margin-start">100</property>
               </object>
               <packing>
                 <property name="expand">False</property>
@@ -97,33 +172,19 @@
           </packing>
         </child>
         <child>
-          <object class="GtkBox" id="dcc_nicks_box">
+          <object class="GtkViewport">
+            <property name="width-request">850</property>
+            <property name="height-request">500</property>
             <property name="visible">True</property>
             <property name="can-focus">False</property>
             <child>
-              <object class="GtkViewport">
-                <property name="width-request">850</property>
-                <property name="height-request">500</property>
+              <object class="GtkLabel" id="dcc_chat_history">
                 <property name="visible">True</property>
                 <property name="can-focus">False</property>
-                <child>
-                  <object class="GtkLabel" id="dcc_chat_history">
-                    <property name="visible">True</property>
-                    <property name="can-focus">False</property>
-                    <property name="ellipsize">end</property>
-                    <property name="xalign">0.019999999552965164</property>
-                    <property name="yalign">0.95999997854232788</property>
-                  </object>
-                </child>
+                <property name="ellipsize">end</property>
+                <property name="xalign">0.019999999552965164</property>
+                <property name="yalign">0.95999997854232788</property>
               </object>
-              <packing>
-                <property name="expand">False</property>
-                <property name="fill">True</property>
-                <property name="position">0</property>
-              </packing>
-            </child>
-            <child>
-              <placeholder/>
             </child>
           </object>
           <packing>
@@ -164,21 +225,6 @@
                 <property name="position">1</property>
               </packing>
             </child>
-            <child>
-              <object class="GtkButton" id="button_send_file">
-                <property name="label" translatable="yes">Upload</property>
-                <property name="visible">True</property>
-                <property name="can-focus">True</property>
-                <property name="receives-default">True</property>
-                <signal name="clicked" handler="on_button_send_file_clicked" swapped="no"/>
-              </object>
-              <packing>
-                <property name="expand">False</property>
-                <property name="fill">True</property>
-                <property name="padding">5</property>
-                <property name="position">2</property>
-              </packing>
-            </child>
           </object>
           <packing>
             <property name="expand">False</property>
@@ -193,6 +239,7 @@
     <property name="can-focus">False</property>
     <property name="default-width">440</property>
     <property name="default-height">250</property>
+    <property name="deletable">False</property>
     <child>
       <object class="GtkBox">
         <property name="visible">True</property>
@@ -235,12 +282,11 @@
           <object class="GtkBox">
             <property name="visible">True</property>
             <property name="can-focus">False</property>
+            <property name="homogeneous">True</property>
             <child>
               <object class="GtkLabel">
                 <property name="visible">True</property>
                 <property name="can-focus">False</property>
-                <property name="margin-start">50</property>
-                <property name="margin-end">50</property>
                 <property name="label" translatable="yes">Port: </property>
               </object>
               <packing>
@@ -253,12 +299,27 @@
               <object class="GtkEntry" id="choose_file_port">
                 <property name="visible">True</property>
                 <property name="can-focus">True</property>
-                <property name="margin-start">90</property>
               </object>
               <packing>
                 <property name="expand">False</property>
                 <property name="fill">True</property>
                 <property name="position">1</property>
+              </packing>
+            </child>
+            <child>
+              <object class="GtkCheckButton" id="save_file_zip_checkbutton">
+                <property name="label" translatable="yes">Zip</property>
+                <property name="name">save_file_zip_checkbutton</property>
+                <property name="visible">True</property>
+                <property name="can-focus">True</property>
+                <property name="receives-default">False</property>
+                <property name="halign">center</property>
+                <property name="draw-indicator">True</property>
+              </object>
+              <packing>
+                <property name="expand">False</property>
+                <property name="fill">True</property>
+                <property name="position">2</property>
               </packing>
             </child>
           </object>
@@ -269,16 +330,43 @@
           </packing>
         </child>
         <child>
-          <object class="GtkButton" id="choose_file_button">
-            <property name="label" translatable="yes">Accept</property>
+          <object class="GtkBox">
             <property name="visible">True</property>
-            <property name="can-focus">True</property>
-            <property name="receives-default">True</property>
-            <property name="margin-top">20</property>
+            <property name="can-focus">False</property>
+            <property name="homogeneous">True</property>
+            <child>
+              <object class="GtkButton" id="choose_file_accept">
+                <property name="label" translatable="yes">Accept</property>
+                <property name="visible">True</property>
+                <property name="can-focus">True</property>
+                <property name="receives-default">True</property>
+              </object>
+              <packing>
+                <property name="expand">False</property>
+                <property name="fill">True</property>
+                <property name="padding">20</property>
+                <property name="position">0</property>
+              </packing>
+            </child>
+            <child>
+              <object class="GtkButton" id="choose_file_cancel">
+                <property name="label" translatable="yes">Cancel</property>
+                <property name="visible">True</property>
+                <property name="can-focus">True</property>
+                <property name="receives-default">True</property>
+              </object>
+              <packing>
+                <property name="expand">False</property>
+                <property name="fill">True</property>
+                <property name="padding">20</property>
+                <property name="position">1</property>
+              </packing>
+            </child>
           </object>
           <packing>
             <property name="expand">False</property>
             <property name="fill">True</property>
+            <property name="padding">15</property>
             <property name="position">3</property>
           </packing>
         </child>
@@ -313,6 +401,7 @@
   </object>
   <object class="GtkApplicationWindow" id="DCC_main_connection">
     <property name="can-focus">False</property>
+    <property name="deletable">False</property>
     <child>
       <object class="GtkBox">
         <property name="visible">True</property>
@@ -322,6 +411,8 @@
           <object class="GtkLabel" id="accept_connection_label">
             <property name="visible">True</property>
             <property name="can-focus">False</property>
+            <property name="margin-start">5</property>
+            <property name="margin-end">5</property>
             <property name="margin-top">41</property>
             <property name="label" translatable="yes">Accept incoming connection?</property>
             <attributes>
@@ -339,13 +430,13 @@
           <object class="GtkBox">
             <property name="visible">True</property>
             <property name="can-focus">False</property>
+            <property name="homogeneous">True</property>
             <child>
               <object class="GtkButton" id="dcc_button_accept">
                 <property name="label" translatable="yes">Accept</property>
                 <property name="visible">True</property>
                 <property name="can-focus">True</property>
                 <property name="receives-default">True</property>
-                <property name="margin-start">100</property>
                 <signal name="clicked" handler="on_dcc_button_accept_clicked" swapped="no"/>
               </object>
               <packing>
@@ -394,6 +485,8 @@
           <object class="GtkLabel" id="dcc_download_label">
             <property name="visible">True</property>
             <property name="can-focus">False</property>
+            <property name="margin-start">20</property>
+            <property name="margin-end">20</property>
             <property name="margin-top">30</property>
             <property name="label" translatable="yes">Downloading</property>
             <attributes>
@@ -413,7 +506,7 @@
             <property name="can-focus">False</property>
             <property name="label" translatable="yes">label</property>
             <attributes>
-              <attribute name="scale" value="3"/>
+              <attribute name="scale" value="2"/>
             </attributes>
           </object>
           <packing>
@@ -428,10 +521,14 @@
             <property name="visible">True</property>
             <property name="can-focus">True</property>
             <property name="receives-default">True</property>
+            <property name="margin-start">50</property>
+            <property name="margin-end">50</property>
+            <property name="margin-top">30</property>
+            <property name="margin-bottom">10</property>
           </object>
           <packing>
             <property name="expand">False</property>
-            <property name="fill">True</property>
+            <property name="fill">False</property>
             <property name="position">2</property>
           </packing>
         </child>
@@ -442,6 +539,7 @@
     <property name="can-focus">False</property>
     <property name="default-width">440</property>
     <property name="default-height">250</property>
+    <property name="deletable">False</property>
     <child>
       <object class="GtkBox">
         <property name="visible">True</property>
@@ -479,15 +577,43 @@
           </packing>
         </child>
         <child>
-          <object class="GtkButton" id="save_file_button">
-            <property name="label" translatable="yes">Accept</property>
+          <object class="GtkBox">
             <property name="visible">True</property>
-            <property name="can-focus">True</property>
-            <property name="receives-default">True</property>
+            <property name="can-focus">False</property>
+            <property name="homogeneous">True</property>
+            <child>
+              <object class="GtkButton" id="save_file_button">
+                <property name="label" translatable="yes">Accept</property>
+                <property name="visible">True</property>
+                <property name="can-focus">True</property>
+                <property name="receives-default">True</property>
+              </object>
+              <packing>
+                <property name="expand">False</property>
+                <property name="fill">True</property>
+                <property name="padding">20</property>
+                <property name="position">0</property>
+              </packing>
+            </child>
+            <child>
+              <object class="GtkButton" id="save_file_cancel">
+                <property name="label" translatable="yes">Cancel</property>
+                <property name="visible">True</property>
+                <property name="can-focus">True</property>
+                <property name="receives-default">True</property>
+              </object>
+              <packing>
+                <property name="expand">False</property>
+                <property name="fill">True</property>
+                <property name="padding">20</property>
+                <property name="position">1</property>
+              </packing>
+            </child>
           </object>
           <packing>
             <property name="expand">False</property>
             <property name="fill">True</property>
+            <property name="padding">15</property>
             <property name="position">2</property>
           </packing>
         </child>
@@ -1038,6 +1164,8 @@
           <object class="GtkLabel">
             <property name="visible">True</property>
             <property name="can-focus">False</property>
+            <property name="margin-start">10</property>
+            <property name="margin-end">10</property>
             <property name="label" translatable="yes">Enter port:</property>
           </object>
           <packing>
@@ -1060,16 +1188,33 @@
           </packing>
         </child>
         <child>
-          <object class="GtkButton" id="dcc_port_button">
+          <object class="GtkButton" id="dcc_port_accept">
             <property name="label" translatable="yes">Accept</property>
             <property name="visible">True</property>
             <property name="can-focus">True</property>
             <property name="receives-default">True</property>
+            <property name="margin-start">10</property>
+            <property name="margin-end">10</property>
           </object>
           <packing>
             <property name="expand">False</property>
             <property name="fill">True</property>
             <property name="position">2</property>
+          </packing>
+        </child>
+        <child>
+          <object class="GtkButton" id="dcc_port_cancel">
+            <property name="label" translatable="yes">Cancel</property>
+            <property name="visible">True</property>
+            <property name="can-focus">True</property>
+            <property name="receives-default">True</property>
+            <property name="margin-start">10</property>
+            <property name="margin-end">10</property>
+          </object>
+          <packing>
+            <property name="expand">False</property>
+            <property name="fill">True</property>
+            <property name="position">3</property>
           </packing>
         </child>
       </object>

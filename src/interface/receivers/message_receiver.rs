@@ -3,21 +3,45 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use gtk::{glib, traits::WidgetExt, ApplicationWindow, Label};
+use gtk::{
+    glib,
+    prelude::BuilderExtManual,
+    traits::{ButtonExt, GtkWindowExt, LabelExt, WidgetExt},
+    Application, ApplicationWindow, Button, Label,
+};
 
 use crate::{
     dcc::*,
-    interface::{complementary_functions::*, interface_handler::InterfaceHandler},
+    interface::{
+        complementary_functions::*,
+        interface_handler::{self, InterfaceHandler},
+    },
     message::ServerMessage,
 };
+
+type ReceiverWidgets = (
+    ApplicationWindow,
+    ApplicationWindow,
+    ApplicationWindow,
+    Label,
+    Application,
+    Label,
+);
 
 pub fn message_receiver_function(
     message: ServerMessage,
     client: Arc<Mutex<InterfaceHandler>>,
-    dcc_main_connection_window: ApplicationWindow,
-    dcc_main_save_file_window: ApplicationWindow,
-    chat_history_label: Label,
+    widgets: ReceiverWidgets,
 ) -> glib::Continue {
+    let (
+        dcc_main_connection_window,
+        dcc_main_save_file_window,
+        dcc_main_downloading_window,
+        chat_history_label,
+        application,
+        dcc_porcentage_label,
+    ) = widgets;
+    let client_clone = client.clone();
     match message {
         ServerMessage::PrivMsg(msg) => {
             if let Ok(mut client) = client.lock() {
@@ -57,19 +81,17 @@ pub fn message_receiver_function(
                             }
                             DccTypes::CLOSE => {
                                 let sender_nick = msg.params[0].clone();
-                                //TODO: Also close the IMAGE CHANNEL
                                 if let Some(sender) = client.private_chat_channels.get(&sender_nick)
                                 {
                                     sender.send("DCC CLOSE".to_string()).unwrap();
                                 }
                             }
                             DccTypes::RESUME(_) => {
-                                if let Some((sender_path, port, position, file_size)) =
-                                    parse_dcc_resume(message.to_string())
-                                {
-                                    //PREGUNTAR POR VENTANA
-                                    client.start_dcc_resume(sender_path, port, file_size, position);
-                                }
+                                create_accept_accept(
+                                    &application,
+                                    client_clone,
+                                    message.to_string(),
+                                );
                             }
                             DccTypes::ACCEPT => {
                                 let nickname = &msg.params[0];
@@ -87,10 +109,20 @@ pub fn message_receiver_function(
                                         whole_file_size,
                                         file_position,
                                     ) {
-                                        receiver.attach(None, move |message| {
-                                            println!("File percent: {}", message);
+                                        let nickname = nickname.clone();
+                                        receiver.attach(None, glib::clone!(@weak client_clone => @default-return glib::Continue(false), move |message| {
+                                            if message == "DCC RESUME" {
+                                                    create_resume_window(&application, nickname.clone(), client_clone, chat_history_label.clone());
+                                                    dcc_main_downloading_window.hide();
+                                                    return glib::Continue(false);
+                                            }
+                                            let text = format!("{}%", message);
+                                            dcc_porcentage_label.set_text(&text);
+                                            if message == "100" {
+                                                dcc_main_downloading_window.hide();
+                                            }
                                             glib::Continue(true)
-                                        });
+                                        }));
                                     };
                                 }
                             }
@@ -128,7 +160,7 @@ pub fn message_receiver_function(
                         &channel.to_string(),
                     );
                 }
-            }
+            };
         }
         ServerMessage::Notice(msg) => {
             if let Ok(mut client) = client.lock() {
@@ -156,6 +188,7 @@ pub fn message_receiver_function(
                         update_viewport(&chat_history_label, &line_to_write);
                     }
                 }
+                client_clone_lock.msg("WHO", &chat_history_label);
             }
         }
         _ => {
@@ -197,9 +230,77 @@ pub fn parse_dcc_resume(msg: String) -> Option<(String, String, usize, usize)> {
     }
 }
 
-pub fn file_extension_from(file_path: &str) -> Option<String> {
+pub fn file_extension_from(file_path: &str) -> String {
     let mut file_parts = file_path.split('.');
-    file_parts.next()?;
-    let extension = file_parts.next()?.to_string();
-    Some(extension)
+    if file_parts.next().is_some() {
+        if let Some(extension) = file_parts.next() {
+            let extension = format!(".{}", extension);
+            return extension;
+        }
+    }
+    "".to_owned()
+}
+
+pub fn create_resume_window(
+    application: &gtk::Application,
+    sender_nick: String,
+    client: Arc<Mutex<InterfaceHandler>>,
+    chat_history_label: Label,
+) {
+    let builder =
+        gtk::Builder::from_string(include_str!("../../../interface/Krusty_krab_tp.glade"));
+    let window: ApplicationWindow = builder.object("DCC_accept_resume").expect("");
+    let accept_btn: Button = builder.object("dcc_button_accept_resume").expect("");
+    let cancel_btn: Button = builder.object("dcc_button_cancel_resume").expect("");
+    window.set_application(Some(application));
+
+    accept_btn.connect_clicked(glib::clone!(@weak window => move |_| {
+        if let Ok(mut client) = client.lock() {
+            window.close();
+            let nick = sender_nick.to_string();
+            if let Some(sender_data) = client.dcc_send_data.get(&nick) {
+                if let Some(own_file_path) = &sender_data.own_file_path{
+                    let port = sender_data.port.to_string();
+                    let sender_file_path = sender_data.sender_file_path.to_string();
+                    if let Ok(metadata) = fs::metadata(own_file_path) {
+                        let file_pos = metadata.len() as usize;
+                        let message = interface_handler::build_dcc_resume_msg(nick, sender_file_path, port, &file_pos);
+                        client.msg(&message, &chat_history_label);
+                    }
+                }
+            };
+        };
+    }));
+
+    cancel_btn.connect_clicked(glib::clone!(@weak window => move |_| {
+        window.close();
+    }));
+
+    window.show();
+}
+
+pub fn create_accept_accept(
+    application: &gtk::Application,
+    client: Arc<Mutex<InterfaceHandler>>,
+    message: String,
+) {
+    let builder =
+        gtk::Builder::from_string(include_str!("../../../interface/Krusty_krab_tp.glade"));
+    let window: ApplicationWindow = builder.object("DCC_accept_accept").expect("");
+    let accept_btn: Button = builder.object("dcc_button_accept_accept").expect("");
+    let cancel_btn: Button = builder.object("dcc_button_cancel_accept").expect("");
+    window.set_application(Some(application));
+
+    accept_btn.connect_clicked(glib::clone!(@weak window => move |_| {
+        if let (Ok(mut client),Some((sender_path, port, position, file_size))) = (client.lock(), parse_dcc_resume(message.to_string())) {
+            client.start_dcc_resume(sender_path, port, file_size, position);
+            window.close();
+        };
+    }));
+
+    cancel_btn.connect_clicked(glib::clone!(@weak window => move |_| {
+        window.close();
+    }));
+
+    window.show();
 }

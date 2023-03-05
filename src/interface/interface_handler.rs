@@ -417,7 +417,6 @@ impl InterfaceHandler {
     }
 
     pub fn accept_private_chat(&mut self) -> Option<Receiver<String>> {
-        println!("Entra en apc");
         if let (Some(address), Some(nickname)) =
             (&self.address_to_dcc.clone(), &self.nickname_to_dcc.clone())
         {
@@ -440,10 +439,8 @@ impl InterfaceHandler {
             if let Ok(()) = connect_to_peer(address, dcc_type, (receiver_dcc, sender_dcc)) {
                 return Some(receiver_ui);
             }
-            println!("Falla 1");
             return None;
         }
-        println!("Falla 2");
         None
     }
 
@@ -478,8 +475,6 @@ impl InterfaceHandler {
             );
             self.send_message(&message).unwrap();
             let address = format!("{}:{}", ip, port);
-            println!("FILE SENDING BEGINS");
-            println!("PATH: {:?}", file_path);
             let dcc_type = DccTypes::SEND((Some(file_path), Some(file_size), None));
             if let Ok(()) = await_peer_connection(&address, dcc_type, (receiver_dcc, sender_dcc)) {
                 return Some((receiver_ui, nick.to_string()));
@@ -509,9 +504,8 @@ impl InterfaceHandler {
                     }
                 }
             });
-            let file_extension = file_extension_from(sender_file_path).unwrap();
-            let file_path = format!("{}.{}", file_path, file_extension);
-            println!("EL PATH QUE SE ESTA GUARDANDO ES: {:?}", file_path);
+            let file_extension = file_extension_from(sender_file_path);
+            let file_path = format!("{}{}", file_path, file_extension);
             let dcc_type = DccTypes::SEND((Some(file_path), Some(*file_size), None));
             if let Ok(()) = connect_to_peer(address, dcc_type, (receiver_dcc, sender_dcc)) {
                 return Some((receiver_ui, sender_nickname.to_string()));
@@ -551,11 +545,6 @@ impl InterfaceHandler {
                 &file_position,
             );
             self.send_message(&message).unwrap();
-
-            println!("INFO PREAWAIT");
-            println!("PATH: {:?}", file_path);
-            println!("SIZE: {:?}", file_size);
-            println!("POSITION: {:?}", file_position);
 
             let address = format!("{}:{}", ip, port);
             let dcc_type = DccTypes::RESUME((
@@ -645,8 +634,6 @@ pub fn build_dcc_resume_msg(
     let dcc_msg = format!("DCC RESUME {} {} {}", file_path, port, file_position);
     let dcc_msg = wrap_dcc_message(&dcc_msg).unwrap();
     let msg = format!("PRIVMSG {} {}", nick, dcc_msg);
-    println!("dcc_res: {:?}", msg);
-    println!("Nick is: {:?}", nick);
     msg
 }
 
