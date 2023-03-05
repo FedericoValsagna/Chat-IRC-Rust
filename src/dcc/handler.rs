@@ -87,7 +87,7 @@ fn file_transfer(
 ) -> Result<(), InternalServerError> {
     if let (Some(file_name), Some(size), Ok(mut stream)) = (filename, size, stream.lock()) {
         if is_receiving_end {
-            download_file(&file_name, size, position, &stream, channel.1)?;
+            download_file(&file_name, size, position, &stream, channel)?;
         } else {
             open_and_send_file(&file_name, position, &mut stream)?;
         }
@@ -125,8 +125,9 @@ fn download_file(
     size: usize,
     position: Option<u64>,
     stream: &TcpStream,
-    ui_sender: Sender<String>,
+    ui_channel: (Receiver<String>, Sender<String>),
 ) -> Result<(), InternalServerError> {
+    let (ui_receiver, ui_sender) = ui_channel;
     let mut reader = BufReader::new(stream);
     let mut buffer = vec![0; FILE_CHUNK];
     let mut bytes_count = 0;
@@ -136,6 +137,11 @@ fn download_file(
             Ok(bytes_read) => {
                 if bytes_read < 1 {
                     break;
+                }
+                if let Ok(message_from_ui) = ui_receiver.try_recv() {
+                    if message_from_ui.contains("DCC CLOSE") {
+                        break;
+                    }
                 }
                 if file.write_all(&buffer[..bytes_read]).is_err() {
                     break;
