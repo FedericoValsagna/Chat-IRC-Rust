@@ -14,7 +14,7 @@ use crate::{
     dcc::*,
     interface::{
         complementary_functions::*,
-        interface_handler::{self, InterfaceHandler},
+        interface_handler::{self, InterfaceHandler, build_dcc_close_msg},
     },
     message::ServerMessage,
 };
@@ -98,7 +98,8 @@ pub fn message_receiver_function(
                                     &application,
                                     client_clone,
                                     message.to_string(),
-                                    sender_nick
+                                    sender_nick,
+                                    &chat_history_label
                                 );
                             }
                             DccTypes::ACCEPT => {
@@ -271,7 +272,7 @@ pub fn create_resume_window(
     let cancel_btn: Button = builder.object("dcc_button_cancel_resume").expect("");
     window.set_application(Some(application));
 
-    accept_btn.connect_clicked(glib::clone!(@weak window => move |_| {
+    accept_btn.connect_clicked(glib::clone!(@weak client,@weak window, @weak chat_history_label => move |_| {
         if let Ok(mut client) = client.lock() {
             window.close();
             let nick = sender_nick.to_string();
@@ -290,6 +291,12 @@ pub fn create_resume_window(
     }));
 
     cancel_btn.connect_clicked(glib::clone!(@weak window => move |_| {
+        if let Ok(mut client) = client.lock() {
+            if let Some(nickname) = &client.nick_sending_file {
+                let msg = build_dcc_close_msg(nickname.to_string());
+                client.msg(&msg, &chat_history_label);
+            }
+        };
         window.close();
     }));
 
@@ -300,7 +307,8 @@ pub fn create_accept_accept(
     application: &gtk::Application,
     client: Arc<Mutex<InterfaceHandler>>,
     message: String,
-    sender_nick: String
+    sender_nick: String,
+    chat_history_label: &Label
 ) {
     let builder =
         gtk::Builder::from_string(include_str!("../../../interface/Krusty_krab_tp.glade"));
@@ -309,14 +317,19 @@ pub fn create_accept_accept(
     let cancel_btn: Button = builder.object("dcc_button_cancel_accept").expect("");
     window.set_application(Some(application));
 
-    accept_btn.connect_clicked(glib::clone!(@weak window => move |_| {
+    let nick = sender_nick.clone();
+    accept_btn.connect_clicked(glib::clone!(@weak client, @weak window => move |_| {
         if let (Ok(mut client),Some((sender_path, port, position, file_size))) = (client.lock(), parse_dcc_resume(message.to_string())) {
-            client.start_dcc_resume(sender_nick.to_string(), sender_path, port, file_size, position);
+            client.start_dcc_resume(nick.to_string(), sender_path, port, file_size, position);
             window.close();
         };
     }));
 
-    cancel_btn.connect_clicked(glib::clone!(@weak window => move |_| {
+    cancel_btn.connect_clicked(glib::clone!(@weak client, @weak window, @weak chat_history_label => move |_| {
+        if let Ok(mut client) = client.lock() {
+            let msg = build_dcc_close_msg(sender_nick.to_string());
+            client.msg(&msg, &chat_history_label);
+        };
         window.close();
     }));
 
