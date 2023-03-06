@@ -120,7 +120,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
 
     let (choose_file_port_entry, choose_file_entry, choose_file_accept, choose_file_cancel) =
         dcc_main_choose_file_widgets(&builder).expect("Corrupt XML File");
-    let (dcc_porcentage_label, dcc_download_button) =
+    let (dcc_porcentage_label, dcc_download_button, dcc_download_pause) =
         dcc_main_downloading_widgets(&builder).expect("Corrupt XML File");
     let (save_file_entry, save_file_button, save_file_zip_checkbutton) =
         dcc_main_save_file(&builder).expect("Corrupt XML File");
@@ -398,7 +398,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
                 if let Some(nick) = client.get_current_selected_chat() {
                     let msg = build_dcc_close_msg(nick.clone());
                     client.msg(&msg, &chat_history_label);
-                    client.send_dcc_msg(msg, nick);
+                    client.send_dcc_msg(msg, nick, true);
                 }
             };
         }),
@@ -509,6 +509,15 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             dcc_main_downloading_window.hide()
         }),
     );
+    dcc_download_pause.connect_clicked(glib::clone!(@weak client, @weak chat_history_label => move |_| {
+        if let Ok(mut client) = client.lock() {
+            if let Some(sender_nick) = client.nick_sending_file.clone() {
+                client.send_dcc_msg("DCC CLOSE".to_string(), sender_nick.to_string(), false);
+                let msg = build_dcc_close_msg(sender_nick);
+                client.msg(&msg, &chat_history_label);
+            }
+        };
+    }));
 }
 
 fn create_dcc_chat_window(
@@ -536,7 +545,7 @@ fn create_dcc_chat_window(
                     update_viewport(&chat_history, &line_to_write);
 
                     // Send the DCC message
-                    client.send_dcc_msg(message, nick);
+                    client.send_dcc_msg(message, nick, true);
                     chat_input.delete_text(0, 99999);
                 }
             };
@@ -547,7 +556,7 @@ fn create_dcc_chat_window(
     window.connect_delete_event(glib::clone!(@weak chat_input, @weak client, @weak chat_history, @weak top_nick => @default-return gtk::Inhibit(false), move |window,_| {
         if let Ok(mut client) = client.lock() {
             let nick = top_nick.text().to_string();
-            client.send_dcc_msg("DCC CLOSE".to_string(), nick);
+            client.send_dcc_msg("DCC CLOSE".to_string(), nick, true);
         };
         window.close();
         gtk::Inhibit(false)

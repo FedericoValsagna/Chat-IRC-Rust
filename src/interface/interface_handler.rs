@@ -48,7 +48,6 @@ pub struct InterfaceHandler {
     pub file_channels: HashMap<String, mpsc::Sender<String>>,
     pub address_to_dcc: Option<String>,
     pub nickname_to_dcc: Option<String>,
-    _sender_to_ui: Option<Arc<Mutex<Sender<String>>>>,
     pub nick_sending_file: Option<String>,
     pub file_path: Option<String>,
     pub file_size: Option<usize>,
@@ -87,7 +86,6 @@ impl InterfaceHandler {
             file_channels: HashMap::new(),
             address_to_dcc: None,
             nickname_to_dcc: None,
-            _sender_to_ui: None,
             file_path: None,
             file_size: None,
             file_position: None,
@@ -453,7 +451,7 @@ impl InterfaceHandler {
         if let (Some(nick), Some(ip)) =
             (&self.current_selected_chat.clone(), &self.hostname.clone())
         {
-            let (_sender_ih, receiver_dcc) = mpsc::channel();
+            let (sender_ih, receiver_dcc) = mpsc::channel();
             let (sender_dcc, receiver_ih) = mpsc::channel();
             let (sender_ui, receiver_ui) =
                 glib::MainContext::channel::<String>(glib::PRIORITY_DEFAULT);
@@ -466,6 +464,7 @@ impl InterfaceHandler {
                     }
                 }
             });
+            self.file_channels.insert(nick.to_string(), sender_ih);
             let message = build_dcc_send_msg(
                 nick.to_string(),
                 ip.to_string(),
@@ -491,7 +490,7 @@ impl InterfaceHandler {
             &self.file_size,
             &self.nick_sending_file,
         ) {
-            let (_, receiver_dcc) = mpsc::channel();
+            let (sender_ih, receiver_dcc) = mpsc::channel();
             let (sender_dcc, receiver_ih) = mpsc::channel();
             let (sender_ui, receiver_ui) =
                 glib::MainContext::channel::<String>(glib::PRIORITY_DEFAULT);
@@ -504,6 +503,7 @@ impl InterfaceHandler {
                     }
                 }
             });
+            self.file_channels.insert(sender_nickname.to_string(), sender_ih);
             let file_extension = file_extension_from(sender_file_path);
             let file_path = format!("{}{}", file_path, file_extension);
             let dcc_type = DccTypes::SEND((Some(file_path), Some(*file_size), None));
@@ -517,6 +517,7 @@ impl InterfaceHandler {
 
     pub fn start_dcc_resume(
         &mut self,
+        sender_nickname: String,
         file_path: String,
         port: String,
         file_size: usize,
@@ -525,7 +526,7 @@ impl InterfaceHandler {
         if let (Some(nick), Some(ip)) =
             (&self.current_selected_chat.clone(), &self.hostname.clone())
         {
-            let (_sender_ih, receiver_dcc) = mpsc::channel();
+            let (sender_ih, receiver_dcc) = mpsc::channel();
             let (sender_dcc, receiver_ih) = mpsc::channel();
             let (sender_ui, receiver_ui) =
                 glib::MainContext::channel::<String>(glib::PRIORITY_DEFAULT);
@@ -537,7 +538,7 @@ impl InterfaceHandler {
                     }
                 }
             });
-
+            self.file_channels.insert(sender_nickname.to_string(), sender_ih);
             let message = build_dcc_accept_msg(
                 nick.to_string(),
                 file_path.to_string(),
@@ -562,12 +563,13 @@ impl InterfaceHandler {
 
     pub fn dcc_accept(
         &mut self,
+        sender_nickname: String,
         address: String,
         own_file_path: String,
         whole_file_size: usize,
         file_position: u64,
     ) -> Option<Receiver<String>> {
-        let (_, receiver_dcc) = mpsc::channel();
+        let (sender_ih, receiver_dcc) = mpsc::channel();
         let (sender_dcc, receiver_ih) = mpsc::channel();
         let (sender_ui, receiver_ui) = glib::MainContext::channel::<String>(glib::PRIORITY_DEFAULT);
 
@@ -579,7 +581,7 @@ impl InterfaceHandler {
                 }
             }
         });
-
+        self.file_channels.insert(sender_nickname.to_string(), sender_ih);
         let dcc_type = DccTypes::RESUME((
             Some(own_file_path),
             Some(whole_file_size),
@@ -591,8 +593,12 @@ impl InterfaceHandler {
         None
     }
 
-    pub fn send_dcc_msg(&mut self, msg: String, nick: String) {
-        let sender = self.private_chat_channels.get(&nick).unwrap();
+    pub fn send_dcc_msg(&mut self, msg: String, nick: String, is_dcc_chat: bool) {
+        let sender = if is_dcc_chat {
+            self.private_chat_channels.get(&nick).unwrap()
+        } else {
+            self.file_channels.get(&nick).unwrap()
+        };
         println!("Sending DCC message: {:?}", msg);
         sender.send(msg).unwrap();
     }

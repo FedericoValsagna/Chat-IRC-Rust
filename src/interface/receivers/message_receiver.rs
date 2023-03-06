@@ -87,10 +87,12 @@ pub fn message_receiver_function(
                                 }
                             }
                             DccTypes::RESUME(_) => {
+                                let sender_nick = msg.params[0].clone();
                                 create_accept_accept(
                                     &application,
                                     client_clone,
                                     message.to_string(),
+                                    sender_nick
                                 );
                             }
                             DccTypes::ACCEPT => {
@@ -104,11 +106,13 @@ pub fn message_receiver_function(
                                     let file_position =
                                         fs::metadata(&own_file_path).unwrap().len() as u64;
                                     if let Some(receiver) = client.dcc_accept(
+                                        nickname.to_string(),
                                         address,
                                         own_file_path,
                                         whole_file_size,
                                         file_position,
                                     ) {
+                                        dcc_main_downloading_window.show();
                                         let nickname = nickname.clone();
                                         receiver.attach(None, glib::clone!(@weak client_clone => @default-return glib::Continue(false), move |message| {
                                             if message == "DCC RESUME" {
@@ -283,6 +287,7 @@ pub fn create_accept_accept(
     application: &gtk::Application,
     client: Arc<Mutex<InterfaceHandler>>,
     message: String,
+    sender_nick: String
 ) {
     let builder =
         gtk::Builder::from_string(include_str!("../../../interface/Krusty_krab_tp.glade"));
@@ -293,7 +298,7 @@ pub fn create_accept_accept(
 
     accept_btn.connect_clicked(glib::clone!(@weak window => move |_| {
         if let (Ok(mut client),Some((sender_path, port, position, file_size))) = (client.lock(), parse_dcc_resume(message.to_string())) {
-            client.start_dcc_resume(sender_path, port, file_size, position);
+            client.start_dcc_resume(sender_nick.to_string(), sender_path, port, file_size, position);
             window.close();
         };
     }));
