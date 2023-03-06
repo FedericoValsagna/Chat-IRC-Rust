@@ -8,7 +8,7 @@ use std::{
 };
 
 use gtk::{
-    glib::{self, Receiver, Sender},
+    glib::{self, Receiver},
     Label,
 };
 
@@ -503,7 +503,8 @@ impl InterfaceHandler {
                     }
                 }
             });
-            self.file_channels.insert(sender_nickname.to_string(), sender_ih);
+            self.file_channels
+                .insert(sender_nickname.to_string(), sender_ih);
             let file_extension = file_extension_from_path(sender_file_path);
             let file_path = format!("{}{}", file_path, file_extension);
             let dcc_type = DccTypes::SEND((Some(file_path), Some(*file_size), None));
@@ -538,7 +539,7 @@ impl InterfaceHandler {
                     }
                 }
             });
-            self.file_channels.insert(sender_nickname.to_string(), sender_ih);
+            self.file_channels.insert(sender_nickname, sender_ih);
             let message = build_dcc_accept_msg(
                 nick.to_string(),
                 file_path.to_string(),
@@ -581,7 +582,7 @@ impl InterfaceHandler {
                 }
             }
         });
-        self.file_channels.insert(sender_nickname.to_string(), sender_ih);
+        self.file_channels.insert(sender_nickname, sender_ih);
         let dcc_type = DccTypes::RESUME((
             Some(own_file_path),
             Some(whole_file_size),

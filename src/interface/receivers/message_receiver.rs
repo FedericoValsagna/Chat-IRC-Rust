@@ -14,7 +14,7 @@ use crate::{
     dcc::*,
     interface::{
         complementary_functions::*,
-        interface_handler::{self, InterfaceHandler, build_dcc_close_msg},
+        interface_handler::{self, build_dcc_close_msg, InterfaceHandler},
     },
     message::ServerMessage,
 };
@@ -27,7 +27,7 @@ type ReceiverWidgets = (
     Application,
     Label,
     Label,
-    Label
+    Label,
 );
 
 pub fn message_receiver_function(
@@ -76,11 +76,14 @@ pub fn message_receiver_function(
                                         own_file_path: None,
                                         file_size: size,
                                     };
-                                    client.dcc_send_data.insert(nickname.to_string(), client_data);
+                                    client
+                                        .dcc_send_data
+                                        .insert(nickname.to_string(), client_data);
                                     client.address_to_dcc = Some(address);
                                     client.file_size = Some(size);
                                     client.file_path = Some(path);
-                                    save_file_from_label.set_text(&format!("Save file from {}?", nickname));
+                                    save_file_from_label
+                                        .set_text(&format!("Save file from {}?", nickname));
                                     save_file_at_label.set_text(&format!("Save {} at:", file_name));
                                     dcc_main_save_file_window.show();
                                 };
@@ -99,7 +102,7 @@ pub fn message_receiver_function(
                                     client_clone,
                                     message.to_string(),
                                     sender_nick,
-                                    &chat_history_label
+                                    &chat_history_label,
                                 );
                             }
                             DccTypes::ACCEPT => {
@@ -209,7 +212,7 @@ pub fn message_receiver_function(
     glib::Continue(true)
 }
 
-pub fn parse_dcc_send(msg: String) -> Option<(String,String, String, String, usize)> {
+pub fn parse_dcc_send(msg: String) -> Option<(String, String, String, String, usize)> {
     let mut msg = msg.split(' ');
     msg.next();
     msg.next();
@@ -253,7 +256,7 @@ pub fn file_extension_from_path(file_path: &str) -> String {
     "".to_owned()
 }
 
-pub fn file_name_from_path(file_path:&str) -> Option<String> {
+pub fn file_name_from_path(file_path: &str) -> Option<String> {
     let file_parts = file_path.split('/');
     let file_name = file_parts.last()?;
     Some(file_name.to_string())
@@ -308,7 +311,7 @@ pub fn create_accept_accept(
     client: Arc<Mutex<InterfaceHandler>>,
     message: String,
     sender_nick: String,
-    chat_history_label: &Label
+    chat_history_label: &Label,
 ) {
     let builder =
         gtk::Builder::from_string(include_str!("../../../interface/Krusty_krab_tp.glade"));
@@ -325,13 +328,15 @@ pub fn create_accept_accept(
         };
     }));
 
-    cancel_btn.connect_clicked(glib::clone!(@weak client, @weak window, @weak chat_history_label => move |_| {
-        if let Ok(mut client) = client.lock() {
-            let msg = build_dcc_close_msg(sender_nick.to_string());
-            client.msg(&msg, &chat_history_label);
-        };
-        window.close();
-    }));
+    cancel_btn.connect_clicked(
+        glib::clone!(@weak client, @weak window, @weak chat_history_label => move |_| {
+            if let Ok(mut client) = client.lock() {
+                let msg = build_dcc_close_msg(sender_nick.to_string());
+                client.msg(&msg, &chat_history_label);
+            };
+            window.close();
+        }),
+    );
 
     window.show();
 }

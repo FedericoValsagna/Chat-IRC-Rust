@@ -122,8 +122,14 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         dcc_main_choose_file_widgets(&builder).expect("Corrupt XML File");
     let (dcc_porcentage_label, dcc_download_pause) =
         dcc_main_downloading_widgets(&builder).expect("Corrupt XML File");
-    let (save_file_entry, save_file_button, save_file_cancel_button, save_file_zip_checkbutton, save_file_from_label, save_file_at_label) =
-        dcc_main_save_file(&builder).expect("Corrupt XML File");
+    let (
+        save_file_entry,
+        save_file_button,
+        save_file_cancel_button,
+        save_file_zip_checkbutton,
+        save_file_from_label,
+        save_file_at_label,
+    ) = dcc_main_save_file(&builder).expect("Corrupt XML File");
     //
     //
     // Listview setups
@@ -530,15 +536,17 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         dcc_main_choose_file_window.hide();
     }));
 
-    dcc_download_pause.connect_clicked(glib::clone!(@weak client, @weak chat_history_label => move |_| {
-        if let Ok(mut client) = client.lock() {
-            if let Some(sender_nick) = client.nick_sending_file.clone() {
-                client.send_dcc_msg("DCC CLOSE".to_string(), sender_nick.to_string(), false);
-                let msg = build_dcc_close_msg(sender_nick);
-                client.msg(&msg, &chat_history_label);
-            }
-        };
-    }));
+    dcc_download_pause.connect_clicked(
+        glib::clone!(@weak client, @weak chat_history_label => move |_| {
+            if let Ok(mut client) = client.lock() {
+                if let Some(sender_nick) = client.nick_sending_file.clone() {
+                    client.send_dcc_msg("DCC CLOSE".to_string(), sender_nick.to_string(), false);
+                    let msg = build_dcc_close_msg(sender_nick);
+                    client.msg(&msg, &chat_history_label);
+                }
+            };
+        }),
+    );
 }
 
 fn create_dcc_chat_window(

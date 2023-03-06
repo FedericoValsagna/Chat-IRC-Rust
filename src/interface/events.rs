@@ -445,7 +445,7 @@ pub type SubmitRegisterButtonWidgets = (
     Application,
     Label,
     Label,
-    Label
+    Label,
 );
 
 pub fn submit_register_button_event(
@@ -476,7 +476,7 @@ pub fn submit_register_button_event(
         application,
         dcc_porcentage_label,
         save_file_from_label,
-        save_file_at_label
+        save_file_at_label,
     ) = widgets;
 
     let nickname = register_nickname_input.text().to_string();
@@ -578,7 +578,7 @@ pub type LoginButtonWidgets = (
     Application,
     Label,
     Label,
-    Label
+    Label,
 );
 
 pub fn login_button_event(client: &Arc<Mutex<InterfaceHandler>>, widgets: &LoginButtonWidgets) {
@@ -608,7 +608,7 @@ pub fn login_button_event(client: &Arc<Mutex<InterfaceHandler>>, widgets: &Login
         application,
         dcc_percentage_label,
         save_file_from_label,
-        save_file_at_label
+        save_file_at_label,
     ) = widgets;
 
     let nickname = nickname_input.text().to_string();
