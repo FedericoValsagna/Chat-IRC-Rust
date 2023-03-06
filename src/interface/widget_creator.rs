@@ -276,11 +276,10 @@ pub fn dcc_main_choose_file_widgets(
     ))
 }
 
-pub fn dcc_main_downloading_widgets(builder: &gtk::Builder) -> Option<(Label, Button, Button)> {
+pub fn dcc_main_downloading_widgets(builder: &gtk::Builder) -> Option<(Label, Button)> {
     let dcc_porcentage_label = builder.object("dcc_porcentage_label")?;
-    let dcc_download_button = builder.object("dcc_download_accept")?;
     let dcc_download_pause = builder.object("dcc_download_pause")?;
-    Some((dcc_porcentage_label, dcc_download_button, dcc_download_pause))
+    Some((dcc_porcentage_label, dcc_download_pause))
 }
 
 pub fn dcc_main_save_file(builder: &gtk::Builder) -> Option<(Entry, Button, CheckButton)> {

@@ -120,7 +120,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
 
     let (choose_file_port_entry, choose_file_entry, choose_file_accept, choose_file_cancel) =
         dcc_main_choose_file_widgets(&builder).expect("Corrupt XML File");
-    let (dcc_porcentage_label, dcc_download_button, dcc_download_pause) =
+    let (dcc_porcentage_label, dcc_download_pause) =
         dcc_main_downloading_widgets(&builder).expect("Corrupt XML File");
     let (save_file_entry, save_file_button, save_file_zip_checkbutton) =
         dcc_main_save_file(&builder).expect("Corrupt XML File");
@@ -504,11 +504,6 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         dcc_main_choose_file_window.hide();
     }));
 
-    dcc_download_button.connect_clicked(
-        glib::clone!(@weak dcc_main_downloading_window  => move |_| {
-            dcc_main_downloading_window.hide()
-        }),
-    );
     dcc_download_pause.connect_clicked(glib::clone!(@weak client, @weak chat_history_label => move |_| {
         if let Ok(mut client) = client.lock() {
             if let Some(sender_nick) = client.nick_sending_file.clone() {
