@@ -26,6 +26,8 @@ type ReceiverWidgets = (
     Label,
     Application,
     Label,
+    Label,
+    Label
 );
 
 pub fn message_receiver_function(
@@ -40,6 +42,8 @@ pub fn message_receiver_function(
         chat_history_label,
         application,
         dcc_porcentage_label,
+        save_file_from_label,
+        save_file_at_label,
     ) = widgets;
     let client_clone = client.clone();
     match message {
@@ -58,7 +62,7 @@ pub fn message_receiver_function(
                                 dcc_main_connection_window.show();
                             }
                             DccTypes::SEND(_) => {
-                                if let Some((path, ip, port, size)) =
+                                if let Some((file_name, path, ip, port, size)) =
                                     parse_dcc_send(message.to_string())
                                 {
                                     let nickname = msg.params[0].to_string();
@@ -72,10 +76,12 @@ pub fn message_receiver_function(
                                         own_file_path: None,
                                         file_size: size,
                                     };
-                                    client.dcc_send_data.insert(nickname, client_data);
+                                    client.dcc_send_data.insert(nickname.to_string(), client_data);
                                     client.address_to_dcc = Some(address);
                                     client.file_size = Some(size);
                                     client.file_path = Some(path);
+                                    save_file_from_label.set_text(&format!("Save file from {}?", nickname));
+                                    save_file_at_label.set_text(&format!("Save {} at:", file_name));
                                     dcc_main_save_file_window.show();
                                 };
                             }
@@ -202,7 +208,7 @@ pub fn message_receiver_function(
     glib::Continue(true)
 }
 
-pub fn parse_dcc_send(msg: String) -> Option<(String, String, String, usize)> {
+pub fn parse_dcc_send(msg: String) -> Option<(String,String, String, String, usize)> {
     let mut msg = msg.split(' ');
     msg.next();
     msg.next();
@@ -211,8 +217,9 @@ pub fn parse_dcc_send(msg: String) -> Option<(String, String, String, usize)> {
     let port = msg.pop()?;
     let ip = msg.pop()?;
     let path = msg.join(" ");
+    let file_name = file_name_from_path(&path)?;
     if let Ok(size) = size.parse::<usize>() {
-        Some((path, ip.to_string(), port.to_string(), size))
+        Some((file_name, path, ip.to_string(), port.to_string(), size))
     } else {
         None
     }
@@ -234,7 +241,7 @@ pub fn parse_dcc_resume(msg: String) -> Option<(String, String, usize, usize)> {
     }
 }
 
-pub fn file_extension_from(file_path: &str) -> String {
+pub fn file_extension_from_path(file_path: &str) -> String {
     let mut file_parts = file_path.split('.');
     if file_parts.next().is_some() {
         if let Some(extension) = file_parts.next() {
@@ -243,6 +250,12 @@ pub fn file_extension_from(file_path: &str) -> String {
         }
     }
     "".to_owned()
+}
+
+pub fn file_name_from_path(file_path:&str) -> Option<String> {
+    let file_parts = file_path.split('/');
+    let file_name = file_parts.last()?;
+    Some(file_name.to_string())
 }
 
 pub fn create_resume_window(

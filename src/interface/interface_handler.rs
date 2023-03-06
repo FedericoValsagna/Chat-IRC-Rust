@@ -15,7 +15,7 @@ use gtk::{
 use crate::{
     dcc::{connection::*, get_type, is_dcc_msg, wrap_dcc_message, DccSendData, DccTypes},
     interface::{
-        display_modes::NamesDisplayMode, receivers::message_receiver::file_extension_from,
+        display_modes::NamesDisplayMode, receivers::message_receiver::file_extension_from_path,
     },
     message::{Message, ServerMessage},
     parser,
@@ -504,7 +504,7 @@ impl InterfaceHandler {
                 }
             });
             self.file_channels.insert(sender_nickname.to_string(), sender_ih);
-            let file_extension = file_extension_from(sender_file_path);
+            let file_extension = file_extension_from_path(sender_file_path);
             let file_path = format!("{}{}", file_path, file_extension);
             let dcc_type = DccTypes::SEND((Some(file_path), Some(*file_size), None));
             if let Ok(()) = connect_to_peer(address, dcc_type, (receiver_dcc, sender_dcc)) {

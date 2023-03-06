@@ -6,7 +6,7 @@ use gtk::Label;
 use krusty_krab::dcc::file_manager::compress_file;
 use krusty_krab::interface::events::*;
 use krusty_krab::interface::receivers::message_receiver::create_resume_window;
-use krusty_krab::interface::receivers::message_receiver::file_extension_from;
+use krusty_krab::interface::receivers::message_receiver::file_extension_from_path;
 use std::fs;
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -122,7 +122,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         dcc_main_choose_file_widgets(&builder).expect("Corrupt XML File");
     let (dcc_porcentage_label, dcc_download_pause) =
         dcc_main_downloading_widgets(&builder).expect("Corrupt XML File");
-    let (save_file_entry, save_file_button, save_file_zip_checkbutton) =
+    let (save_file_entry, save_file_button, save_file_zip_checkbutton, save_file_from_label, save_file_at_label) =
         dcc_main_save_file(&builder).expect("Corrupt XML File");
     //
     //
@@ -188,7 +188,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     // main_login_window events
     //
 
-    general_login_button.connect_clicked(glib::clone!(@weak client, @weak dcc_main_downloading_window, @weak application, @weak dcc_porcentage_label, @weak hostname_login_entry, @weak dcc_main_save_file_window, @weak register_port_input, @weak register_username_input, @weak register_realname_input, @weak register_server_input, @weak register_hostname_input, @weak main_login_window, @weak nick_login_entry,@weak pass_login_entry, @weak address_login_entry, @weak error_explaination_label, @weak main_error_window, @weak main_chatroom_window, @weak main_register_window, @weak chat_history_label, @weak nicks_tree, @weak channels_tree, @weak nickname_collision_window, @weak channel_key_window, @weak dcc_main_connection_window,=> move |_| {
+    general_login_button.connect_clicked(glib::clone!(@weak client, @weak save_file_from_label, @weak save_file_at_label, @weak dcc_main_downloading_window, @weak application, @weak dcc_porcentage_label, @weak hostname_login_entry, @weak dcc_main_save_file_window, @weak register_port_input, @weak register_username_input, @weak register_realname_input, @weak register_server_input, @weak register_hostname_input, @weak main_login_window, @weak nick_login_entry,@weak pass_login_entry, @weak address_login_entry, @weak error_explaination_label, @weak main_error_window, @weak main_chatroom_window, @weak main_register_window, @weak chat_history_label, @weak nicks_tree, @weak channels_tree, @weak nickname_collision_window, @weak channel_key_window, @weak dcc_main_connection_window,=> move |_| {
         let widgets = (
             nick_login_entry,
             pass_login_entry,
@@ -213,7 +213,9 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             dcc_main_save_file_window,
             dcc_main_downloading_window,
             application,
-            dcc_porcentage_label
+            dcc_porcentage_label,
+            save_file_from_label,
+            save_file_at_label
         );
 
         login_button_event(&client, &widgets);
@@ -230,7 +232,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     // main_register_window events
     //
 
-    submit_register_button.connect_clicked(glib::clone!(@weak client, @weak dcc_main_downloading_window, @weak dcc_porcentage_label, @weak application, @weak dcc_main_save_file_window, @weak main_login_window,@weak dcc_main_connection_window, @weak register_username_input, @weak register_realname_input, @weak register_server_input, @weak register_port_input, @weak main_register_window, @weak register_password_input ,@weak main_chatroom_window, @weak main_error_window, @weak register_nickname_input, @weak error_explaination_label, @weak register_hostname_input, @weak chat_history_label, @weak channels_tree, @weak nicks_tree, @weak channel_join_button, @weak nickname_collision_window, @weak channel_key_window => move |_| {
+    submit_register_button.connect_clicked(glib::clone!(@weak client, @weak save_file_from_label, @weak save_file_at_label, @weak dcc_main_downloading_window, @weak dcc_porcentage_label, @weak application, @weak dcc_main_save_file_window, @weak main_login_window,@weak dcc_main_connection_window, @weak register_username_input, @weak register_realname_input, @weak register_server_input, @weak register_port_input, @weak main_register_window, @weak register_password_input ,@weak main_chatroom_window, @weak main_error_window, @weak register_nickname_input, @weak error_explaination_label, @weak register_hostname_input, @weak chat_history_label, @weak channels_tree, @weak nicks_tree, @weak channel_join_button, @weak nickname_collision_window, @weak channel_key_window => move |_| {
         let widgets = (
             register_nickname_input,
             register_username_input,
@@ -253,7 +255,9 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             dcc_main_save_file_window,
             dcc_main_downloading_window,
             application,
-            dcc_porcentage_label
+            dcc_porcentage_label,
+            save_file_from_label,
+            save_file_at_label
         );
         submit_register_button_event(&client, &widgets);
     }));
@@ -461,7 +465,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
             let receiver = client.accept_file(own_file_path.to_string());
             if let Some((receiver, sender_nick)) = receiver {
                 if let Some(client_data) = client.dcc_send_data.get_mut(&sender_nick) {
-                    let file_extension = file_extension_from(&client_data.sender_file_path);
+                    let file_extension = file_extension_from_path(&client_data.sender_file_path);
                     own_file_path = format!("{}{}", own_file_path, file_extension);
                     client_data.own_file_path = Some(own_file_path);
                 }
