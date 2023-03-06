@@ -444,6 +444,8 @@ pub type SubmitRegisterButtonWidgets = (
     ApplicationWindow,
     Application,
     Label,
+    Label,
+    Label,
 );
 
 pub fn submit_register_button_event(
@@ -473,6 +475,8 @@ pub fn submit_register_button_event(
         dcc_main_downloading_window,
         application,
         dcc_porcentage_label,
+        save_file_from_label,
+        save_file_at_label,
     ) = widgets;
 
     let nickname = register_nickname_input.text().to_string();
@@ -501,14 +505,17 @@ pub fn submit_register_button_event(
                         println!("{:?}", e);
                     }
                     let client_clone = client.clone();
-                    receiver_messages.attach(None, glib::clone!(@weak client_clone,@weak dcc_main_downloading_window, @weak application, @weak dcc_main_save_file_window, @weak chat_history_label, @weak dcc_main_connection_window, @weak dcc_porcentage_label => @default-return glib::Continue(true), move |message|
+                    receiver_messages.attach(None, glib::clone!(@weak client_clone, @weak save_file_from_label, @weak save_file_at_label, @weak dcc_main_downloading_window, @weak application, @weak dcc_main_save_file_window, @weak chat_history_label, @weak dcc_main_connection_window, @weak dcc_porcentage_label => @default-return glib::Continue(true), move |message|
                         let widgets = (
                             dcc_main_connection_window,
                             dcc_main_save_file_window,
                             dcc_main_downloading_window,
                             chat_history_label,
                             application,
-                            dcc_porcentage_label);
+                            dcc_porcentage_label,
+                            save_file_from_label,
+                            save_file_at_label
+                        );
                         message_receiver_function(message, client_clone, widgets)
                     ));
                     let client_clone = client.clone();
@@ -570,6 +577,8 @@ pub type LoginButtonWidgets = (
     ApplicationWindow,
     Application,
     Label,
+    Label,
+    Label,
 );
 
 pub fn login_button_event(client: &Arc<Mutex<InterfaceHandler>>, widgets: &LoginButtonWidgets) {
@@ -598,6 +607,8 @@ pub fn login_button_event(client: &Arc<Mutex<InterfaceHandler>>, widgets: &Login
         dcc_main_downloading_window,
         application,
         dcc_percentage_label,
+        save_file_from_label,
+        save_file_at_label,
     ) = widgets;
 
     let nickname = nickname_input.text().to_string();
@@ -625,14 +636,17 @@ pub fn login_button_event(client: &Arc<Mutex<InterfaceHandler>>, widgets: &Login
                         println!("{:?}", e);
                     }
                     let client_clone = client.clone();
-                    receiver_messages.attach(None, glib::clone!(@weak client_clone, @weak dcc_percentage_label, @weak application, @weak dcc_main_downloading_window, @weak dcc_main_save_file_window, @weak chat_history_label, @weak dcc_main_connection_window => @default-return glib::Continue(true), move |message|
+                    receiver_messages.attach(None, glib::clone!(@weak client_clone, @weak save_file_at_label, @weak save_file_from_label, @weak dcc_percentage_label, @weak application, @weak dcc_main_downloading_window, @weak dcc_main_save_file_window, @weak chat_history_label, @weak dcc_main_connection_window => @default-return glib::Continue(true), move |message|
                         let widgets = (
                             dcc_main_connection_window,
                             dcc_main_save_file_window,
                             dcc_main_downloading_window,
                             chat_history_label,
                             application,
-                            dcc_percentage_label);
+                            dcc_percentage_label,
+                            save_file_from_label,
+                            save_file_at_label
+                        );
                         message_receiver_function(message, client_clone, widgets)
                     ));
                     let client_clone = client.clone();

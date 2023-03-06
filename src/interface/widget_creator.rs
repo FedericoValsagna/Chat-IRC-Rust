@@ -278,15 +278,27 @@ pub fn dcc_main_choose_file_widgets(
 
 pub fn dcc_main_downloading_widgets(builder: &gtk::Builder) -> Option<(Label, Button)> {
     let dcc_porcentage_label = builder.object("dcc_porcentage_label")?;
-    let dcc_download_button = builder.object("dcc_download_button")?;
-    Some((dcc_porcentage_label, dcc_download_button))
+    let dcc_download_pause = builder.object("dcc_download_pause")?;
+    Some((dcc_porcentage_label, dcc_download_pause))
 }
 
-pub fn dcc_main_save_file(builder: &gtk::Builder) -> Option<(Entry, Button, CheckButton)> {
+pub fn dcc_main_save_file(
+    builder: &gtk::Builder,
+) -> Option<(Entry, Button, Button, CheckButton, Label, Label)> {
     let save_file_entry = builder.object("save_file_input")?;
     let save_file_button = builder.object("save_file_button")?;
+    let save_file_cancel_button = builder.object("save_file_cancel")?;
     let save_file_zip_checkbutton = builder.object("save_file_zip_checkbutton")?;
-    Some((save_file_entry, save_file_button, save_file_zip_checkbutton))
+    let save_file_from_label = builder.object("save_file_from_label")?;
+    let save_file_at_label = builder.object("save_file_at_label")?;
+    Some((
+        save_file_entry,
+        save_file_button,
+        save_file_cancel_button,
+        save_file_zip_checkbutton,
+        save_file_from_label,
+        save_file_at_label,
+    ))
 }
 /// Sets the application for all the windows of the application
 pub fn windows_application_setup(

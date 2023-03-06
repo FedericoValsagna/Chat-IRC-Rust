@@ -28,10 +28,11 @@ pub fn error_receiver_function(
         ERR_BADCHANNELKEY => {
             channel_key_window.show();
         }
+        "ERR_NICK_ALREADY_IN_USE" => {
+            show_error("Invalid login credentials", &error_window, &error_label);
+        }
         _ => {
             if let Some(response) = error_message_from_error(&text) {
-                // error_label.set_label(&response);
-                // error_window.show();
                 show_error(&response, &error_window, &error_label);
             }
         }
