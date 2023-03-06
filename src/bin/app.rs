@@ -359,14 +359,26 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
     //
 
     chat_input_image_selector.connect_clicked(
-        glib::clone!(@weak client, @weak dcc_main_choose_file_window => move |_| {
-            dcc_main_choose_file_window.show();
+        glib::clone!(@weak client, @weak dcc_main_choose_file_window, @weak main_error_window, @weak error_explaination_label => move |_| {
+            if let Ok(client) = client.lock() {
+                if client.get_current_selected_chat().is_some() {
+                    dcc_main_choose_file_window.show();
+                } else {
+                    show_error("No nickname selected", &main_error_window, &error_explaination_label);
+                }
+            };
         }),
     );
 
     chat_input_start_private_chat.connect_clicked(
-        glib::clone!(@weak dcc_port_enter_window => move |_| {
-            dcc_port_enter_window.show();
+        glib::clone!(@weak client, @weak main_error_window, @weak error_explaination_label, @weak dcc_port_enter_window => move |_| {
+            if let Ok(client) = client.lock() {
+                if client.get_current_selected_chat().is_some() {
+                    dcc_port_enter_window.show();
+                } else {
+                    show_error("No nickname selected", &main_error_window, &error_explaination_label);
+                }
+            };
         }),
     );
 
