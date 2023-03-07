@@ -540,9 +540,7 @@ fn build_ui(application: &gtk::Application, client: Arc<Mutex<InterfaceHandler>>
         glib::clone!(@weak client, @weak chat_history_label => move |_| {
             if let Ok(mut client) = client.lock() {
                 if let Some(sender_nick) = client.nick_sending_file.clone() {
-                    client.send_dcc_msg("DCC CLOSE".to_string(), sender_nick.to_string(), false);
-                    let msg = build_dcc_close_msg(sender_nick);
-                    client.msg(&msg, &chat_history_label);
+                    client.send_dcc_msg("DCC CLOSE".to_string(), sender_nick, false);
                 }
             };
         }),
