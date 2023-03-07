@@ -16,7 +16,7 @@ use crate::{
         complementary_functions::*,
         interface_handler::{self, build_dcc_close_msg, InterfaceHandler},
     },
-    message::ServerMessage,
+    message::{ServerMessage, connection::nick},
 };
 
 type ReceiverWidgets = (
@@ -93,6 +93,7 @@ pub fn message_receiver_function(
                                 if let Some(sender) = client.private_chat_channels.get(&sender_nick)
                                 {
                                     sender.send("DCC CLOSE".to_string()).unwrap();
+                                    client.private_chat_channels.remove(&sender_nick);
                                 }
                             }
                             DccTypes::RESUME(_) => {
