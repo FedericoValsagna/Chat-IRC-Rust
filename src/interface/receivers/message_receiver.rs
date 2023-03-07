@@ -16,7 +16,7 @@ use crate::{
         complementary_functions::*,
         interface_handler::{self, build_dcc_close_msg, InterfaceHandler},
     },
-    message::{ServerMessage, connection::nick},
+    message::ServerMessage,
 };
 
 type ReceiverWidgets = (
