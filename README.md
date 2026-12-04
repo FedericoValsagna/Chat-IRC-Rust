@@ -1,7 +1,14 @@
-# 22C2-Don-Cangrejo
+# IRC Chat in Rust
 
-The objective of the following project consists on the development of a server and a client chat that follows the rules of IRC protocol.
-Basic definition of the protocol is specified in [RFC1459](https://www.rfc-editor.org/rfc/rfc1459) documentation.
+An IRC server and graphical chat client written in Rust, following the [RFC 1459](https://www.rfc-editor.org/rfc/rfc1459) protocol, with Direct Client-to-Client (DCC) extensions for peer-to-peer chat and file transfer.
+
+Final project for *Taller de Programación I* (Faculty of Engineering, University of Buenos Aires — FIUBA), second semester 2022. Originally developed as team "Don Cangrejo" in [taller-1-fiuba-rust/22C2-Don-Cangrejo](https://github.com/taller-1-fiuba-rust/22C2-Don-Cangrejo).
+
+## Tech Stack
+
+- **Rust** (2021 edition), using only the standard library for networking and concurrency (`std::net` TCP sockets and threads)
+- **GTK 3** via [gtk-rs](https://gtk-rs.org/) for the client's graphical interface
+- [`zip`](https://crates.io/crates/zip) crate for file compression
 
 ## Team Members
 
@@ -40,7 +47,7 @@ Once the client is running, you should see the login/registration screen:
 
 ![welcome](./assets/login_page.png)
 
-If you are already registred in the database, you should be able to input your nickname, password, address and hostname and enter to the application.
+If you are already registered in the database, you should be able to input your nickname, password, address and hostname and enter to the application.
 
 After pressing the login button you should see the main screen.
 
@@ -137,16 +144,16 @@ You can perform commands in the textbox by inputting first the '/' character and
 
 ### Extended Functionality
 
-We have extended IRC protocol to use Direct Client-to-Client ([DCC](https://www.irchelp.org/protocol/dccspec.html)). This means that we are supporting safe ans secure conversations between clients and P2P file sending.
+We have extended IRC protocol to use Direct Client-to-Client ([DCC](https://www.irchelp.org/protocol/dccspec.html)). This means that we are supporting safe and secure conversations between clients and P2P file sending.
 
 #### DCC CHAT
 
-If we want to start a secure peer to peer connection between clients, we need to click on "Private Chat". After doing that, we will need to fil in the port to be able to connect to the client. You should see this view:
+If we want to start a secure peer to peer connection between clients, we need to click on "Private Chat". After doing that, we will need to fill in the port to be able to connect to the client. You should see this view:
 
 
  ![port_input](./assets/port_input.jpeg)
  
- The other client will receive a notification. They can either accept ir or reject it.
+ The other client will receive a notification. They can either accept it or reject it.
  
  ![notification](./assets/accept_connection.jpeg)
  
@@ -178,7 +185,7 @@ If we want to start a secure peer to peer connection between clients, we need to
  
  #### DCC RESUME
  
- If the file cannot be totally processed due to a disconnection or problem in the application. The uplaod can be resumen from the last point processed.
+ If the file cannot be totally processed due to a disconnection or problem in the application, the upload can be resumed from the last point processed.
  
  
  ![download_percentage](./assets/downloading_percentage.jpeg)
@@ -189,6 +196,6 @@ If we want to start a secure peer to peer connection between clients, we need to
  
  #### DCC CLOSE
  
- To close the peer connection it will just be enough to close the window. This will kill the CTC connection.
+ To close the peer connection it will just be enough to close the window. This will kill the DCC connection.
  
  
